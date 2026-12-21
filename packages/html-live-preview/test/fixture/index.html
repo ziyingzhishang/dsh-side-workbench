@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>HLP 自检</title>
+<h1>HLP 自检</h1>
+<p id="origin"></p>
+<p id="json"></p>
+<p id="esm"></p>
+<script type="module">
+  document.getElementById('origin').textContent = 'origin=' + location.origin;
+  try {
+    const j = await (await fetch('./data.json')).json();
+    document.getElementById('json').textContent = 'json=' + JSON.stringify(j);
+  } catch (e) { document.getElementById('json').textContent = 'json FAILED ' + e.message; }
+  try {
+    const m = await import('./esm.js');
+    document.getElementById('esm').textContent = 'esm=' + m.tag;
+  } catch (e) { document.getElementById('esm').textContent = 'esm FAILED ' + e.message; }
+</script>

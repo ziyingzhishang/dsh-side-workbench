@@ -1,0 +1,3 @@
+- insert:
+    - id: html-live-preview
+      name: '@local/html-live-preview'
