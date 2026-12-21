@@ -2,7 +2,7 @@
 
 在 DSH 里，和 AI 对同一个看得见的成果持续协作：AI 带来成果并修改，改完自动可见，我能指出位置让下一句生效。源文件仍是唯一事实来源；工作台不是另一个编辑器、聊天框或通用浏览器。
 
-> **当前状态：M0 已验收；M1 探针 1（页面标签重启恢复）真机通过（2026-12-21 17:21 CST）。M1 探针 2（同源外框选取）进行中。** `@local/html-live-preview` 仍保持 M0 行为不变；新增的 `@local/dsh-workbench` 目前只有一个最小页面标签探针，不是完整工作台。M1 的共享案台页面、AI 呈报、自动更新、指认回传及三条真机探针的通过结论尚未成立；本仓不宣称已经达到 M1 验收。
+> **当前状态：M0 已验收；M1 探针 1（页面标签重启恢复）真机通过（2026-12-21 17:21 CST）。M1 探针 2（同源外框选取）已实现，离线真实 Chrome 输入验证 65 项全绿；DSH 真机确认待用户完成。M1 探针 3 未启动。** `@local/html-live-preview` 仍保持 M0 行为不变；新增的 `@local/dsh-workbench` 目前只有两个最小页面标签探针，不是完整工作台。M1 的共享案台页面、AI 呈报、自动更新、指认回传及三条真机探针的通过结论尚未成立；本仓不宣称已经达到 M1 验收。
 
 ## 当前范围（M0）
 
@@ -11,7 +11,7 @@
 - 补齐 README、MIT `LICENSE`、`CHANGELOG.md`、根 `npm test`、`frame-ancestors` 金断言、真机 smoke 清单和 profile 链接回滚记录。
 - **不新增功能。** 不在搬家时预拆 `workbench-core` / `dsh-workbench` 空包；M1 探针通过后再按批准方案拆最小核心。现在的代码结构是刻意的 1:1 迁移。
 
-范围、批准原文与停止条件见 [docs/scope-m0-m1.md](docs/scope-m0-m1.md)；探针 1 的最小实现、两步真机操作与判读见 [docs/m1-probe1.md](docs/m1-probe1.md)。
+范围、批准原文与停止条件见 [docs/scope-m0-m1.md](docs/scope-m0-m1.md)；探针 1 的最小实现、两步真机操作与判读见 [docs/m1-probe1.md](docs/m1-probe1.md)；探针 2 的实现、离线验证、真机操作与判读见 [docs/m1-probe2.md](docs/m1-probe2.md)。
 
 ## 目录
 
@@ -19,18 +19,26 @@
 dsh-side-workbench/
   packages/
     html-live-preview/      # 现有插件，M0 期间 1:1 基线
-    dsh-workbench/          # M1 探针；当前只有页面标签重启恢复探针
+    html-live-preview/      # 现有插件，M0 期间 1:1 基线，探针 2 未改它
       index.js              # Host：/api/html-live/resolve 与 status
       client.js             # Client：接管 html/htm 的预览渲染体
       lib/server.js         # 独立 localhost 静态服务
       verify-*.mjs          # 三组可重复离线验证
       test/fixture/         # 相对资源、ESM 与主文档夹具
+    dsh-workbench/          # M1 两个最小页面标签探针（不是完整工作台）
+      index.js              # Host：探针 2 的同源外框打开路由
+      server.js             # 探针 2 的临时本地外框 / 夹具服务
+      client.js             # Client：两个 sidebarRightTabs 页面 kind 与正文
+      verify-*.mjs          # 探针 1 装配判读；探针 2 装配 + Chrome 输入验证
+      probe2/               # 外框 shell 与成果 fixture 的六个固定文件
   docs/
     scope-m0-m1.md          # 已批准范围与停止条件
     m0-migration.md         # 迁移、证据、回滚与验收状态
     compatibility.md        # 环境、真机 smoke 清单
     artifact-model.md       # 多制品如何统一（架构约束，非本轮实现承诺）
     m1-probe1.md            # 探针 1 的操作、判读与回滚
+    m1-probe2.md            # 探针 2 的实现、边界、离线证据与真机操作
+    evidence/               # 探针 2 的真实 headless Chrome 截图
   package.json              # npm workspaces 与根测试入口
   CHANGELOG.md
   LICENSE
@@ -45,13 +53,15 @@ npm install
 npm test
 ```
 
-根 `npm test` 先运行以下三组既有预览离线验证，再运行 `@local/dsh-workbench` 的探针 1 装配与判读检查：
+根 `npm test` 先运行以下三组既有预览离线验证，再运行 `@local/dsh-workbench` 的探针 1 装配判读检查与探针 2 离线验证（含真实 headless Chrome 鼠标输入）：
 
 1. **route**：假 Cordis `ctx` 装配 Host 入口，验证路由不重复、方法分派与 `requestBody` 契约。
 2. **client**：假模块加载器与假 `ctx`，验证 `inject` 声明、文档预览定义、slot 注册与失败态文案。
 3. **host**：真实启动 `LivePreviewServer`，验证 token 路径段、相对子资源、ESM MIME、无/错 token 拒绝、目录逃逸拒绝，以及 `frame-ancestors` 和基础响应头金断言。
 
 Host 验证优先监听 39417；若当前 DSH 已占用，会顺延端口并明确检查 `stableOrigin=false`，不会停掉正在运行的应用。详细说明与手工 smoke 见 [docs/compatibility.md](docs/compatibility.md)。
+
+探针 2 的 Chrome 验证默认查找 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` 等候选路径；其他安装位置用 `CHROME_PATH=/path/to/chrome npm test` 指定。该验证不替代 DSH 真机确认。
 
 ## 作为 DSH desktop 插件链接
 
@@ -67,6 +77,7 @@ npx --yes pnpm@11.28.5 --dir "$HOME/.dsh/profiles/desktop" install --ignore-scri
 ## 已知边界
 
 - 当前服务使用进程级 token、旧 query-token 兼容、宽 `Access-Control-Allow-Origin`、无 iframe `sandbox`，路径校验只做字面解析而非 `realpath`。这些是 **M0 刻意保留的旧行为**，不是安全模型；M1 的最小安全护槛必须在真机探针与验收前补上，M2 才做完整隔离、稳定 origin 与跨重启恢复。
+- 探针 2 使用随机端口 + 一次性 token，只服务固定夹具，**不是** M2 的稳定 origin；它验证同源读取、逐行描边与未改写，尚未经过 DSH 真机确认。外框与成果同源是该探针为读取 DOM 主动选择的前提，不是最终安全模型。
 - M1 先用本地交互式 HTML 验证一条完整协作往返；三条关键探针（页面标签重启恢复、同源外框选取、指认进入真实下一轮）任一失败，就停在方案层，不用复制路径、截图或贴报错冒充闭环。
 - Markdown、图片、视频、Word、PPT、Excel 等制品如何统一，已作为设计约束记录在 [docs/artifact-model.md](docs/artifact-model.md)；M1 只实现 HTML 适配器，不为这些格式预先承诺交付时间或功能。
 

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共享案台 M1 · 探针 2</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./shell.css">
+  <script src="./shell.js" defer></script>
+</head>
+<body>
+  <div class="probe">
+    <header class="bar">
+      <div class="bar__id">
+        <span class="eyebrow">共享案台 M1 · 探针 2</span>
+        <h1>同源外框选取</h1>
+      </div>
+      <div class="origin-chip" id="origin-chip" data-state="loading">
+        <span class="origin-dot" aria-hidden="true"></span>
+        <span id="origin-chip-text">正在连接成果…</span>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="指认方式">
+      <div class="mode-group" role="group" aria-label="选取模式">
+        <button type="button" class="mode-btn" data-mode="element" id="mode-element" aria-pressed="true">选取元素</button>
+        <button type="button" class="mode-btn" data-mode="text" id="mode-text" aria-pressed="false">选择文字</button>
+        <button type="button" class="mode-btn" data-mode="paused" id="mode-paused" aria-pressed="false">暂停选取</button>
+      </div>
+      <button type="button" class="clear-btn" id="clear-btn" title="清除当前指认与描边">清除</button>
+    </section>
+    <p class="mode-hint" id="mode-hint">点成果中的任一元素；外框只在成果上方描边。</p>
+
+    <section class="stage-wrap" aria-label="成果与指认层">
+      <div class="stage" id="stage">
+        <iframe id="artifact" title="探针 2 成果页面（与此外框同源）"></iframe>
+        <div class="overlay" id="overlay" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="details" id="details" aria-live="polite" aria-atomic="true">
+      <div class="details__head">
+        <span class="details__kicker" id="details-kicker">尚未指认</span>
+        <span class="details__badge" id="details-badge" data-empty="true">等待选取</span>
+      </div>
+      <dl class="details__list">
+        <div><dt>定位</dt><dd id="detail-selector">—</dd></div>
+        <div><dt>文字</dt><dd id="detail-text">—</dd></div>
+      </dl>
+      <p class="audit" id="audit" data-state="loading">正在检查同源访问与成果自带的 CSP…</p>
+    </section>
+  </div>
+</body>
+</html>

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "共享案台 M1：最小真机探针（当前仅页面标签重启恢复探针）",
+  "description": "共享案台 M1：最小真机探针（页面标签重启恢复、同源外框选取）",
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -12,7 +12,9 @@
   "files": [
     "index.js",
     "client.js",
-    "cordis.patch.yml"
+    "cordis.patch.yml",
+    "server.js",
+    "probe2"
   ],
   "dsh": {
     "bundle": {
@@ -24,7 +26,7 @@
     }
   },
   "scripts": {
-    "verify": "node verify-probe1.mjs",
+    "verify": "node verify-probe1.mjs && node verify-probe2.mjs",
     "test": "npm run verify"
   }
 }

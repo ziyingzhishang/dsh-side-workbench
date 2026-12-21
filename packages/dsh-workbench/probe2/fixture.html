@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 成果自己声明的严格策略：没有 unsafe-inline / unsafe-eval，脚本和样式只允许 same-origin。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>北岸咖啡 · 12 月经营简报</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./fixture.css">
+  <script type="module" src="./fixture.js"></script>
+</head>
+<body>
+  <main class="report" id="report">
+    <header class="masthead">
+      <div class="title-block">
+        <p class="kicker"><span>经营简报</span> / 北岸咖啡 · 12 月</p>
+        <h1 id="report-title">周末复购，才是这个冬天的增量</h1>
+      </div>
+      <div class="issue" aria-label="第 12 期，内部评审稿">
+        <span>NO. 12</span>
+        <span>内部评审稿</span>
+      </div>
+    </header>
+
+    <p class="lede" id="insight">十二月的增长并不来自更多新客，而是来自一群在周六上午十点前回到门店的人。把这一小时服务好，比再投一轮拉新更划算。</p>
+
+    <section class="metrics" aria-label="核心指标">
+      <article class="metric" data-kpi="repeat">
+        <p class="metric-label">周末复购率</p>
+        <p class="metric-value">38.6<span class="metric-unit">%</span></p>
+        <p class="metric-note"><span class="delta">↑ 6.2 pt</span> 较上月</p>
+      </article>
+      <article class="metric" data-kpi="ticket">
+        <p class="metric-label">周末客单价</p>
+        <p class="metric-value">¥46<span class="metric-unit">.0</span></p>
+        <p class="metric-note"><span class="delta">↑ 3.8%</span> 较上月</p>
+      </article>
+      <article class="metric" data-kpi="time">
+        <p class="metric-label">黄金一小时</p>
+        <p class="metric-value">9–11<span class="metric-unit">点</span></p>
+        <p class="metric-note"><span class="delta">31%</span> 的周末订单</p>
+      </article>
+    </section>
+
+    <section class="split" aria-label="渠道与行动">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="channel-title">增量从哪里来</h2>
+          <span class="panel-note">渠道贡献 · %</span>
+        </div>
+        <ul class="channels">
+          <li class="channel channel--store" data-channel="store">
+            <span class="channel-name">到店</span>
+            <span class="track"><span class="bar"></span></span>
+            <span class="channel-value">64</span>
+          </li>
+          <li class="channel channel--member" data-channel="member">
+            <span class="channel-name">会员复购</span>
+            <span class="track"><span class="bar"></span></span>
+            <span class="channel-value">21</span>
+          </li>
+          <li class="channel channel--delivery" data-channel="delivery">
+            <span class="channel-name">外卖</span>
+            <span class="track"><span class="bar"></span></span>
+            <span class="channel-value">15</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="action-title">下月只做三件事</h2>
+        </div>
+        <ol class="actions">
+          <li>
+            <span class="action-num">01</span>
+            <p><strong>固定周六 9–11 点的出炉节奏</strong><span>同一时段、同一理由回来。</span></p>
+          </li>
+          <li>
+            <span class="action-num">02</span>
+            <p><strong>给复购客一张只在周末可用的券</strong><span>把“想再来”变成确定的日期。</span></p>
+          </li>
+          <li>
+            <span class="action-num">03</span>
+            <p><strong>记录每次缺货，不再凭感觉备货</strong><span>先从最常售罄的三款开始。</span></p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <footer class="footnote">
+      <p id="note">口径：12 月 1–28 日，仅统计会员订单。示范成果，用于同源外框选取验证。</p>
+      <button class="counter" id="counter" type="button">记录一次已读 · 0</button>
+    </footer>
+  </main>
+</body>
+</html>

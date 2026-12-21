@@ -40,17 +40,19 @@ for (const [name, impl] of Object.entries(services)) {
 }
 plugin.apply(ctx);
 
-ok(calls.types.length === 1, 'sidebarRightTabs.register 调用一次');
-const type = calls.types[0] || {};
+const p1Types = calls.types.filter((def) => def.kind === 'workbench-probe1');
+ok(p1Types.length === 1, 'sidebarRightTabs 里恰有一个探针 1 页面 kind');
+const type = p1Types[0] || {};
 ok(type.kind === 'workbench-probe1', 'kind 是 workbench-probe1');
 ok(typeof type.title === 'function' && type.title().includes('M1 探针 1'), '标题可读且带探针名');
 ok(Array.isArray(type.guide) && type.guide.length === 1, '引导页只有一个探针 1 入口');
 ok(typeof type.guide?.[0]?.title === 'function' && type.guide[0].title().includes('页面标签'), '引导入口标题明确');
-ok(calls.slots.length === 1, '正文 slot 注册一次');
-ok(calls.slots[0]?.meta?.name === 'sidebar.right.pane.tab', '正文注册到正式页签席位');
-ok(calls.slots[0]?.meta?.key === type.id, '正文 slot key 等于 tab definition.id');
+const p1Slots = calls.slots.filter((slot) => slot.meta?.key === type.id);
+ok(p1Slots.length === 1, '探针 1 正文 slot 注册一次');
+ok(p1Slots[0]?.meta?.name === 'sidebar.right.pane.tab', '正文注册到正式页签席位');
+ok(p1Slots[0]?.meta?.key === type.id, '正文 slot key 等于 tab definition.id');
 
-const body = calls.slots[0]?.comp;
+const body = p1Slots[0]?.comp;
 function flatten(node, out = []) {
   if (node == null || typeof node === 'boolean') return out;
   if (typeof node === 'string' || typeof node === 'number') { out.push(String(node)); return out; }
