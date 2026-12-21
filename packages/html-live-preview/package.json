@@ -2,6 +2,7 @@
   "name": "@local/html-live-preview",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "HTML Live Preview：以独立 localhost 端口承载 HTML 预览，恢复 localStorage / ES module / 相对资源加载（接管 .html/.htm 预览体）",
   "type": "module",
   "exports": {
@@ -28,6 +29,7 @@
     "verify:route": "node verify-route.mjs",
     "verify:host": "node verify-host.mjs $(pwd)/test/fixture/index.html",
     "verify:client": "node verify-client.mjs",
-    "verify": "npm run verify:route && npm run verify:client && npm run verify:host"
+    "verify": "npm run verify:route && npm run verify:client && npm run verify:host",
+    "test": "npm run verify"
   }
 }

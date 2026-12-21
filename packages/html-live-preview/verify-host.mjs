@@ -8,6 +8,10 @@ const server = new LivePreviewServer();
 let fail = 0;
 const ok = (c, m) => { console.log((c ? '✅ ' : '❌ ') + m); if (!c) fail++; };
 
+// M0 金断言：逐字锁定当前被 DSH Desktop（dsh-app 协议）和本机回环 GUI
+// 嵌入所需的 frame-ancestors。收紧或放宽这条策略都需要有意识地改这里。
+const FRAME_ANCESTORS = "frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell";
+
 try {
   const r = await server.register(FILE);
   console.log('register →', r.url);
@@ -25,6 +29,10 @@ try {
   ok(res.ok, `主文档 GET → HTTP ${res.status}`);
   const html = await res.text();
   ok(html.includes('HLP 自检'), '主文档内容正确');
+  const csp = res.headers.get('content-security-policy') || '';
+  ok(csp === FRAME_ANCESTORS, `frame-ancestors 金断言逐字相符: ${JSON.stringify(csp)}`);
+  ok(res.headers.get('x-content-type-options') === 'nosniff', '响应带 X-Content-Type-Options: nosniff');
+  ok(res.headers.get('referrer-policy') === 'no-referrer', '响应带 Referrer-Policy: no-referrer');
 
   // ★ 核心：相对子资源（浏览器解析 ./data.json 会保留 token 路径段）
   const dataUrl = new URL('./data.json', r.url).href;

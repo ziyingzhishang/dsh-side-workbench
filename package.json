@@ -1,0 +1,14 @@
+{
+  "name": "dsh-side-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "在 DSH 内与 AI 对同一成果持续协作的共享案台：独立仓库、可回滚基线与后续工作台实现",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm run verify --workspace=@local/html-live-preview",
+    "verify": "npm run verify --workspace=@local/html-live-preview"
+  }
+}
