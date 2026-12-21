@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-probe1 — 2026-12-21 — M1 探针 1（待真机）
+
+- 新增 `@local/dsh-workbench` workspace；只注册一个正式 `sidebarRightTabs` 页面标签与引导入口，用于验证 DSH 完整重启后布局是否恢复。
+- 现有 `@local/html-live-preview` 行为不变。
+- 真机通过与否尚待用户做两步重启；判读方式见 [docs/m1-probe1.md](docs/m1-probe1.md)。
+
 ## 1.0.0 — 2026-12-21 — M0 独立仓基线
 
 - 将既有 `@local/html-live-preview` 插件按文件原样迁入独立仓库；预览行为、包名、URL 形态均未改变。

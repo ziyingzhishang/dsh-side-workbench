@@ -2,7 +2,7 @@
 
 在 DSH 里，和 AI 对同一个看得见的成果持续协作：AI 带来成果并修改，改完自动可见，我能指出位置让下一句生效。源文件仍是唯一事实来源；工作台不是另一个编辑器、聊天框或通用浏览器。
 
-> **当前状态：M0 已验收（2026-12-21），M1 第一条探针进行中。** 这里目前只有从旧工作区迁出的 `@local/html-live-preview` 插件，行为没有变化。M1 的共享案台页面、AI 呈报、自动更新、指认回传和三条真机探针尚未实现或验证；本仓不宣称已经达到 M1 验收。
+> **当前状态：M0 已验收（2026-12-21）；M1 第一条探针代码已就绪，等待真机重启验证。** `@local/html-live-preview` 仍保持 M0 行为不变；新增的 `@local/dsh-workbench` 目前只有一个最小页面标签探针，不是完整工作台。M1 的共享案台页面、AI 呈报、自动更新、指认回传及三条真机探针的通过结论尚未成立；本仓不宣称已经达到 M1 验收。
 
 ## 当前范围（M0）
 
@@ -11,7 +11,7 @@
 - 补齐 README、MIT `LICENSE`、`CHANGELOG.md`、根 `npm test`、`frame-ancestors` 金断言、真机 smoke 清单和 profile 链接回滚记录。
 - **不新增功能。** 不在搬家时预拆 `workbench-core` / `dsh-workbench` 空包；M1 探针通过后再按批准方案拆最小核心。现在的代码结构是刻意的 1:1 迁移。
 
-范围、批准原文与停止条件见 [docs/scope-m0-m1.md](docs/scope-m0-m1.md)。
+范围、批准原文与停止条件见 [docs/scope-m0-m1.md](docs/scope-m0-m1.md)；探针 1 的最小实现、两步真机操作与判读见 [docs/m1-probe1.md](docs/m1-probe1.md)。
 
 ## 目录
 
@@ -19,6 +19,7 @@
 dsh-side-workbench/
   packages/
     html-live-preview/      # 现有插件，M0 期间 1:1 基线
+    dsh-workbench/          # M1 探针；当前只有页面标签重启恢复探针
       index.js              # Host：/api/html-live/resolve 与 status
       client.js             # Client：接管 html/htm 的预览渲染体
       lib/server.js         # 独立 localhost 静态服务
@@ -29,6 +30,7 @@ dsh-side-workbench/
     m0-migration.md         # 迁移、证据、回滚与验收状态
     compatibility.md        # 环境、真机 smoke 清单
     artifact-model.md       # 多制品如何统一（架构约束，非本轮实现承诺）
+    m1-probe1.md            # 探针 1 的操作、判读与回滚
   package.json              # npm workspaces 与根测试入口
   CHANGELOG.md
   LICENSE
@@ -43,7 +45,7 @@ npm install
 npm test
 ```
 
-根 `npm test` 运行三组离线验证：
+根 `npm test` 先运行以下三组既有预览离线验证，再运行 `@local/dsh-workbench` 的探针 1 装配与判读检查：
 
 1. **route**：假 Cordis `ctx` 装配 Host 入口，验证路由不重复、方法分派与 `requestBody` 契约。
 2. **client**：假模块加载器与假 `ctx`，验证 `inject` 声明、文档预览定义、slot 注册与失败态文案。
