@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "共享案台 M1：最小真机探针（页面标签重启恢复、同源外框选取）",
+  "description": "共享案台 M1：三条最小真机探针（页面标签重启恢复、同源外框选取、指认带入下一句）",
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -26,7 +26,7 @@
     }
   },
   "scripts": {
-    "verify": "node verify-probe1.mjs && node verify-probe2.mjs",
+    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs",
     "test": "npm run verify"
   }
 }

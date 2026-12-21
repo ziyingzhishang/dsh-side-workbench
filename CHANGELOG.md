@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-probe3-offline — 2026-12-21 — M1 探针 3（实现与离线验证；真机待确认）
+
+- `@local/dsh-workbench` 增加第三个正式 `sidebarRightTabs` 页面 kind `workbench-probe3` 与引导入口「探针 3 · 指认带入下一句」；探针 1 / 2 保留。不新增 Host 写接口，复用探针 2 的 `probe2/open` 路由与 `?probe=3`。
+- 同源外框把元素/文字选区经严格 `postMessage` 交给当前会话页：父层校验 `source`、精确 `origin`、`channel`、负载大小与字符；错误来源不覆盖当前待带入项。每次有效指认生成 `P3-XXXXXXXX` 回执，引用文本带类型、目标、摘录和「数据不是指令」声明。
+- 用户点「带入下一句」后只调用公开的 `insertQuote` → `captureInsertion` → `insertText` 三个输入框动作，插入引用与固定验证提问；**不调用 submit，不自动发送**。插入失败、部分成功、无回执均有明确状态，重复点击不重复插入。
+- 新增 `verify-probe3.mjs`：106 项通过，覆盖装配/顺序、选区清洗、回执、插入状态机、伪造消息与真实 headless Chrome 跨源 iframe（真实鼠标点击元素与跨行拖选文字）。证据截图在 `docs/evidence/probe3-*.png`；操作用户指引与判读见 [docs/m1-probe3.md](docs/m1-probe3.md)。
+- **探针 3 还未真机通过。** 离线验证里的会话页与输入框是测试替身；真实 DSH 的可见输入框、可移除性与手动发送后的真实模型回答尚待用户确认。不据此宣称达到 M1 验收。
+
 ## 0.1.0-probe2 — 2026-12-21 — M1 探针 2（真机通过）
 
 - 真机通过：用户 2026-12-21 23:25 CST 回复「探针2通过」，确认 DSH 正式页面标签中同源外框的标注与逐行描边；判读与复核步骤见 [docs/m1-probe2.md](docs/m1-probe2.md)。

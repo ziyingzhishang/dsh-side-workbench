@@ -278,6 +278,79 @@ button { font: inherit; }
 .audit[data-state="ok"] { color: #a9dbc0; }
 .audit[data-state="error"] { color: #ffb9b9; }
 
+body[data-probe="3"] .probe {
+  overflow-y: auto;
+}
+
+.handoff {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 14px 13px;
+  padding: 10px 11px;
+  border: 1px solid rgba(255, 107, 44, 0.35);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 107, 44, 0.13), rgba(255, 255, 255, 0.03));
+}
+.handoff[hidden] { display: none; }
+.handoff__copy {
+  display: flex;
+  flex: 1 1 190px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.handoff__kicker {
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+.handoff__title {
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.handoff__detail {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.handoff__status {
+  margin: 1px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.handoff__status[data-state="ok"] { color: var(--ok); }
+.handoff__status[data-state="partial"] { color: var(--warn); }
+.handoff__status[data-state="error"] { color: #ffb9b9; }
+.handoff__status[data-state="busy"] { color: #ffd0b7; }
+.handoff__btn {
+  flex: 0 0 auto;
+  min-width: 92px;
+  margin-left: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: #1a0f09;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.handoff__btn:hover:not(:disabled) { filter: brightness(1.06); }
+.handoff__btn:focus-visible { outline: 2px solid #ffd0b7; outline-offset: 2px; }
+.handoff__btn:disabled {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
 @media (max-width: 420px) {
   .bar { padding: 11px 12px 8px; }
   .bar h1 { font-size: 18px; }
@@ -287,7 +360,8 @@ button { font: inherit; }
   .stage-wrap { padding-inline: 10px; }
   .details { margin: 8px 10px 10px; padding: 8px 9px; }
   .origin-chip { font-size: 10.5px; }
+  .handoff { margin: 0 10px 10px; padding: 8px 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mode-btn, .clear-btn { transition: none; }
+  .mode-btn, .clear-btn, .handoff__btn { transition: none; }
 }

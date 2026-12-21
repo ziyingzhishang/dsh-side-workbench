@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>探针 3 离线组装验证（模拟 DSH 会话页）</title>
+  <style>
+    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0e1319; color: #e9eef4; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      padding: 18px 24px; border-bottom: 1px solid #26313d; }
+    .kicker { color: #7e91a5; font-size: 12px; letter-spacing: .08em; margin-bottom: 5px; }
+    h1 { font-size: 20px; margin: 0; }
+    #connection { border: 1px solid #36495c; border-radius: 999px; padding: 5px 12px;
+      font-size: 12px; color: #9fb3c8; white-space: nowrap; }
+    #connection[data-state="ok"] { border-color: #28634a; color: #82dfb6; background: #11261d; }
+    main { display: grid; grid-template-columns: minmax(420px, 1.4fr) minmax(320px, .9fr);
+      gap: 18px; padding: 18px 24px 26px; align-items: start; }
+    .label { color: #869aad; font-size: 12px; margin: 0 0 8px; }
+    iframe { width: 100%; height: 720px; border: 1px solid #314253; border-radius: 10px;
+      background: #101720; display: block; }
+    aside { border: 1px solid #2e4052; border-radius: 10px; background: #121b25; overflow: hidden; }
+    .composer-head { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 14px; border-bottom: 1px solid #28394a; font-size: 13px; }
+    #draft-state { color: #f0b866; font-size: 12px; font-variant-numeric: tabular-nums; }
+    #draft { min-height: 240px; max-height: 380px; overflow: auto; padding: 12px 14px; }
+    #draft:empty::before { content: "尚无草稿。先在上方外框里指认，再点「带入当前会话」。";
+      color: #72879a; font-size: 13px; display: block; line-height: 1.7; }
+    .node { border: 1px solid #33495c; background: #162432; border-radius: 8px; padding: 10px 11px; margin-bottom: 10px; }
+    .node[data-node-kind="quote"] { border-left: 3px solid #58b7e8; }
+    .node[data-node-kind="text"] { border-left: 3px solid #f0b866; }
+    .node-label { color: #86a2ba; font-size: 11px; margin-bottom: 6px; letter-spacing: .03em; }
+    .node-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .hint { color: #8196aa; font-size: 12px; line-height: 1.65; padding: 0 14px 12px; margin: 0; }
+    #delivery { margin: 0; border-top: 1px solid #28394a; padding: 12px 14px; min-height: 72px;
+      white-space: pre-wrap; overflow-wrap: anywhere; color: #b8c9da; font-size: 12px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="kicker">探针 3 · 离线组装验证 · 模拟 DSH 会话页</div>
+      <h1>指认进入 DSH 输入框，但不自动发送</h1>
+    </div>
+    <div id="connection" data-state="waiting">连接外框…</div>
+  </header>
+  <main>
+    <section>
+      <p class="label">外框（真实探针 3 页面，独立 origin，真实 iframe）</p>
+      <iframe id="shell" title="探针 3 外框"></iframe>
+    </section>
+    <aside aria-label="模拟 DSH 输入框">
+      <div class="composer-head">
+        <strong>模拟 DSH 输入框</strong>
+        <span id="draft-state">草稿 · 未发送</span>
+      </div>
+      <div id="draft" aria-live="polite"></div>
+      <p class="hint">只接住公开 <code>inputActions</code> 的调用；不调用发送接口。这是测试替身，不是真机输入框。</p>
+      <pre id="delivery"></pre>
+    </aside>
+  </main>
+  <script type="module" src="/harness.js"></script>
+</body>
+</html>

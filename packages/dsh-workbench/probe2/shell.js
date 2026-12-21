@@ -26,6 +26,13 @@
   const audit = document.getElementById('audit');
   const clearButton = document.getElementById('clear-btn');
   const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+  const PROBE3 = new URLSearchParams(window.location.search).get('probe') === '3';
+  const P3_CHANNEL = 'dsh-workbench-probe3';
+  const handoff = document.getElementById('handoff');
+  const handoffTitle = document.getElementById('handoff-title');
+  const handoffDetail = document.getElementById('handoff-detail');
+  const handoffStatus = document.getElementById('handoff-status');
+  const handoffButton = document.getElementById('handoff-insert');
 
   const HINTS = {
     element: '点成果中的任一元素；外框只在成果上方描边。',
@@ -49,6 +56,14 @@
   let childWin = null;
   let overlayRaf = 0;
   let textRaf = 0;
+  const handoffState = {
+    parentOrigin: null,
+    requestId: null,
+    busy: false,
+    inserted: false,
+    uncertain: false,
+    result: null,
+  };
 
   const normalizeText = (value) => String(value == null ? '' : value)
     .replace(/\u00a0/g, ' ')
@@ -89,6 +104,166 @@
       button.setAttribute('aria-pressed', button.dataset.mode === state.mode ? 'true' : 'false');
     }
     modeHint.textContent = HINTS[state.mode];
+  };
+
+  const updateHandoffUi = () => {
+    if (!PROBE3) return;
+    const selection = state.selection;
+    handoff.hidden = false;
+    if (!selection) {
+      handoffTitle.textContent = '先在上方指认一个元素或一段文字';
+      handoffDetail.textContent = '只把这一次指认带入当前会话输入框；不带整页，不自动发送。';
+    } else if (selection.kind === 'element') {
+      handoffTitle.textContent = `已指认元素 · ${selection.tag}`;
+      handoffDetail.textContent = `${selection.selector} · ${truncate(selection.text, 72) || '（无文字）'}`;
+    } else {
+      handoffTitle.textContent = `已指认文字 · ${selection.text.length} 字`;
+      handoffDetail.textContent = `${selection.selector} · “${truncate(selection.text, 72)}”`;
+    }
+    let statusText;
+    let statusState = 'idle';
+    if (!handoffState.parentOrigin) {
+      statusText = '正在等待 DSH 会话页连接…（单独打开此页不会发送）';
+    } else if (handoffState.busy) {
+      statusText = '正在把这一次指认带入 DSH 输入框…';
+      statusState = 'busy';
+    } else if (handoffState.result) {
+      statusText = handoffState.result.message;
+      statusState = handoffState.result.state;
+    } else if (handoffState.inserted) {
+      statusText = '已带入 DSH 输入框（未发送）。请到本会话输入框核对后手动发送。';
+      statusState = 'ok';
+    } else if (selection) {
+      statusText = '尚未带入。点击「带入下一句」只会写入 DSH 草稿，不会自动发送。';
+    } else {
+      statusText = '尚未指认。';
+    }
+    handoffStatus.textContent = statusText;
+    handoffStatus.dataset.state = statusState;
+    handoffButton.disabled = !selection || !handoffState.parentOrigin || handoffState.busy
+      || handoffState.inserted || handoffState.uncertain;
+    handoffButton.textContent = handoffState.busy
+      ? '带入中…'
+      : handoffState.inserted
+        ? '已带入（未发送）'
+        : handoffState.uncertain
+          ? '未确认，重新选取'
+          : '带入下一句';
+  };
+
+  const postToDshParent = (payload) => {
+    if (!PROBE3 || !handoffState.parentOrigin || window.parent === window) return false;
+    try {
+      window.parent.postMessage({ channel: P3_CHANNEL, ...payload }, handoffState.parentOrigin);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const publicSelection = () => (state.selection ? {
+    kind: state.selection.kind,
+    selector: truncate(state.selection.selector, 300),
+    text: truncate(state.selection.text, 600),
+    tag: state.selection.kind === 'element' ? state.selection.tag : null,
+  } : null);
+
+  const publishSelection = () => {
+    if (!PROBE3) return;
+    postToDshParent({ type: 'selection', selection: publicSelection() });
+  };
+
+  const noteProbe3SelectionChanged = () => {
+    if (!PROBE3) return;
+    handoffState.requestId = null;
+    handoffState.busy = false;
+    handoffState.inserted = false;
+    handoffState.uncertain = false;
+    handoffState.result = null;
+    updateHandoffUi();
+    publishSelection();
+  };
+
+  const requestInsert = () => {
+    if (!PROBE3) return;
+    if (handoffState.busy || handoffState.inserted || handoffState.uncertain) return;
+    if (!state.selection || !handoffState.parentOrigin) return;
+    handoffState.busy = true;
+    handoffState.result = null;
+    handoffState.requestId = `p3-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const requestId = handoffState.requestId;
+    updateHandoffUi();
+    if (!postToDshParent({ type: 'insert-request', requestId })) {
+      handoffState.busy = false;
+      handoffState.requestId = null;
+      handoffState.result = { state: 'error', message: '无法向 DSH 会话页发送请求；未插入任何内容。' };
+      updateHandoffUi();
+      return;
+    }
+    window.setTimeout(() => {
+      if (handoffState.requestId !== requestId || !handoffState.busy) return;
+      handoffState.busy = false;
+      handoffState.requestId = null;
+      handoffState.uncertain = true;
+      handoffState.result = {
+        state: 'error',
+        message: '没有收到 DSH 回执，是否已带入未确认。请先检查输入框；如确实没有引用，再重新选取后重试。',
+      };
+      updateHandoffUi();
+    }, 6000);
+  };
+
+  const onPageMessage = (event) => {
+    if (!PROBE3 || window.parent === window || event.source !== window.parent) return;
+    if (!event.origin || event.origin === 'null') return;
+    const data = event.data;
+    if (!data || typeof data !== 'object' || data.channel !== P3_CHANNEL) return;
+    if (handoffState.parentOrigin && event.origin !== handoffState.parentOrigin) return;
+    if (data.type === 'hello') {
+      const first = handoffState.parentOrigin === null;
+      handoffState.parentOrigin = event.origin;
+      updateHandoffUi();
+      if (first) publishSelection();
+      return;
+    }
+    if (data.type === 'insert-result') {
+      if (!handoffState.busy || typeof data.requestId !== 'string' || data.requestId !== handoffState.requestId) return;
+      handoffState.busy = false;
+      handoffState.requestId = null;
+      const ok = data.ok === true;
+      const quoteInserted = data.quoteInserted === true;
+      handoffState.inserted = ok || quoteInserted;
+      handoffState.result = {
+        state: ok ? 'ok' : quoteInserted ? 'partial' : 'error',
+        message: typeof data.message === 'string' && data.message.trim()
+          ? truncate(data.message, 240)
+          : (ok ? '已带入 DSH 输入框（未发送）。' : '带入失败，未收到原因。'),
+      };
+      updateHandoffUi();
+    }
+  };
+
+  const initProbe3 = () => {
+    if (!PROBE3) return;
+    document.title = '共享案台 M1 · 探针 3';
+    document.body.dataset.probe = '3';
+    const eyebrow = document.querySelector('.bar .eyebrow');
+    const heading = document.querySelector('.bar h1');
+    if (eyebrow) eyebrow.textContent = '共享案台 M1 · 探针 3';
+    if (heading) heading.textContent = '指认带入下一句';
+    frame.title = '探针 3 成果页面（与此外框同源）';
+    handoff.hidden = false;
+    handoffButton.addEventListener('click', requestInsert);
+    window.addEventListener('message', onPageMessage);
+    const announceReady = () => {
+      if (window.parent === window) return;
+      try {
+        window.parent.postMessage({ channel: P3_CHANNEL, type: 'ready' }, '*');
+      } catch { /* 忽略 */ }
+    };
+    announceReady();
+    window.addEventListener('load', announceReady);
+    updateHandoffUi();
   };
 
   const rectOf = (node) => {
@@ -180,6 +355,7 @@
         state.selection = null;
         overlay.replaceChildren();
         renderDetails();
+        noteProbe3SelectionChanged();
         return;
       }
       drawBoxes([rectOf(node)], 'element');
@@ -206,6 +382,7 @@
       try { childWin.getSelection()?.removeAllRanges(); } catch { /* 忽略 */ }
     }
     renderDetails();
+    noteProbe3SelectionChanged();
   };
 
   const renderDetails = () => {
@@ -263,6 +440,7 @@
     };
     drawOverlay();
     renderDetails();
+    noteProbe3SelectionChanged();
   };
 
   const captureTextSelection = () => {
@@ -275,6 +453,7 @@
         state.audit = null;
         overlay.replaceChildren();
         renderDetails();
+        noteProbe3SelectionChanged();
       }
       return;
     }
@@ -297,6 +476,7 @@
     };
     drawOverlay();
     renderDetails();
+    noteProbe3SelectionChanged();
   };
 
   const scheduleTextCapture = () => {
@@ -322,6 +502,7 @@
       state.audit = null;
       overlay.replaceChildren();
       renderDetails();
+      noteProbe3SelectionChanged();
     }
   };
 
@@ -398,6 +579,7 @@
     updateOriginUi();
     updateModeUi();
     renderDetails();
+    noteProbe3SelectionChanged();
   };
 
   const snapshot = () => {
@@ -438,6 +620,23 @@
         mode: button.dataset.mode,
         pressed: button.getAttribute('aria-pressed') === 'true',
       })),
+      probe: PROBE3 ? 3 : 2,
+      handoff: PROBE3 ? {
+        visible: !handoff.hidden,
+        title: handoffTitle.textContent,
+        detail: handoffDetail.textContent,
+        status: handoffStatus.textContent,
+        state: handoffStatus.dataset.state,
+        buttonDisabled: handoffButton.disabled,
+        buttonLabel: handoffButton.textContent,
+        connected: handoffState.parentOrigin !== null,
+        parentOrigin: handoffState.parentOrigin,
+        busy: handoffState.busy,
+        inserted: handoffState.inserted,
+        uncertain: handoffState.uncertain,
+        requestId: handoffState.requestId,
+        selection: publicSelection(),
+      } : null,
     };
   };
 
@@ -452,6 +651,7 @@
   frame.addEventListener('error', () => failFrame(new Error('iframe load error')));
   updateOriginUi();
   updateModeUi();
+  initProbe3();
   // 先挂 load 监听，再给 src，避免错过非常快的本地加载。
   frame.src = './fixture.html';
 })();
