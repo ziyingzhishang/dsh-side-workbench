@@ -1,7 +1,7 @@
 # M0 迁移与回滚记录
 
 - 迁移时间：2026-12-21 16:26–16:29 CST
-- 状态：**M0 代码、测试、文档与 profile 链接已完成；真机重启 smoke 待用户确认。M0 尚未整体验收。**
+- 状态：**M0 已验收（2026-12-21 16:35 CST）。** 代码、测试、文档、profile 链接与真机 smoke 均通过；下一步进入 M1 探针。
 - 新仓：`/Users/xudong/Documents/deepseek-harness/dsh-side-workbench`
 - 旧源目录：`/Users/xudong/Documents/deepseek-harness/default-workspace/packages/html-live-preview`（至今原样保留，作为快速回退副本；运行时已不再引用）
 
@@ -106,5 +106,9 @@ readlink -f "$P/node_modules/@local/html-live-preview"
 | 1:1 迁移、不加功能 | 完成 | 首提交 `de021d0`；与旧目录 `diff -qr`；行为代码零修改 |
 | `npm test` 全绿、`frame-ancestors` 金断言 | 完成 | 2026-12-21 exit 0；三组全过；host 断言逐字通过 |
 | profile 运行时引用指向新仓 | 完成 | 四处链接已核对；旧路径在活跃配置中 0 命中（历史 `.bak-*` 不算运行时引用） |
-| 真机原预览仍正常 | **待用户确认** | 需要用户重启 DSH 后打开 `hlp-selfcheck/index.html`，看到六行全部通过 |
-| 旧目录不再被引用 | 完成（运行时） | `package.json` / lock / 内部 lock / `.modules.yaml` 均无旧路径；目录暂留作回退副本，M0 smoke 通过后可归档或删除 |
+| 真机原预览仍正常 | 完成 | 用户正常重启 DSH 后打开 `hlp-selfcheck/index.html`，确认自检页六行全绿并回复「M0 smoke 通过」（2026-12-21 16:35 CST）；新进程（PID 19160）从新仓路径提供 39417 服务。 |
+| 旧目录不再被引用 | 完成（运行时） | `package.json` / lock / 内部 lock / `.modules.yaml` 均无旧路径；目录暂留作回退副本，后续可在确认无需快速回退后归档或删除 |
+
+## 验收结论
+
+M0 全部验收项通过。用户确认取代了等待项；本记录不把离线测试当作真机证据。下一阶段按顺序只启动 M1 第一条探针。
