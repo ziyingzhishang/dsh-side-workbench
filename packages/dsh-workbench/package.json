@@ -1,0 +1,30 @@
+{
+  "name": "@local/dsh-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "共享案台 M1：最小真机探针（当前仅页面标签重启恢复探针）",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "scripts": {
+    "verify": "node verify-probe1.mjs",
+    "test": "npm run verify"
+  }
+}

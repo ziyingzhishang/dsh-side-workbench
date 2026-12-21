@@ -8,7 +8,7 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "npm run verify --workspace=@local/html-live-preview",
-    "verify": "npm run verify --workspace=@local/html-live-preview"
+    "test": "npm run verify --workspace=@local/html-live-preview && npm run verify --workspace=@local/dsh-workbench",
+    "verify": "npm run verify --workspace=@local/html-live-preview && npm run verify --workspace=@local/dsh-workbench"
   }
 }
