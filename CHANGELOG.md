@@ -1,11 +1,12 @@
 # Changelog
 
-## 0.1.0-probe2 — 2026-12-21 — M1 探针 2（离线通过，待真机）
+## 0.1.0-probe2 — 2026-12-21 — M1 探针 2（真机通过）
 
+- 真机通过：用户 2026-12-21 23:25 CST 回复「探针2通过」，确认 DSH 正式页面标签中同源外框的标注与逐行描边；判读与复核步骤见 [docs/m1-probe2.md](docs/m1-probe2.md)。
 - `@local/dsh-workbench` 增加第二个正式 `sidebarRightTabs` 页面 kind 与引导入口「探针 2 · 同源外框」；探针 1 保留。
 - Host 增加 `POST /api/dsh-workbench/probe2/open`：懒启动随机端口 + 一次性 token 的临时本机服务；只服务固定外框 / 夹具文件。
 - 外框与成果真实同源：元素按“唯一 id 优先、否则 nth-of-type 路径”定位，文字用原生选区 + `Range.getClientRects()` 逐行描边；描边仅在外框 overlay 上，不注入成果、不放松成果的严格 `meta CSP`；另有暂停模式让成果自己的按钮恢复工作。
-- 新增真实 headless Chrome 离线验证（真实鼠标点击 / 拖选、未改写审计、380px 重排）共 65 项全绿；证据截图在 `docs/evidence/`。**尚未 DSH 真机通过，不进入探针 3。**
+- 新增真实 headless Chrome 离线验证（真实鼠标点击 / 拖选、未改写审计、380px 重排）共 65 项全绿；证据截图在 `docs/evidence/`。
 - `@local/html-live-preview` 零行为修改。探针 2 复用已有 profile `link:`，未新增 profile 变更。
 
 ## 0.1.0-probe1 — 2026-12-21 — M1 探针 1（真机通过）
