@@ -2,7 +2,7 @@
 
 在 DSH 里，和 AI 对同一个看得见的成果持续协作：AI 带来成果并修改，改完自动可见，我能指出位置让下一句生效。源文件仍是唯一事实来源；工作台不是另一个编辑器、聊天框或通用浏览器。
 
-> **当前状态：M0 已验收；M1 探针 1（页面标签重启恢复）真机通过（2026-12-21 17:21 CST）；M1 探针 2（同源外框选取）真机通过（2026-12-21 23:25 CST，用户回复「探针2通过」）；M1 探针 3（指认带入输入框）实现完成、离线验证 106 项通过（2026-12-21 23:34 CST），DSH 真机待确认。** `@local/html-live-preview` 仍保持 M0 行为不变；`@local/dsh-workbench` 目前是三个最小页面标签探针，不是完整工作台。M1 的共享案台页面、AI 呈报、自动更新、连续 5 轮修改及第三条真机探针的通过结论尚未成立；本仓不宣称已经达到 M1 验收。
+> **当前状态：M0 已验收；M1 三条探针按序真机通过：探针 1（页面标签重启恢复）2026-12-21 17:21 CST；探针 2（同源外框选取）2026-12-21 23:25 CST，用户回复「探针2通过」；探针 3（指认带入下一轮）2026-12-21 23:41 CST，用户回复「探针3通过」，同一轮模型答出动态回执码 P3-E951D70F 与目标 #report-title。** `@local/html-live-preview` 仍保持 M0 行为不变；`@local/dsh-workbench` 目前是三个最小页面标签探针，不是完整工作台。M1 的共享案台页面、AI 呈报、自动更新、连续 5 轮修改与整体验收尚未成立；本仓不宣称已经达到 M1 验收。
 
 ## 当前范围（M0）
 
@@ -11,7 +11,7 @@
 - 补齐 README、MIT `LICENSE`、`CHANGELOG.md`、根 `npm test`、`frame-ancestors` 金断言、真机 smoke 清单和 profile 链接回滚记录。
 - **不新增功能。** 不在搬家时预拆 `workbench-core` / `dsh-workbench` 空包；M1 探针通过后再按批准方案拆最小核心。现在的代码结构是刻意的 1:1 迁移。
 
-范围、批准原文与停止条件见 [docs/scope-m0-m1.md](docs/scope-m0-m1.md)；探针 1 的最小实现、两步真机操作与判读见 [docs/m1-probe1.md](docs/m1-probe1.md)；探针 2 的实现、离线验证、真机操作与判读见 [docs/m1-probe2.md](docs/m1-probe2.md)；探针 3 的实现、安全边界、离线证据与待办真机步骤见 [docs/m1-probe3.md](docs/m1-probe3.md)。
+范围、批准原文与停止条件见 [docs/scope-m0-m1.md](docs/scope-m0-m1.md)；探针 1 的最小实现、两步真机操作与判读见 [docs/m1-probe1.md](docs/m1-probe1.md)；探针 2 的实现、离线验证、真机操作与判读见 [docs/m1-probe2.md](docs/m1-probe2.md)；探针 3 的实现、安全边界、离线证据与真机通过结论见 [docs/m1-probe3.md](docs/m1-probe3.md)。
 
 ## 目录
 
@@ -38,7 +38,7 @@ dsh-side-workbench/
     artifact-model.md       # 多制品如何统一（架构约束，非本轮实现承诺）
     m1-probe1.md            # 探针 1 的操作、判读与回滚
     m1-probe2.md            # 探针 2 的实现、边界、离线证据与真机操作
-    m1-probe3.md            # 探针 3 的实现、边界、离线证据与待办真机操作
+    m1-probe3.md            # 探针 3 的实现、边界、离线证据与真机通过结论
     evidence/               # 探针 2 / 3 的真实 headless Chrome 截图
   package.json              # npm workspaces 与根测试入口
   CHANGELOG.md
@@ -79,7 +79,7 @@ npx --yes pnpm@11.28.5 --dir "$HOME/.dsh/profiles/desktop" install --ignore-scri
 
 - 当前服务使用进程级 token、旧 query-token 兼容、宽 `Access-Control-Allow-Origin`、无 iframe `sandbox`，路径校验只做字面解析而非 `realpath`。这些是 **M0 刻意保留的旧行为**，不是安全模型；M1 的最小安全护槛必须在真机探针与验收前补上，M2 才做完整隔离、稳定 origin 与跨重启恢复。
 - 探针 2 使用随机端口 + 一次性 token，只服务固定夹具，**不是** M2 的稳定 origin；它已在 DSH 真机确认通过，验证同源读取、逐行描边与未改写。外框与成果同源是该探针为读取 DOM 主动选择的前提，不是最终安全模型。
-- 探针 3 的父页面与输入框离线验证使用测试替身，**不是** DSH 真机。引用与提问是否真的落入可见输入框、是否可移除、手动发送后真实模型是否答出本次回执码与目标，仍待用户按 [docs/m1-probe3.md](docs/m1-probe3.md) 确认。
+- 探针 3 已由用户真机确认通过：引用与提问落入真实输入框并可见、可移除，带入后未自动发送；用户手动发送后，模型答出本次回执码 P3-E951D70F 与目标 #report-title。离线验证仍使用测试替身，不是 DSH 真机截图。详见 [docs/m1-probe3.md](docs/m1-probe3.md)。
 - M1 先用本地交互式 HTML 验证一条完整协作往返；三条关键探针（页面标签重启恢复、同源外框选取、指认进入真实下一轮）任一失败，就停在方案层，不用复制路径、截图或贴报错冒充闭环。
 - Markdown、图片、视频、Word、PPT、Excel 等制品如何统一，已作为设计约束记录在 [docs/artifact-model.md](docs/artifact-model.md)；M1 只实现 HTML 适配器，不为这些格式预先承诺交付时间或功能。
 
