@@ -286,6 +286,7 @@ try {
   ok(url.startsWith(`http://${pa.artifactId}.localhost:${port}/`), '服务 URL origin=<artifactId>.localhost:<port>');
   let res = await request(port, { hostHeader: hostOf(url), path: pathOf(url) });
   ok(res.status === 200 && res.headers['content-security-policy']?.includes("frame-ancestors") && res.headers['content-security-policy']?.includes("'sha256-"), 'shell 200，CSP 为内容哈希且允许本机父级嵌入');
+  ok(res.headers['content-security-policy'].includes("frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell"), 'shell CSP 允许 DSH 桌面 dsh-app 顶层嵌入（真机桌面回归）');
   ok(!res.headers['content-security-policy'].includes('unsafe-inline'), 'shell CSP 无 unsafe-inline');
   ok(res.body.includes('dsh-workbench-m2') && res.body.includes("frame.src = '../' + safeEntry") && res.body.includes('__workbenchM2Shell'), 'M2 壳使用 m2 频道与同 origin 相对入口');
   ok(res.body.includes('window.__workbenchM2Shell'), 'M2 壳导出新探针名');
