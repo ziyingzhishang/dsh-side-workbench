@@ -1,0 +1,217 @@
+{
+  "startedAt": "2026-12-22T03:27:32.887Z",
+  "suite": "dsh-workbench M2a live acceptance",
+  "ok": true,
+  "environment": {
+    "node": "v24.14.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "dshApp": "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness",
+    "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "dshHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m2a-live-8k6yGl/home",
+    "workspace": "/Users/xudong/Documents/deepseek-harness/default-workspace",
+    "sessionId": "session-48d30095-304a-463f-9317-d311cdf8ea11",
+    "ports": {
+      "dsh": 62215,
+      "workbench": 45831
+    }
+  },
+  "checks": [
+    {
+      "id": "A0",
+      "label": "全新 DSH_HOME 启动真实 DSH 与 headless Chrome，创建真实会话并打开共享案台",
+      "pass": true,
+      "detail": "session-48d30095-304a-463f-9317-d311cdf8ea11"
+    },
+    {
+      "id": "A1-1",
+      "label": "完整重启 DSH 后仍是同一真实会话、同一成果 A 和当前修订",
+      "pass": true,
+      "detail": "rev=rv-2a284231062699259be6ef6c5850d3c4c486a660c74622067880c455e5f87fe4"
+    },
+    {
+      "id": "A1-2",
+      "label": "重启后上一有效指认可点击带入，输入框出现旧回执的引用文本",
+      "pass": true,
+      "detail": "receipt=WB-8055ac38"
+    },
+    {
+      "id": "A1-3",
+      "label": "引用只进入输入框，未自动发送会话消息",
+      "pass": true,
+      "detail": "notice=已放入输入框（未发送）。请补充要求后手动发送。"
+    },
+    {
+      "id": "A3-1",
+      "label": "重启前 A 页面已写入 localStorage 标记/计数与 IndexedDB 标记",
+      "pass": true,
+      "detail": "origin=http://wb-381bf675.localhost:45831"
+    },
+    {
+      "id": "A3-2",
+      "label": "A 的站点 origin 由稳定成果子域与固定端口组成",
+      "pass": true,
+      "detail": "http://wb-381bf675.localhost:45831"
+    },
+    {
+      "id": "A2-1",
+      "label": "离线改文件并完整重启后显示最新修订",
+      "pass": true,
+      "detail": "rv-2a2842310 → rv-3642d73ba"
+    },
+    {
+      "id": "A2-2",
+      "label": "旧指认在界面明确标为失效并说明原因（文件已更新），展示旧回执",
+      "pass": true,
+      "detail": "原指认已失效 · 回执 WB-8055ac38 | 成果文件已更新，原指认所在修订已过期。旧回执不能带入，也不会自动重新定位；请从当前修订重新选取。 | 原修订 rv-2a284231062699259be6ef6c5850d3c4c486a660c74622067880c455e5f87fe4 → 当前修订 rv-3642d73ba746ec662051364b0a7639547353943cb4bfefbdc31c0808ac298"
+    },
+    {
+      "id": "A2-3",
+      "label": "失效回执不提供带入入口，不是当前活动选区",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "A2-4",
+      "label": "旧回执和旧修订在服务端也被拒绝（409）",
+      "pass": true,
+      "detail": "insert=409/TARGET_NOT_CURRENT select=409/STALE_REVISION"
+    },
+    {
+      "id": "A2-5",
+      "label": "拒绝后仍不静默重新锚定：回执、旧修订与 stale 保持原样",
+      "pass": true,
+      "detail": "target.revision=rv-2a2842310"
+    },
+    {
+      "id": "A3-3",
+      "label": "完整重启后 localStorage 标记与计数仍可读",
+      "pass": true,
+      "detail": "A-local-1/2"
+    },
+    {
+      "id": "A3-4",
+      "label": "完整重启后 IndexedDB 标记仍可读",
+      "pass": true,
+      "detail": "A-idb-1"
+    },
+    {
+      "id": "A3-5",
+      "label": "站点 origin 未变且是重新加载的页面（非旧 DOM 残留）",
+      "pass": true,
+      "detail": "http://wb-381bf675.localhost:45831 load b1i0zkqq28a → 7vwxmtsnuox"
+    },
+    {
+      "id": "A2-6",
+      "label": "最新 HTML 与 CSS 均已生效",
+      "pass": true,
+      "detail": "M2a 验收成果 A · 离线更新第三修订 / rgb(245, 240, 225)"
+    },
+    {
+      "id": "A2-7",
+      "label": "可在界面清除失效指认，清除后不再展示旧回执",
+      "pass": true,
+      "detail": "target=null"
+    },
+    {
+      "id": "A2-8",
+      "label": "当前修订可重新指认为全新回执，旧 stale 不再阻止协作",
+      "pass": true,
+      "detail": "new receipt=WB-d7603117"
+    },
+    {
+      "id": "R1-1",
+      "label": "运行期改文件后最新修订自动进入画面，不被未带入选区暂缓",
+      "pass": true,
+      "detail": "rv-3642d73ba → rv-8fe618d9a / title=M2a 验收成果 A · 运行期更新第四修订"
+    },
+    {
+      "id": "R1-2",
+      "label": "运行期修订变化立即撤掉可带入入口，原选区不再是活动选区",
+      "pass": true,
+      "detail": "selected=false insert=0"
+    },
+    {
+      "id": "R1-3",
+      "label": "运行期旧回执在服务端标记 stale、保留旧修订且未误记 insertedAt",
+      "pass": true,
+      "detail": "target.revision=rv-3642d73ba"
+    },
+    {
+      "id": "R1-4",
+      "label": "另一窗口在同一修订替换选区后，本窗旧选区同步撤销且不提供带入",
+      "pass": true,
+      "detail": "new receipt=WB-463c43d4 / 当前选区已在其他窗口更新或清除，已同步撤销；请重新选取。"
+    }
+  ],
+  "result": {
+    "A1": {
+      "description": "真实重启后有效指认可再次带入，不自动发送",
+      "revision": "rv-2a284231062699259be6ef6c5850d3c4c486a660c74622067880c455e5f87fe4",
+      "receipt": "WB-8055ac38",
+      "insertedAt": 1797910065862,
+      "screenshots": [
+        "docs/evidence/m2a-live/a1-restored-selection.png",
+        "docs/evidence/m2a-live/a1-inserted.png"
+      ]
+    },
+    "A2": {
+      "description": "离线改文件后显示新修订，旧指认标记 stale 且不能带入/重锚",
+      "oldRevision": "rv-2a284231062699259be6ef6c5850d3c4c486a660c74622067880c455e5f87fe4",
+      "newRevision": "rv-3642d73ba746ec662051364b0a7639547353943cb4bfefbdc31c0808ac298851",
+      "oldReceipt": "WB-8055ac38",
+      "staleReason": "revision-changed",
+      "uiText": "原指认已失效 · 回执 WB-8055ac38\n成果文件已更新，原指认所在修订已过期。旧回执不能带入，也不会自动重新定位；请从当前修订重新选取。\n原修订 rv-2a284231062699259be6ef6c5850d3c4c486a660c74622067880c455e5f87fe4 → 当前修订 rv-3642d73ba746ec662051364b0a7639547353943cb4bfefbdc31c0808ac298851\n清除失效指认",
+      "backendInsertStatus": 409,
+      "backendSelectStatus": 409,
+      "cleared": true,
+      "newReceipt": "WB-d7603117",
+      "screenshots": [
+        "docs/evidence/m2a-live/a2-stale.png",
+        "docs/evidence/m2a-live/a2-reselected.png",
+        "docs/evidence/m2a-live/a2-runtime-stale.png",
+        "docs/evidence/m2a-live/a2-recovered.png"
+      ]
+    },
+    "R1": {
+      "description": "有效未带入选区遇运行期改文件：不暂缓、立即失效且不可带入；他窗替换选区同步撤销",
+      "oldRevision": "rv-3642d73ba746ec662051364b0a7639547353943cb4bfefbdc31c0808ac298851",
+      "runtimeRevision": "rv-8fe618d9ae4596b57d4abadea65fc039188d7a0120a6a4df3c7be69d2c1a935f",
+      "receipt": "WB-d7603117",
+      "ui": {
+        "revision": "rv-8fe618d9ae4596b57d4abadea65fc039188d7a0120a6a4df3c7be69d2c1a935f",
+        "selected": "false",
+        "deferred": "false",
+        "hasStale": "true",
+        "reason": "revision-changed",
+        "receipt": "WB-d7603117",
+        "insertCount": 0
+      },
+      "title": "M2a 验收成果 A · 运行期更新第四修订",
+      "otherWindowTargetReceipt": "WB-463c43d4",
+      "otherWindowUi": {
+        "selected": "false",
+        "insertCount": 0,
+        "notice": "当前选区已在其他窗口更新或清除，已同步撤销；请重新选取。"
+      },
+      "screenshots": [
+        "docs/evidence/m2a-live/a2-runtime-stale.png",
+        "docs/evidence/m2a-live/a2-other-window-replaced.png"
+      ]
+    },
+    "A3": {
+      "description": "完整重启后同源 localStorage 与 IndexedDB 保留",
+      "origin": "http://wb-381bf675.localhost:45831",
+      "localStorageMarker": "A-local-1",
+      "localStorageCounter": "2",
+      "indexedDBMarker": "A-idb-1",
+      "beforeLoadId": "b1i0zkqq28a",
+      "afterLoadId": "7vwxmtsnuox",
+      "html": "M2a 验收成果 A · 离线更新第三修订",
+      "background": "rgb(245, 240, 225)",
+      "screenshot": "docs/evidence/m2a-live/a3-after-restart.png"
+    }
+  },
+  "durationMs": 23100,
+  "finishedAt": "2026-12-22T03:27:55.987Z"
+}

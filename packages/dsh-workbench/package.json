@@ -1,17 +1,22 @@
 {
   "name": "@local/dsh-workbench",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
-  "description": "共享案台 M1：三条最小真机探针（页面标签重启恢复、同源外框选取、指认带入下一句）",
+  "description": "共享案台 M2a：持久多成果、恢复与过期、稳定 origin 的只读成果服务",
   "type": "module",
   "exports": {
     ".": "./index.js",
-    "./client": "./client.js"
+    "./client": "./client-m2.js"
   },
   "files": [
     "index.js",
+    "index-m1.js",
     "client.js",
+    "client-m2.js",
+    "m2-assets",
+    "m1-assets",
+    "lib",
     "cordis.patch.yml",
     "server.js",
     "probe2"
@@ -26,7 +31,7 @@
     }
   },
   "scripts": {
-    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs",
+    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs",
     "test": "npm run verify"
   }
 }

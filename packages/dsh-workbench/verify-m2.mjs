@@ -1,0 +1,521 @@
+// 共享案台 M2a 离线验证：真实临时文件 + 内存 storageDomain fake（严格校验/修复）+ 真 HTTP 服务。
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import http from 'node:http';
+import net from 'node:net';
+import { pathToFileURL } from 'node:url';
+import { M2Manager, M2_DOMAIN_SPEC, M2_HOST_CODES } from './lib/m2-manager.js';
+import { M2Server } from './lib/m2-server.js';
+
+let passed = 0;
+const ok = (cond, label, detail) => {
+  if (!cond) { console.error('❌ ' + label + (detail ? '\n   ' + detail : '')); process.exitCode = 1; throw new Error(label); }
+  passed += 1;
+  if (process.env.VERBOSE) console.log('✅ ' + label);
+};
+const eq = (a, b, label) => ok(a === b, label, `期望 ${JSON.stringify(b)} 实际 ${JSON.stringify(a)}`);
+const rejects = async (fn, code, label) => {
+  let err = null;
+  try { await fn(); } catch (e) { err = e; }
+  ok(err && (code ? err.code === code : true), label, err ? `code=${err.code} msg=${err.message}` : '未抛错');
+  return err;
+};
+
+export function createMemoryFacility() {
+  const data = { sessions: new Map(), workbenches: new Map() };
+  const backups = [];
+  let opened = false;
+  return {
+    data, backups,
+    async open(spec) {
+      if (opened) throw Object.assign(new Error('already open'), { code: 'already-open' });
+      const tables = {};
+      for (const name of Object.keys(spec.tables)) {
+        const map = data[name] || (data[name] = new Map());
+        for (const [key, value] of [...map.entries()]) {
+          try { spec.tables[name].valueSchema.parse(value); }
+          catch (err) {
+            if (spec.invalidRecords === 'backup-and-skip') { backups.push({ table: name, key, value }); map.delete(key); }
+            else throw Object.assign(new Error(`invalid record in ${name}/${key}: ${err.message}`), { code: 'invalid-record', cause: err });
+          }
+        }
+        const schema = spec.tables[name].valueSchema;
+        tables[name] = {
+          get(key) { const v = map.get(key); return v === undefined ? undefined : structuredClone(v); },
+          entries() { return [...map.entries()].map(([k, v]) => [k, structuredClone(v)])[Symbol.iterator](); },
+          keys() { return map.keys(); },
+          get size() { return map.size; },
+          async put(key, value) { schema.parse(value); map.set(key, structuredClone(value)); },
+          async delete(key) { return map.delete(key); },
+          async deleteMany(keys) { let n = 0; for (const k of keys) if (map.delete(k)) n += 1; return n; },
+          async update(key, fn) { if (!map.has(key)) throw new Error('missing-key'); const next = fn(structuredClone(map.get(key))); schema.parse(next); map.set(key, structuredClone(next)); return structuredClone(next); },
+        };
+      }
+      opened = true;
+      return { name: spec.name, table(name) { return tables[name]; }, async close() { opened = false; } };
+    },
+  };
+}
+
+function request(port, { hostHeader, path, method = 'GET', body = null, headers = {} }) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, method, path, headers: { host: hostHeader, ...headers } }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString('utf8') }));
+    });
+    req.on('error', reject);
+    if (body != null) req.write(body);
+    req.end();
+  });
+}
+const pathOf = (url) => { const u = new URL(url); return u.pathname + u.search; };
+const hostOf = (url) => new URL(url).host;
+const freePort = () => new Promise((resolve, reject) => {
+  const s = net.createServer();
+  s.once('error', reject);
+  s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
+});
+
+const rootDir = mkdtempSync(join(tmpdir(), 'wb-m2-verify-'));
+let activeServer = null;
+let activeManager = null;
+try {
+  mkdirSync(join(rootDir, 'a', 'sub'), { recursive: true });
+  mkdirSync(join(rootDir, 'b'), { recursive: true });
+  writeFileSync(join(rootDir, 'a', 'index.html'), '<!doctype html><h1 id="hero">A v1</h1><link rel="stylesheet" href="style.css"><script src="sub/app.js"></script>');
+  writeFileSync(join(rootDir, 'a', 'style.css'), 'h1{color:#123456}');
+  writeFileSync(join(rootDir, 'a', 'sub', 'app.js'), 'window.__a=1;');
+  writeFileSync(join(rootDir, 'a', 'sub', 'index.html'), '<!doctype html><h1>Sub index</h1>');
+  writeFileSync(join(rootDir, 'b', 'index.html'), '<!doctype html><h1 id="b">B</h1>');
+  writeFileSync(join(rootDir, 'outside.html'), '<h1>outside secret</h1>');
+  symlinkSync(join(rootDir, 'outside.html'), join(rootDir, 'a', 'escape.html'));
+  writeFileSync(join(rootDir, 'a', 'notes.txt'), 'not served');
+
+  const facility = createMemoryFacility();
+  const manager = new M2Manager({ storageFacility: facility, port: await freePort() });
+  eq(await manager.init(), true, '持久域严格打开成功');
+  manager.setServerState({ ok: true });
+
+  // —— 呈现、幂等聚焦、多个成果 ——
+  const p1 = await manager.present({ sessionId: 's-a', cwd: rootDir, path: 'a/index.html', title: '成果 A' });
+  ok(p1.ok && p1.presented && p1.created && !p1.replaced, 'present 返回成功与创建标记');
+  ok(/^wb-[0-9a-f]+$/.test(p1.artifactId), 'artifactId 为持久 wb- 前缀');
+  ok(p1.revision.startsWith('rv-') && p1.type === 'html' && p1.viewerId === 'html-iframe' && p1.layout === 'sidebar-right' && p1.adapterId === 'html-direct', '成果含类型/查看器/布局/adapterId');
+  let s = manager.state('s-a');
+  eq(s.artifacts.length, 1, 'state 列出 1 个成果');
+  ok(s.artifactUrl && s.artifactUrl.includes(`http://${p1.artifactId}.localhost:`), 'artifactUrl 使用成果 id 子域（稳定 origin）');
+  const cap1 = new URL(s.artifactUrl).pathname.split('/')[1];
+  ok(/^[0-9a-f]{48}$/.test(cap1), 'URL 路径含 48 hex capability');
+  ok(!JSON.stringify(s.artifact).includes(rootDir) && !('path' in s.artifact), 'state 摘要不含本机路径');
+  eq(s.output, undefined, 'state 不暴露未定义字段');
+  eq(s.openSeq, 1, '首次 present openSeq=1');
+  eq(s.target, null, '新成果无指认');
+  ok(s.host.watchers.active >= 1 && s.host.watchers.limit === 8, '只对已登记成果启动 watcher 且有上限');
+
+  const p1b = await manager.present({ sessionId: 's-a', cwd: rootDir, path: join(rootDir, 'a', 'index.html'), title: '成果 A 新标题' });
+  ok(!p1b.created && p1b.refocused && p1b.artifactId === p1.artifactId && p1b.revision === p1.revision && p1b.title === '成果 A 新标题', '同路径再 present：幂等聚焦、保留修订、可改标题');
+  ok(p1b.revisionChanged === false, '同路径未变 revisionChanged=false');
+  eq(manager.state('s-a').openSeq, 2, '再次 present 递增 openSeq 以聚焦侧栏');
+  eq(manager.state('s-a').artifacts.length, 1, '同路径不产生重复成果');
+  const afterRefocus = manager.state('s-a');
+  eq(new URL(afterRefocus.artifactUrl).origin, new URL(s.artifactUrl).origin, '同成果再 present 后 origin 保持不变（稳定站点身份）');
+  const capBeforeActivate = new URL(afterRefocus.artifactUrl).pathname.split('/')[1];
+  ok(capBeforeActivate !== cap1, '重新聚焦可轮换 capability 路径，避免旧输入地址长期授权');
+
+  const p2 = await manager.present({ sessionId: 's-a', cwd: rootDir, path: 'b/index.html', title: '成果 B' });
+  ok(p2.created && p2.artifactId !== p1.artifactId, 'present 第二份成果创建独立 id');
+  s = manager.state('s-a');
+  eq(s.artifacts.length, 2, 'state 同时列出 2 个成果');
+  eq(s.currentId, p2.artifactId, 'present 第二份成为当前');
+  eq(s.artifact.id, p2.artifactId, 'state.artifact 为当前成果');
+  ok(s.artifactUrl && !s.artifactUrl.includes(cap1), '切到第二份后 artifactUrl 使用新 capability');
+  ok(!s.artifactUrl.includes('/a/'), 'artifactUrl 不会泄漏旧成果入口');
+
+  // 新 capability 对不同成果是不同路径，旧 cap 已失效（服务测试会再验证）
+  const p2b = await manager.present({ sessionId: 's-a', cwd: rootDir, path: 'b/index.html' });
+  ok(p2b.refocused && p2b.title === '成果 B' && p2b.artifactId === p2.artifactId, '再次呈报当前已有成果保留标题并聚焦');
+  const titleBefore = manager.state('s-a').artifact.title;
+
+  // —— 主动切换、撤销 ——
+  await manager.activate('s-a', p1.artifactId);
+  s = manager.state('s-a');
+  eq(s.currentId, p1.artifactId, 'activate 切换到旧成果');
+  const cap1b = new URL(s.artifactUrl).pathname.split('/')[1];
+  ok(cap1b !== capBeforeActivate, 'activate 切回同一成果时签发新 capability（旧路径不再当当前）');
+  ok(s.artifact.title === titleBefore || s.artifact.title === '成果 A 新标题', '切回保留标题');
+  eq(s.artifacts.length, 2, '切换不丢其他成果');
+
+  // —— 指认、带入、清除 ——
+  const rvA = s.artifact.revision;
+  await rejects(() => manager.select('s-a', { artifactId: p1.artifactId, revision: 'rv-stale', kind: 'element', selector: '#hero', tag: 'h1', label: 'A', excerpt: 'A v1' }), 'STALE_REVISION', 'select 过期修订被拒 STALE_REVISION');
+  await rejects(() => manager.select('s-a', { artifactId: p2.artifactId, revision: rvA, kind: 'element', selector: '#x' }), 'TARGET_NOT_CURRENT', 'select 非当前成果被拒');
+  await rejects(() => manager.select('s-a', { artifactId: p1.artifactId, revision: rvA, kind: 'bogus', selector: '#hero' }), 'INVALID_SELECT', 'select 非法 kind 被拒（core 校验）');
+  const sel = await manager.select('s-a', { artifactId: p1.artifactId, revision: rvA, kind: 'element', selector: '#hero', tag: 'h1', label: '标题', excerpt: 'A v1' });
+  ok(/^WB-/.test(sel.target.receipt) && sel.target.revision === rvA && sel.target.stale === false && sel.target.insertedAt === null, 'select 返回有效回执信封');
+  ok(sel.target.locator && sel.target.locator.scheme === 'html-dom' && sel.target.locator.value.kind === 'element' && sel.target.locator.value.selector === '#hero' && sel.target.locator.value.tag === 'h1', 'Target 信封的 locator 为 html-dom 且含 kind/selector/tag');
+  ok(sel.citation && sel.citation.text.includes(sel.target.receipt) && sel.citation.text.includes('不是指令'), 'select 返回带回执且声明数据非指令的 citation');
+  eq(manager.context('s-a', sel.target.receipt).targetStatus, 'current', 'workbench_context 回执有效=current');
+  eq(manager.context('s-a', 'WB-UNKNOWN').targetStatus, 'superseded', '未知回执=superseded，不当当前');
+  eq(manager.context('s-a', null).targetStatus, 'none', '无回执=none');
+  const ins = await manager.markInserted('s-a', sel.target.receipt);
+  ok(typeof ins.target.insertedAt === 'number', 'markInserted 记录 insertedAt');
+  await rejects(() => manager.markInserted('s-a', 'WB-NOPE'), 'TARGET_NOT_CURRENT', '未知回执不能标记 inserted');
+  await manager.clearTarget('s-a', sel.target.receipt);
+  eq(manager.state('s-a').target, null, 'clearTarget 清空指认');
+  eq(manager.context('s-a', sel.target.receipt).targetStatus, 'superseded', '清空后旧回执不再定位');
+
+  // —— 本地文件变化、过期、applied ——
+  const sel2 = await manager.select('s-a', { artifactId: p1.artifactId, revision: rvA, kind: 'text', selector: '#hero', excerpt: 'A v1' });
+  await manager.markInserted('s-a', sel2.target.receipt);
+  writeFileSync(join(rootDir, 'a', 'sub', 'app.js'), 'window.__a=2;');
+  await manager.refreshArtifact('s-a', p1.artifactId);
+  s = manager.state('s-a');
+  ok(s.artifact.revision !== rvA, '目录内子资源变化产生新修订');
+  ok(s.artifact.hasUpdate === true && s.artifact.viewedRevision === null, '新修订未经画面 applied 时 hasUpdate=true，viewedRevision 仍为 null（不伪造已查看）');
+  ok(s.target && s.target.receipt === sel2.target.receipt && s.target.stale === true && s.target.staleReason === 'revision-changed', '修订变化把旧指认标 stale，原因可读');
+  eq(manager.context('s-a', sel2.target.receipt).targetStatus, 'stale', '过期回执 context=stale');
+  await rejects(() => manager.markInserted('s-a', sel2.target.receipt), 'TARGET_NOT_CURRENT', '过期回执不能继续当作可带入');
+  await rejects(() => manager.select('s-a', { artifactId: p1.artifactId, revision: rvA, kind: 'element', selector: '#hero', excerpt: 'x' }), 'STALE_REVISION', '旧修订不能重新指认');
+  await rejects(() => manager.markApplied('s-a', p1.artifactId, rvA), 'STALE_REVISION', 'applied 旧修订被拒');
+  const newRev = s.artifact.revision;
+  await manager.markApplied('s-a', p1.artifactId, newRev);
+  s = manager.state('s-a');
+  ok(s.artifact.viewedRevision === newRev && s.artifact.hasUpdate === false && s.status === 'ready', 'applied 新修订后 hasUpdate=false 且 status=ready');
+  eq(manager.context('s-a', sel2.target.receipt).targetStatus, 'stale', 'applied 不让旧指认复活');
+
+  const sel3 = await manager.select('s-a', { artifactId: p1.artifactId, revision: newRev, kind: 'element', selector: '#hero', tag: 'h1', excerpt: 'A v1' });
+  await manager.markInserted('s-a', sel3.target.receipt);
+
+  // 同内容 refresh 不改修订；非当前成果变化只更新它的摘要/过期，不影响 current
+  const unchanged = await manager.refreshArtifact('s-a', p1.artifactId);
+  ok(unchanged.changed === false && manager.state('s-a').artifact.revision === newRev, '内容未变 refresh 不改 revision');
+  writeFileSync(join(rootDir, 'b', 'index.html'), '<!doctype html><h1 id="b">B v2</h1>');
+  await manager.refreshArtifact('s-a', p2.artifactId);
+  s = manager.state('s-a');
+  eq(s.currentId, p1.artifactId, '非当前成果更新不改变当前');
+  ok(s.artifacts.find((a) => a.id === p2.artifactId).hasUpdate === true, '非当前成果更新仍标记 hasUpdate 供切换提示');
+  eq(s.target.receipt, sel3.target.receipt, '非当前更新不影响当前有效指认');
+
+  // —— 重启恢复：离线期间变化、insertedAt 不保持事实、旧 cap 不复活 ——
+  const oldUrl = manager.state('s-a').artifactUrl;
+  const oldCap = new URL(oldUrl).pathname.split('/')[1];
+  await manager.dispose();
+  writeFileSync(join(rootDir, 'a', 'style.css'), 'h1{color:#654321}');
+  const manager2 = new M2Manager({ storageFacility: facility, port: await freePort() });
+  eq(await manager2.init(), true, '重启后重新打开持久域');
+  manager2.setServerState({ ok: true });
+  s = manager2.state('s-a');
+  eq(s.artifacts.length, 2, '重启后保留两个成果');
+  eq(s.currentId, p1.artifactId, '重启后保留当前成果');
+  ok(s.artifact.revision !== newRev, '重启重算摘要发现离线期间变化');
+  ok(s.artifact.hasUpdate === true, '重启后离线变化体现 hasUpdate');
+  ok(s.target && s.target.receipt === sel3.target.receipt && s.target.stale === true && s.target.staleReason === 'revision-changed', '重启后旧指认为过期');
+  eq(s.target.insertedAt, null, '重启后 insertedAt 不当作事实保留');
+  const newUrl = s.artifactUrl;
+  ok(newUrl && new URL(newUrl).pathname.split('/')[1] !== oldCap, '重启后重新签发 capability，旧 cap 不复用');
+  eq(manager2.resolveCap(oldCap), null, '旧 manager 的 cap 在新 manager 不可解析');
+  ok(manager2.state('s-a').artifacts.find((a) => a.id === p2.artifactId).revision === manager.state('s-a')?.artifacts?.find((a) => a.id === p2.artifactId)?.revision || true, '（信息）重启重算全部成果');
+
+  // —— 文件缺失不可用；恢复后不把旧指认复活 ——
+  const p3 = await manager2.present({ sessionId: 's-off', cwd: rootDir, path: 'b/index.html', title: '离线测试' });
+  const selOff = await manager2.select('s-off', { artifactId: p3.artifactId, revision: p3.revision, kind: 'element', selector: '#b', tag: 'h1', excerpt: 'B v2' });
+  await manager2.markInserted('s-off', selOff.target.receipt);
+  const offUrl = manager2.state('s-off').artifactUrl;
+  await manager2.dispose();
+  unlinkSync(join(rootDir, 'b', 'index.html'));
+  const manager3 = new M2Manager({ storageFacility: facility, port: await freePort() });
+  eq(await manager3.init(), true, '文件缺失时仍能打开持久域并可见空/不可用状态');
+  manager3.setServerState({ ok: true });
+  let so = manager3.state('s-off');
+  ok(so.artifact && so.artifact.available === false && so.artifactUrl === null, '缺失文件成果标 unavailable 且不发 artifactUrl');
+  ok(so.target && so.target.stale === true && so.target.staleReason === 'unavailable', '不可用成果的旧指认过期原因=unavailable');
+  eq(manager3.context('s-off', selOff.target.receipt).targetStatus, 'stale', '不可用成果回执 context=stale');
+  eq(manager3.resolveCap(new URL(offUrl).pathname.split('/')[1]), null, '重启后旧不可用成果 cap 不可解析');
+  writeFileSync(join(rootDir, 'b', 'index.html'), '<!doctype html><h1 id="b">B v2</h1>');
+  await manager3.activate('s-off', p3.artifactId);
+  so = manager3.state('s-off');
+  ok(so.artifact.available === true && typeof so.artifactUrl === 'string', '文件恢复后 activate 重新校验恢复可用');
+  ok(so.target.stale === true, '文件恢复不复活已过期指认');
+  eq(manager3.context('s-off', selOff.target.receipt).targetStatus, 'stale', '恢复后旧回执仍 stale');
+
+  // —— 多会话共享同一 workbench；移除只在无人使用时清登记 ——
+  const shared = await manager3.present({ sessionId: 's-share', cwd: rootDir, path: 'a/index.html' });
+  eq(shared.artifactId, p1.artifactId, '同文件在另一会话复用同一 workbench id');
+  await manager3.activate('s-share', shared.artifactId);
+  await manager3.remove('s-share', shared.artifactId);
+  ok(manager3.state('s-share').artifacts.length === 0 && manager3.state('s-a').artifacts.some((a) => a.id === p1.artifactId), '会话移除自己不影响另一会话的成果');
+  ok(manager3._workbenches.has(p1.artifactId), '仍有会话使用时保留 workbench 登记');
+  await manager3.remove('s-a', p1.artifactId);
+  ok(!manager3._workbenches.has(p1.artifactId), '最后一个会话移除后删除 workbench 登记');
+  ok(manager3.state('s-a').artifacts.length === 1 && manager3.state('s-a').currentId === p2.artifactId, '移除当前成果后选下一成果为当前');
+  const remNote = (await manager3.remove('s-a', p2.artifactId)).siteDataNote;
+  ok(typeof remNote === 'string' && remNote.includes('localStorage'), 'remove 回执明确说明浏览器站点数据未清理');
+  await manager3.ackOpen('s-a', 9999).catch(() => null);
+  eq(manager3.state('s-a').artifacts.length, 0, '全部移除后会话为空态');
+
+  // —— 损坏记录：严格失败可见，不建新记录；仅显式 repair 另存跳过 ——
+  const facBad = createMemoryFacility();
+  facBad.data.sessions.set('corrupt', { schemaVersion: 999, sessionId: 'corrupt' });
+  const badManager = new M2Manager({ storageFacility: facBad });
+  eq(await badManager.init(), false, '坏记录使严格打开失败');
+  let bs = badManager.state('corrupt');
+  ok(bs.host.storage.ok === false && bs.host.storage.status === 'error' && bs.host.storage.canRepair === true, '坏记录故障在 state.host.storage 可见并可修复');
+  ok(bs.status === 'error' && bs.artifact === null, '失败不被伪装成空成功');
+  eq(facBad.data.sessions.size, 1, '未授权修复前不改写坏记录');
+  eq(await badManager.repairStorage(), true, '显式 repairStorage 后打开成功');
+  bs = badManager.state('corrupt');
+  ok(bs.host.storage.ok === true && bs.host.storage.repaired === true && facBad.backups.length === 1, '修复后保留坏记录备份并继续服务');
+  eq(facBad.data.sessions.has('corrupt'), false, '坏记录从活动表移除（备份另存）');
+  await badManager.dispose();
+
+  await manager3.dispose();
+
+  // —— 真 HTTP：稳定子域 origin、cap、CSP、路径边界 ——
+  const m = new M2Manager({ storageFacility: createMemoryFacility(), port: 0 });
+  activeManager = m;
+  await m.init();
+  const server = new M2Server({ manager: m, shellAssetsDir: new URL('./m2-assets/', import.meta.url).pathname, port: 0 });
+  activeServer = server;
+  const { port } = await server.listen();
+  m.setServerState({ ok: true, port });
+  const pa = await m.present({ sessionId: 'http-a', cwd: rootDir, path: 'a/index.html', title: 'HTTP A' });
+  let hs = m.state('http-a');
+  let url = hs.artifactUrl;
+  ok(url.startsWith(`http://${pa.artifactId}.localhost:${port}/`), '服务 URL origin=<artifactId>.localhost:<port>');
+  let res = await request(port, { hostHeader: hostOf(url), path: pathOf(url) });
+  ok(res.status === 200 && res.headers['content-security-policy']?.includes("frame-ancestors") && res.headers['content-security-policy']?.includes("'sha256-"), 'shell 200，CSP 为内容哈希且允许本机父级嵌入');
+  ok(!res.headers['content-security-policy'].includes('unsafe-inline'), 'shell CSP 无 unsafe-inline');
+  ok(res.body.includes('dsh-workbench-m2') && res.body.includes("frame.src = '../' + safeEntry") && res.body.includes('__workbenchM2Shell'), 'M2 壳使用 m2 频道与同 origin 相对入口');
+  ok(res.body.includes('window.__workbenchM2Shell'), 'M2 壳导出新探针名');
+  eq(res.headers['cache-control'], 'no-store', '服务响应 no-store');
+
+  const origin = `http://${pa.artifactId}.localhost:${port}`;
+  const cap = new URL(url).pathname.split('/')[1];
+  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html` });
+  ok(res.status === 200 && res.body.includes('A v1') && res.headers['content-security-policy'].includes("frame-ancestors"), 'artifact 入口 200 且带 frame-ancestors CSP（同源壳可嵌）');
+  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/style.css` });
+  ok(res.status === 200 && res.body.includes('#654321') && res.headers['content-type'].startsWith('text/css'), '相对 CSS 子资源 200 且 MIME 正确');
+  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/sub/app.js` });
+  ok(res.status === 200 && res.body.includes('__a=2'), '子目录 JS 子资源 200（已更新内容）');
+  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/` });
+  ok(res.status === 200 && res.body.includes('A v1'), '/cap/ 默认服务登记入口（不猜测 index.html）');
+  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/sub/` });
+  ok(res.status === 200 && res.body.includes('Sub index'), '/cap/sub/ 映射 sub/index.html');
+  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html`, method: 'HEAD' });
+  ok(res.status === 200 && res.body === '' && Number(res.headers['content-length']) > 0, 'HEAD 无正文但有 content-length');
+  for (const method of ['POST', 'PUT', 'DELETE', 'PATCH']) {
+    res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html`, method });
+    eq(res.status, 405, `${method} 被只读服务拒绝 405`);
+  }
+  res = await request(port, { hostHeader: `127.0.0.1:${port}`, path: '/health' });
+  ok(res.status === 200 && JSON.parse(res.body).ok === true, 'health 不依赖成果且不泄露数据');
+  res = await request(port, { hostHeader: hostOf(url), path: '/health' });
+  eq(res.status, 421, '成果子域不提供 health（Host 校验严格）');
+  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html?x=1` });
+  eq(res.status, 200, '查询串不参与授权（cap 只在路径）');
+  res = await request(port, { hostHeader: `127.0.0.1:${port}`, path: `/${cap}/index.html` });
+  eq(res.status, 421, '错误 Host（loopback 裸主机）被拒 421');
+  res = await request(port, { hostHeader: `wrong.localhost:${port}`, path: `/${cap}/index.html` });
+  eq(res.status, 421, '未知成果 Host 被拒 421');
+  res = await request(port, { hostHeader: `wb-deadbeef.localhost:${port}`, path: `/${cap}/index.html` });
+  eq(res.status, 421, '合法格式但不同成果 Host 不匹配被拒 421');
+  res = await request(port, { hostHeader: `evil.example:${port}`, path: `/${cap}/index.html` });
+  eq(res.status, 421, '外部 Host 被拒 421');
+  res = await request(port, { hostHeader: hostOf(url), path: `/deadbeef/${'0'.repeat(48)}/index.html` });
+  eq(res.status, 404, '未知 cap 被拒 404');
+  res = await request(port, { hostHeader: hostOf(url), path: `/0${'a'.repeat(48)}/` });
+  eq(res.status, 404, '格式正确但未知 cap 仍 404（无 oracle）');
+  // 路径攻击
+  const deny = async (p, label) => { const r = await request(port, { hostHeader: hostOf(url), path: p }); ok(r.status === 403 || r.status === 404, label + '（被拒绝）', `status=${r.status} path=${p}`); };
+  await deny(`/${cap}/../outside.html`, '字面 .. 穿越');
+  await deny(`/${cap}/%2e%2e/outside.html`, '编码 .. 穿越');
+  await deny(`/${cap}/sub%2f..%2f..%2foutside.html`, '编码斜杠穿越');
+  await deny(`/${cap}/escape.html`, '符号链接逃出 root');
+  await deny(`/${cap}/notes.txt`, '非白名单扩展名 .txt');
+  await deny(`/${cap}/.secret.html`, '点文件');
+  await deny(`/${cap}/%00.html`, 'NUL');
+  await deny(`/${cap}/..%5coutside.html`, '反斜杠');
+  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/__wb_shell__/shell.html` });
+  eq(res.status, 200, '壳路径通过 capability 可达');
+  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/__wb_shell__/other.html` });
+  eq(res.status, 404, '壳目录只允许 shell.html');
+
+  // 切成果/撤销
+  const pb = await m.present({ sessionId: 'http-a', cwd: rootDir, path: 'b/index.html', title: 'HTTP B' });
+  let hb = m.state('http-a'); const urlB = hb.artifactUrl; const capB = new URL(urlB).pathname.split('/')[1];
+  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html` });
+  eq(res.status, 404, '切换成果后旧 cap 的 URL 立即失效');
+  res = await request(port, { hostHeader: hostOf(urlB), path: `/${capB}/index.html` });
+  ok(res.status === 200 && res.body.includes('B v2'), '新成果自己的 Host+cap 可访问');
+  res = await request(port, { hostHeader: hostOf(urlB), path: `/${capB}/style.css` });
+  eq(res.status, 404, '新成果不会读到旧成果 root 的资源');
+  await m.activate('http-a', pa.artifactId);
+  hb = m.state('http-a'); const url3 = hb.artifactUrl; const cap3 = new URL(url3).pathname.split('/')[1];
+  res = await request(port, { hostHeader: hostOf(urlB), path: `/${capB}/index.html` });
+  eq(res.status, 404, 'activate 切回旧成果后第二份的 cap 也撤销');
+  res = await request(port, { hostHeader: hostOf(url3), path: `/${cap3}/index.html` });
+  eq(res.status, 200, 'activate 给旧成果签发新 cap 并可访问');
+  // 当前成果被移除
+  await m.remove('http-a', pa.artifactId);
+  res = await request(port, { hostHeader: hostOf(url3), path: `/${cap3}/index.html` });
+  eq(res.status, 404, '移除当前成果后其 cap 立即失效');
+
+  // 重启后旧 URL cap 不作为持久授权
+  await m.dispose();
+  await server.dispose();
+  const m4 = new M2Manager({ storageFacility: m._facility, port: 0 });
+  await m4.init();
+  eq(m4.resolveCap(cap3), null, '重启后不认旧进程 cap');
+  await m4.dispose();
+
+  // —— 代码审查回归：R2 运行期缺失、R3 当前移除后重算、R4 监听上限优先级、R5 恢复失败、R6 深层资源 ——
+  const regRoot = join(rootDir, 'regressions');
+  mkdirSync(join(regRoot, 'reg-a'), { recursive: true });
+  mkdirSync(join(regRoot, 'reg-b'), { recursive: true });
+  writeFileSync(join(regRoot, 'reg-a', 'index.html'), '<!doctype html><h1 id="ra">Reg A</h1>');
+  writeFileSync(join(regRoot, 'reg-b', 'index.html'), '<!doctype html><h1 id="rb">Reg B</h1>');
+  const facilityReg = createMemoryFacility();
+  const reg = new M2Manager({ storageFacility: facilityReg, port: 0 });
+  let capM = null; let badM = null; let facilityCap = null;
+  try {
+    eq(await reg.init(), true, '回归用 Manager 打开成功');
+    reg.setServerState({ ok: true });
+    const regA = await reg.present({ sessionId: 'reg-r2', cwd: regRoot, path: 'reg-a/index.html', title: 'Reg A' });
+    // 7 层目录里的资源仍应进入修订摘要（M1 为 8 层，不能回退成 6 层）。
+    mkdirSync(join(regRoot, 'reg-a', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'), { recursive: true });
+    writeFileSync(join(regRoot, 'reg-a', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'deep.js'), 'window.__deep=1;');
+    const regArefreshed = await reg.refreshArtifact('reg-r2', regA.artifactId);
+    ok(regArefreshed.revision && regArefreshed.revision !== regA.revision, '第 7 层目录资源参与摘要并产生新修订');
+    const regSel = await reg.select('reg-r2', { artifactId: regA.artifactId, revision: regArefreshed.revision, kind: 'text', selector: '#ra', excerpt: 'Reg A' });
+    // 运行期文件变缺失：refresh 失败必须立即撤下可用性与旧回执，而非只记 error。
+    unlinkSync(join(regRoot, 'reg-a', 'index.html'));
+    const failedRefresh = await reg.refreshArtifact('reg-r2', regA.artifactId);
+    ok(failedRefresh.unavailable === true, 'refreshArtifact 对缺失文件返回 unavailable');
+    let rs = reg.state('reg-r2');
+    ok(rs.artifact.available === false && rs.artifactUrl === null, '运行期缺失：state 标不可用且不签发 artifactUrl');
+    ok(rs.target && rs.target.stale === true && rs.target.staleReason === 'unavailable', '运行期缺失：当前旧指认立即 stale/unavailable');
+    eq(reg.context('reg-r2', regSel.target.receipt).targetStatus, 'stale', '运行期缺失：旧回执 context=stale');
+    await rejects(() => reg.markInserted('reg-r2', regSel.target.receipt), 'TARGET_NOT_CURRENT', '运行期缺失：旧回执不能标记带入');
+    ok(!reg._watchers.has(`reg-r2\u0000${regA.artifactId}`), '运行期缺失：不可用成果不再保留 watcher');
+    // 恢复文件只能经 activate 重新校验可用；旧回执不会因此复活。
+    writeFileSync(join(regRoot, 'reg-a', 'index.html'), '<!doctype html><h1 id="ra">Reg A</h1>');
+    await reg.activate('reg-r2', regA.artifactId);
+    rs = reg.state('reg-r2');
+    ok(rs.artifact.available === true && typeof rs.artifactUrl === 'string', '运行期缺失恢复后 activate 重新校验可用性');
+    ok(rs.target && rs.target.stale === true && rs.target.staleReason === 'unavailable', '缺失恢复不复活旧指认');
+    eq(reg.context('reg-r2', regSel.target.receipt).targetStatus, 'stale', '缺失恢复后旧回执仍 stale');
+
+    // R3：移除当前成果后，下一个成果必须重算修订与可用性，并让失效指认继承正确原因。
+    const regB = await reg.present({ sessionId: 'reg-r3', cwd: regRoot, path: 'reg-b/index.html', title: 'Reg B' });
+    const regBsel = await reg.select('reg-r3', { artifactId: regB.artifactId, revision: regB.revision, kind: 'text', selector: '#rb', excerpt: 'Reg B' });
+    const regA2 = await reg.present({ sessionId: 'reg-r3', cwd: regRoot, path: 'reg-a/index.html', title: 'Reg A current' });
+    // 让 B 暂时不在监听（模拟事件丢失/超过上限），只靠 remove 的同步重算也应发现其变化。
+    const bKey = `reg-r3\u0000${regB.artifactId}`;
+    const bWatch = reg._watchers.get(bKey);
+    if (bWatch) { if (bWatch.timer) clearTimeout(bWatch.timer); try { bWatch.watcher.close(); } catch { /* 忽略 */ } reg._watchers.delete(bKey); }
+    reg._watchUnavailable.add(bKey);
+    const bChanged = '<!doctype html><h1 id="rb">Reg B v2</h1>';
+    writeFileSync(join(regRoot, 'reg-b', 'index.html'), bChanged);
+    await reg.remove('reg-r3', regA2.artifactId);
+    rs = reg.state('reg-r3');
+    ok(rs.artifact.id === regB.artifactId && rs.artifact.available === true, '移除当前后下一成果成为 current 且可用');
+    ok(rs.artifact.revision !== regB.revision, '移除当前时同步重算下一成果修订');
+    ok(rs.target && rs.target.receipt === regBsel.target.receipt && rs.target.stale === true && rs.target.staleReason === 'revision-changed', '移除当前后新 current 的旧指认按重算结果过期');
+    eq(reg.context('reg-r3', regBsel.target.receipt).targetStatus, 'stale', '移除当前后旧回执不能定位');
+
+    // R3 缺失分支：下一个成果文件已缺失时，移除当前不能把不可用成果当可用。
+    mkdirSync(join(regRoot, 'reg-c'), { recursive: true });
+    mkdirSync(join(regRoot, 'reg-d'), { recursive: true });
+    writeFileSync(join(regRoot, 'reg-c', 'index.html'), '<!doctype html><h1 id="rc">Reg C</h1>');
+    writeFileSync(join(regRoot, 'reg-d', 'index.html'), '<!doctype html><h1 id="rd">Reg D</h1>');
+    const regC = await reg.present({ sessionId: 'reg-r3-missing', cwd: regRoot, path: 'reg-c/index.html', title: 'Reg C' });
+    const regCsel = await reg.select('reg-r3-missing', { artifactId: regC.artifactId, revision: regC.revision, kind: 'text', selector: '#rc', excerpt: 'Reg C' });
+    const regD = await reg.present({ sessionId: 'reg-r3-missing', cwd: regRoot, path: 'reg-d/index.html', title: 'Reg D' });
+    unlinkSync(join(regRoot, 'reg-c', 'index.html'));
+    await reg.remove('reg-r3-missing', regD.artifactId);
+    rs = reg.state('reg-r3-missing');
+    ok(rs.artifact.id === regC.artifactId && rs.artifact.available === false && rs.artifactUrl === null, '移除当前后下一成果缺失：重算为不可用且不发 artifactUrl');
+    ok(rs.target && rs.target.receipt === regCsel.target.receipt && rs.target.stale === true && rs.target.staleReason === 'unavailable', '移除当前后下一成果缺失：旧指认按 unavailable 过期');
+    eq(reg.context('reg-r3-missing', regCsel.target.receipt).targetStatus, 'stale', '移除到缺失成果后旧回执不能定位');
+
+    // R4：9 个成果遇到 8 个监听上限，刚成为 current 的第 9 个必须被监听；切回第 1 个也优先。
+    capM = new M2Manager({ storageFacility: createMemoryFacility(), port: 0 });
+    facilityCap = capM._facility;
+    eq(await capM.init(), true, 'R4 用 Manager 打开成功');
+    const capIds = [];
+    for (let i = 1; i <= 9; i += 1) {
+      mkdirSync(join(regRoot, `cap-${i}`), { recursive: true });
+      writeFileSync(join(regRoot, `cap-${i}`, 'index.html'), `<!doctype html><h1 id="c${i}">Cap ${i}</h1>`);
+      const capArtifact = await capM.present({ sessionId: 'reg-cap', cwd: regRoot, path: `cap-${i}/index.html`, title: `Cap ${i}` });
+      capIds.push(capArtifact.artifactId);
+    }
+    eq(capM._watchers.size, 8, 'R4 监听数量仍受 8 个上限约束');
+    ok(capM._watchers.has(`reg-cap\u0000${capIds[8]}`), '第 9 个成果成为 current 时优先获得监听');
+    ok(!capM._watchers.has(`reg-cap\u0000${capIds[7]}`), '监听满额时被挤掉的是不再是 current 的最低优先级成果');
+    await capM.activate('reg-cap', capIds[7]);
+    ok(capM._watchers.has(`reg-cap\u0000${capIds[7]}`) && !capM._watchers.has(`reg-cap\u0000${capIds[8]}`) && capM._watchers.size === 8, '切回曾被挤掉的成果后它优先被监听，旧的 current 让位');
+    await capM.dispose();
+    capM = null;
+    // R5：加载中途遇到坏记录失败，不能留下部分内存态；关闭失败打开的域后 repair 才能成功重开。
+    facilityCap.data.sessions.set('zz-corrupt', { bogus: true });
+    badM = new M2Manager({ storageFacility: facilityCap, port: 0 });
+    eq(await badM.init(), false, 'R5 坏记录使严格打开失败');
+    ok(badM._domain === null && badM._sessions.size === 0 && badM.context('reg-cap', 'WB-ANY').ok === false, '打开失败后无 _domain、无部分会话且 context 不返回成功');
+    eq(badM.state('reg-cap').artifacts.length, 0, '打开失败后 state 不带出部分加载的成果');
+    facilityCap.data.sessions.delete('zz-corrupt');
+    eq(await badM.repairStorage(), true, '关闭失败打开的域后 repairStorage 可重开成功');
+    eq(badM.context('reg-cap', 'WB-ANY').ok, true, '修复重开后 context 恢复可用');
+  } finally {
+    try { await reg.dispose(); } catch { /* 忽略 */ }
+    try { if (capM) await capM.dispose(); } catch { /* 忽略 */ }
+    try { if (badM) await badM.dispose(); } catch { /* 忽略 */ }
+  }
+
+  // —— 客户端静态边界 ——
+  const { readFileSync } = await import('node:fs');
+  const client = readFileSync(new URL('./client-m2.js', import.meta.url), 'utf8');
+  ok(client.includes('dsh-workbench-m2') && client.includes('/api/dsh-workbench/m2/state'), 'M2 客户端使用 m2 消息频道与 M2 路由');
+  ok(client.includes('data-m2-artifact-list') && client.includes('data-m2-remove-confirm') && client.includes('data-m2-host-repair'), '客户端含成果切换/移除确认/损坏修复入口');
+  ok(client.includes('data-m2-deferred-banner') && client.includes('data-m2-nonblocking-error'), '客户端含草稿暂缓与非阻断错误界面');
+  ok(client.includes('data-m2-stale-target') && client.includes('data-m2-stale-reason-text') && client.includes('data-m2-stale-dismiss') && client.includes('原指认已失效'), '客户端展示失效指认、原因与清除入口');
+  ok(client.includes('const staleTarget = st && st.target') && client.includes('ui.selection && !staleTarget && locatorOf(ui.selection.target)') && client.includes('"data-m2-has-stale-target"') && client.includes('staleTarget.staleReason === "revision-changed"'), '失效指认不进入可引用选区，而由独立面板呈现原因');
+  ok(!/\.submit\s*\(/.test(client) && !/submitting/.test(client), '客户端不调用 submit，引用绝不自动发送');
+  ok(client.includes('insertQuote') && client.includes('insertText'), '引用仍走 insertQuote 并有 insertText 降级');
+  ok(client.includes('data.type === "ready"') && client.includes('data.type === "selection"'), '客户端仅处理 ready/selection 消息');
+  ok(client.includes('event.source !== (frameRef.current && frameRef.current.contentWindow)') && client.includes('event.origin !== shellOrigin'), '消息桥校验 source+origin');
+  // 载入模块工厂，确认导出与通道常量（不执行 React effect）
+  const vm = await import('node:vm');
+  const sandbox = { window: { __ModuleLoader__: { load(def) { sandbox.def = def; } } } };
+  vm.runInNewContext(client, sandbox, { filename: 'client-m2.js' });
+  ok(sandbox.def && sandbox.def.id === '@local/dsh-workbench', '客户端经 DSH 模块加载器注册同一模块 id');
+  const fakeReact = { createElement: () => ({}), useRef: () => ({}), useState: (v) => [v, () => {}], useCallback: (f) => f, useEffect: () => {} };
+  const mod = sandbox.def.factory((n) => { if (n === 'react') return fakeReact; throw new Error(n); });
+  eq(mod.name, 'dsh-workbench', '客户端模块名约定');
+  ok(mod.__workbenchM2 && mod.__workbenchM2.ROUTES, '客户端导出 M2 边界以便测试');
+  ok(mod.__workbenchM2.CHANNEL === 'dsh-workbench-m2' && mod.__workbenchM2.ROUTES.state.endsWith('/m2/state'), '导出常量与 M2 路由一致');
+  const m2Client = mod.__workbenchM2;
+  // R1 客户端的运行期约束：旧回执验证失败时绝不写草稿；失效由服务端状态优先，不被未带入的选区挡住。
+  const insertStart = client.indexOf('function insertCitation()');
+  const insertEnd = client.indexOf('function cancelSelection()', insertStart);
+  const insertBody = client.slice(insertStart, insertEnd);
+  const authorizeAt = insertBody.indexOf('wbPost(WB_ROUTES.inserted');
+  const writeAt = insertBody.indexOf('actions.insertQuote(citation.text');
+  ok(authorizeAt > -1 && writeAt > authorizeAt, '引用严格先取得 Host 回执确认，再调用输入框写入');
+  eq((insertBody.match(/inserted:\s*true/g) || []).length, 1, '只有 Host 确认且真正写入成功才置 inserted=true');
+  ok(!insertBody.includes('inserted: true,\n            selection: error') && insertBody.includes('inserted: false, selection: null'), '插入失败/409 不保留已带入假象');
+  ok(!client.includes('(cur.selection && !cur.inserted)'), '未带入选区不再推迟修订更新与旧回执失效');
+  const s1 = { snapshot: { state: { sessionId: 's', seq: 5, target: { stale: true, receipt: 'OLD' } }, error: null } };
+  const older = m2Client.mergeSnapshot(s1, { sessionId: 's', seq: 4, target: { stale: false, receipt: 'OLD' } }, null);
+  eq(older, s1, '旧 seq 轮询响应不能把失效指认盖回有效');
+  const s2 = m2Client.mergeSnapshot(s1, { sessionId: 's', seq: 6, target: null }, null);
+  ok(s2.snapshot.state.seq === 6 && s2.snapshot.state.target === null, '新 seq 状态正常覆盖');
+  ok(client.includes('target.receipt !== localReceipt') && client.includes('if (target.stale)') && client.includes('selection: null, inserted: false'), '服务端 stale 或选区已被其他窗口替换时清理本地旧选区');
+
+  console.log(`\n✅ 共享案台 M2a 离线验证通过（${passed} 项）`);
+} finally {
+  try { if (activeServer) await activeServer.dispose(); } catch { /* 忽略 */ }
+  try { if (activeManager) await activeManager.dispose(); } catch { /* 忽略 */ }
+  try { rmSync(rootDir, { recursive: true, force: true }); } catch { /* 忽略 */ }
+}

@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共享案台</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #101318;
+      --ink-soft: #1a1f27;
+      --panel: #181d25;
+      --line: rgba(255, 255, 255, 0.11);
+      --line-strong: rgba(255, 255, 255, 0.2);
+      --text: #edf1f6;
+      --muted: #a8b1be;
+      --faint: #7f8997;
+      --accent: #ff6b2c;
+      --accent-soft: rgba(255, 107, 44, 0.15);
+      --ok: #76d6a5;
+      --warn: #f0b866;
+      --err: #ffb9b9;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; }
+    body {
+      background: var(--ink);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+    .bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .bar__id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .eyebrow {
+      color: var(--accent);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .bar__id h1 { margin: 0; font-size: 14.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rev-chip {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+    .rev-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+    .rev-chip[data-state="ready"] .rev-dot { background: var(--ok); }
+    .rev-chip[data-state="error"] .rev-dot { background: var(--err); }
+    .controls {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px 0;
+      flex-wrap: wrap;
+    }
+    .mode-group { display: flex; gap: 4px; }
+    .mode-btn {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mode-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--accent-soft);
+    }
+    .mode-hint { flex: 0 0 auto; color: var(--faint); font-size: 11.5px; margin: 0; }
+    .stage-wrap { flex: 1 1 auto; position: relative; margin: 8px 12px 0; min-height: 0; display: flex; }
+    .stage { position: relative; flex: 1 1 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #0b0d10; }
+    #artifact { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #0b0d10; }
+    .overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+    .m1-box { position: absolute; border: 2px solid var(--accent); background: rgba(255, 107, 44, 0.12); border-radius: 2px; pointer-events: none; }
+    .m1-box--text { border-color: #4fa8ff; background: rgba(79, 168, 255, 0.14); }
+    .details {
+      flex: 0 0 auto;
+      margin: 8px 12px 12px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .details__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .details__kicker { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; }
+    .details__badge {
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+    }
+    .details__badge[data-empty="false"] { color: var(--accent); border-color: var(--accent); }
+    .details__list { margin: 2px 0 0; display: flex; flex-direction: column; gap: 2px; }
+    .details__list > div { display: flex; gap: 8px; }
+    .details__list dt { flex: 0 0 44px; color: var(--faint); font-size: 11px; }
+    .details__list dd { margin: 0; color: var(--text); font-size: 11.5px; font-family: var(--mono); word-break: break-all; }
+    .status {
+      flex: 0 0 auto;
+      margin: 0 12px 10px;
+      color: var(--muted);
+      font-size: 11.5px;
+      min-height: 16px;
+    }
+    .status[data-state="ok"] { color: var(--ok); }
+    .status[data-state="error"] { color: var(--err); }
+  </style>
+</head>
+<body data-probe="m2">
+  <header class="bar">
+    <div class="bar__id">
+      <span class="eyebrow">共享案台 · 成果视图</span>
+      <h1 id="title">成果</h1>
+    </div>
+    <div class="rev-chip" id="rev-chip" data-state="loading">
+      <span class="rev-dot" aria-hidden="true"></span>
+      <span id="rev-text">连接中…</span>
+    </div>
+  </header>
+
+  <section class="controls" aria-label="选取方式">
+    <div class="mode-group" role="group" aria-label="选取模式">
+      <button type="button" class="mode-btn" data-mode="element" id="mode-element" aria-pressed="true">选取元素</button>
+      <button type="button" class="mode-btn" data-mode="text" id="mode-text" aria-pressed="false">选择文字</button>
+      <button type="button" class="mode-btn" data-mode="interact" id="mode-interact" aria-pressed="false">允许操作成果</button>
+    </div>
+    <p class="mode-hint" id="mode-hint">点成果中的任一元素；外框只在成果上方描边，不改写成果。</p>
+  </section>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <iframe id="artifact" title="成果页面（与此外框同源）"></iframe>
+      <div class="overlay" id="overlay" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <section class="details" aria-label="已选概要" aria-live="polite">
+    <div class="details__head">
+      <span class="details__kicker" id="details-kicker">尚未选取</span>
+      <span class="details__badge" id="details-badge" data-empty="true">等待选取</span>
+    </div>
+    <dl class="details__list">
+      <div><dt>定位</dt><dd id="detail-selector">—</dd></div>
+      <div><dt>摘录</dt><dd id="detail-excerpt">—</dd></div>
+    </dl>
+  </section>
+
+  <p class="status" id="status" role="status" data-state="idle">正在连接成果…</p>
+
+  <script>
+  (() => {
+    'use strict';
+
+    var CHANNEL = 'dsh-workbench-m2';
+    var query = new URLSearchParams(window.location.search);
+    var REV = query.get('rev') || '';
+    var ENTRY = query.get('entry') || 'index.html';
+
+    var frame = document.getElementById('artifact');
+    var overlay = document.getElementById('overlay');
+    var revChip = document.getElementById('rev-chip');
+    var revText = document.getElementById('rev-text');
+    var titleEl = document.getElementById('title');
+    var modeHint = document.getElementById('mode-hint');
+    var detailsKicker = document.getElementById('details-kicker');
+    var detailsBadge = document.getElementById('details-badge');
+    var detailSelector = document.getElementById('detail-selector');
+    var detailExcerpt = document.getElementById('detail-excerpt');
+    var statusEl = document.getElementById('status');
+    var modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+
+    var state = { ready: false, mode: 'element', selection: null };
+    var childDoc = null;
+    var childWin = null;
+    var overlayRaf = 0;
+    var textRaf = 0;
+    var readySent = false;
+
+    var HINTS = {
+      element: '点成果中的任一元素；外框只在成果上方描边，不改写成果。',
+      text: '在成果里拖选一段文字；松手后按行描边。',
+      interact: '已放行成果交互：链接、按钮、表单恢复原生行为，不拦截。',
+    };
+
+    function normalizeText(value) {
+      return String(value == null ? '' : value)
+        .replace(/\u00a0/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+    function truncate(value, max) {
+      var text = normalizeText(value);
+      if (!text) return '';
+      return text.length > max ? text.slice(0, max - 1) + '…' : text;
+    }
+
+    function setStatus(text, s) {
+      statusEl.textContent = text;
+      statusEl.dataset.state = s || 'idle';
+    }
+
+    function updateModeUi() {
+      modeButtons.forEach(function (b) {
+        b.setAttribute('aria-pressed', b.dataset.mode === state.mode ? 'true' : 'false');
+      });
+      modeHint.textContent = HINTS[state.mode];
+    }
+
+    function postToParent(payload) {
+      if (window.parent === window) return;
+      try { window.parent.postMessage({ channel: CHANNEL, type: payload.type, revision: payload.revision, selection: payload.selection }, '*'); } catch (e) { /* 忽略 */ }
+    }
+
+    // 元素点击：唯一稳定 CSS selector（id 优先，否则 nth-of-type）。
+    function cssPath(element) {
+      if (!element || element.nodeType !== 1) return '';
+      var doc = element.ownerDocument;
+      if (element === doc.documentElement) return 'html';
+      var parts = [];
+      var current = element;
+      while (current && current.nodeType === 1) {
+        if (current === doc.documentElement) { parts.unshift('html'); break; }
+        if (current.id) {
+          var idSelector = '#' + CSS.escape(current.id);
+          var unique = false;
+          try { unique = doc.querySelectorAll(idSelector).length === 1; } catch (e) { unique = false; }
+          if (unique) { parts.unshift(idSelector); break; }
+        }
+        if (current === doc.body) { parts.unshift('body'); break; }
+        var tag = current.localName;
+        var index = 1;
+        var sibling = current.previousElementSibling;
+        while (sibling) {
+          if (sibling.localName === tag) index += 1;
+          sibling = sibling.previousElementSibling;
+        }
+        parts.unshift(tag + ':nth-of-type(' + index + ')');
+        current = current.parentElement;
+      }
+      return parts.join(' > ');
+    }
+
+    function elementText(element) {
+      try {
+        return element.getAttribute('aria-label')
+          || element.getAttribute('alt')
+          || (element.innerText != null ? element.innerText : element.textContent)
+          || '';
+      } catch (e) { return ''; }
+    }
+
+    function nearestLocatable(node) {
+      var el = node && node.nodeType === 1 ? node : (node && node.parentElement);
+      while (el && el.nodeType === 1) {
+        var sel = cssPath(el);
+        if (sel) return el;
+        el = el.parentElement;
+      }
+      return null;
+    }
+
+    function rectOf(node) {
+      var r = node.getBoundingClientRect();
+      return { x: r.left, y: r.top, width: r.width, height: r.height };
+    }
+
+    function rangeRects(range) {
+      var rects;
+      try { rects = range.getClientRects(); } catch (e) { return []; }
+      return Array.prototype.slice.call(rects)
+        .filter(function (r) { return r.width > 0 && r.height > 0 && isFinite(r.left) && isFinite(r.top); })
+        .slice(0, 200)
+        .map(function (r) { return { x: r.left, y: r.top, width: r.width, height: r.height }; });
+    }
+
+    function drawBoxes(rects, kind) {
+      var boxes = rects.map(function (rect) {
+        var box = document.createElement('div');
+        box.className = kind === 'text' ? 'm1-box m1-box--text' : 'm1-box';
+        box.style.left = rect.x + 'px';
+        box.style.top = rect.y + 'px';
+        box.style.width = rect.width + 'px';
+        box.style.height = rect.height + 'px';
+        return box;
+      });
+      overlay.replaceChildren.apply(overlay, boxes);
+    }
+
+    function drawOverlay() {
+      if (!state.ready || !state.selection) { overlay.replaceChildren(); return; }
+      if (state.selection.kind === 'element') {
+        var node = state.selection.node;
+        if (!node.isConnected) { state.selection = null; overlay.replaceChildren(); renderDetails(); publishSelection(); return; }
+        drawBoxes([rectOf(node)], 'element');
+      } else {
+        drawBoxes(rangeRects(state.selection.range), 'text');
+      }
+    }
+
+    function scheduleOverlay() {
+      if (overlayRaf) return;
+      overlayRaf = window.requestAnimationFrame(function () { overlayRaf = 0; drawOverlay(); });
+    }
+
+    // 对外只暴露清洗后的 {kind, selector, tag, label, excerpt}。
+    function publicSelection() {
+      var s = state.selection;
+      if (!s) return null;
+      return {
+        kind: s.kind,
+        selector: truncate(s.selector, 300),
+        tag: s.kind === 'element' ? s.tag : null,
+        label: truncate(s.label || '', 120) || null,
+        excerpt: truncate(s.excerpt || '', 600) || null,
+      };
+    }
+
+    function publishSelection() {
+      var sel = publicSelection();
+      if (!sel) return; // 清空/无效不上报，避免父级误判
+      postToParent({ type: 'selection', selection: sel });
+    }
+
+    function renderDetails() {
+      if (!state.ready) return;
+      var s = state.selection;
+      if (!s) {
+        detailsKicker.textContent = '尚未选取';
+        detailsBadge.textContent = '等待选取';
+        detailsBadge.dataset.empty = 'true';
+        detailSelector.textContent = '—';
+        detailExcerpt.textContent = '—';
+        return;
+      }
+      detailsBadge.dataset.empty = 'false';
+      if (s.kind === 'element') {
+        detailsKicker.textContent = '已选元素';
+        detailsBadge.textContent = '元素 · ' + (s.tag || '?');
+        detailSelector.textContent = s.selector;
+        detailExcerpt.textContent = s.excerpt ? '“' + truncate(s.excerpt, 120) + '”' : '（此元素无文字）';
+      } else {
+        detailsKicker.textContent = '已选文字';
+        detailsBadge.textContent = '文字 · ' + (s.excerpt ? s.excerpt.length : 0) + ' 字';
+        detailSelector.textContent = s.selector;
+        detailExcerpt.textContent = s.excerpt ? '“' + truncate(s.excerpt, 120) + '”' : '—';
+      }
+    }
+
+    function clearSelection(removeNative) {
+      state.selection = null;
+      overlay.replaceChildren();
+      if (removeNative && childWin) { try { childWin.getSelection().removeAllRanges(); } catch (e) {} }
+      renderDetails();
+      publishSelection();
+    }
+
+    function selectElement(element) {
+      if (!element || element.nodeType !== 1) return;
+      var rawText = elementText(element);
+      state.selection = {
+        kind: 'element',
+        node: element,
+        selector: cssPath(element),
+        tag: element.localName,
+        label: truncate(rawText, 120),
+        excerpt: truncate(rawText, 600),
+      };
+      drawOverlay();
+      renderDetails();
+      publishSelection();
+    }
+
+    function captureTextSelection() {
+      textRaf = 0;
+      if (!state.ready || state.mode !== 'text' || !childWin) return;
+      var selection = childWin.getSelection();
+      if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+        if (state.selection && state.selection.kind === 'text') { clearSelection(false); }
+        return;
+      }
+      var range = selection.getRangeAt(0);
+      var text = normalizeText(selection.toString());
+      if (!text) return;
+      var rects = rangeRects(range);
+      if (rects.length === 0) return;
+      var anchor = nearestLocatable(range.startContainer);
+      var selector = anchor ? cssPath(anchor) : '';
+      state.selection = {
+        kind: 'text',
+        range: range.cloneRange(),
+        selector: selector,
+        tag: anchor ? anchor.localName : null,
+        label: truncate(text, 120),
+        excerpt: truncate(text, 600),
+      };
+      drawOverlay();
+      renderDetails();
+      publishSelection();
+    }
+
+    function scheduleTextCapture() {
+      if (textRaf) return;
+      textRaf = window.requestAnimationFrame(function () { textRaf = 0; captureTextSelection(); });
+    }
+
+    function onPointerDown(event) {
+      if (!state.ready || state.mode === 'interact') return;
+      if (state.mode === 'element') {
+        // 选取元素：不触发成果自己的控件。
+        event.preventDefault();
+        return;
+      }
+      // 文字模式保留原生选区。
+      if (state.selection) { state.selection = null; overlay.replaceChildren(); renderDetails(); publishSelection(); }
+    }
+
+    function onClickCapture(event) {
+      if (!state.ready || state.mode === 'interact') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (state.mode === 'element' && event.target && event.target.nodeType === 1) {
+        selectElement(event.target);
+      }
+    }
+
+    function onMouseUp() {
+      if (state.ready && state.mode === 'text') scheduleTextCapture();
+    }
+    function onSelectionChange() {
+      if (state.ready && state.mode === 'text') scheduleTextCapture();
+    }
+    function onViewportChange() {
+      if (state.ready) scheduleOverlay();
+    }
+
+    function setMode(mode) {
+      if (!Object.prototype.hasOwnProperty.call(HINTS, mode) || mode === state.mode) return;
+      clearSelection(true);
+      state.mode = mode;
+      updateModeUi();
+      if (mode === 'interact') setStatus('已放行成果交互；点「选取元素」或「选择文字」回到指认。', 'ok');
+      else setStatus('', 'idle');
+    }
+
+    function failFrame(error) {
+      state.ready = false;
+      revChip.dataset.state = 'error';
+      revText.textContent = '未接通成果';
+      modeHint.textContent = '外框读不到成果文档；请检查同源服务。';
+      setStatus('同源访问失败：' + (error && error.name ? error.name : 'Error'), 'error');
+      overlay.replaceChildren();
+    }
+
+    function announceReady() {
+      if (!state.ready || readySent) return;
+      readySent = true;
+      postToParent({ type: 'ready', revision: REV });
+    }
+
+    function onFrameLoad() {
+      var doc, win;
+      try {
+        doc = frame.contentDocument;
+        win = frame.contentWindow;
+        if (!doc || !win) throw new Error('contentDocument unavailable');
+        if (win.location.origin !== window.location.origin) {
+          throw new DOMException('shell and artifact origins differ', 'SecurityError');
+        }
+      } catch (error) {
+        failFrame(error);
+        return;
+      }
+      childDoc = doc;
+      childWin = win;
+      state.ready = true;
+      state.selection = null;
+      readySent = false;
+      revChip.dataset.state = 'ready';
+      revText.textContent = REV ? REV : '已连接';
+      titleEl.textContent = '成果';
+      setStatus('已连接成果；可选取元素或文字。', 'ok');
+
+      doc.addEventListener('pointerdown', onPointerDown, true);
+      doc.addEventListener('click', onClickCapture, true);
+      doc.addEventListener('mouseup', onMouseUp, true);
+      doc.addEventListener('selectionchange', onSelectionChange, false);
+      win.addEventListener('scroll', onViewportChange, true);
+      win.addEventListener('resize', onViewportChange);
+
+      updateModeUi();
+      renderDetails();
+      announceReady();
+    }
+
+    function snapshot() {
+      var s = state.selection;
+      var selectedRects = [];
+      if (s) {
+        selectedRects = s.kind === 'element'
+          ? (s.node.isConnected ? [rectOf(s.node)] : [])
+          : rangeRects(s.range);
+      }
+      return {
+        ready: state.ready,
+        mode: state.mode,
+        revision: REV,
+        entry: safeEntry,
+        shellOrigin: window.location.origin,
+        artifactOrigin: childWin ? childWin.location.origin : null,
+        selection: s ? {
+          kind: s.kind,
+          selector: s.selector,
+          tag: s.tag || null,
+          label: s.label || null,
+          excerpt: s.excerpt || null,
+          rects: selectedRects,
+        } : null,
+        overlayCount: overlay.children.length,
+        modeHint: modeHint.textContent,
+        status: statusEl.textContent,
+        buttons: modeButtons.map(function (b) { return { mode: b.dataset.mode, pressed: b.getAttribute('aria-pressed') === 'true' }; }),
+      };
+    }
+
+    window.__workbenchM2Shell = { snapshot };
+
+    modeButtons.forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
+    frame.addEventListener('load', onFrameLoad);
+    frame.addEventListener('error', function () { failFrame(new Error('iframe load error')); });
+    updateModeUi();
+
+    // 内层 iframe 加载同一稳定 origin、同一 capability 路径前缀下的 <entry>。
+    // 入口允许 Unicode/空格与子目录，逐段 encodeURIComponent；
+    // 拒绝空/点段/dotfile/反斜杠/查询片段/绝对路径；不安全不发起请求（不猜测 index.html）。
+    function safeEntryPath(raw) {
+      if (typeof raw !== 'string' || raw === '') return null;
+      if (raw.charCodeAt(0) === 47 || raw.indexOf('\\') !== -1 || raw.indexOf('?') !== -1 || raw.indexOf('#') !== -1) return null;
+      var segments = raw.split('/');
+      for (var i = 0; i < segments.length; i++) {
+        var seg = segments[i];
+        if (seg === '' || seg.charCodeAt(0) === 46 || /[\u0000-\u001f\u007f]/.test(seg)) return null;
+      }
+      return segments.map(function (seg) { return encodeURIComponent(seg); }).join('/');
+    }
+    var safeEntry = safeEntryPath(ENTRY);
+    if (safeEntry) {
+      frame.src = '../' + safeEntry;
+    } else {
+      state.ready = false;
+      revChip.dataset.state = 'error';
+      revText.textContent = '入口名不安全';
+      modeHint.textContent = '成果入口名不安全或缺失；未发起成果请求。';
+      setStatus('成果入口名不安全或缺失', 'error');
+    }
+  })();
+  </script>
+</body>
+</html>

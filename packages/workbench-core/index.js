@@ -6,3 +6,4 @@ export { REVISION_PREFIX, makeRevisionId, isValidRevisionId } from './revision.j
 export { LIMITS, cleanText, buildCitation } from './citation.js';
 export { buildSystemPromptText } from './prompt.js';
 export { createSessionStore } from './store.js';
+export * from './m2.js';

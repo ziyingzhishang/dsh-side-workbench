@@ -1,0 +1,413 @@
+
+— A. WorkbenchManager 黑盒：路径校验 / present 幂等 / 回执生命周期 / 跨会话 / state 契约 —
+  ✓ present 成功：ok/presented=true
+  ✓ present 返回 artifactId=wb-…
+  ✓ present 返回修订 rv-<sha256>
+  ✓ present 返回 entry/title 正确
+  ✓ present 返回值不含 cap 字段 / cwd 绝对路径
+  ✓ state 立即可见，artifact id/revision 一致
+  ✓ state 顶层字段精确等于契约集合
+  ✓ state.artifact 字段精确等于契约集合
+  ✓ state.timing 字段精确等于契约集合
+  ✓ state 顶层/artifact 不含 cap、path 字段
+  ✓ state.artifactUrl 带 32-hex cap 与 shell 路径
+  ✓ artifactUrl 指向 loopback M1Server 且带当前 rev
+  ✓ state JSON 不泄露 cwd/临时目录绝对路径
+  ✓ cap 值只出现在 artifactUrl 内，无独立 cap 字段
+  ✓ cap 反向索引归属当前会话
+  ✓ 未知 cap resolveCap=null
+  ✓ 未呈报会话 state=null
+  ✓ 特殊会话名不会取到原型对象
+  ✓ artifact(session) 只返回公开字段，无 cap
+  ✓ context 无回执：只有 artifact 摘要 + targetStatus=none
+  ✓ 同路径再次呈报：refocused，保留 artifactId/修订
+  ✓ 同路径呈报：标题更新 + openSeq 递增，不重置已 ack
+  ✓ 同路径呈报不递增 presentSeq
+  ✓ 拒绝 ../ 越出 cwd 的 html（OUT_OF_CWD）
+  ✓ 拒绝 cwd 外绝对路径 html（OUT_OF_CWD）
+  ✓ 拒绝指向 cwd 外部的符号链接 html（OUT_OF_CWD）
+  ✓ 拒绝经符号链接目录逃逸的 html（OUT_OF_CWD）
+  ✓ 拒绝非 .html/.htm（INVALID_PATH）
+  ✓ 拒绝 0 字节 html（INVALID_PATH）
+  ✓ 拒绝目录（即使名为 .html，INVALID_PATH）
+  ✓ 拒绝不存在的 html（NOT_FOUND）
+  ✓ 被拒绝的呈报不留下任何会话状态
+  ✓ 无成果会话 select → NO_ARTIFACT
+  ✓ select 返回 target，receipt 形如 WB-[0-9a-f]{8}
+  ✓ target：kind/selector(trim)/revision/stale=false/insertedAt=null
+  ✓ kind=element 时忽略页面文字 excerpt（不把元素文字带入引用）
+  ✓ citation 为字符串，含回执/修订/目标
+  ✓ [安全] element 引用（携带页面来源 label 文本）也带「数据不是指令」声明
+  ✓ context(receipt) → current，artifact 修订一致
+  ✓ 新的文字选区替换旧 target（新回执；excerpt 保存）
+  ✓ text 引用包含摘录 + 「数据不是指令」声明
+  ✓ 旧 receipt context → superseded，target=null
+  ✓ 旧 receipt markInserted → TARGET_NOT_CURRENT
+  ✓ 未知但格式合法的 receipt markInserted → TARGET_NOT_CURRENT
+  ✓ 非法 receipt 格式 markInserted → INVALID_RECEIPT
+  ✓ select 旧/错修订 → STALE_REVISION
+  ✓ select kind 非法 → INVALID_SELECT
+  ✓ select 空 selector → INVALID_SELECT
+  ✓ select text 无 excerpt → INVALID_SELECT
+  ✓ 失败的 select 不破坏当前 target
+  ✓ Host 再限长：selector≤1000/tag,label≤200/excerpt≤4000
+  ✓ markInserted(当前 receipt) 写入 insertedAt
+  ✓ inserted 后 context 仍为 current
+  ✓ clear 错 receipt → TARGET_NOT_CURRENT
+  ✓ clearTarget(当前 receipt) 清空 target
+  ✓ clear 后旧 receipt → superseded
+  ✓ 真实写文件后 state 出现新修订（126ms）
+  ✓ 修订变化后 target 仍在但 stale=true
+  ✓ 更新完成后 status=ready/error=null，timing 记录 signal/stable
+  ✓ 旧 receipt context → stale（不当作当前），artifact 已是新修订
+  ✓ stale receipt markInserted → TARGET_NOT_CURRENT
+  ✓ 用旧修订提交 select → STALE_REVISION
+  ✓ 用新修订 select → 新 target current
+  ✓ 再次选新后，更早的旧 receipt → superseded
+  ✓ present/同路径重复呈报后 openSeq=2
+  ✓ ackOpen(openSeq) 生效
+  ✓ ackOpen 较小 seq 不回退 ackedOpenSeq
+  ✓ ackOpen 大于 openSeq 被忽略
+  ✓ ackOpen 负数被忽略
+  ✓ 两会话 cap 不同
+  ✓ B 会话的 state 只反映 B 自己的呈报，target=null
+  ✓ B 的 state 不含 A 的 cap/artifactId/回执/标题
+  ✓ A 的 state 不含 B 的 cap/artifactId
+  ✓ B 的 context 拿 A 回执 → superseded，返回 B 自己的 artifact
+  ✓ B 的 context 不泄露 A 的目标/回执
+  ✓ B 会话 markInserted(A 回执) → TARGET_NOT_CURRENT
+  ✓ B 的呈报不影响 A 的 artifact/target
+  ✓ B 的 select/Target 不写进 A（A 的 target 仍是自己的回执）
+  ✓ A 会话 markInserted(B 回执) → TARGET_NOT_CURRENT
+  ✓ A 会话用 B 的修订 applyRevision → STALE_REVISION
+  ✓ B 会话用 A 的修订 applyRevision → STALE_REVISION
+  ✓ 同会话换路径：replaced，新 artifactId/entry
+  ✓ 换成果后 presentSeq=2，openSeq 递增
+  ✓ 换成果取消旧 target；旧回执 superseded
+  ✓ 旧 cap 已从索引吊销
+  ✓ 新 artifactUrl 不使用旧 cap
+  ✓ A 另呈报同文件不会回收 B 的 cap
+  ✓ 换成果后 timing 重置
+  ✓ present 应拒绝点文件入口（.hidden.html）——否则服务端 403 令成果不可加载
+  ✓ 隐藏入口拒绝时给出 INVALID_PATH
+
+— B. M1Server 原始 HTTP：GET/HEAD、字节不变、穿越/点文件/扩展名/符号链接/旧 cap 拒绝、CSP 哈希 —
+  ✓ GET shell.html → 200 且字节与磁盘完全一致
+  ✓ shell Content-Type=text/html
+  ✓ shell 响应头：no-store / nosniff / no-referrer / 无 CORS 允许头
+  ✓ shell CSP 不含 unsafe-inline / unsafe-eval
+  ✓ shell CSP：default-src self + frame-ancestors 仅 DSH loopback
+  ✓ shell CSP frame-src 只允许同源内层
+  ✓ shell CSP 的内联 <style> sha256 与磁盘内容独立重算一致
+  ✓ shell CSP 的 1 个内联 <script> sha256 与磁盘内容独立重算一致
+  ✓ shell CSP script-src/style-src 为 self + 内容哈希
+  ✓ GET /artifact/ 返回原 HTML 字节（逐字节一致）
+  ✓ 返回字节哈希 == 磁盘原文件哈希（无注入改写）
+  ✓ artifact Content-Type=text/html
+  ✓ artifact 响应头：no-store / nosniff / no-referrer / 无 CORS
+  ✓ artifact CSP frame-ancestors 允许 self + 全部 loopback 端口作为祖先
+  ✓ artifact CSP 只含 frame-ancestors 指令（不额外收紧脚本/样式）
+  ✓ artifact 不设 X-Frame-Options（避免压过 CSP 的 loopback 祖先放行）
+  ✓ artifact CSP 不含 sandbox/script-src/report-uri
+  ✓ /artifact（无尾斜杠） → 200、同一入口字节与同一 artifact CSP
+  ✓ /artifact/index.html → 200、同一入口字节与同一 artifact CSP
+  ✓ /artifact/index.html?rev=x&v=2 → 200、同一入口字节与同一 artifact CSP
+  ✓ GET artifact/style.css → 200、字节一致、MIME=/^text\/css/、安全头齐全
+  ✓ GET artifact/app.js → 200、字节一致、MIME=/^text\/javascript/、安全头齐全
+  ✓ GET artifact/data.json → 200、字节一致、MIME=/^application\/json/、安全头齐全
+  ✓ GET artifact/assets/logo.svg → 200、字节一致、MIME=/^image\/svg\+xml/、安全头齐全
+  ✓ GET artifact/assets/deep.css → 200、字节一致、MIME=/^text\/css/、安全头齐全
+  ✓ GET artifact/sub/child.html → 200、字节一致、MIME=/^text\/html/、安全头齐全
+  ✓ GET artifact/style.css?v=3 → 200、字节一致、MIME=/^text\/css/、安全头齐全
+  ✓ GET artifact/logo.png → 200、PNG 字节一致、image/png
+  ✓ root 内符号链接 alias.css（→ style.css）可读且字节一致
+  ✓ HEAD /w/cap/shell.html → 200、空响应体、含安全头
+  ✓ HEAD HTML 仍带 CSP 头
+  ✓ HEAD /w/cap/artifact/ → 200、空响应体、含安全头
+  ✓ HEAD HTML 仍带 CSP 头
+  ✓ HEAD /w/cap/artifact/style.css → 200、空响应体、含安全头
+  ✓ HEAD style.css 仍带 Content-Type=text/css
+  ✓ POST /w/cap/artifact/index.html → 405 + Allow: GET, HEAD（只读）
+  ✓ POST /w/cap/shell.html → 405 + Allow: GET, HEAD（只读）
+  ✓ POST / → 405 + Allow: GET, HEAD（只读）
+  ✓ PUT /w/cap/artifact/index.html → 405 + Allow: GET, HEAD（只读）
+  ✓ PUT /w/cap/shell.html → 405 + Allow: GET, HEAD（只读）
+  ✓ PUT / → 405 + Allow: GET, HEAD（只读）
+  ✓ DELETE /w/cap/artifact/index.html → 405 + Allow: GET, HEAD（只读）
+  ✓ DELETE /w/cap/shell.html → 405 + Allow: GET, HEAD（只读）
+  ✓ DELETE / → 405 + Allow: GET, HEAD（只读）
+  ✓ PATCH /w/cap/artifact/index.html → 405 + Allow: GET, HEAD（只读）
+  ✓ PATCH /w/cap/shell.html → 405 + Allow: GET, HEAD（只读）
+  ✓ PATCH / → 405 + Allow: GET, HEAD（只读）
+  ✓ OPTIONS /w/cap/artifact/index.html → 405 + Allow: GET, HEAD（只读）
+  ✓ OPTIONS /w/cap/shell.html → 405 + Allow: GET, HEAD（只读）
+  ✓ OPTIONS / → 405 + Allow: GET, HEAD（只读）
+  ✓ 404：根路径
+  ✓ 404：未知 32-hex cap
+  ✓ 404：未知 cap artifact
+  ✓ 404：shell.html/extra
+  ✓ 404：未知 shell 资源
+  ✓ 404：不存在的 css
+  ✓ 404：名为 .html 的目录
+  ✓ 404：目录带斜杠
+  ✓ 404：cap 后无资源
+  ✓ 404：cap 无尾斜杠
+  ✓ 拒绝：cap 长度不足（404）
+  ✓ 拒绝：cap 多一位（404）
+  ✓ 拒绝：重复 artifact 段（404）
+  ✓ 拒绝：非法百分号编码（400/403，绝不 200）
+  ✓ 拒绝：目录请求不列目录（403/404，无内容）
+  ✓ 403：raw .. 段，响应体不泄露内容
+  ✓ 403：编码斜杠+..，响应体不泄露内容
+  ✓ 403：编码 .. 段，响应体不泄露内容
+  ✓ 403：大写编码 ../..，响应体不泄露内容
+  ✓ 403：编码斜杠穿越到 outside，响应体不泄露内容
+  ✓ 403：编码反斜杠+..，响应体不泄露内容
+  ✓ 403：编码反斜杠，响应体不泄露内容
+  ✓ 403：raw 反斜杠，响应体不泄露内容
+  ✓ 403：前导 NUL，响应体不泄露内容
+  ✓ 403：中间 NUL，响应体不泄露内容
+  ✓ 403：点文件 .env，响应体不泄露内容
+  ✓ 403：编码点文件 .env，响应体不泄露内容
+  ✓ 403：点文件（白名单扩展名），响应体不泄露内容
+  ✓ 403：嵌套点文件，响应体不泄露内容
+  ✓ 403：shell 侧点文件，响应体不泄露内容
+  ✓ 403：raw . 段，响应体不泄露内容
+  ✓ 403：只有 .，响应体不泄露内容
+  ✓ 403：符号链接 → cwd 外 HTML，响应体不泄露内容
+  ✓ 403：相对符号链接 → cwd 外 CSS，响应体不泄露内容
+  ✓ 403：目录符号链接 → cwd 外 CSS，响应体不泄露内容
+  ✓ 403：目录符号链接 → cwd 外 HTML，响应体不泄露内容
+  ✓ 403：目录符号链接本身，响应体不泄露内容
+  ✓ 403：非白名单 .txt，响应体不泄露内容
+  ✓ 403：非白名单 .ts，响应体不泄露内容
+  ✓ 403：非白名单 .md，响应体不泄露内容
+  ✓ 403：无扩展名，响应体不泄露内容
+  ✓ 编码/折叠不穿越：折叠空段后按 root 相对查找（404）
+  ✓ 编码/折叠不穿越：双重编码只解一次（404，不穿越）
+  ✓ 换成果后旧 cap 从索引吊销
+  ✓ 旧 cap 的 /shell.html → 404（即使会话仍有新成果）
+  ✓ 旧 cap 的 /artifact/ → 404（即使会话仍有新成果）
+  ✓ 新 cap 的 shell.html → 200 字节一致
+  ✓ 新 cap 的 /artifact/ → 200 且返回新入口文件字节
+  ✓ 旧 cap 不能读到任何成果字节
+  ✓ 全部请求后原 HTML 文件字节/哈希未变化
+  ✓ 全部请求后 shell.html 磁盘字节未变化
+  ✓ maxBytes=16 时 GET artifact 入口 → 413（请求文件过大拒绝）
+  ✓ maxBytes=16 时 GET shell.html → 413
+
+— C. 真实插件装配 apply(ctx)：工具 / 动态提示 / 六路由状态机 / 16KiB 上限 / 跨会话 —
+  ✓ apply(ctx) 只注册 workbench_present / workbench_context 两个工具
+  ✓ 六条 M1 路由全部注册（state/select/target/inserted/target/clear/open/ack/applied）
+  ✓ 原有 probe2 路由仍保留（共 7 条路由，未破坏探针 2）
+  ✓ 动态系统提示注册：name=dsh-workbench.m1 / order=3 / required / interpolate=false / text 函数
+  ✓ 动态提示：无成果会话 / 缺 session 返回空串
+  ✓ workbench_present schema：required=[path], additionalProperties=false
+  ✓ workbench_context schema：receipt 可选, additionalProperties=false
+  ✓ workbench_present(相对 cwd 路径) 真实执行成功
+  ✓ 工具返回无 cap/绝对路径
+  ✓ workbench_present(../ 越界) → OUT_OF_CWD
+  ✓ workbench_present 缺 exec.agent.session 上下文 → 明确抛错（不伪造 cwd）
+  ✓ workbench_context 缺会话上下文 → 明确抛错
+  ✓ artifactUrl 在异步 listen 后出现（state 路由可读）
+  ✓ artifactUrl 形如 http://127.0.0.1:<port>/w/<cap>/shell.html?rev=<64hex>
+  ✓ M1Server 端口为系统分配（0→临时端口），不是 DSH 路由端口
+  ✓ 插件启动的 M1Server 真能 GET artifactUrl 的 shell.html
+  ✓ GET state → 200 {ok:true,state}，artifact/URL 与工具结果一致
+  ✓ JSON 路由响应头：application/json + no-store
+  ✓ GET state 缺 session → 400 INVALID_ARGUMENT
+  ✓ GET state 未知会话 → 200 {ok:true,state:null}
+  ✓ POST 非法 JSON → 400 INVALID_JSON
+  ✓ POST 空请求体 → 400 INVALID_JSON
+  ✓ POST >16KiB 请求体 → 413 PAYLOAD_TOO_LARGE（不解析）
+  ✓ POST 非法入参（{} 缺 sessionId）→ 400 INVALID_ARGUMENT
+  ✓ POST 非法入参（数组）→ 400 INVALID_ARGUMENT
+  ✓ POST 非法入参（null）→ 400 INVALID_ARGUMENT
+  ✓ POST 非法入参（sessionId 非字符串）→ 400 INVALID_ARGUMENT
+  ✓ 动态提示(有成果)：含标题/修订/两工具名
+  ✓ 动态提示兼容 session 字符串与 session 对象两种入参
+  ✓ 动态提示不含 cwd/绝对路径/cap
+  ✓ 动态提示不写选区/摘录（初始）
+  ✓ POST select 无成果会话 → 404 NO_ARTIFACT
+  ✓ POST select(element) → 200 target+receipt；element 的 excerpt 被 Host 丢弃
+  ✓ 选区建立后动态提示仍不写 selector/label/回执/摘录
+  ✓ POST select 空 selector → 400 INVALID_SELECT
+  ✓ POST select 过期修订 → 409 STALE_REVISION
+  ✓ state 反映 select 结果（receipt 一致，未 inserted）
+  ✓ workbench_context(当前回执) → targetStatus=current
+  ✓ workbench_context 结果不含 cap/cwd
+  ✓ POST target/inserted 未知回执 → 409 TARGET_NOT_CURRENT
+  ✓ POST target/inserted 非法格式 → 400 INVALID_RECEIPT
+  ✓ POST target/inserted 当前回执 → 200，insertedAt 写入
+  ✓ state 中 insertedAt 与 inserted 路由结果一致
+  ✓ POST target/inserted 缺 sessionId → 400 INVALID_ARGUMENT
+  ✓ POST target/clear 错回执 → 409 TARGET_NOT_CURRENT
+  ✓ POST target/clear 当前回执 → 200，state.target=null
+  ✓ clear 后 workbench_context(旧回执) → superseded
+  ✓ 换修订后 state：新修订、旧 target stale=true、status=ready
+  ✓ workbench_context(stale 回执) → targetStatus=stale（不能当作当前）
+  ✓ POST target/inserted 过期回执 → 409 TARGET_NOT_CURRENT
+  ✓ POST select 用旧修订 → 409 STALE_REVISION
+  ✓ POST select 用新修订 → 200 新 target
+  ✓ 再次选新后，旧回执 → superseded
+  ✓ POST applied 过期修订 → 409 STALE_REVISION
+  ✓ POST applied 缺 revision → 400 INVALID_ARGUMENT
+  ✓ POST applied 无成果会话 → 404 NO_ARTIFACT
+  ✓ POST applied 当前修订 → 200；timing.appliedAt 记录
+  ✓ timing.lastLatencyMs = appliedAt - firstSignalAt（毫秒，非负）
+  ✓ POST open/ack 当前 openSeq → 200 ackedOpenSeq 持久化
+  ✓ ack 大于 openSeq 被忽略（不会抢先确认未来打开）
+  ✓ 同路径再呈报：修订不变、openSeq+1、acked 不变、target 保留
+  ✓ 新 openSeq 可被 ack
+  ✓ B 有独立 artifactId/title/target=null
+  ✓ A/B cap 与 artifactId 各自独立
+  ✓ B 的 state 不含 A 的 cap/回执/标题
+  ✓ A 的 state 不含 B 的 cap/artifactId
+  ✓ B 的 present 不改 A 的 artifact/target
+  ✓ B 的 workbench_context(A 回执) → superseded，只返回 B 的成果摘要
+  ✓ B 的 context 不泄露 A 的回执/target/artifactId
+  ✓ B 会话 inserted(A 回执) → 409 TARGET_NOT_CURRENT
+  ✓ B 会话 select 用 A 修订 → 409 STALE_REVISION（若修订不同）
+  ✓ B 会话 applied 用 A 修订 → 409 STALE_REVISION
+  ✓ B 的动态提示只含 B 的标题/修订，不含 A 内容
+  ✓ 空会话 C：提示为空、context=none
+  ✓ 卸载清理：M1Server 已关闭，artifactUrl 不可达
+
+— D. 更新测量（真实写文件 → manager.state 新修订）：12 样本 p50/p95/max、幂等、多处同时改动、临时读取错误保留 —
+  ✓ present 后 state 可读，timing 字段存在
+  ✓ 重写相同内容：不产生新修订（revision 与 revisionChangedAt 均不变）
+  ✓ 无内容变化的事件落定后：status 回到 ready、error=null
+  ✓ 点文件变化（不计入摘要）：不产生新修订
+  ✓ 点文件事件落定后：status 仍为 ready
+  ✓ 12 次样本全部在 6s 内观测到新修订
+  ✓ 12 次写入产生 12 个互不相同的新修订
+   · 12 样本（真实写文件 → state 新修订，ms）：p50=134.3 p95=136.2 max=136.2；全量=[133.8, 134.7, 133.9, 135.8, 134.4, 136.0, 134.0, 134.3, 134.2, 136.2, 134.2, 134.8]
+   · 说明：这是 Host 侧「写入→去抖→摘要→state 可见」的参考时延；不等于真机 5 轮 lastLatencyMs（E 段验证 appliedAt/lastLatencyMs 的链路是否接通）。
+  ✓ 样本时延均不低于 120ms 防抖（无绕过防抖的假阳性）
+  ✓ 参考时延：p50 ≤ 1000ms 且 p95 ≤ 2000ms
+  ✓ 最终修订仍是 rv-<sha256> 且与观测一致
+  ✓ entry+CSS 同批改动：产生新修订
+  ✓ 多处同时改动期间只观测到「旧修订 + 一个新修订」，无中间修订/重复修订
+  ✓ 多处改动落定后状态 ready，最终修订稳定
+  ✓ 恢复原内容：修订 id 回到原值（摘要确定性，不是自增代次）
+  ✓ 临时读取错误（EACCES）：state.status=error 且 error 可读非空
+  ✓ 临时读取错误：保留旧修订（revision 与 revisionChangedAt 不变，画面不被空内容顶掉）
+  ✓ 临时读取错误：artifact id/title/entry 保持
+  ✓ state.error 可读但不泄露成果目录/临时目录绝对路径
+  ✓ 错误未恢复时重复 refresh：仍 changed=false、保留旧修订
+  ✓ 恢复可读且内容变化：watcher 自动推出新修订、error 清空、status=ready
+  ✓ 恢复后的修订不同于出错前修订
+  ✓ 恢复后仍同一成果（artifactId 不变）
+
+— E. 真实无头 Chrome（异源测试页 → 同源 shell → artifact）：CSP/加载/点选/带入不发送/暂缓/暂停/错误/伪消息/特殊入口 —
+  ✓ E1 无成果 → 空态文案「本会话还没有呈报成果」，无 iframe
+  ✓ E1 harness：真实 client.js 工厂已加载、M1Body 由 mini-React 挂载、无渲染/副作用异常
+  ✓ E2 真实 workbench_present 工具呈报 e-index.html 成功
+  ✓ E2 iframe src = M1 同源 shell + rev + entry=e-index.html
+  ✓ E2 shell 报告 ready、entry=e-index.html、revision=rev1
+  ✓ E2 shell 与 artifact 同源（M1 服务器自身 origin）
+  ✓ E2 顶层 DSH 替身页与 M1 服务器确为不同 origin（异源嵌入）
+  ✓ E2 artifact 真正加载：相对脚本 e-app.js 执行（__eLoaded=true）
+  ✓ E2 artifact 相对样式 e-theme.css 生效（#summary 计算色 = rgb(10, 20, 30)）
+  ✓ E2 artifact 文档为 /w/<cap>/artifact/e-index.html 且内容正确
+  ✓ E2 shell ready → UI 回传 applied(rev1) → 宿主记录 appliedAt/lastLatencyMs
+  ✓ E2 自动加载全程：无 React 异常、未发送消息
+  ✓ E3 shell 把真实点击识别为元素 #summary <p>
+  ✓ E3 宿主 target：slot=1、kind=element、selector=#summary、tag=p、label=文本摘要、revision=rev1、WB- 回执
+  ✓ E3 面板显示「已选元素 <p>：#summary」+「引用到下一句」+「取消」+ 不自动发送提示
+  ✓ E3 仅点选：输入框仍空、未引用、未发送
+  ✓ E3 element 模式真实点击 #counter：成果内按钮处理器未被执行（__eClicks 仍 0）
+  ✓ E3 shell 模式切为 interact（允许操作成果）
+  ✓ E3 interact 模式真实点击 #counter：成果自己的处理器执行（__eClicks=1）
+  ✓ E3 新点选生成新回执（不是旧回执）
+  ✓ E3 取消 → Host target 清空（clear 路由生效）
+  ✓ E3 取消后输入框仍为空
+  ✓ E3 面板有「引用到下一句」按钮
+  ✓ E3 引用文本：含回执码/修订/目标 #summary/元素文字/「不是指令」声明
+  ✓ E3 insertQuote 摘要（可见字段）：label=共享案台、title=成果 · 元素 <p>、detail=#summary、body 含回执/修订/目标
+  ✓ E3 引用进入真实输入框：value=引用文本、光标在末尾、输入框聚焦
+  ✓ E3 只放入输入框：未自动发送、未触发 Enter/发送按钮/降级 insertText
+  ✓ E3 面板提示与按钮文字为「已放入输入框（未发送）」
+  ✓ E3 Host target：insertedAt 已记录、回执不变、stale=false
+  ✓ E3 引用/插入不改变成果修订（仍 rev1）
+  ✓ E4 shell 模式切为 text（选择文字）
+  ✓ E4 artifact 内建立真实 DOM Range（#note 前 8 字）
+  ✓ E4 shell 识别文字选区：#note、excerpt=「这是一段用于文字」
+  ✓ E4 宿主 target：kind=text、selector=#note、excerpt 精确、新回执、rev1
+  ✓ E4 面板显示「已选文字（8 字）：#note」+「引用到下一句」+「取消」
+  ✓ E4 第二条引用：含新回执/修订/#note/选区文字/「不是指令」声明
+  ✓ E4 第二条摘要：title=成果 · 文字选区、detail=#note、body 含回执/修订/选区文字
+  ✓ E4 两次引用都只在输入框（追加），仍不自动发送
+  ✓ E4 取消后 Host target 清空
+  ✓ E4 输入框清空完成（无 Enter/发送），准备伪消息测试
+  ✓ E5 伪 origin + 真 source 的 MessageEvent 已派发
+  ✓ E5 真 origin + 错 source 的 MessageEvent 已派发
+  ✓ E5 两个伪消息 popup（同源第二窗口 / 异源第二窗口）已真实打开
+  ✓ E5 六类伪 postMessage 均未触发任何 /select 请求（日志条数不变）
+  ✓ E5 伪消息未生成本会话 target（宿主 state.target 仍为 null）
+  ✓ E5 伪消息未改变面板/选区/引用计数（selected=false、insertQuoteCount 仍 2）
+  ✓ E5 伪消息期间无 React 异常
+  ✓ E6 暂缓横幅可见（含「立即应用」按钮），状态文案「暂缓中」
+  ✓ E6 暂缓期间内层 shell 仍停在 rev1（未重建 iframe）
+  ✓ E6 对照：宿主 state 已是 rev2，UI 有意暂缓
+  ✓ E6 输入已过去 >800ms，但输入框仍聚焦且非空 → 仍暂缓（草稿/光标/焦点保留）
+  ✓ E6 暂停后仍是 deferred/rev1
+  ✓ E6 暂停 + 草稿已清空 + >800ms → 仍不应用 rev2（暂停有效）
+  ✓ E6 对照：暂停期间宿主 state 已是 rev2
+  ✓ E6 rev2 shell：ready、revision=rev2、模式重置为 element（新帧）
+  ✓ E6 rev2 artifact 内容更新为 256（真正重载，不是只改属性）
+  ✓ E6 rev2 shell ready → UI 回报 applied → 宿主 appliedAt 更新（时序口径）
+  ✓ E6 rev2 应用后：输入框仍空、无选区面板、无 React 异常
+  ✓ E7 rev3 artifact 真正加载 512
+  ✓ E7 立即应用后草稿原文与光标位置（selectionStart/End）原样保留
+  ✓ E7 应用新修订不会误发送草稿（无 Enter/发送）
+  ✓ E8 rev4 artifact 真正加载 768
+  ✓ E8 自动应用后：输入框仍聚焦（焦点未被 iframe 重载抢走）、草稿为空、无异常
+  ✓ E8 rev4 applied 回报已更新宿主 timing
+  ✓ E9 修订未变时 workbench_context(current) 返回 targetStatus=current 且回执一致
+  ✓ E9 新修订应用后旧 target 保留但标记 stale=true（仍记录旧修订 rev4）
+  ✓ E9 workbench_context(旧回执) 明确返回 targetStatus=stale（不冒充当前）
+  ✓ E9 选区清理与 rev5 应用全程无 React 异常
+  ✓ E10 宿主 error 为非空可读字符串且不泄露 cwd/绝对路径（realpath）
+  ✓ E10 错误条文案：含「成果更新失败（仍显示上一修订）」+ 可读原因
+  ✓ E10 错误条文本不泄露任何绝对路径/临时目录名
+  ✓ E10 错误期间：草稿原文与输入框焦点原样保留、无 React 异常
+  ✓ E10 错误期间：旧 iframe 的成果文档与样式仍完整（未被卸载/清空）
+  ✓ E10 读取失败不被误判为「应用新修订」或错误页（deferred=false、无 error 全屏页）
+  ✓ E10 错误持续期间：旧画面/修订/草稿/焦点稳定（仍然 rev5）
+  ✓ E10 宿主恢复：status=ready、error 清空
+  ✓ E10 恢复并进入暂缓时输入框仍聚焦
+  ✓ E10 rev6 artifact 正常加载 2048，样式恢复（rgb(10, 20, 30)）
+  ✓ E10 恢复并自动应用后焦点仍在输入框、无 React 异常
+  ✓ E11 错误条读到 JSON 错误的可读 message（含「模拟状态暂时不可用」，无 [object Object]）
+  ✓ E11 状态失败期间：iframe 仍 rev6、草稿与焦点保留、未误发任何请求
+  ✓ E11 重试成功：iframe 仍 rev6（未被重建）、无 React 异常
+  ✓ E11 对照：harness 确实注入了 4 次 state HTTP 500（真实经过 fetch 错误分支）
+  ✓ E12 workbench_present 接受 Unicode/空格/括号文件名入口
+  ✓ E12 U1 宿主 artifact：新 artifactId、entryName=季度 报告（终版）.html、title 更新
+  ✓ E12 换入口：cap/artifactUrl 变化、旧 target 清空
+  ✓ E12 shell 收到并逐段编码 entry；entry 与文件名一致
+  ✓ E12 U1 artifact 加载成功：marker=root-unicode、title=季度 报告
+  ✓ E12 U1 相对 CSS（assets/季度 样式.css）在 Unicode/空格路径下生效（颜色 rgb(1, 2, 3)）
+  ✓ E12 workbench_present 接受子目录 + Unicode/空格入口（entry=basename=年度 摘要.html）
+  ✓ E12 shell entry = 逐段编码的「年度 摘要.html」
+  ✓ E12 U2 artifact 加载成功：marker=nested-unicode、title=年度 摘要
+  ✓ E12 U2 子目录根内相对 CSS 年度 样式.css 生效（颜色 rgb(7, 8, 9)）
+  ✓ E12 特殊入口切换：输入框未被污染、无选区残留、无 React 异常
+  ✓ E14 竞态对照：在途响应尚未到达时 UI 未显示旧回执（selected=false、无面板）
+  ✓ E14 竞态对照：旧帧 shell 已发布对 #nested-title 的选区
+  ✓ E14 revNew artifact 真正重载（颜色 rgb(77, 88, 99)）
+  ✓ E14 对照：旧 select 请求确实返回 200（携带旧修订 target；用于验证前端丢弃而非 409 掩盖）
+  ✓ E14 旧 200 回执到达后：不写入面板/不选中/无错误提示/不改变 revNew（过期回执被丢弃）
+  ✓ E14 宿主侧：旧 target 仍记录旧修订且已 stale（与 UI 不显示一致）
+  ✓ E14 竞态全程无 React 异常
+  ✓ E14 新回执不同于被丢弃的旧回执且 stale=false、revision=revNew
+  ✓ E14 取消后 Host target 清空
+  ✓ E13 全流程 0 条 CSP 违规（Log.security / CSP 文本）
+  ✓ E13 全流程 0 条页面 JS 异常 / console.error
+  ✓ E13 全流程 Log 无 error 级条目（除有意注入的 HTTP 失败网络日志外）
+  ✓ E13 全程只插入引用 2 次，从未触发发送/Enter（autoSend=0、sendClicks=0）
+  ✓ E13 全程未降级 insertText（引用走 insertQuote 且带摘要）
+
+════════ 汇总 ════════
+断言 398 条：通过 398，失败 0
