@@ -629,6 +629,85 @@ try {
     try { await isoM.dispose(); } catch { /* 忽略 */ }
   }
 
+  // —— 多行 ESM 静态导入/再导出与注释/字符串屏蔽回归 ——
+  const esmRoot = join(rootDir, 'esm-multiline');
+  mkdirSync(esmRoot, { recursive: true });
+  const esmMain = [
+    'import {',
+    '  value, // 多行 + 行内注释',
+    '  other',
+    '} from "./multi-import.js";',
+    'export {',
+    '  value',
+    '} from "./multi-export.js";',
+    'const lazy = () => import(',
+    '  "./lazy.js"',
+    ');',
+    'import "./side-effect.js";',
+    'export const plain = 1',
+    '// from "./line-comment-fake.js"',
+    '/* from "./block-comment-fake.js" */',
+    `const quoted = "import z from './string-fake.js'"`,
+    'const tpl = `export { q } from "./template-fake.js"`',
+    'const from = "./statement-from-fake.js"',
+    '',
+  ].join('\n');
+  writeFileSync(join(esmRoot, 'page.html'), '<!doctype html><h1 id="esm">ESM</h1><script type="module" src="./main.js"></script>');
+  writeFileSync(join(esmRoot, 'main.js'), esmMain);
+  writeFileSync(join(esmRoot, 'sibling.html'), '<!doctype html><h1 id="esm-sib">ESM sibling</h1><script src="./sibling.js"></script>');
+  writeFileSync(join(esmRoot, 'sibling.js'), 'window.__esmSibling=1;');
+  writeFileSync(join(esmRoot, 'multi-import.js'), 'export const value = 1;\nexport const other = 2;');
+  writeFileSync(join(esmRoot, 'multi-export.js'), 'export const value = 3;');
+  writeFileSync(join(esmRoot, 'lazy.js'), 'window.__lazy=1;');
+  writeFileSync(join(esmRoot, 'side-effect.js'), 'window.__side=1;');
+  const esmFakes = ['line-comment-fake.js', 'block-comment-fake.js', 'string-fake.js', 'template-fake.js', 'statement-from-fake.js'];
+  for (const name of esmFakes) writeFileSync(join(esmRoot, name), 'not a dependency');
+  const esmM = new M2Manager({ storageFacility: createMemoryFacility(), port: 0 });
+  try {
+    eq(await esmM.init(), true, '多行 ESM 回归：Manager 打开成功');
+    esmM.setServerState({ ok: true });
+    const egP = await esmM.present({ sessionId: 'esm-s', cwd: esmRoot, path: 'page.html', title: 'ESM Page' });
+    const egS = await esmM.present({ sessionId: 'esm-s', cwd: esmRoot, path: 'sibling.html', title: 'ESM Sibling' });
+    const esmRevs = () => Object.fromEntries(esmM.state('esm-s').artifacts.map((a) => [a.entryName, a.revision]));
+    const esmRefresh = async () => {
+      const a = await esmM.refreshArtifact('esm-s', egP.artifactId);
+      const b = await esmM.refreshArtifact('esm-s', egS.artifactId);
+      return { a, b };
+    };
+    let er = esmRevs();
+    ok(er['page.html'] && er['sibling.html'] && er['page.html'] !== er['sibling.html'], 'ESM 同目录 page/sibling 初始修订相互独立');
+    await esmM.markApplied('esm-s', egS.artifactId, er['sibling.html']);
+    const egSel = await esmM.select('esm-s', { artifactId: egS.artifactId, revision: er['sibling.html'], kind: 'text', selector: '#esm-sib', excerpt: 'ESM sibling' });
+
+    // 多行 import 的传递依赖、多行 export-from、跨行动态 import、副作用 import 都应被跟踪。
+    const esmEdits = [
+      ['multi-import.js', 'export const value = 11;\nexport const other = 22;', '多行 import 的传递依赖'],
+      ['multi-export.js', 'export const value = 33;', '多行 export-from 的传递依赖'],
+      ['lazy.js', 'window.__lazy=2;', '跨行动态 import 的传递依赖'],
+      ['side-effect.js', 'window.__side=2;', '副作用 import 的传递依赖'],
+    ];
+    for (const [file, body, label] of esmEdits) {
+      const before = esmRevs();
+      writeFileSync(join(esmRoot, file), body);
+      const res = await esmRefresh();
+      er = esmRevs();
+      ok(res.a.changed === true && er['page.html'] !== before['page.html'], `ESM：改${label}后 page 修订更新`);
+      ok(res.b.changed === false && er['sibling.html'] === before['sibling.html'], `ESM：改${label}后无关 sibling 修订不变`);
+    }
+    eq(esmM.context('esm-s', egSel.target.receipt).targetStatus, 'current', 'ESM：改 page 的多行传递依赖后当前 sibling 指认仍 current');
+
+    // 注释、字符串、模板字面量、普通 JS 语句中的 “from "./x"” 文本不是依赖。
+    for (const name of esmFakes) {
+      const before = esmRevs();
+      writeFileSync(join(esmRoot, name), 'changed: ' + name);
+      const res = await esmRefresh();
+      er = esmRevs();
+      ok(res.a.changed === false && res.b.changed === false && er['page.html'] === before['page.html'], `ESM：${name} 中的文本不应成为依赖`);
+    }
+  } finally {
+    try { await esmM.dispose(); } catch { /* 忽略 */ }
+  }
+
   // —— 客户端静态边界 ——
   const { readFileSync } = await import('node:fs');
   const client = readFileSync(new URL('./client-m2.js', import.meta.url), 'utf8');

@@ -24,15 +24,117 @@ const HTML_REF_ATTR = /\b(?:src|href|poster|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|(
 const SRCSET_ATTR = /\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
 const CSS_URL_REF = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]+))\s*\)/gi;
 const CSS_IMPORT_REF = /@import\s+(?:url\(\s*)?(?:"([^"]*)"|'([^']*)')/gi;
-const JS_FROM_REF = /\b(?:import|export)\b[^;\n"'`]*?\bfrom\s*["']([^"']+)["']/g;
-const JS_SIDE_EFFECT_REF = /\bimport\s*["']([^"']+)["']/g;
-const JS_DYNAMIC_REF = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+const SCRIPT_BODY = /<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi;
+// JS 先经 maskJsSource：注释变空白、字符串/模板字面量变 §n§ 占位，再匹配 import/export。
+// 这样多行 import { ... } from / export { ... } from、跨行 import(...) 都能识别，而注释、
+// 字符串正文或普通语句里出现的 “from "./x"” 文本不会被当成依赖。
+const JS_FROM_MASKED = /\b(?:import|export)\b[^;]*?\bfrom\s*\u00a7(\d+)\u00a7/g;
+const JS_SIDE_EFFECT_MASKED = /\bimport\s*\u00a7(\d+)\u00a7/g;
+const JS_DYNAMIC_MASKED = /\bimport\s*\(\s*\u00a7(\d+)\u00a7\s*\)/g;
 
 function collectRefs(re, text, out) {
   for (const m of text.matchAll(re)) {
     const value = m[1] ?? m[2] ?? m[3];
     if (typeof value === 'string') out.push(value);
   }
+}
+
+/** JS 词法近似：去掉注释（保留换行），把字符串/模板字面量换成 §n§ 占位符并记回原值。 */
+function maskJsSource(source) {
+  const strings = [];
+  let out = '';
+  let i = 0;
+  const n = source.length;
+  const mask = (value) => { strings.push(value); out += '\u00a7' + (strings.length - 1) + '\u00a7'; };
+  function skipQuoted(start, quote) {
+    let j = start + 1;
+    while (j < n) {
+      const ch = source[j];
+      if (ch === '\\') { j += 2; continue; }
+      if (ch === quote) return j + 1;
+      if (ch === '\n') return j;
+      j += 1;
+    }
+    return j;
+  }
+  function skipTemplateExpr(start) {
+    let j = start;
+    let depth = 1;
+    while (j < n) {
+      const ch = source[j];
+      if (ch === '\\') { j += 2; continue; }
+      if (ch === '"' || ch === "'") { j = skipQuoted(j, ch); continue; }
+      if (ch === '`') { j = skipTemplate(j); continue; }
+      if (ch === '/' && source[j + 1] === '/') { j += 2; while (j < n && source[j] !== '\n') j += 1; continue; }
+      if (ch === '/' && source[j + 1] === '*') {
+        j += 2;
+        while (j < n && !(source[j] === '*' && source[j + 1] === '/')) j += 1;
+        j = Math.min(n, j + 2);
+        continue;
+      }
+      if (ch === '{') depth += 1;
+      else if (ch === '}') { depth -= 1; if (depth === 0) return j + 1; }
+      j += 1;
+    }
+    return j;
+  }
+  function skipTemplate(start) {
+    let j = start + 1;
+    while (j < n) {
+      const ch = source[j];
+      if (ch === '\\') { j += 2; continue; }
+      if (ch === '`') return j + 1;
+      if (ch === '$' && source[j + 1] === '{') { j = skipTemplateExpr(j + 2); continue; }
+      j += 1;
+    }
+    return j;
+  }
+  while (i < n) {
+    const ch = source[i];
+    if (ch === '/' && source[i + 1] === '/') {
+      i += 2;
+      while (i < n && source[i] !== '\n') i += 1;
+      out += ' ';
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '*') {
+      i += 2;
+      while (i < n && !(source[i] === '*' && source[i + 1] === '/')) {
+        if (source[i] === '\n') out += '\n';
+        i += 1;
+      }
+      i = Math.min(n, i + 2);
+      out += ' ';
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const end = skipQuoted(i, ch);
+      mask(source.slice(i + 1, end > i + 1 && source[end - 1] === ch ? end - 1 : end));
+      i = end;
+      continue;
+    }
+    if (ch === '`') {
+      const end = skipTemplate(i);
+      mask(source.slice(i + 1, Math.max(i + 1, end - 1)));
+      i = end;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return { code: out, strings };
+}
+
+/** 提取 JS 模块中的相对 import/export-from/dynamic import 说明符（多行与空白均允许）。 */
+function collectJsRefs(source, out) {
+  const { code, strings } = maskJsSource(source);
+  const take = (m) => {
+    const value = strings[Number(m[1])];
+    if (typeof value === 'string' && value.startsWith('.')) out.push(value);
+  };
+  for (const m of code.matchAll(JS_FROM_MASKED)) take(m);
+  for (const m of code.matchAll(JS_SIDE_EFFECT_MASKED)) take(m);
+  for (const m of code.matchAll(JS_DYNAMIC_MASKED)) take(m);
 }
 
 /** M2 宿主机错误码；叠加在 core 领域码之上。 */
@@ -259,8 +361,8 @@ export class M2Manager {
     const htmlLike = ext === '.html' || ext === '.htm' || ext === '.svg';
     if (htmlLike) {
       // 先去注释与脚本/样式正文，避免把正文里形似属性的文本当引用；再单独扫描内联 CSS/JS 引用。
-      const tags = text
-        .replace(/<!--[\s\S]*?-->/g, ' ')
+      const markup = text.replace(/<!--[\s\S]*?-->/g, ' ');
+      const tags = markup
         .replace(/(<script\b[^>]*>)[\s\S]*?(<\/script\s*>)/gi, '$1$2')
         .replace(/(<style\b[^>]*>)[\s\S]*?(<\/style\s*>)/gi, '$1$2');
       collectRefs(HTML_REF_ATTR, tags, refs);
@@ -271,21 +373,16 @@ export class M2Manager {
           if (url) refs.push(url);
         }
       }
-      collectRefs(CSS_URL_REF, text, refs);
-      collectRefs(CSS_IMPORT_REF, text, refs);
-      collectRefs(JS_FROM_REF, text, refs);
-      collectRefs(JS_SIDE_EFFECT_REF, text, refs);
-      collectRefs(JS_DYNAMIC_REF, text, refs);
+      collectRefs(CSS_URL_REF, markup, refs);
+      collectRefs(CSS_IMPORT_REF, markup, refs);
+      for (const m of markup.matchAll(SCRIPT_BODY)) collectJsRefs(m[1], refs);
     } else if (ext === '.css') {
       collectRefs(CSS_URL_REF, text, refs);
       collectRefs(CSS_IMPORT_REF, text, refs);
     } else if (ext === '.js' || ext === '.mjs' || ext === '.cjs') {
-      collectRefs(JS_FROM_REF, text, refs);
-      collectRefs(JS_SIDE_EFFECT_REF, text, refs);
-      collectRefs(JS_DYNAMIC_REF, text, refs);
+      collectJsRefs(text, refs);
     }
-    // JS 模块说明符只接受相对路径；HTML/CSS 里的裸文件名（style.css）按所在目录相对解析。
-    if (ext === '.js' || ext === '.mjs' || ext === '.cjs') return refs.filter((r) => r.startsWith('.'));
+    // JS 说明符只接受相对路径（collectJsRefs 已过滤）；HTML/CSS 里的裸文件名按所在目录相对解析。
     return refs;
   }
 
