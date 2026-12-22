@@ -1,0 +1,328 @@
+✅ 持久域严格打开成功
+✅ present 返回成功与创建标记
+✅ artifactId 为持久 wb- 前缀
+✅ 成果含类型/查看器/布局/adapterId
+✅ state 列出 1 个成果
+✅ artifactUrl 使用成果 id 子域（稳定 origin）
+✅ URL 路径含 48 hex capability
+✅ state 摘要不含本机路径
+✅ state 不暴露未定义字段
+✅ 首次 present openSeq=1
+✅ 新成果无指认
+✅ 只对已登记成果启动 watcher 且有上限
+✅ 同路径再 present：幂等聚焦、保留修订、可改标题
+✅ 同路径未变 revisionChanged=false
+✅ 再次 present 递增 openSeq 以聚焦侧栏
+✅ 同路径不产生重复成果
+✅ 同成果再 present 后 origin 保持不变（稳定站点身份）
+✅ 重新聚焦可轮换 capability 路径，避免旧输入地址长期授权
+✅ present 第二份成果创建独立 id
+✅ state 同时列出 2 个成果
+✅ present 第二份成为当前
+✅ state.artifact 为当前成果
+✅ 切到第二份后 artifactUrl 使用新 capability
+✅ artifactUrl 不会泄漏旧成果入口
+✅ 再次呈报当前已有成果保留标题并聚焦
+✅ activate 切换到旧成果
+✅ activate 切回同一成果时签发新 capability（旧路径不再当当前）
+✅ 切回保留标题
+✅ 切换不丢其他成果
+✅ select 过期修订被拒 STALE_REVISION
+✅ select 非当前成果被拒
+✅ select 非法 kind 被拒（core 校验）
+✅ select 返回有效回执信封
+✅ Target 信封的 locator 为 html-dom 且含 kind/selector/tag
+✅ select 返回带回执且声明数据非指令的 citation
+✅ workbench_context 回执有效=current
+✅ 未知回执=superseded，不当当前
+✅ 无回执=none
+✅ markInserted 记录 insertedAt
+✅ 未知回执不能标记 inserted
+✅ clearTarget 清空指认
+✅ 清空后旧回执不再定位
+✅ 目录内子资源变化产生新修订
+✅ 新修订未经画面 applied 时 hasUpdate=true，viewedRevision 仍为 null（不伪造已查看）
+✅ 修订变化把旧指认标 stale，原因可读
+✅ 过期回执 context=stale
+✅ 过期回执不能继续当作可带入
+✅ 旧修订不能重新指认
+✅ applied 旧修订被拒
+✅ applied 新修订后 hasUpdate=false 且 status=ready
+✅ applied 不让旧指认复活
+✅ 内容未变 refresh 不改 revision
+✅ 非当前成果更新不改变当前
+✅ 非当前成果更新仍标记 hasUpdate 供切换提示
+✅ 非当前更新不影响当前有效指认
+✅ 重启后重新打开持久域
+✅ 重启后保留两个成果
+✅ 重启后保留当前成果
+✅ 重启重算摘要发现离线期间变化
+✅ 重启后离线变化体现 hasUpdate
+✅ 重启后旧指认为过期
+✅ 重启后 insertedAt 不当作事实保留
+✅ 重启后重新签发 capability，旧 cap 不复用
+✅ 旧 manager 的 cap 在新 manager 不可解析
+✅ （信息）重启重算全部成果
+✅ 文件缺失时仍能打开持久域并可见空/不可用状态
+✅ 缺失文件成果标 unavailable 且不发 artifactUrl
+✅ 不可用成果的旧指认过期原因=unavailable
+✅ 不可用成果回执 context=stale
+✅ 重启后旧不可用成果 cap 不可解析
+✅ 文件恢复后 activate 重新校验恢复可用
+✅ 文件恢复不复活已过期指认
+✅ 恢复后旧回执仍 stale
+✅ 同文件在另一会话复用同一 workbench id
+✅ 会话移除自己不影响另一会话的成果
+✅ 仍有会话使用时保留 workbench 登记
+✅ 最后一个会话移除后删除 workbench 登记
+✅ 移除当前成果后选下一成果为当前
+✅ remove 回执明确说明浏览器站点数据未清理
+✅ 全部移除后会话为空态
+✅ 坏记录使严格打开失败
+✅ 坏记录故障在 state.host.storage 可见并可修复
+✅ 失败不被伪装成空成功
+✅ 未授权修复前不改写坏记录
+✅ 显式 repairStorage 后打开成功
+✅ 修复后保留坏记录备份并继续服务
+✅ 坏记录从活动表移除（备份另存）
+✅ 服务 URL origin=<artifactId>.localhost:<port>
+✅ shell 200，CSP 为内容哈希且允许本机父级嵌入
+✅ shell CSP 允许 DSH 桌面 dsh-app 顶层嵌入（真机桌面回归）
+✅ shell CSP 无 unsafe-inline
+✅ M2 壳使用 m2 频道与同 origin 相对入口
+✅ M2 壳导出新探针名
+✅ 服务响应 no-store
+✅ artifact 入口 200 且带 frame-ancestors CSP（同源壳可嵌）
+✅ artifact CSP 允许整条桌面祖先链（壳 → DSH 桌面），与外壳白名单一致
+✅ 相对 CSS 子资源 200 且 MIME 正确
+✅ 子目录 JS 子资源 200（已更新内容）
+✅ /cap/ 默认服务登记入口（不猜测 index.html）
+✅ /cap/sub/ 映射 sub/index.html
+✅ HEAD 无正文但有 content-length
+✅ POST 被只读服务拒绝 405
+✅ PUT 被只读服务拒绝 405
+✅ DELETE 被只读服务拒绝 405
+✅ PATCH 被只读服务拒绝 405
+✅ health 不依赖成果且不泄露数据
+✅ 成果子域不提供 health（Host 校验严格）
+✅ 查询串不参与授权（cap 只在路径）
+✅ 错误 Host（loopback 裸主机）被拒 421
+✅ 未知成果 Host 被拒 421
+✅ 合法格式但不同成果 Host 不匹配被拒 421
+✅ 外部 Host 被拒 421
+✅ 未知 cap 被拒 404
+✅ 格式正确但未知 cap 仍 404（无 oracle）
+✅ 字面 .. 穿越（被拒绝）
+✅ 编码 .. 穿越（被拒绝）
+✅ 编码斜杠穿越（被拒绝）
+✅ 符号链接逃出 root（被拒绝）
+✅ 非白名单扩展名 .txt（被拒绝）
+✅ 点文件（被拒绝）
+✅ NUL（被拒绝）
+✅ 反斜杠（被拒绝）
+✅ 壳路径通过 capability 可达
+✅ 壳目录只允许 shell.html
+✅ 切换成果后旧 cap 的 URL 立即失效
+✅ 新成果自己的 Host+cap 可访问
+✅ 新成果不会读到旧成果 root 的资源
+✅ activate 切回旧成果后第二份的 cap 也撤销
+✅ activate 给旧成果签发新 cap 并可访问
+✅ 移除当前成果后其 cap 立即失效
+✅ 重启后不认旧进程 cap
+✅ 回归用 Manager 打开成功
+✅ 第 7 层目录资源参与摘要并产生新修订
+✅ 第 7 层目录资源内容变化再次产生新修订
+✅ refreshArtifact 对缺失文件返回 unavailable
+✅ 运行期缺失：state 标不可用且不签发 artifactUrl
+✅ 运行期缺失：当前旧指认立即 stale/unavailable
+✅ 运行期缺失：旧回执 context=stale
+✅ 运行期缺失：旧回执不能标记带入
+✅ 运行期缺失：不可用成果不再保留 watcher
+✅ 运行期缺失恢复后 activate 重新校验可用性
+✅ 缺失恢复不复活旧指认
+✅ 缺失恢复后旧回执仍 stale
+✅ 移除当前后下一成果成为 current 且可用
+✅ 移除当前时同步重算下一成果修订
+✅ 移除当前后新 current 的旧指认按重算结果过期
+✅ 移除当前后旧回执不能定位
+✅ 移除当前后下一成果缺失：重算为不可用且不发 artifactUrl
+✅ 移除当前后下一成果缺失：旧指认按 unavailable 过期
+✅ 移除到缺失成果后旧回执不能定位
+✅ R4 用 Manager 打开成功
+✅ R4 监听数量仍受 8 个上限约束
+✅ 第 9 个成果成为 current 时优先获得监听
+✅ 监听满额时被挤掉的是不再是 current 的最低优先级成果
+✅ 切回曾被挤掉的成果后它优先被监听，旧的 current 让位
+✅ R5 坏记录使严格打开失败
+✅ 打开失败后无 _domain、无部分会话且 context 不返回成功
+✅ 打开失败后 state 不带出部分加载的成果
+✅ 关闭失败打开的域后 repairStorage 可重开成功
+✅ 修复重开后 context 恢复可用
+✅ 同目录回归：Manager 打开成功
+✅ 同目录 A/B 注册后各自有独立修订
+✅ 同目录：改 A 入口后 refresh A 得到新修订
+✅ 同目录：改 A 入口后 refresh B 的修订不变
+✅ 同目录：改 A 后当前仍是 B 且未换修订
+✅ 同目录：改 A 后 B 的指认未被标 stale
+✅ 同目录：改 A 后 B 回执 context 仍为 current
+✅ 同目录：当前 B 不因 A 变化标 hasUpdate（不自动重载）
+✅ 同目录：非当前 A 标 hasUpdate，切到 A 才载入新修订
+✅ 同目录：改 B 入口后 refresh B 得到新修订
+✅ 同目录：改 B 入口后 refresh A 的修订不变
+✅ 同目录：B 自身换修订时 B 指认 stale(revision-changed)
+✅ 同目录：B 变更后旧回执 stale
+✅ 同目录：A 私有 CSS 变化刷新 A 修订
+✅ 同目录：A 私有 CSS 变化不改 B 修订
+✅ 同目录：A 私有 CSS 变化不使当前 B 重载/失效
+✅ 同目录：A 经 CSS 传递引用的图片变化刷新 A 修订
+✅ 同目录：A 传递引用的图片变化不改 B 修订
+✅ 同目录：A 经模块 import 传递引用的 JS 变化刷新 A 修订
+✅ 同目录：A 传递引用的 JS 变化不改 B 修订
+✅ 同目录：B 私有 CSS 变化刷新 B 修订
+✅ 同目录：B 私有 CSS 变化不改 A 修订
+✅ 同目录：共享 CSS 变化刷新 A 修订
+✅ 同目录：共享 CSS 变化刷新 B 修订
+✅ 同目录：共享资源变化后当前 B 标 hasUpdate 且旧指认 stale
+✅ 同目录：共享 JS 变化刷新 A 修订
+✅ 同目录：共享 JS 变化刷新 B 修订
+✅ 同目录：新增兄弟 HTML 不改 A/B 修订
+✅ 同目录：兄弟私有资源变化不改 A/B 修订
+✅ 同目录：呈报第三份成果不改未改文件的 A/B 修订
+✅ 同目录：呈报兄弟后 B 的指认仍 current
+✅ 同目录：切到 A 不改 A/B 修订
+✅ 同目录：切到 A 后 B 指认仍 current
+✅ 同目录：移除兄弟成果不改 A/B 修订
+✅ 同目录：移除兄弟 HTML 文件不改 A/B 修订
+✅ 同目录：从 A 切到 B 后 A 的指认仍 current
+✅ 同目录：移除当前 B 回到 A 后 A 修订不变
+✅ 同目录：移除 B 后 A 的有效指认不被标 stale
+✅ 同目录：移除 B 后 A 回执仍 current
+✅ 样式来源边界：Manager 打开成功
+✅ 样式来源边界：起点 ready 且已有有效指认
+✅ 样式来源边界：css-comment.png 的 url(...) 文本不进入依赖闭包
+✅ 样式来源边界：script-private.png 的 url(...) 文本不进入依赖闭包
+✅ 样式来源边界：script-private.css 的 url(...) 文本不进入依赖闭包
+✅ 样式来源边界：script-style-private.png 的 url(...) 文本不进入依赖闭包
+✅ 样式来源边界：js-file-private.png 的 url(...) 文本不进入依赖闭包
+✅ 样式来源边界：js-file-private.css 的 url(...) 文本不进入依赖闭包
+✅ 样式来源边界：attr-text-private.png 的 url(...) 文本不进入依赖闭包
+✅ 样式来源边界：text-private.png 的 url(...) 文本不进入依赖闭包
+✅ 样式来源边界：text-private.css 的 url(...) 文本不进入依赖闭包
+✅ 样式来源边界：comment-private.png 的 url(...) 文本不进入依赖闭包
+✅ 样式来源边界：假引用改动后当前成果不重载、指认仍有效
+✅ 样式来源边界：假引用改动后回执仍 current
+✅ 样式来源边界：真实样式来源 real.css 变化使修订更新
+✅ 样式来源边界：真实样式来源 real-import.css 变化使修订更新
+✅ 样式来源边界：真实样式来源 real-bg.png 变化使修订更新
+✅ 样式来源边界：真实样式来源 import-bg.png 变化使修订更新
+✅ 样式来源边界：真实样式来源 inline.css 变化使修订更新
+✅ 样式来源边界：真实样式来源 inline-bg.png 变化使修订更新
+✅ 样式来源边界：真实样式来源 inline-css-bg.png 变化使修订更新
+✅ 样式来源边界：真实样式来源 attr-bg.png 变化使修订更新
+✅ 样式来源边界：真实样式来源 svg-style.png 变化使修订更新
+✅ 样式来源边界：真实样式来源 svg-attr.png 变化使修订更新
+✅ 样式来源边界：非文本资源直接哈希、不做 UTF-8 解码（B）
+✅ 符号链接边界：Manager 打开成功
+✅ 符号链接边界：根内符号链接文件与符号链接目录指向的资源不进入依赖闭包
+✅ 符号链接边界：修改链接目标后当前指认仍有效
+✅ 真实 watcher 回归：Manager 打开成功
+✅ 真实 watcher 回归：A/B 同目录的 fs.watch 监听均已建立
+✅ 真实 watcher 回归：起点 B 当前且 status=ready
+✅ 真实 watcher 回归：A 入口经 fs.watch 刷新为新修订并标记 hasUpdate（未手工调用 refreshArtifact）
+✅ 真实 watcher 回归：写 A 后当前成果仍是 B
+✅ 真实 watcher 回归：B watcher 收到事件并重算后 B revision 未变
+✅ 真实 watcher 回归：B viewedRevision 未变
+✅ 真实 watcher 回归：B 仍无待应用更新（viewedRevision === revision）
+✅ 真实 watcher 回归：B watcher 重算后 hasUpdate=false（不触发客户端重载）
+✅ 真实 watcher 回归：B watcher 事件处理完成后 status=ready
+✅ 真实 watcher 回归：B 有效指认回执未变且未 stale
+✅ 真实 watcher 回归：B 回执仍 current
+✅ 真实 watcher 回归：B artifactUrl（含 rev）未变，无需重载
+✅ 多行 ESM 回归：Manager 打开成功
+✅ ESM 同目录 page/sibling 初始修订相互独立
+✅ ESM：改多行 import 的传递依赖后 page 修订更新
+✅ ESM：改多行 import 的传递依赖后无关 sibling 修订不变
+✅ ESM：改多行 export-from 的传递依赖后 page 修订更新
+✅ ESM：改多行 export-from 的传递依赖后无关 sibling 修订不变
+✅ ESM：改跨行动态 import 的传递依赖后 page 修订更新
+✅ ESM：改跨行动态 import 的传递依赖后无关 sibling 修订不变
+✅ ESM：改副作用 import 的传递依赖后 page 修订更新
+✅ ESM：改副作用 import 的传递依赖后无关 sibling 修订不变
+✅ ESM：改 page 的多行传递依赖后当前 sibling 指认仍 current
+✅ ESM：line-comment-fake.js 中的文本不应成为依赖
+✅ ESM：block-comment-fake.js 中的文本不应成为依赖
+✅ ESM：string-fake.js 中的文本不应成为依赖
+✅ ESM：template-fake.js 中的文本不应成为依赖
+✅ ESM：statement-from-fake.js 中的文本不应成为依赖
+✅ M2 客户端使用 m2 消息频道与 M2 路由
+✅ 客户端含成果切换/移除确认/损坏修复入口
+✅ 客户端含草稿暂缓与非阻断错误界面
+✅ 客户端展示失效指认、原因与清除入口
+✅ 失效指认不进入可引用选区，而由独立面板呈现原因
+✅ 客户端不调用 submit，引用绝不自动发送
+✅ 引用仍走 insertQuote 并有 insertText 降级
+✅ 客户端仅处理 ready/selection 消息
+✅ 消息桥校验 source+origin
+✅ 客户端经 DSH 模块加载器注册同一模块 id
+✅ 客户端模块名约定
+✅ 客户端导出 M2 边界以便测试
+✅ 导出常量与 M2 路由一致
+✅ 引用严格先取得 Host 回执确认，再调用输入框写入
+✅ 只有 Host 确认且真正写入成功才置 inserted=true
+✅ 插入失败/409 不保留已带入假象
+✅ 未带入选区不再推迟修订更新与旧回执失效
+✅ 旧 seq 轮询响应不能把失效指认盖回有效
+✅ 新 seq 状态正常覆盖
+✅ 服务端 stale 或选区已被其他窗口替换时清理本地旧选区
+✅ NF-1：初始 打开持久域
+✅ NF-1：初始成果已呈报
+✅ NF-1：本地点击产生有效的带 createdAt 的指认
+✅ NF-1：本地指认生效且不显示恢复提示（no recovery note）
+✅ NF-1：本地指认外层概要文案正确
+✅ NF-1：本地指认时内层确有选区与高亮
+✅ NF-1：本地指认时内层仍为普通已选概要（无未恢复提示）
+✅ NF-1：本地指认内层详情显示选择器与摘录
+✅ NF-1：完整重启 打开持久域
+✅ NF-1：完整重启后服务端保留同一有效指认（receipt/createdAt 不变）
+✅ NF-1：完整重启后仍是同一成果（stable origin）
+✅ NF-1：完整重启后外层仍可引用这个有效指认
+✅ NF-1：完整重启后外层提示＝页面已重新载入、高亮未恢复、外层已恢复原指认
+✅ NF-1：完整重启后外层概要保留，且仍可点击引用
+✅ NF-1：外层文案没有承诺高亮已恢复
+✅ NF-1：完整重启后内层没有伪造选区或高亮，仅有外层可引用指认
+✅ NF-1：内层收到恢复事实（reloaded / element / #subject / h1）
+✅ NF-1：完整重启后内层已选概要提示为「页内高亮未恢复 / 外层已恢复 · 元素」
+✅ NF-1：内层 recovery-note 说明页面已重新载入、页内高亮未恢复、外层可继续引用
+✅ NF-1：内层 recovery-note 真实可见（非隐藏模板）
+✅ NF-1：内层已选概要仍显示选择器，元素无摘录时说明「此元素无文字」
+✅ NF-1：内层不再用普通「已选元素」概要误导为页内仍有选区
+✅ NF-1：完整重启后恢复的指认可带出引用（含回执/选择器/标签）
+✅ NF-1：外层真实渲染全程无运行时错误
+✅ NF-1：另一窗口建立了新的回执
+✅ NF-1：另一窗口更新后外层提示区分正确，不误报为页面重新载入
+✅ NF-1：另一窗口更新后外层概要切到新指认，且引用状态复位
+✅ NF-1：另一窗口更新后内层不保留旧选区/高亮
+✅ NF-1：内层收到 other-window 恢复事实（#other / p）
+✅ NF-1：另一窗口更新后内层概要提示为「页内高亮未恢复 / 外层已同步 · 元素」
+✅ NF-1：内层 recovery-note 说明另一窗口更新了指认、本页高亮未恢复
+✅ NF-1：内层概要切到另一窗口的新选择器
+✅ NF-1：另一窗口的新指认可带出，且不会复用旧回执
+✅ NF-1：修订变化后服务端把当前指认标为失效（旧回执）
+✅ NF-1：修订变化后外层显示失效提示（不自动重锚）
+✅ NF-1：失效后不再显示有效指认概要/引用入口，也不再显示恢复提示
+✅ NF-1：失效后内层清除概要提示，回到「尚未选取 / 等待选取」
+✅ NF-1：失效后内层不再显示任何「已恢复/已同步」提示与旧摘录
+✅ NF-1：失效后旧回执被 Host 拒绝（409 TARGET_NOT_CURRENT）
+✅ NF-1：失效后再完整重启 打开持久域
+✅ NF-1：失效状态也跨完整重启保留
+✅ NF-1：失效后完整重启只显示失效提示，不出现恢复提示/有效概要/引用入口
+✅ NF-1：失效后完整重启内层保持「尚未选取」，不误报页内高亮未恢复/外层已恢复
+✅ NF-1：文字指认替换失效指认后外层显示「已选文字」概要
+✅ NF-1：文字指认的内层概要提示区分 kind（外层已同步 · 文字）且不伪造页内选区
+✅ NF-1：文字指认的 recovery-note 文案正确
+✅ NF-1：文字指认内层概要显示 selector 与 excerpt
+✅ NF-1：文字指认产生新的有效回执
+✅ NF-1：全部恢复/失效/文字场景完成后，外层真实渲染无运行时错误
+✅ NF-1：最后一次重启后的文字指认仅同步概要，没有自动写入/自动发送
+
+✅ 共享案台 M2a 离线验证通过（326 项）

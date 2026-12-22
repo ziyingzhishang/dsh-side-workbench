@@ -1,9 +1,10 @@
 // 共享案台 M2a 离线验证：真实临时文件 + 内存 storageDomain fake（严格校验/修复）+ 真 HTTP 服务。
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync, unlinkSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import http from 'node:http';
 import net from 'node:net';
+import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { M2Manager, M2_DOMAIN_SPEC, M2_HOST_CODES } from './lib/m2-manager.js';
 import { M2Server } from './lib/m2-server.js';
@@ -922,9 +923,518 @@ try {
   ok(s2.snapshot.state.seq === 6 && s2.snapshot.state.target === null, '新 seq 状态正常覆盖');
   ok(client.includes('target.receipt !== localReceipt') && client.includes('if (target.stale)') && client.includes('selection: null, inserted: false'), '服务端 stale 或选区已被其他窗口替换时清理本地旧选区');
 
+  // NF-1：真实渲染（Mini React + 本机 HTTP + headless Chrome）验证主副文案。
+  await verifyNf1RecoveryUi();
+
   console.log(`\n✅ 共享案台 M2a 离线验证通过（${passed} 项）`);
 } finally {
   try { if (activeServer) await activeServer.dispose(); } catch { /* 忽略 */ }
   try { if (activeManager) await activeManager.dispose(); } catch { /* 忽略 */ }
   try { rmSync(rootDir, { recursive: true, force: true }); } catch { /* 忽略 */ }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NF-1：真实渲染验证（Mini React + 本机 HTTP + headless Chrome）
+// 不开 DSH 应用、不调用模型：用 verify-m1 的迷你 React 运行时在真实 DOM 里挂载
+// client-m2.js 的 M2Body，由真正的 shell.html / client-m2.js / 真实 M2Manager 驱动。
+// 断言的是用户看得到的文案：外层已恢复/已同步，内层必须说「页内高亮未恢复」。
+// ─────────────────────────────────────────────────────────────────────────────
+async function verifyNf1RecoveryUi() {
+
+class Nf1Cdp {
+  constructor(ws) {
+    this.ws = ws; this.seq = 0; this.pending = new Map(); this.contexts = new Map();
+    ws.addEventListener('message', (event) => this.onMessage(event));
+  }
+  static async open(url) {
+    const ws = new WebSocket(url);
+    await new Promise((resolveOpen, rejectOpen) => {
+      ws.addEventListener('open', resolveOpen, { once: true });
+      ws.addEventListener('error', () => rejectOpen(new Error('NF-1：CDP WebSocket 连接失败')), { once: true });
+    });
+    return new Nf1Cdp(ws);
+  }
+  onMessage(event) {
+    const message = JSON.parse(String(event.data));
+    if (message.id) {
+      const pending = this.pending.get(message.id); if (!pending) return;
+      this.pending.delete(message.id);
+      message.error ? pending.reject(new Error('NF-1 CDP: ' + message.error.message)) : pending.resolve(message.result);
+      return;
+    }
+    if (message.method === 'Runtime.executionContextCreated') {
+      const ctx = message.params.context;
+      if (ctx.auxData && ctx.auxData.isDefault === false) return;
+      this.contexts.set(ctx.id, { id: ctx.id, origin: ctx.origin, name: ctx.name });
+    } else if (message.method === 'Runtime.executionContextDestroyed') {
+      this.contexts.delete(message.params.executionContextId);
+    } else if (message.method === 'Runtime.executionContextsCleared') {
+      this.contexts.clear();
+    }
+  }
+  send(method, params = {}) {
+    return new Promise((resolveSend, rejectSend) => {
+      const id = ++this.seq; this.pending.set(id, { resolve: resolveSend, reject: rejectSend });
+      try { this.ws.send(JSON.stringify({ id, method, params })); }
+      catch (error) { this.pending.delete(id); rejectSend(error); }
+    });
+  }
+  async evalContext(contextId, expression) {
+    const result = await this.send('Runtime.evaluate', { contextId, expression, awaitPromise: true, returnByValue: true, userGesture: true });
+    if (result.exceptionDetails) {
+      const ex = result.exceptionDetails.exception;
+      throw new Error('NF-1 页面求值失败：' + (ex && (ex.description || ex.value) || result.exceptionDetails.text));
+    }
+    return result.result.value;
+  }
+  async findContext(prefix, pathPart) {
+    for (const context of [...this.contexts.values()]) {
+      try {
+        if (context.origin && !context.origin.startsWith(prefix)) continue;
+        const href = await this.evalContext(context.id, 'location.href');
+        if (typeof href === 'string' && href.startsWith(prefix) && (!pathPart || href.includes(pathPart))) return context.id;
+      } catch { /* 上下文已销毁或正在导航 */ }
+    }
+    return null;
+  }
+  async evaluateWhere(prefix, pathPart, expression, timeoutMs = 10000) {
+    let lastValue;
+    await waitFor(async () => {
+      const contextId = await this.findContext(prefix, pathPart);
+      if (!contextId) return false;
+      try { lastValue = await this.evalContext(contextId, expression); return Boolean(lastValue) || lastValue === 0; }
+      catch { return false; }
+    }, timeoutMs, 'NF-1 页面上下文 ' + pathPart, 100);
+    return lastValue;
+  }
+  async poll(prefix, pathPart, expression, timeoutMs = 15000, label = 'NF-1 页面条件') {
+    return waitFor(async () => {
+      const contextId = await this.findContext(prefix, pathPart);
+      if (!contextId) return null;
+      try { const value = await this.evalContext(contextId, expression); return value || null; } catch { return null; }
+    }, timeoutMs, label, 100);
+  }
+  close() { try { this.ws.close(); } catch { /* 已关闭 */ } }
+}
+  const CHROME_BIN = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  if (!existsSync(CHROME_BIN)) {
+    ok(false, 'NF-1：找到可用于真实渲染验证的 headless Chrome');
+    return;
+  }
+  const nf1Root = mkdtempSync(join(tmpdir(), 'wb-m2-nf1-'));
+  const SESSION = 'nf1-s';
+  const HTML_V1 = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>NF-1 恢复提示成果</title></head>'
+    + '<body><h1 id="subject">恢复提示标题</h1><p id="other">另一窗口指认文字</p><p id="para">正文段落用于文字指认</p></body></html>';
+  const HTML_V2 = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>NF-1 恢复提示成果</title></head>'
+    + '<body><h1 id="subject">第二修订标题</h1><p id="other">另一窗口指认文字</p><p id="para">正文段落用于文字指认</p></body></html>';
+
+  let api = null;
+  let apiPort = 0;
+  let backend = null;
+  let chrome = null;
+  let pageCdp = null;
+  let ifClient = null;
+  let ifTargetId = null;
+  let chromeSeq = 0;
+  let artifactId = '';
+  let topPrefix = '';
+
+  const stateNow = () => backend.manager.state(SESSION);
+  const artPrefix = () => `http://${artifactId}.localhost:${backend.port}`;
+
+  async function startBackend(label) {
+    const manager = new M2Manager({ storageFacility: facility, port: 0 });
+    ok(await manager.init(), `NF-1：${label} 打开持久域`);
+    const server = new M2Server({ manager, shellAssetsDir: new URL('./m2-assets/', import.meta.url).pathname, port: 0 });
+    const info = await server.listen();
+    manager.setServerState({ ok: true, port: info.port });
+    backend = { manager, server, port: info.port };
+    return backend;
+  }
+  async function stopBackend() {
+    const b = backend; backend = null;
+    if (!b) return;
+    try { await b.server.dispose(); } catch { /* 已停 */ }
+    try { await b.manager.dispose(); } catch { /* 已停 */ }
+  }
+  async function openChrome() {
+    const profileDir = join(nf1Root, 'chrome-profile-' + (++chromeSeq));
+    mkdirSync(profileDir, { recursive: true });
+    const child = spawn(CHROME_BIN, [
+      '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+      '--disable-background-networking', '--disable-component-update', '--disable-sync', '--hide-scrollbars',
+      `--user-data-dir=${profileDir}`, '--remote-debugging-port=0', '--window-size=1440,1000', 'about:blank',
+    ], { stdio: 'ignore' });
+    let spawnError = null;
+    child.once('error', (error) => { spawnError = error; });
+    let debugPort = 0;
+    try {
+      debugPort = await waitFor(() => {
+        if (spawnError) return null;
+        try {
+          const first = readFileSync(join(profileDir, 'DevToolsActivePort'), 'utf8').trim().split('\n')[0];
+          const n = Number(first); return n > 0 ? n : null;
+        } catch { return null; }
+      }, 20000, 'NF-1 Chrome DevTools 端口', 100);
+      if (!debugPort) throw spawnError || new Error('NF-1：Chrome 未写出 DevToolsActivePort');
+      const list = await waitFor(async () => {
+        try { const r = await fetch(`http://127.0.0.1:${debugPort}/json/list`); const l = await r.json(); return l.find((t) => t.type === 'page') || null; }
+        catch { return null; }
+      }, 10000, 'NF-1 Chrome 页面目标', 100);
+      pageCdp = await Nf1Cdp.open(list.webSocketDebuggerUrl);
+      await pageCdp.send('Runtime.enable');
+      await pageCdp.send('Page.enable');
+      await pageCdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    } catch (error) {
+      try { child.kill('SIGKILL'); } catch { /* 已退出 */ }
+      throw error;
+    }
+    chrome = { child, debugPort };
+    ifClient = null; ifTargetId = null;
+  }
+  async function closeChrome() {
+    try { pageCdp?.close(); } catch { /* 已关 */ } pageCdp = null;
+    try { ifClient?.close(); } catch { /* 已关 */ } ifClient = null; ifTargetId = null;
+    const child = chrome && chrome.child; chrome = null;
+    if (!child) return;
+    await new Promise((resolveExit) => {
+      if (child.exitCode !== null || child.signalCode) return resolveExit();
+      const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* 已退出 */ } }, 4000);
+      child.once('exit', () => { clearTimeout(timer); resolveExit(); });
+      try { child.kill('SIGTERM'); } catch { clearTimeout(timer); resolveExit(); }
+    });
+  }
+
+  // 顶层页面（真实 DOM；M2Body 由迷你 React 挂载）
+  const pollTop = (conditionJs, label, timeoutMs = 30000) => pageCdp.poll(topPrefix, '/nf1-harness.html', conditionJs, timeoutMs, label);
+  const topState = async () => JSON.parse(await pageCdp.evaluateWhere(topPrefix, '/nf1-harness.html', `JSON.stringify((() => {
+    const w = document.querySelector('[data-side-workbench-m2]');
+    const note = w && w.querySelector('[data-m2-recovery-note]');
+    const panel = w && w.querySelector('[data-m2-selection-panel]');
+    const stale = w && w.querySelector('[data-m2-stale-target]');
+    const insert = w && w.querySelector('[data-m2-insert]');
+    const H = window.__nf1Harness || {};
+    return {
+      hasRoot: !!w,
+      phase: w && w.getAttribute('data-m2-phase'),
+      selected: w && w.getAttribute('data-m2-selected'),
+      inserted: w && w.getAttribute('data-m2-inserted'),
+      hasStale: w && w.getAttribute('data-m2-has-stale-target'),
+      recovery: note ? note.getAttribute('data-m2-recovery-note') : null,
+      recoveryText: note ? note.textContent : '',
+      noteVisible: !!note,
+      panelText: panel ? panel.innerText : '',
+      panelVisible: !!panel,
+      staleVisible: !!stale,
+      staleText: stale ? stale.innerText : '',
+      staleReceipt: stale ? stale.getAttribute('data-m2-stale-receipt') : null,
+      staleReason: stale ? stale.getAttribute('data-m2-stale-reason') : null,
+      insertCount: w ? w.querySelectorAll('[data-m2-insert]').length : 0,
+      insertDisabled: insert ? !!insert.disabled : null,
+      insertText: insert ? insert.textContent : '',
+      reactErrors: H.reactErrors || [],
+      harnessLoaded: !!H.loaded,
+    };
+  })())`, 30000));
+
+  // 成果 OOPIF 内的真实页内 DOM（shell.html + 成果 index.html 同源）
+  async function ifEval(pathPart, expression, timeoutMs = 30000, label = 'NF-1 iframe 求值') {
+    return waitFor(async () => {
+      if (!chrome) return null;
+      let target = null;
+      try {
+        const list = await (await fetch(`http://127.0.0.1:${chrome.debugPort}/json/list`)).json();
+        target = list.find((t) => t.type === 'iframe' && t.url.startsWith(artPrefix())) || null;
+      } catch { return null; }
+      if (!target) return null;
+      try {
+        if (!ifClient || ifTargetId !== target.id || ifClient.ws.readyState !== 1) {
+          try { ifClient?.close(); } catch { /* 已关 */ }
+          ifClient = await Nf1Cdp.open(target.webSocketDebuggerUrl);
+          ifTargetId = target.id;
+          await ifClient.send('Runtime.enable');
+          await ifClient.send('Page.enable');
+        }
+        const contextId = await ifClient.findContext(artPrefix(), pathPart);
+        if (!contextId) return null;
+        return await ifClient.evalContext(contextId, expression);
+      } catch { return null; }
+    }, timeoutMs, label, 120);
+  }
+  const ifState = async () => JSON.parse(await ifEval('__wb_shell__/shell.html', `JSON.stringify((() => {
+    const s = window.__workbenchM2Shell.snapshot();
+    const note = document.getElementById('recovery-note');
+    return {
+      ready: s.ready, mode: s.mode, selection: s.selection, overlayCount: s.overlayCount,
+      recovery: s.recovery || null, recoveryNote: s.recoveryNote || null,
+      kicker: document.getElementById('details-kicker').textContent,
+      badge: document.getElementById('details-badge').textContent,
+      selector: document.getElementById('detail-selector').textContent,
+      excerpt: document.getElementById('detail-excerpt').textContent,
+      noteHidden: note.hidden,
+      noteText: note.hidden ? null : note.textContent,
+      noteAttr: note.getAttribute('data-m2-shell-recovery-note'),
+      iframeSrc: (document.querySelector('iframe') || {}).src || '',
+    };
+  })())`, 30000, 'NF-1 内层 shell 快照'));
+
+  let facility;
+  try {
+    writeFileSync(join(nf1Root, 'index.html'), HTML_V1);
+    facility = createMemoryFacility();
+
+    // 本地 HTTP：真实 client-m2.js + shell 资源 + 迷你 React harness + 最小 M2 state API
+    api = http.createServer(async (req, res) => {
+      const url = new URL(req.url, 'http://127.0.0.1');
+      const reply = (status, body, type = 'application/json; charset=utf-8') => {
+        if (res.headersSent) return;
+        const data = typeof body === 'string' ? body : JSON.stringify(body);
+        res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'content-length': Buffer.byteLength(data) });
+        res.end(data);
+      };
+      try {
+        if (req.method === 'GET' && url.pathname === '/nf1-harness.html') {
+          return reply(200, '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>NF-1 harness</title>'
+            + '<style>html,body,#root{height:100%;margin:0}</style></head><body><div id="root"></div>'
+            + '<script src="/nf1-harness.js"></script></body></html>', 'text/html; charset=utf-8');
+        }
+        if (req.method === 'GET' && url.pathname === '/nf1-harness.js') {
+          return reply(200, readFileSync(new URL('./verify-nf1-harness.js', import.meta.url), 'utf8'), 'text/javascript; charset=utf-8');
+        }
+        if (req.method === 'GET' && url.pathname === '/client-m2.js') {
+          return reply(200, readFileSync(new URL('./client-m2.js', import.meta.url), 'utf8'), 'text/javascript; charset=utf-8');
+        }
+        if (req.method === 'GET' && url.pathname === '/api/dsh-workbench/m2/state') {
+          return reply(200, { ok: true, state: backend.manager.state(url.searchParams.get('session') || '') });
+        }
+        if (req.method === 'POST' && url.pathname.startsWith('/api/dsh-workbench/m2/')) {
+          let raw = '';
+          for await (const chunk of req) {
+            raw += chunk;
+            if (raw.length > 16384) return reply(413, { ok: false, error: { code: 'PAYLOAD_TOO_LARGE', message: '请求体过大' } });
+          }
+          let body = {};
+          try { body = raw ? JSON.parse(raw) : {}; } catch { return reply(400, { ok: false, error: { code: 'INVALID_JSON', message: '请求体必须是 JSON' } }); }
+          const sessionId = body.sessionId;
+          if (!sessionId) return reply(400, { ok: false, error: { code: 'INVALID_ARGUMENT', message: '缺少 sessionId' } });
+          try {
+            if (url.pathname === '/api/dsh-workbench/m2/select') {
+              const r = await backend.manager.select(sessionId, {
+                artifactId: body.artifactId, revision: body.revision, kind: body.kind, selector: body.selector,
+                tag: body.tag, label: body.label, excerpt: body.excerpt,
+              });
+              return reply(200, { ok: true, target: r.target, citation: r.citation });
+            }
+            if (url.pathname === '/api/dsh-workbench/m2/target/inserted') {
+              const r = await backend.manager.markInserted(sessionId, body.receipt);
+              return reply(200, { ok: true, target: r.target });
+            }
+            if (url.pathname === '/api/dsh-workbench/m2/target/clear') {
+              await backend.manager.clearTarget(sessionId, body.receipt ?? null);
+              return reply(200, { ok: true });
+            }
+            if (url.pathname === '/api/dsh-workbench/m2/applied') {
+              const r = await backend.manager.markApplied(sessionId, body.artifactId, body.revision);
+              return reply(200, { ok: true, viewedRevision: r.viewedRevision });
+            }
+          } catch (error) {
+            const code = error && error.code ? error.code : 'INTERNAL_ERROR';
+            const status = (code === 'TARGET_NOT_CURRENT' || code === 'STALE_REVISION') ? 409
+              : (code === 'INVALID_SELECT' || code === 'INVALID_ARGUMENT' || code === 'INVALID_RECEIPT') ? 400 : 500;
+            return reply(status, { ok: false, error: { code, message: error && error.message ? error.message : String(error) } });
+          }
+          return reply(404, { ok: false, error: { code: 'NOT_FOUND', message: '未知 M2 路由' } });
+        }
+        return reply(404, { ok: false, error: { code: 'NOT_FOUND', message: 'not found' } });
+      } catch (error) {
+        try { reply(500, { ok: false, error: { code: 'INTERNAL_ERROR', message: String(error && error.message || error) } }); } catch { /* 已断 */ }
+      }
+    });
+    await new Promise((resolveListen, rejectListen) => { api.once('error', rejectListen); api.listen(0, '127.0.0.1', resolveListen); });
+    apiPort = api.address().port;
+    topPrefix = `http://127.0.0.1:${apiPort}`;
+
+    const firstBackend = await startBackend('初始');
+    const presented = await firstBackend.manager.present({ sessionId: SESSION, cwd: nf1Root, path: 'index.html', title: 'NF-1 恢复提示成果' });
+    artifactId = presented.artifactId;
+    ok(Boolean(artifactId), 'NF-1：初始成果已呈报');
+    const harnessUrl = `${topPrefix}/nf1-harness.html?session=${encodeURIComponent(SESSION)}`;
+    const gotoHarness = async (label) => {
+      await pageCdp.send('Page.navigate', { url: harnessUrl });
+      await pollTop("document.readyState === 'complete' && !!document.querySelector('[data-side-workbench-m2]') && !!window.__nf1Harness && window.__nf1Harness.loaded", label, 30000);
+    };
+    const waitShellReady = async (label) => {
+      await ifEval('/index.html', "!!document.getElementById('subject')", 30000, label);
+      await ifEval('__wb_shell__/shell.html', "(() => { const s = window.__workbenchM2Shell && window.__workbenchM2Shell.snapshot(); return !!(s && s.ready); })()", 30000, label);
+    };
+
+    // ① 建立本地有效指认：真实点击成果里的 #subject（内层 shell 捕获 click → 外层 select → 高亮）
+    await openChrome();
+    await gotoHarness('NF-1：harness 页面已挂载');
+    await waitShellReady('NF-1：shell 与成果页加载完成');
+    await ifEval('/index.html', "(() => { document.querySelector('#subject').click(); return true; })()", 20000, 'NF-1：点击成果元素');
+    await pollTop("document.querySelector('[data-side-workbench-m2]')?.getAttribute('data-m2-selected') === 'true' && !document.querySelector('[data-m2-recovery-note]')", 'NF-1：本地点击建立选区', 20000);
+    const localTop = await topState();
+    const localShell = await ifState();
+    const localTarget = stateNow().target;
+    ok(Boolean(localTarget) && localTarget.stale === false && typeof localTarget.createdAt === 'number', 'NF-1：本地点击产生有效的带 createdAt 的指认');
+    const receipt1 = localTarget.receipt;
+    ok(localTop.selected === 'true' && localTop.hasStale === 'false' && !localTop.noteVisible, 'NF-1：本地指认生效且不显示恢复提示（no recovery note）');
+    ok(localTop.panelText.includes('已选元素 <h1>：#subject'), 'NF-1：本地指认外层概要文案正确', localTop.panelText);
+    ok(localShell.selection && localShell.selection.selector === '#subject' && localShell.overlayCount === 1, 'NF-1：本地指认时内层确有选区与高亮');
+    ok(localShell.recovery === null && localShell.kicker === '已选元素' && localShell.noteHidden === true, 'NF-1：本地指认时内层仍为普通已选概要（无未恢复提示）', JSON.stringify({ recovery: localShell.recovery, kicker: localShell.kicker }));
+    ok(localShell.selector === '#subject' && localShell.excerpt.includes('恢复提示标题'), 'NF-1：本地指认内层详情显示选择器与摘录');
+
+    // ② 完整重启（Chrome 进程 + M2Server + M2Manager 全部重建，同一个 facility 持久域）
+    await closeChrome();
+    await stopBackend();
+    await startBackend('完整重启');
+    const beforeRestartState = stateNow();
+    ok(beforeRestartState.target && beforeRestartState.target.receipt === receipt1 && beforeRestartState.target.stale === false
+      && beforeRestartState.target.createdAt === localTarget.createdAt, 'NF-1：完整重启后服务端保留同一有效指认（receipt/createdAt 不变）');
+    ok(beforeRestartState.artifact && beforeRestartState.artifact.id === artifactId, 'NF-1：完整重启后仍是同一成果（stable origin）');
+    await openChrome();
+    await gotoHarness('NF-1：完整重启后 harness 页面已挂载');
+    await pollTop("(() => { const w = document.querySelector('[data-side-workbench-m2]'); const n = w && w.querySelector('[data-m2-recovery-note]'); return !!w && w.getAttribute('data-m2-selected') === 'true' && !!n && n.getAttribute('data-m2-recovery-note') === 'reloaded'; })()", 'NF-1：完整重启后外层显示 reloaded 恢复提示', 30000);
+    await ifEval('__wb_shell__/shell.html', "(() => { const s = window.__workbenchM2Shell && window.__workbenchM2Shell.snapshot(); return !!(s && s.recovery && s.recovery.state === 'reloaded'); })()", 30000, 'NF-1：完整重启后内层页内高亮未恢复提示');
+    const reloadedTop = await topState();
+    const reloadedShell = await ifState();
+    ok(reloadedTop.phase === 'ready' && reloadedTop.selected === 'true' && reloadedTop.hasStale === 'false', 'NF-1：完整重启后外层仍可引用这个有效指认');
+    ok(reloadedTop.recovery === 'reloaded' && reloadedTop.recoveryText.includes('页面已重新载入')
+      && reloadedTop.recoveryText.includes('页内高亮未恢复') && reloadedTop.recoveryText.includes('已恢复上次有效指认') && reloadedTop.recoveryText.includes('可继续引用'),
+    'NF-1：完整重启后外层提示＝页面已重新载入、高亮未恢复、外层已恢复原指认', reloadedTop.recoveryText);
+    ok(reloadedTop.panelText.includes('已选元素 <h1>：#subject') && reloadedTop.insertCount === 1 && reloadedTop.insertDisabled === false,
+      'NF-1：完整重启后外层概要保留，且仍可点击引用', reloadedTop.panelText);
+    ok(reloadedTop.recoveryText.includes('页内高亮未恢复') && !reloadedTop.recoveryText.includes('页内高亮已恢复')
+      && !reloadedTop.recoveryText.includes('已恢复页内高亮'), 'NF-1：外层文案没有承诺高亮已恢复');
+    ok(reloadedShell.ready === true && reloadedShell.selection === null && reloadedShell.overlayCount === 0,
+      'NF-1：完整重启后内层没有伪造选区或高亮，仅有外层可引用指认');
+    ok(reloadedShell.recovery && reloadedShell.recovery.state === 'reloaded' && reloadedShell.recovery.kind === 'element'
+      && reloadedShell.recovery.selector === '#subject' && reloadedShell.recovery.tag === 'h1',
+    'NF-1：内层收到恢复事实（reloaded / element / #subject / h1）', JSON.stringify(reloadedShell.recovery));
+    ok(reloadedShell.kicker === '页内高亮未恢复' && reloadedShell.badge === '外层已恢复 · 元素',
+      'NF-1：完整重启后内层已选概要提示为「页内高亮未恢复 / 外层已恢复 · 元素」', JSON.stringify({ kicker: reloadedShell.kicker, badge: reloadedShell.badge }));
+    ok(reloadedShell.recoveryNote && reloadedShell.recoveryNote.includes('页面已重新载入') && reloadedShell.recoveryNote.includes('页内高亮未恢复')
+      && reloadedShell.recoveryNote.includes('外层已恢复上次有效指认') && reloadedShell.recoveryNote.includes('仍可继续引用'),
+    'NF-1：内层 recovery-note 说明页面已重新载入、页内高亮未恢复、外层可继续引用', reloadedShell.recoveryNote);
+    ok(reloadedShell.noteHidden === false && reloadedShell.noteText === reloadedShell.recoveryNote, 'NF-1：内层 recovery-note 真实可见（非隐藏模板）');
+    ok(reloadedShell.selector === '#subject' && reloadedShell.excerpt === '（此元素无文字）', 'NF-1：内层已选概要仍显示选择器，元素无摘录时说明「此元素无文字」', JSON.stringify({ selector: reloadedShell.selector, excerpt: reloadedShell.excerpt }));
+    ok(!reloadedShell.kicker.includes('已选元素') && !reloadedShell.badge.includes('已选元素') && !reloadedShell.recoveryNote.includes('页内高亮已恢复'),
+      'NF-1：内层不再用普通「已选元素」概要误导为页内仍有选区');
+
+    // 重启恢复后仍可引用：引用文本来自外层已恢复的指认（回执带出）
+    await pollTop("(() => { const b = document.querySelector('[data-m2-insert]'); if (!b || b.disabled) return false; b.click(); return true; })()", 'NF-1：点击引用按钮', 10000);
+    await pollTop("document.querySelector('[data-side-workbench-m2]')?.getAttribute('data-m2-inserted') === 'true'", 'NF-1：引用已进入输入框', 15000);
+    const insertedAfterRestart = JSON.parse(await pageCdp.evaluateWhere(topPrefix, '/nf1-harness.html', 'JSON.stringify({ inserted: window.__nf1Harness.inserted, reactErrors: window.__nf1Harness.reactErrors })', 30000));
+    ok(insertedAfterRestart.inserted.length === 1 && insertedAfterRestart.inserted[0].kind === 'insertQuote'
+      && insertedAfterRestart.inserted[0].text.includes(receipt1) && insertedAfterRestart.inserted[0].text.includes('#subject')
+      && insertedAfterRestart.inserted[0].text.includes('标签：h1'),
+    'NF-1：完整重启后恢复的指认可带出引用（含回执/选择器/标签）', JSON.stringify(insertedAfterRestart.inserted));
+    ok(insertedAfterRestart.reactErrors.length === 0, 'NF-1：外层真实渲染全程无运行时错误', JSON.stringify(insertedAfterRestart.reactErrors));
+
+    // ③ 另一个窗口的指认：页面仍开着（boot 之后 createdAt），外层应说「另一窗口已更新指认」而不是「页面已重新载入」
+    const beforeOther = stateNow();
+    const otherSelection = await backend.manager.select(SESSION, {
+      artifactId: beforeOther.artifact.id, revision: beforeOther.artifact.revision, kind: 'element',
+      selector: '#other', tag: 'p', label: '另一窗口', excerpt: '另一窗口指认文字',
+    });
+    const receipt2 = otherSelection.target.receipt;
+    ok(receipt2 !== receipt1, 'NF-1：另一窗口建立了新的回执');
+    await pollTop("(() => { const w = document.querySelector('[data-side-workbench-m2]'); const n = w && w.querySelector('[data-m2-recovery-note]'); return !!w && w.getAttribute('data-m2-selected') === 'true' && !!n && n.getAttribute('data-m2-recovery-note') === 'other-window'; })()", 'NF-1：另一窗口更新后外层显示 other-window 提示', 30000);
+    await ifEval('__wb_shell__/shell.html', "(() => { const s = window.__workbenchM2Shell && window.__workbenchM2Shell.snapshot(); return !!(s && s.recovery && s.recovery.state === 'other-window'); })()", 30000, 'NF-1：另一窗口更新后内层页内高亮未恢复提示');
+    const otherTop = await topState();
+    const otherShell = await ifState();
+    ok(otherTop.recovery === 'other-window' && otherTop.recoveryText.includes('另一窗口已更新指认') && otherTop.recoveryText.includes('本页高亮未恢复')
+      && otherTop.recoveryText.includes('已同步该指认') && !otherTop.recoveryText.includes('页面已重新载入'),
+    'NF-1：另一窗口更新后外层提示区分正确，不误报为页面重新载入', otherTop.recoveryText);
+    ok(otherTop.panelText.includes('已选元素 <p>：#other') && otherTop.insertDisabled === false && otherTop.inserted === 'false',
+      'NF-1：另一窗口更新后外层概要切到新指认，且引用状态复位', otherTop.panelText);
+    ok(otherShell.selection === null && otherShell.overlayCount === 0, 'NF-1：另一窗口更新后内层不保留旧选区/高亮');
+    ok(otherShell.recovery && otherShell.recovery.state === 'other-window' && otherShell.recovery.selector === '#other' && otherShell.recovery.tag === 'p',
+      'NF-1：内层收到 other-window 恢复事实（#other / p）', JSON.stringify(otherShell.recovery));
+    ok(otherShell.kicker === '页内高亮未恢复' && otherShell.badge === '外层已同步 · 元素',
+      'NF-1：另一窗口更新后内层概要提示为「页内高亮未恢复 / 外层已同步 · 元素」', JSON.stringify({ kicker: otherShell.kicker, badge: otherShell.badge }));
+    ok(otherShell.recoveryNote.includes('另一窗口已更新指认') && otherShell.recoveryNote.includes('本页高亮未恢复') && otherShell.recoveryNote.includes('外层已同步该指认'),
+      'NF-1：内层 recovery-note 说明另一窗口更新了指认、本页高亮未恢复', otherShell.recoveryNote);
+    ok(otherShell.selector === '#other' && otherShell.excerpt === '（此元素无文字）', 'NF-1：内层概要切到另一窗口的新选择器', JSON.stringify({ selector: otherShell.selector, excerpt: otherShell.excerpt }));
+    await pollTop("(() => { const b = document.querySelector('[data-m2-insert]'); if (!b || b.disabled) return false; b.click(); return true; })()", 'NF-1：另一窗口恢复后点击引用', 10000);
+    await pollTop("document.querySelector('[data-side-workbench-m2]')?.getAttribute('data-m2-inserted') === 'true'", 'NF-1：另一窗口恢复后的引用已进入输入框', 15000);
+    const insertedAfterOther = JSON.parse(await pageCdp.evaluateWhere(topPrefix, '/nf1-harness.html', 'JSON.stringify({ inserted: window.__nf1Harness.inserted })', 30000));
+    const lastInserted = insertedAfterOther.inserted[insertedAfterOther.inserted.length - 1];
+    ok(insertedAfterOther.inserted.length === 2 && lastInserted.text.includes(receipt2) && !lastInserted.text.includes(receipt1)
+      && lastInserted.text.includes('#other'), 'NF-1：另一窗口的新指认可带出，且不会复用旧回执');
+
+    // ④ 修订变化 → 指认失效：恢复提示消失，内层回到「尚未选取」，旧回执不能再带入
+    writeFileSync(join(nf1Root, 'index.html'), HTML_V2);
+    await backend.manager.refreshArtifact(SESSION, artifactId);
+    await pollTop("(() => { const w = document.querySelector('[data-side-workbench-m2]'); return !!w && w.getAttribute('data-m2-has-stale-target') === 'true' && w.getAttribute('data-m2-selected') === 'false' && !w.querySelector('[data-m2-recovery-note]') && !w.querySelector('[data-m2-selection-panel]'); })()", 'NF-1：修订变化后外层转为失效指认提示', 30000);
+    await ifEval('__wb_shell__/shell.html', "(() => { const s = window.__workbenchM2Shell && window.__workbenchM2Shell.snapshot(); return !s.selection && !s.recovery && document.getElementById('details-kicker').textContent === '尚未选取'; })()", 30000, 'NF-1：修订变化后内层回到尚未选取');
+    const staleTop = await topState();
+    const staleShell = await ifState();
+    const staleState = stateNow();
+    ok(staleState.target && staleState.target.stale === true && staleState.target.staleReason === 'revision-changed' && staleState.target.receipt === receipt2,
+      'NF-1：修订变化后服务端把当前指认标为失效（旧回执）');
+    ok(staleTop.hasStale === 'true' && staleTop.staleVisible === true && staleTop.staleText.includes('原指认已失效')
+      && staleTop.staleText.includes('旧回执不能带入，也不会自动重新定位'), 'NF-1：修订变化后外层显示失效提示（不自动重锚）', staleTop.staleText);
+    ok(staleTop.noteVisible === false && staleTop.panelVisible === false && staleTop.insertCount === 0 && staleTop.staleReceipt === receipt2,
+      'NF-1：失效后不再显示有效指认概要/引用入口，也不再显示恢复提示');
+    ok(staleShell.selection === null && staleShell.overlayCount === 0 && staleShell.recovery === null
+      && staleShell.kicker === '尚未选取' && staleShell.badge === '等待选取' && staleShell.noteHidden === true,
+    'NF-1：失效后内层清除概要提示，回到「尚未选取 / 等待选取」', JSON.stringify({ kicker: staleShell.kicker, badge: staleShell.badge, recovery: staleShell.recovery }));
+    ok(staleShell.selector === '—' && staleShell.noteAttr === null && staleShell.noteText === null,
+      'NF-1：失效后内层不再显示任何「已恢复/已同步」提示与旧摘录');
+    const staleInsertResp = await fetch(`${topPrefix}/api/dsh-workbench/m2/target/inserted`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId: SESSION, receipt: receipt2 }),
+    });
+    const staleInsertBody = await staleInsertResp.json();
+    ok(staleInsertResp.status === 409 && staleInsertBody.error && staleInsertBody.error.code === 'TARGET_NOT_CURRENT',
+      'NF-1：失效后旧回执被 Host 拒绝（409 TARGET_NOT_CURRENT）', JSON.stringify({ status: staleInsertResp.status, body: staleInsertBody }));
+
+    // ⑤ 失效状态下再完整重启：不应误显示「已恢复」提示（没有可恢复的有效指认）
+    await closeChrome();
+    await stopBackend();
+    await startBackend('失效后再完整重启');
+    const staleRestartState = stateNow();
+    ok(staleRestartState.target && staleRestartState.target.stale === true && staleRestartState.target.receipt === receipt2,
+      'NF-1：失效状态也跨完整重启保留');
+    await openChrome();
+    await gotoHarness('NF-1：失效后完整重启的 harness 已挂载');
+    await pollTop("(() => { const w = document.querySelector('[data-side-workbench-m2]'); return !!w && w.getAttribute('data-m2-has-stale-target') === 'true' && w.getAttribute('data-m2-selected') === 'false'; })()", 'NF-1：失效后完整重启仍显示失效提示而非恢复提示', 30000);
+    await ifEval('__wb_shell__/shell.html', "(() => { const s = window.__workbenchM2Shell && window.__workbenchM2Shell.snapshot(); return !s.selection && !s.recovery && document.getElementById('details-kicker').textContent === '尚未选取'; })()", 30000, 'NF-1：失效后完整重启内层仍为尚未选取');
+    const staleRestartTop = await topState();
+    const staleRestartShell = await ifState();
+    ok(staleRestartTop.hasStale === 'true' && staleRestartTop.noteVisible === false && staleRestartTop.panelVisible === false && staleRestartTop.insertCount === 0,
+      'NF-1：失效后完整重启只显示失效提示，不出现恢复提示/有效概要/引用入口');
+    ok(staleRestartShell.recovery === null && staleRestartShell.selection === null && staleRestartShell.overlayCount === 0
+      && staleRestartShell.kicker === '尚未选取' && staleRestartShell.badge === '等待选取' && staleRestartShell.noteHidden === true,
+    'NF-1：失效后完整重启内层保持「尚未选取」，不误报页内高亮未恢复/外层已恢复');
+
+    // ⑥ 失效后另一窗口给出新修订上的文字指认：other-window 文案适用于文字选择（「外层已同步 · 文字」）
+    const curState = stateNow();
+    const textSelection = await backend.manager.select(SESSION, {
+      artifactId: curState.artifact.id, revision: curState.artifact.revision, kind: 'text',
+      selector: '#para', tag: 'p', label: '文字指认', excerpt: '正文段落用于文字指认',
+    });
+    await pollTop("(() => { const w = document.querySelector('[data-side-workbench-m2]'); const n = w && w.querySelector('[data-m2-recovery-note]'); return !!w && w.getAttribute('data-m2-selected') === 'true' && w.getAttribute('data-m2-has-stale-target') === 'false' && !!n && n.getAttribute('data-m2-recovery-note') === 'other-window'; })()", 'NF-1：失效后另一窗口的新文字指认同步成功', 30000);
+    await ifEval('__wb_shell__/shell.html', "(() => { const s = window.__workbenchM2Shell && window.__workbenchM2Shell.snapshot(); return !!(s && s.recovery && s.recovery.state === 'other-window' && s.recovery.kind === 'text'); })()", 30000, 'NF-1：文字指认的内层概要提示');
+    const textTop = await topState();
+    const textShell = await ifState();
+    ok(textTop.panelText.includes('已选文字') && textTop.panelText.includes('#para') && !textTop.staleVisible,
+      'NF-1：文字指认替换失效指认后外层显示「已选文字」概要', textTop.panelText);
+    ok(textShell.kicker === '页内高亮未恢复' && textShell.badge === '外层已同步 · 文字'
+      && textShell.recovery && textShell.recovery.kind === 'text' && textShell.recovery.selector === '#para'
+      && textShell.selection === null && textShell.overlayCount === 0,
+    'NF-1：文字指认的内层概要提示区分 kind（外层已同步 · 文字）且不伪造页内选区', JSON.stringify({ kicker: textShell.kicker, badge: textShell.badge, recovery: textShell.recovery }));
+    ok(textShell.noteText && textShell.noteText.includes('另一窗口已更新指认') && textShell.noteText.includes('本页高亮未恢复'), 'NF-1：文字指认的 recovery-note 文案正确');
+    ok(textShell.excerpt.includes('正文段落用于文字指认') && textShell.selector === '#para', 'NF-1：文字指认内层概要显示 selector 与 excerpt');
+    ok(textSelection.target.receipt !== receipt2, 'NF-1：文字指认产生新的有效回执');
+    const finalHarness = JSON.parse(await pageCdp.evaluateWhere(topPrefix, '/nf1-harness.html', 'JSON.stringify({ reactErrors: window.__nf1Harness.reactErrors, insertedCount: window.__nf1Harness.inserted.length, insertedKinds: window.__nf1Harness.inserted.map((x) => x.kind) })', 30000));
+    ok(finalHarness.reactErrors.length === 0, 'NF-1：全部恢复/失效/文字场景完成后，外层真实渲染无运行时错误', JSON.stringify(finalHarness.reactErrors));
+    ok(finalHarness.insertedCount === 0, 'NF-1：最后一次重启后的文字指认仅同步概要，没有自动写入/自动发送', JSON.stringify(finalHarness));
+  } finally {
+    try { await closeChrome(); } catch { /* 清理失败不影响结论 */ }
+    await stopBackend();
+    if (api) { try { await new Promise((resolveClose) => api.close(resolveClose)); } catch { /* 已关 */ } }
+    try { rmSync(nf1Root, { recursive: true, force: true }); } catch { /* 已删 */ }
+  }
 }

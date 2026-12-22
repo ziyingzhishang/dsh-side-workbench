@@ -18,6 +18,7 @@ window.__ModuleLoader__.load({
     const WB_LIMITS = { selector: 300, excerpt: 600, label: 120, tag: 40, raw: 20000 };
     const WB_ROUTES = {
       state: "/api/dsh-workbench/m2/state",
+      entry: "/api/dsh-workbench/m2/entry",
       select: "/api/dsh-workbench/m2/select",
       inserted: "/api/dsh-workbench/m2/target/inserted",
       clear: "/api/dsh-workbench/m2/target/clear",
@@ -28,11 +29,24 @@ window.__ModuleLoader__.load({
       retry: "/api/dsh-workbench/m2/retry",
       repair: "/api/dsh-workbench/m2/repair",
     };
+    const DOCUMENT_ACTION_SLOT = "sidebar.right.tab.document.action";
+    const DOCUMENT_ENTRY_KEYS = [
+      "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/html",
+      "@local/html-live-preview/html",
+    ];
     const WB_INITIAL_UI = {
       snapshot: null, frame: null, deferred: null, paused: false,
       selection: null, inserted: false, busy: null, notice: "",
       entryError: null, confirmRemove: null,
     };
+    // 只在本页面 JS 生命周期内有效：完整重载后清空，组件重挂载/切换成果仍保留。
+    // 本页建过的回执因换成果或重开案台而重新恢复时，页内高亮已随画面重建而丢失，
+    // 应与完整重载一样提示 reloaded；不能因 createdAt 晚于页面启动而误报 other-window。
+    const WB_PAGE_BOOT_AT = Date.now();
+    const WB_LOCAL_RECEIPTS = new Set();
+    function rememberLocalReceipt(receipt) {
+      if (typeof receipt === "string" && receipt) WB_LOCAL_RECEIPTS.add(receipt);
+    }
 
     // 旧轮询响应可能晚于新的操作响应到达；state.seq 只增不减，不能用它回退当前成果/选区。
     function mergeSnapshot(prevUi, state, error) {
@@ -160,6 +174,101 @@ window.__ModuleLoader__.load({
       });
     }
 
+    function isHtmlEntryPath(path) {
+      return typeof path === "string" && /\.html?$/i.test(path);
+    }
+
+    // 恢复出来的旧标签 navigation.revision 为 0，用户没点它；只有新点击才自动进入。
+    function isFreshHtmlNavigation(navigation, absolutePath) {
+      return Boolean(navigation && typeof navigation.revision === "number" && navigation.revision > 0 && isHtmlEntryPath(absolutePath));
+    }
+
+    /**
+     * 用户点击 HTML 后的一步动作：只提交 sessionId + 点击文件的绝对路径，等 Host
+     * 沿用成果身份登记成功，再用原标签自己的 actions.openTab(replaceTab) 切到案台。
+     * 这是点击路径函数，不由 AI 工具调用；不发送、不改文件。
+     */
+    async function openDocumentInWorkbench({ sessionId, path, openTab, closeTab, request }) {
+      const post = typeof request === "function" ? request : wbPost;
+      if (typeof sessionId !== "string" || sessionId === "") throw new Error("当前会话不可用，无法打开共享案台。");
+      if (!isHtmlEntryPath(path)) throw new Error("只支持从 .html / .htm 文件进入共享案台。");
+      if (typeof openTab !== "function") throw new Error("当前预览不支持自动打开共享案台，请从右侧栏「共享案台」进入。");
+      const data = await post(WB_ROUTES.entry, { sessionId, path });
+      if (!data || data.ok !== true) throw new Error("共享案台未能登记这份文件，请重试。");
+      try {
+        await openTab(WB_KIND, { replaceTab: true });
+      } catch {
+        throw new Error("文件已加入共享案台，但未能自动打开；请从右侧栏「共享案台」打开。");
+      }
+      // 案台已在同一面板时，openTab 会聚焦它而不是替换当前 HTML 预览；这时把
+      // 已无用的预览标签合上。若刚才真的完成了替换，旧 tabId 已消失，close 是空操作。
+      if (typeof closeTab === "function") {
+        try { await closeTab(); } catch { /* 主要动作已成功，清理旧标签失败不谎报登记失败 */ }
+      }
+      return data;
+    }
+
+    /**
+     * 挂在内置与本地 HTML 预览工具栏里的用户入口。资源路径/导航由 slot 标准
+     * hook 提供；点击发生在文档预览里，不在 AI 工具面内。错误就地用 alert 说明，
+     * 包括无会话、文件不可用、以及“已登记但未能自动打开”的诚实提示。
+     */
+    function DocumentEntryAction(props) {
+      const tabInfo = typeof props.useTabInfo === "function" ? props.useTabInfo() : null;
+      const tab = tabInfo && tabInfo.tab ? tabInfo.tab : null;
+      const meta = typeof props.useResource === "function" ? props.useResource(tab ? tab.contentId : "") : null;
+      const absolutePath = meta && meta.value && typeof meta.value.absolutePath === "string" ? meta.value.absolutePath : null;
+      const navigation = tab && tab.navigation;
+      const revision = navigation && typeof navigation.revision === "number" ? navigation.revision : 0;
+      const sessionId = typeof props.sessionId === "string" ? props.sessionId : "";
+      const active = isFreshHtmlNavigation(navigation, absolutePath);
+      const [status, setStatus] = React.useState(null);
+      const [attempt, setAttempt] = React.useState(0);
+      const claimedRef = React.useRef("");
+
+      React.useEffect(() => {
+        if (!active) return undefined;
+        const key = [sessionId, tab.id || "", tab.contentId || "", String(revision), absolutePath, String(attempt)].join("\u0000");
+        if (claimedRef.current === key) return undefined;
+        claimedRef.current = key;
+        let alive = true;
+        setStatus({ phase: "opening" });
+        const tabActions = tab.actions || {};
+        const openTab = typeof tabActions.openTab === "function" ? tabActions.openTab.bind(tabActions) : null;
+        const closeTab = typeof tabActions.close === "function" ? tabActions.close.bind(tabActions) : null;
+        openDocumentInWorkbench({ sessionId, path: absolutePath, openTab, closeTab, request: wbPost }).then(
+          () => { if (alive) setStatus({ phase: "opened" }); },
+          (error) => { if (alive) setStatus({ phase: "error", message: error && error.message ? error.message : String(error) }); },
+        );
+        return () => { alive = false; };
+      }, [active, sessionId, tab && tab.id, tab && tab.contentId, revision, absolutePath, attempt]);
+
+      if (!active || !status || status.phase === "opened" || status.phase === "dismissed") return null;
+      const base = {
+        position: "fixed", right: "16px", bottom: "16px", zIndex: 10000,
+        maxWidth: "min(380px, calc(100vw - 32px))", padding: "9px 12px", borderRadius: "10px",
+        fontSize: "12px", lineHeight: 1.55, boxShadow: "0 8px 28px rgba(0,0,0,.35)",
+        fontFamily: "system-ui, -apple-system, sans-serif",
+      };
+      if (status.phase === "opening") {
+        return h("div", {
+          "data-m2-entry-opening": "true", role: "status",
+          style: { ...base, border: "1px solid rgba(255,255,255,.18)", background: "#1b222c", color: "#d7dde5" },
+        }, "正在打开共享案台…");
+      }
+      const retry = () => { claimedRef.current = ""; setStatus(null); setAttempt((n) => n + 1); };
+      return h("div", {
+        "data-m2-entry-action": "error", role: "alert",
+        style: { ...base, display: "flex", flexDirection: "column", gap: "8px", border: "1px solid rgba(255,185,185,.5)", background: "#2a171a", color: "#ffd9d9" },
+      },
+        h("span", { "data-m2-entry-error-text": "true" }, "无法打开共享案台：" + status.message),
+        h("div", { style: { display: "flex", gap: "8px", justifyContent: "flex-end" } },
+          h("button", { type: "button", "data-m2-entry-retry": "true", onClick: retry, style: { border: "1px solid rgba(255,185,185,.5)", borderRadius: "6px", background: "transparent", color: "#ffd9d9", cursor: "pointer", fontSize: "11.5px", padding: "3px 9px" } }, "重试"),
+          h("button", { type: "button", "data-m2-entry-dismiss": "true", onClick: () => setStatus({ phase: "dismissed" }), style: { border: "1px solid rgba(255,255,255,.2)", borderRadius: "6px", background: "transparent", color: "#a8b1be", cursor: "pointer", fontSize: "11.5px", padding: "3px 9px" } }, "关闭"),
+        ),
+      );
+    }
+
     const btn = (extra, text) => h("button", {
       type: "button",
       style: {
@@ -208,17 +317,18 @@ window.__ModuleLoader__.load({
           sessionId, artifactId, revision, kind: sel.kind, selector: sel.selector,
           tag: sel.tag || undefined, label: sel.label || undefined, excerpt: sel.excerpt || undefined,
         }).then((data) => {
+          const target = data && data.target;
+          if (target) rememberLocalReceipt(target.receipt);
           const now = uiRef.current;
           if (!now.frame || now.frame.revision !== revision || now.frame.artifactId !== artifactId) {
             setUi((p) => ({ ...p, busy: null }));
             return;
           }
-          const target = data && data.target;
           if (!target || !locatorOf(target)) throw new Error("后端未返回目标");
           const art = now.snapshot && now.snapshot.state ? now.snapshot.state.artifact : null;
           const citation = data.citation && typeof data.citation === "object" ? { text: data.citation.text, summary: data.citation.summary } : buildCitation(target, art);
           setUi((p) => {
-            const next = { ...p, busy: null, inserted: false, selection: { target, citation } };
+            const next = { ...p, busy: null, inserted: false, selection: { target, citation, origin: "local" } };
             const old = p.snapshot && p.snapshot.state;
             if (old && old.artifact && old.artifact.id === artifactId && old.artifact.revision === revision && typeof old.seq === "number") {
               // select 已在服务端成功并递增 seq；立即收下目标，避免较旧轮询把新选区盖回旧状态。
@@ -400,9 +510,38 @@ window.__ModuleLoader__.load({
           const t = s.target;
           const a = s.artifact;
           if (!t || !a || t.stale || t.artifactId !== a.id || t.revision !== a.revision) return p;
-          return { ...p, selection: { target: t, citation: buildCitation(t, a) }, inserted: Boolean(t.insertedAt) };
+          // 只有页面本次启动之前创建、且服务端仍判有效的指认，才是“刷新/重启恢复”；
+          // 本页启动后由另一窗口更新来的指认属于“他窗同步”。两者都只恢复外层可引用态，不伪造页内高亮。
+          const origin = WB_LOCAL_RECEIPTS.has(t.receipt) || t.createdAt < WB_PAGE_BOOT_AT ? "reloaded" : "other-window";
+          return { ...p, selection: { target: t, citation: buildCitation(t, a), origin }, inserted: Boolean(t.insertedAt) };
         });
       }, [ui.snapshot]);
+
+      // 外层知道这次恢复的来源，壳才能把“未恢复的高亮”解释一致：
+      // 页面重载恢复 → 外层已恢复；另一窗口更新 → 外层已同步。消息仅在壳就绪后发送，revision 不匹配会被壳丢弃。
+      const postOuterSelection = React.useCallback(() => {
+        const cur = uiRef.current;
+        const frameEl = frameRef.current;
+        const frame = cur.frame;
+        if (!frameEl || !frameEl.contentWindow || !frame) return;
+        let origin;
+        try { origin = new URL(frame.src).origin; } catch { return; }
+        const backendTarget = cur.snapshot && cur.snapshot.state ? cur.snapshot.state.target : null;
+        const sel = cur.selection
+          && !(backendTarget && backendTarget.stale && backendTarget.receipt === cur.selection.target.receipt)
+          ? cur.selection : null;
+        const loc = sel ? locatorOf(sel.target) : null;
+        const payload = {
+          channel: WB_CHANNEL, type: "outer-target", revision: frame.revision, artifactId: frame.artifactId,
+          recovery: sel && loc ? {
+            state: sel.origin === "reloaded" || sel.origin === "other-window" ? sel.origin : "local",
+            kind: loc.kind, selector: loc.selector, tag: loc.tag || null, excerpt: sel.target.excerpt || null,
+          } : null,
+        };
+        try { frameEl.contentWindow.postMessage(payload, origin); } catch { /* 下一轮再发 */ }
+      }, []);
+
+      React.useEffect(() => { postOuterSelection(); }, [ui.selection, ui.snapshot, postOuterSelection]);
 
       React.useEffect(() => {
         const handler = (event) => {
@@ -417,13 +556,14 @@ window.__ModuleLoader__.load({
           if (data.type === "ready") {
             if (typeof data.revision !== "string" || data.revision !== cur.frame.revision) return;
             reportApplied(cur.frame.artifactId, cur.frame.revision);
+            postOuterSelection();
             return;
           }
           if (data.type === "selection") handleSelection(data.selection);
         };
         window.addEventListener("message", handler);
         return () => window.removeEventListener("message", handler);
-      }, [reportApplied]);
+      }, [reportApplied, postOuterSelection]);
 
       function activateArtifact(artifactId) {
         if (uiRef.current.busy) return;
@@ -593,6 +733,14 @@ window.__ModuleLoader__.load({
               locatorOf(ui.selection.target).kind === "element"
                 ? `已选元素${locatorOf(ui.selection.target).tag ? " <" + locatorOf(ui.selection.target).tag + ">" : ""}：${locatorOf(ui.selection.target).selector}`
                 : `已选文字（${(ui.selection.target.excerpt || "").length} 字）：${locatorOf(ui.selection.target).selector}`),
+            ui.selection.origin === "reloaded" || ui.selection.origin === "other-window"
+              ? h("p", {
+                  "data-m2-recovery-note": ui.selection.origin, role: "status",
+                  style: { margin: 0, color: "#a8b1be", fontSize: "11.5px", lineHeight: 1.5 },
+                }, ui.selection.origin === "reloaded"
+                  ? "页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。"
+                  : "另一窗口已更新指认，本页高亮未恢复；已同步该指认，可继续引用。")
+              : null,
             h("div", { style: { display: "flex", gap: "8px" } },
               h("button", { type: "button", "data-m2-insert": "true", onClick: insertCitation, disabled: Boolean(ui.busy || ui.inserted), style: { border: "1px solid #ff6b2c", borderRadius: "6px", background: "#ff6b2c", color: "#101318", cursor: ui.busy || ui.inserted ? "default" : "pointer", fontSize: "12px", fontWeight: 600, padding: "5px 12px" } }, ui.inserted ? "已放入输入框（未发送）" : "引用到下一句"),
               h("button", { type: "button", "data-m2-cancel": "true", onClick: cancelSelection, disabled: Boolean(ui.busy), style: { border: "1px solid rgba(255,255,255,.2)", borderRadius: "6px", background: "transparent", color: "#a8b1be", cursor: ui.busy ? "default" : "pointer", fontSize: "12px", padding: "5px 12px" } }, "取消"),
@@ -630,6 +778,12 @@ window.__ModuleLoader__.load({
           { name: SLOT, key: WB_ID }, M2Body,
         )), "dsh-workbench: m2 workbench body");
 
+        for (const key of DOCUMENT_ENTRY_KEYS) {
+          ctx.effect(() => ctx.slots.inject(DOCUMENT_ACTION_SLOT, () => ctx.slots.register(
+            { name: DOCUMENT_ACTION_SLOT, key, inject: () => ({}) }, DocumentEntryAction,
+          )), "dsh-workbench: m2 document entry " + key);
+        }
+
         ctx.effect(() => {
           const sb = ctx.sidebarRight;
           if (!sb || !sb.mounted || typeof sb.mounted.getSnapshot !== "function" || typeof sb.openTab !== "function") return undefined;
@@ -653,6 +807,7 @@ window.__ModuleLoader__.load({
       __workbenchM2: {
         ROUTES: WB_ROUTES, CHANNEL: WB_CHANNEL, POLL_MS: WB_POLL_MS, M2Body,
         sanitizeSelection, buildCitation, detectActiveDraft, safeEntryPath, readableError, mergeSnapshot,
+        DocumentEntryAction, isHtmlEntryPath, isFreshHtmlNavigation, openDocumentInWorkbench,
       },
     };
   },

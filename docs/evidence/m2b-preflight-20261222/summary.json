@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "time": "2026-12-22T10:25:42.555Z",
+  "sessionId": "session-c96a4ccc-0792-4a94-9d23-b6f1559f30d2",
+  "workspace": "/Users/xudong/Documents/deepseek-harness/default-workspace",
+  "ports": {
+    "dsh": 58879,
+    "chrome": 58880,
+    "workbench": 58881
+  },
+  "checks": [
+    "P1 session+cwd",
+    "P2 host session lookup",
+    "P3 seam observes path+session",
+    "P4 clicked navigation revision>0",
+    "P5 openTab(replaceTab) succeeds",
+    "P6 old preview replaced by workbench",
+    "P7 same session"
+  ]
+}

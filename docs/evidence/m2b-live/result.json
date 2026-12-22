@@ -1,0 +1,906 @@
+{
+  "startedAt": "2026-12-22T11:14:00.200Z",
+  "suite": "dsh-workbench M2b live acceptance",
+  "ok": true,
+  "environment": {
+    "node": "v24.14.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "dshApp": "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness",
+    "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "workspace": "/Users/xudong/Documents/deepseek-harness/default-workspace",
+    "fixtureDir": "m2b-entry-live-86535"
+  },
+  "scenarios": {
+    "livePreview": {
+      "label": "live-preview",
+      "ports": {
+        "dsh": 55640,
+        "chrome": 55641,
+        "workbench": 55642
+      },
+      "steps": {
+        "empty": {
+          "currentId": null,
+          "openSeq": 0,
+          "ackedOpenSeq": 0,
+          "status": "idle",
+          "error": null,
+          "order": [],
+          "artifacts": [],
+          "artifact": null,
+          "target": null,
+          "artifactOrigin": null,
+          "host": {
+            "port": 55642,
+            "server": {
+              "ok": true,
+              "error": null
+            },
+            "storage": {
+              "ok": true,
+              "status": "ready",
+              "error": null,
+              "canRepair": false,
+              "repaired": false
+            },
+            "watchers": {
+              "active": 0,
+              "limit": 8
+            }
+          }
+        },
+        "first": {
+          "currentId": "wb-1301c0ab",
+          "openSeq": 1,
+          "ackedOpenSeq": 0,
+          "status": "ready",
+          "error": null,
+          "order": [
+            "wb-1301c0ab"
+          ],
+          "artifacts": [
+            {
+              "id": "wb-1301c0ab",
+              "title": "alpha.html",
+              "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f",
+              "current": true,
+              "available": true
+            }
+          ],
+          "artifact": {
+            "id": "wb-1301c0ab",
+            "title": "alpha.html",
+            "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f"
+          },
+          "target": null,
+          "artifactOrigin": "http://wb-1301c0ab.localhost:55642",
+          "host": {
+            "port": 55642,
+            "server": {
+              "ok": true,
+              "error": null
+            },
+            "storage": {
+              "ok": true,
+              "status": "ready",
+              "error": null,
+              "canRepair": false,
+              "repaired": false
+            },
+            "watchers": {
+              "active": 1,
+              "limit": 8
+            }
+          }
+        },
+        "beta": {
+          "currentId": "wb-3839546f",
+          "openSeq": 2,
+          "ackedOpenSeq": 1,
+          "status": "ready",
+          "error": null,
+          "order": [
+            "wb-1301c0ab",
+            "wb-3839546f"
+          ],
+          "artifacts": [
+            {
+              "id": "wb-1301c0ab",
+              "title": "alpha.html",
+              "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f",
+              "current": false,
+              "available": true
+            },
+            {
+              "id": "wb-3839546f",
+              "title": "beta.html",
+              "revision": "rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c",
+              "current": true,
+              "available": true
+            }
+          ],
+          "artifact": {
+            "id": "wb-3839546f",
+            "title": "beta.html",
+            "revision": "rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c"
+          },
+          "target": null,
+          "artifactOrigin": "http://wb-3839546f.localhost:55642",
+          "host": {
+            "port": 55642,
+            "server": {
+              "ok": true,
+              "error": null
+            },
+            "storage": {
+              "ok": true,
+              "status": "ready",
+              "error": null,
+              "canRepair": false,
+              "repaired": false
+            },
+            "watchers": {
+              "active": 2,
+              "limit": 8
+            }
+          }
+        },
+        "alphaAgain": {
+          "currentId": "wb-1301c0ab",
+          "openSeq": 3,
+          "ackedOpenSeq": 1,
+          "status": "ready",
+          "error": null,
+          "order": [
+            "wb-1301c0ab",
+            "wb-3839546f"
+          ],
+          "artifacts": [
+            {
+              "id": "wb-1301c0ab",
+              "title": "alpha.html",
+              "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f",
+              "current": true,
+              "available": true
+            },
+            {
+              "id": "wb-3839546f",
+              "title": "beta.html",
+              "revision": "rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c",
+              "current": false,
+              "available": true
+            }
+          ],
+          "artifact": {
+            "id": "wb-1301c0ab",
+            "title": "alpha.html",
+            "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f"
+          },
+          "target": {
+            "receipt": "WB-d03deadd",
+            "artifactId": "wb-1301c0ab",
+            "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f",
+            "stale": false,
+            "insertedAt": null
+          },
+          "artifactOrigin": "http://wb-1301c0ab.localhost:55642",
+          "host": {
+            "port": 55642,
+            "server": {
+              "ok": true,
+              "error": null
+            },
+            "storage": {
+              "ok": true,
+              "status": "ready",
+              "error": null,
+              "canRepair": false,
+              "repaired": false
+            },
+            "watchers": {
+              "active": 2,
+              "limit": 8
+            }
+          }
+        },
+        "failures": {
+          "missingSession": {
+            "status": 404,
+            "body": {
+              "ok": false,
+              "error": {
+                "code": "SESSION_UNAVAILABLE",
+                "message": "当前会话不可用，无法打开共享案台。"
+              }
+            }
+          },
+          "missingFile": {
+            "status": 404,
+            "body": {
+              "ok": false,
+              "error": {
+                "code": "NOT_FOUND",
+                "message": "路径不存在或不可读"
+              }
+            }
+          }
+        },
+        "beforeRestart": {
+          "currentId": "wb-1301c0ab",
+          "openSeq": 3,
+          "ackedOpenSeq": 3,
+          "status": "ready",
+          "error": null,
+          "order": [
+            "wb-1301c0ab",
+            "wb-3839546f"
+          ],
+          "artifacts": [
+            {
+              "id": "wb-1301c0ab",
+              "title": "alpha.html",
+              "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f",
+              "current": true,
+              "available": true
+            },
+            {
+              "id": "wb-3839546f",
+              "title": "beta.html",
+              "revision": "rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c",
+              "current": false,
+              "available": true
+            }
+          ],
+          "artifact": {
+            "id": "wb-1301c0ab",
+            "title": "alpha.html",
+            "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f"
+          },
+          "target": {
+            "receipt": "WB-d03deadd",
+            "artifactId": "wb-1301c0ab",
+            "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f",
+            "stale": false,
+            "insertedAt": null
+          },
+          "artifactOrigin": "http://wb-1301c0ab.localhost:55642",
+          "host": {
+            "port": 55642,
+            "server": {
+              "ok": true,
+              "error": null
+            },
+            "storage": {
+              "ok": true,
+              "status": "ready",
+              "error": null,
+              "canRepair": false,
+              "repaired": false
+            },
+            "watchers": {
+              "active": 2,
+              "limit": 8
+            }
+          }
+        },
+        "afterRestart": {
+          "currentId": "wb-1301c0ab",
+          "openSeq": 3,
+          "ackedOpenSeq": 3,
+          "status": "ready",
+          "error": null,
+          "order": [
+            "wb-1301c0ab",
+            "wb-3839546f"
+          ],
+          "artifacts": [
+            {
+              "id": "wb-1301c0ab",
+              "title": "alpha.html",
+              "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f",
+              "current": true,
+              "available": true
+            },
+            {
+              "id": "wb-3839546f",
+              "title": "beta.html",
+              "revision": "rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c",
+              "current": false,
+              "available": true
+            }
+          ],
+          "artifact": {
+            "id": "wb-1301c0ab",
+            "title": "alpha.html",
+            "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f"
+          },
+          "target": {
+            "receipt": "WB-d03deadd",
+            "artifactId": "wb-1301c0ab",
+            "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f",
+            "stale": false,
+            "insertedAt": null
+          },
+          "artifactOrigin": "http://wb-1301c0ab.localhost:55642",
+          "host": {
+            "port": 55642,
+            "server": {
+              "ok": true,
+              "error": null
+            },
+            "storage": {
+              "ok": true,
+              "status": "ready",
+              "error": null,
+              "canRepair": false,
+              "repaired": false
+            },
+            "watchers": {
+              "active": 2,
+              "limit": 8
+            }
+          }
+        },
+        "recovery": {
+          "outer": {
+            "state": "reloaded",
+            "text": "页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。",
+            "kicker": "已选元素 <h1>：#alpha-title\n\n页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。\n\n引用到下一句\n取消\n\n引用只会进入输入框，不会自动发送。"
+          },
+          "inner": {
+            "recovery": {
+              "state": "reloaded",
+              "kind": "element",
+              "selector": "#alpha-title",
+              "tag": "h1",
+              "excerpt": null
+            },
+            "kicker": "页内高亮未恢复",
+            "badge": "外层已恢复 · 元素",
+            "note": "页面已重新载入，页内高亮未恢复；外层已恢复上次有效指认，仍可继续引用。",
+            "noteHidden": false,
+            "selector": "#alpha-title",
+            "excerpt": "（此元素无文字）"
+          }
+        },
+        "afterRestartReclick": {
+          "currentId": "wb-1301c0ab",
+          "openSeq": 4,
+          "ackedOpenSeq": 3,
+          "status": "ready",
+          "error": null,
+          "order": [
+            "wb-1301c0ab",
+            "wb-3839546f"
+          ],
+          "artifacts": [
+            {
+              "id": "wb-1301c0ab",
+              "title": "alpha.html",
+              "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f",
+              "current": true,
+              "available": true
+            },
+            {
+              "id": "wb-3839546f",
+              "title": "beta.html",
+              "revision": "rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c",
+              "current": false,
+              "available": true
+            }
+          ],
+          "artifact": {
+            "id": "wb-1301c0ab",
+            "title": "alpha.html",
+            "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f"
+          },
+          "target": {
+            "receipt": "WB-d03deadd",
+            "artifactId": "wb-1301c0ab",
+            "revision": "rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f",
+            "stale": false,
+            "insertedAt": null
+          },
+          "artifactOrigin": "http://wb-1301c0ab.localhost:55642",
+          "host": {
+            "port": 55642,
+            "server": {
+              "ok": true,
+              "error": null
+            },
+            "storage": {
+              "ok": true,
+              "status": "ready",
+              "error": null,
+              "canRepair": false,
+              "repaired": false
+            },
+            "watchers": {
+              "active": 2,
+              "limit": 8
+            }
+          }
+        }
+      },
+      "sessionId": "session-fe32af68-14ca-4618-83ea-2b59b4593f8f",
+      "receipt": "WB-d03deadd",
+      "checks": [
+        {
+          "id": "L1",
+          "label": "全新隔离 DSH_HOME 创建真实会话且 cwd 为真实工作区",
+          "pass": true,
+          "detail": "session-fe32af68-14ca-4618-83ea-2b59b4593f8f"
+        },
+        {
+          "id": "L2",
+          "label": "点击前共享案台为空，无预置登记",
+          "pass": true,
+          "detail": "{\"currentId\":null,\"openSeq\":0,\"ackedOpenSeq\":0,\"status\":\"idle\",\"error\":null,\"order\":[],\"artifacts\":[],\"artifact\":null,\"target\":null,\"artifactOrigin\":null,\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":0,\"limit\":8}}}"
+        },
+        {
+          "id": "L3",
+          "label": "点击一份 HTML 只登记一份成果（以文件名命名），且它就是当前成果",
+          "pass": true,
+          "detail": "{\"currentId\":\"wb-1301c0ab\",\"openSeq\":1,\"ackedOpenSeq\":0,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-1301c0ab\"],\"artifacts\":[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":true,\"available\":true}],\"artifact\":{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\"},\"target\":null,\"artifactOrigin\":\"http://wb-1301c0ab.localhost:55642\",\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":1,\"limit\":8}}}"
+        },
+        {
+          "id": "L4",
+          "label": "自动打开的共享案台属于同一真实会话",
+          "pass": true,
+          "detail": "session-fe32af68-14ca-4618-83ea-2b59b4593f8f"
+        },
+        {
+          "id": "L5",
+          "label": "成果在独立稳定 origin 上，而非 DSH 页面 origin",
+          "pass": true,
+          "detail": "http://wb-1301c0ab.localhost:55642"
+        },
+        {
+          "id": "L6",
+          "label": "共享案台内真实加载了 Alpha 成果（非空白壳）",
+          "pass": true,
+          "detail": "{\"h1\":\"M2b 入口成果 Alpha\",\"origin\":\"http://wb-1301c0ab.localhost:55642\"}"
+        },
+        {
+          "id": "L7",
+          "label": "选区建立后可在成果内写入 localStorage，并记录稳定 origin",
+          "pass": true,
+          "detail": "{\"origin\":\"http://wb-1301c0ab.localhost:55642\",\"marker\":\"alpha-restart\"}"
+        },
+        {
+          "id": "L8",
+          "label": "第二份 HTML 加入同一会话同一案台，成果顺序为 Alpha、Beta",
+          "pass": true,
+          "detail": "{\"currentId\":\"wb-3839546f\",\"openSeq\":2,\"ackedOpenSeq\":1,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-1301c0ab\",\"wb-3839546f\"],\"artifacts\":[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":false,\"available\":true},{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\",\"current\":true,\"available\":true}],\"artifact\":{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\"},\"target\":null,\"artifactOrigin\":\"http://wb-3839546f.localhost:55642\",\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":2,\"limit\":8}}}"
+        },
+        {
+          "id": "L9",
+          "label": "Beta 的修订与 Alpha 各自独立，事实源未改文件",
+          "pass": true,
+          "detail": "[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":false,\"available\":true},{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\",\"current\":true,\"available\":true}]"
+        },
+        {
+          "id": "L10",
+          "label": "Beta 在案台内加载并拥有自己的稳定 origin，不与 Alpha 串用站点存储",
+          "pass": true,
+          "detail": "{\"h1\":\"M2b 入口成果 Beta\",\"origin\":\"http://wb-3839546f.localhost:55642\",\"marker\":null}"
+        },
+        {
+          "id": "L11",
+          "label": "再点 Alpha 聚焦原有成果，不新建第三份也不改变成果顺序",
+          "pass": true,
+          "detail": "{\"currentId\":\"wb-1301c0ab\",\"openSeq\":3,\"ackedOpenSeq\":1,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-1301c0ab\",\"wb-3839546f\"],\"artifacts\":[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":true,\"available\":true},{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\",\"current\":false,\"available\":true}],\"artifact\":{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\"},\"target\":{\"receipt\":\"WB-d03deadd\",\"artifactId\":\"wb-1301c0ab\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"stale\":false,\"insertedAt\":null},\"artifactOrigin\":\"http://wb-1301c0ab.localhost:55642\",\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":2,\"limit\":8}}}"
+        },
+        {
+          "id": "L12",
+          "label": "切回 Alpha 后原成果修订与有效回执均保持",
+          "pass": true,
+          "detail": "{\"target\":{\"receipt\":\"WB-d03deadd\",\"artifactId\":\"wb-1301c0ab\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"stale\":false,\"insertedAt\":null},\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\"}"
+        },
+        {
+          "id": "L12b",
+          "label": "切回 Alpha 后其 origin 与站点存储均未被点击其他成果扰动",
+          "pass": true,
+          "detail": "{\"origin\":\"http://wb-1301c0ab.localhost:55642\",\"marker\":\"alpha-restart\"}"
+        },
+        {
+          "id": "L12c",
+          "label": "从文件树回点 Alpha 后新画面如实提示重载，不声称本地仍有高亮，也不误报另一窗口",
+          "pass": true,
+          "detail": "{\"outer\":{\"state\":\"reloaded\",\"text\":\"页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。\"},\"inner\":{\"recovery\":{\"state\":\"reloaded\",\"kind\":\"element\",\"selector\":\"#alpha-title\",\"tag\":\"h1\",\"excerpt\":null},\"kicker\":\"页内高亮未恢复\",\"badge\":\"外层已恢复 · 元素\",\"note\":\"页面已重新载入，页内高亮未恢复；外层已恢复上次有效指认，仍可继续引用。\",\"noteHidden\":false}}"
+        },
+        {
+          "id": "L13",
+          "label": "界面始终只有一个共享案台，反复点击不残留第二个 HTML 预览",
+          "pass": true,
+          "detail": "{\"count\":1,\"phase\":\"ready\",\"artifactId\":\"wb-1301c0ab\",\"selected\":\"true\",\"stale\":\"false\",\"previews\":0,\"previewBodies\":0}"
+        },
+        {
+          "id": "L12d",
+          "label": "同一案台切到 Beta 后不把 Alpha 的旧指认显示成 Beta 的当前已选",
+          "pass": true,
+          "detail": "{\"artifactId\":\"wb-3839546f\",\"selected\":\"false\",\"noteState\":null}"
+        },
+        {
+          "id": "L12e",
+          "label": "同一页面内用案台列表切回 Alpha：本页旧指认提示为画面重载而非另一窗口，页内不伪造高亮",
+          "pass": true,
+          "detail": "{\"outer\":{\"state\":\"reloaded\",\"text\":\"页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。\"},\"inner\":{\"recovery\":{\"state\":\"reloaded\",\"kind\":\"element\",\"selector\":\"#alpha-title\",\"tag\":\"h1\",\"excerpt\":null},\"kicker\":\"页内高亮未恢复\",\"badge\":\"外层已恢复 · 元素\",\"note\":\"页面已重新载入，页内高亮未恢复；外层已恢复上次有效指认，仍可继续引用。\",\"noteHidden\":false}}"
+        },
+        {
+          "id": "L14",
+          "label": "无当前会话的入口请求被拒绝且不创建成果",
+          "pass": true,
+          "detail": "{\"ok\":false,\"error\":{\"code\":\"SESSION_UNAVAILABLE\",\"message\":\"当前会话不可用，无法打开共享案台。\"}}"
+        },
+        {
+          "id": "L15",
+          "label": "文件不可用的入口请求被拒绝，既有登记、修订和指认全程未变",
+          "pass": true,
+          "detail": "status=404 {\"ok\":false,\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"路径不存在或不可读\"}}"
+        },
+        {
+          "id": "L16",
+          "label": "整个入口过程未改写源 HTML",
+          "pass": true,
+          "detail": "sha256 未变"
+        },
+        {
+          "id": "L17",
+          "label": "完整重启 DSH 后仍是同一会话、同一成果并按原顺序恢复",
+          "pass": true,
+          "detail": "{\"currentId\":\"wb-1301c0ab\",\"openSeq\":3,\"ackedOpenSeq\":3,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-1301c0ab\",\"wb-3839546f\"],\"artifacts\":[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":true,\"available\":true},{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\",\"current\":false,\"available\":true}],\"artifact\":{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\"},\"target\":{\"receipt\":\"WB-d03deadd\",\"artifactId\":\"wb-1301c0ab\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"stale\":false,\"insertedAt\":null},\"artifactOrigin\":\"http://wb-1301c0ab.localhost:55642\",\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":2,\"limit\":8}}}"
+        },
+        {
+          "id": "L18",
+          "label": "重启后原有效指认仍为当前，且工作台处于已选状态",
+          "pass": true,
+          "detail": "{\"target\":{\"receipt\":\"WB-d03deadd\",\"artifactId\":\"wb-1301c0ab\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"stale\":false,\"insertedAt\":null},\"selected\":\"true\",\"stale\":\"false\"}"
+        },
+        {
+          "id": "L19",
+          "label": "完整重启后外层明确说明页面已重载且指认可继续引用",
+          "pass": true,
+          "detail": "页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。"
+        },
+        {
+          "id": "L20",
+          "label": "NF-1：内层「已选概要」不假装页内仍有高亮，提示页内高亮未恢复且外层已恢复",
+          "pass": true,
+          "detail": "{\"recovery\":{\"state\":\"reloaded\",\"kind\":\"element\",\"selector\":\"#alpha-title\",\"tag\":\"h1\",\"excerpt\":null},\"kicker\":\"页内高亮未恢复\",\"badge\":\"外层已恢复 · 元素\",\"note\":\"页面已重新载入，页内高亮未恢复；外层已恢复上次有效指认，仍可继续引用。\",\"noteHidden\":false,\"selector\":\"#alpha-title\",\"excerpt\":\"（此元素无文字）\"}"
+        },
+        {
+          "id": "L21",
+          "label": "NF-1：内外恢复说明对“页面已重载、页内高亮未恢复、外层已恢复、可继续引用”一致而不误报已选高亮",
+          "pass": true,
+          "detail": "{\"outer\":\"页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。\",\"inner\":\"页面已重新载入，页内高亮未恢复；外层已恢复上次有效指认，仍可继续引用。\"}"
+        },
+        {
+          "id": "L22",
+          "label": "完整重启后成果 origin 未变，localStorage 读回同一标记",
+          "pass": true,
+          "detail": "{\"origin\":\"http://wb-1301c0ab.localhost:55642\",\"marker\":\"alpha-restart\",\"h1\":\"M2b 入口成果 Alpha\"}"
+        },
+        {
+          "id": "L23",
+          "label": "重启后再点文件树仍复用恢复的同一案台，不新增成果或临时预览",
+          "pass": true,
+          "detail": "{\"currentId\":\"wb-1301c0ab\",\"openSeq\":4,\"ackedOpenSeq\":3,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-1301c0ab\",\"wb-3839546f\"],\"artifacts\":[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":true,\"available\":true},{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\",\"current\":false,\"available\":true}],\"artifact\":{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\"},\"target\":{\"receipt\":\"WB-d03deadd\",\"artifactId\":\"wb-1301c0ab\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"stale\":false,\"insertedAt\":null},\"artifactOrigin\":\"http://wb-1301c0ab.localhost:55642\",\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":2,\"limit\":8}}}"
+        },
+        {
+          "id": "L24",
+          "label": "重启后入口动作未改写源 HTML",
+          "pass": true,
+          "detail": "sha256 未变"
+        }
+      ],
+      "consoleTail": [
+        "[connection] connection lost, retry #1"
+      ],
+      "exceptions": []
+    },
+    "builtin": {
+      "label": "builtin-html",
+      "ports": {
+        "dsh": 55924,
+        "chrome": 55925,
+        "workbench": 55926
+      },
+      "steps": {
+        "first": {
+          "currentId": "wb-aca6551a",
+          "openSeq": 1,
+          "ackedOpenSeq": 0,
+          "status": "ready",
+          "error": null,
+          "order": [
+            "wb-aca6551a"
+          ],
+          "artifacts": [
+            {
+              "id": "wb-aca6551a",
+              "title": "gamma.html",
+              "revision": "rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d",
+              "current": true,
+              "available": true
+            }
+          ],
+          "artifact": {
+            "id": "wb-aca6551a",
+            "title": "gamma.html",
+            "revision": "rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d"
+          },
+          "target": null,
+          "artifactOrigin": "http://wb-aca6551a.localhost:55926",
+          "host": {
+            "port": 55926,
+            "server": {
+              "ok": true,
+              "error": null
+            },
+            "storage": {
+              "ok": true,
+              "status": "ready",
+              "error": null,
+              "canRepair": false,
+              "repaired": false
+            },
+            "watchers": {
+              "active": 1,
+              "limit": 8
+            }
+          }
+        }
+      },
+      "sessionId": "session-2b65e24c-7957-46ce-9f01-06d00f78583c",
+      "checks": [
+        {
+          "id": "B1",
+          "label": "场景 B 的真实 profile 确实未安装 html-live-preview",
+          "pass": true,
+          "detail": "session-2b65e24c-7957-46ce-9f01-06d00f78583c"
+        },
+        {
+          "id": "B2",
+          "label": "内置路径点击前共享案台为空",
+          "pass": true,
+          "detail": "{\"currentId\":null,\"openSeq\":0,\"ackedOpenSeq\":0,\"status\":\"idle\",\"error\":null,\"order\":[],\"artifacts\":[],\"artifact\":null,\"target\":null,\"artifactOrigin\":null,\"host\":{\"port\":55926,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":0,\"limit\":8}}}"
+        },
+        {
+          "id": "B3",
+          "label": "无 live-preview 时点击 HTML 仍自动登记并打开同一共享案台",
+          "pass": true,
+          "detail": "{\"currentId\":\"wb-aca6551a\",\"openSeq\":1,\"ackedOpenSeq\":0,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-aca6551a\"],\"artifacts\":[{\"id\":\"wb-aca6551a\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"current\":true,\"available\":true}],\"artifact\":{\"id\":\"wb-aca6551a\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\"},\"target\":null,\"artifactOrigin\":\"http://wb-aca6551a.localhost:55926\",\"host\":{\"port\":55926,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":1,\"limit\":8}}}"
+        },
+        {
+          "id": "B4",
+          "label": "内置路径实际加载 Gamma 成果且页面未带 live-preview 运行时",
+          "pass": true,
+          "detail": "{\"h1\":\"M2b 内置 HTML 路径 Gamma\",\"hlp\":false}"
+        },
+        {
+          "id": "B5",
+          "label": "内置路径的成果仍可进行正常选区（不为入口牺牲既有能力）",
+          "pass": true,
+          "detail": "WB-7741e262"
+        },
+        {
+          "id": "B6",
+          "label": "内置路径只登记一份成果且不改写源 HTML",
+          "pass": true,
+          "detail": "sha256 未变"
+        }
+      ],
+      "consoleTail": [],
+      "exceptions": []
+    }
+  },
+  "checks": [
+    {
+      "id": "L1",
+      "label": "全新隔离 DSH_HOME 创建真实会话且 cwd 为真实工作区",
+      "pass": true,
+      "detail": "session-fe32af68-14ca-4618-83ea-2b59b4593f8f"
+    },
+    {
+      "id": "L2",
+      "label": "点击前共享案台为空，无预置登记",
+      "pass": true,
+      "detail": "{\"currentId\":null,\"openSeq\":0,\"ackedOpenSeq\":0,\"status\":\"idle\",\"error\":null,\"order\":[],\"artifacts\":[],\"artifact\":null,\"target\":null,\"artifactOrigin\":null,\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":0,\"limit\":8}}}"
+    },
+    {
+      "id": "L3",
+      "label": "点击一份 HTML 只登记一份成果（以文件名命名），且它就是当前成果",
+      "pass": true,
+      "detail": "{\"currentId\":\"wb-1301c0ab\",\"openSeq\":1,\"ackedOpenSeq\":0,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-1301c0ab\"],\"artifacts\":[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":true,\"available\":true}],\"artifact\":{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\"},\"target\":null,\"artifactOrigin\":\"http://wb-1301c0ab.localhost:55642\",\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":1,\"limit\":8}}}"
+    },
+    {
+      "id": "L4",
+      "label": "自动打开的共享案台属于同一真实会话",
+      "pass": true,
+      "detail": "session-fe32af68-14ca-4618-83ea-2b59b4593f8f"
+    },
+    {
+      "id": "L5",
+      "label": "成果在独立稳定 origin 上，而非 DSH 页面 origin",
+      "pass": true,
+      "detail": "http://wb-1301c0ab.localhost:55642"
+    },
+    {
+      "id": "L6",
+      "label": "共享案台内真实加载了 Alpha 成果（非空白壳）",
+      "pass": true,
+      "detail": "{\"h1\":\"M2b 入口成果 Alpha\",\"origin\":\"http://wb-1301c0ab.localhost:55642\"}"
+    },
+    {
+      "id": "L7",
+      "label": "选区建立后可在成果内写入 localStorage，并记录稳定 origin",
+      "pass": true,
+      "detail": "{\"origin\":\"http://wb-1301c0ab.localhost:55642\",\"marker\":\"alpha-restart\"}"
+    },
+    {
+      "id": "L8",
+      "label": "第二份 HTML 加入同一会话同一案台，成果顺序为 Alpha、Beta",
+      "pass": true,
+      "detail": "{\"currentId\":\"wb-3839546f\",\"openSeq\":2,\"ackedOpenSeq\":1,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-1301c0ab\",\"wb-3839546f\"],\"artifacts\":[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":false,\"available\":true},{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\",\"current\":true,\"available\":true}],\"artifact\":{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\"},\"target\":null,\"artifactOrigin\":\"http://wb-3839546f.localhost:55642\",\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":2,\"limit\":8}}}"
+    },
+    {
+      "id": "L9",
+      "label": "Beta 的修订与 Alpha 各自独立，事实源未改文件",
+      "pass": true,
+      "detail": "[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":false,\"available\":true},{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\",\"current\":true,\"available\":true}]"
+    },
+    {
+      "id": "L10",
+      "label": "Beta 在案台内加载并拥有自己的稳定 origin，不与 Alpha 串用站点存储",
+      "pass": true,
+      "detail": "{\"h1\":\"M2b 入口成果 Beta\",\"origin\":\"http://wb-3839546f.localhost:55642\",\"marker\":null}"
+    },
+    {
+      "id": "L11",
+      "label": "再点 Alpha 聚焦原有成果，不新建第三份也不改变成果顺序",
+      "pass": true,
+      "detail": "{\"currentId\":\"wb-1301c0ab\",\"openSeq\":3,\"ackedOpenSeq\":1,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-1301c0ab\",\"wb-3839546f\"],\"artifacts\":[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":true,\"available\":true},{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\",\"current\":false,\"available\":true}],\"artifact\":{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\"},\"target\":{\"receipt\":\"WB-d03deadd\",\"artifactId\":\"wb-1301c0ab\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"stale\":false,\"insertedAt\":null},\"artifactOrigin\":\"http://wb-1301c0ab.localhost:55642\",\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":2,\"limit\":8}}}"
+    },
+    {
+      "id": "L12",
+      "label": "切回 Alpha 后原成果修订与有效回执均保持",
+      "pass": true,
+      "detail": "{\"target\":{\"receipt\":\"WB-d03deadd\",\"artifactId\":\"wb-1301c0ab\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"stale\":false,\"insertedAt\":null},\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\"}"
+    },
+    {
+      "id": "L12b",
+      "label": "切回 Alpha 后其 origin 与站点存储均未被点击其他成果扰动",
+      "pass": true,
+      "detail": "{\"origin\":\"http://wb-1301c0ab.localhost:55642\",\"marker\":\"alpha-restart\"}"
+    },
+    {
+      "id": "L12c",
+      "label": "从文件树回点 Alpha 后新画面如实提示重载，不声称本地仍有高亮，也不误报另一窗口",
+      "pass": true,
+      "detail": "{\"outer\":{\"state\":\"reloaded\",\"text\":\"页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。\"},\"inner\":{\"recovery\":{\"state\":\"reloaded\",\"kind\":\"element\",\"selector\":\"#alpha-title\",\"tag\":\"h1\",\"excerpt\":null},\"kicker\":\"页内高亮未恢复\",\"badge\":\"外层已恢复 · 元素\",\"note\":\"页面已重新载入，页内高亮未恢复；外层已恢复上次有效指认，仍可继续引用。\",\"noteHidden\":false}}"
+    },
+    {
+      "id": "L13",
+      "label": "界面始终只有一个共享案台，反复点击不残留第二个 HTML 预览",
+      "pass": true,
+      "detail": "{\"count\":1,\"phase\":\"ready\",\"artifactId\":\"wb-1301c0ab\",\"selected\":\"true\",\"stale\":\"false\",\"previews\":0,\"previewBodies\":0}"
+    },
+    {
+      "id": "L12d",
+      "label": "同一案台切到 Beta 后不把 Alpha 的旧指认显示成 Beta 的当前已选",
+      "pass": true,
+      "detail": "{\"artifactId\":\"wb-3839546f\",\"selected\":\"false\",\"noteState\":null}"
+    },
+    {
+      "id": "L12e",
+      "label": "同一页面内用案台列表切回 Alpha：本页旧指认提示为画面重载而非另一窗口，页内不伪造高亮",
+      "pass": true,
+      "detail": "{\"outer\":{\"state\":\"reloaded\",\"text\":\"页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。\"},\"inner\":{\"recovery\":{\"state\":\"reloaded\",\"kind\":\"element\",\"selector\":\"#alpha-title\",\"tag\":\"h1\",\"excerpt\":null},\"kicker\":\"页内高亮未恢复\",\"badge\":\"外层已恢复 · 元素\",\"note\":\"页面已重新载入，页内高亮未恢复；外层已恢复上次有效指认，仍可继续引用。\",\"noteHidden\":false}}"
+    },
+    {
+      "id": "L14",
+      "label": "无当前会话的入口请求被拒绝且不创建成果",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":{\"code\":\"SESSION_UNAVAILABLE\",\"message\":\"当前会话不可用，无法打开共享案台。\"}}"
+    },
+    {
+      "id": "L15",
+      "label": "文件不可用的入口请求被拒绝，既有登记、修订和指认全程未变",
+      "pass": true,
+      "detail": "status=404 {\"ok\":false,\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"路径不存在或不可读\"}}"
+    },
+    {
+      "id": "L16",
+      "label": "整个入口过程未改写源 HTML",
+      "pass": true,
+      "detail": "sha256 未变"
+    },
+    {
+      "id": "L17",
+      "label": "完整重启 DSH 后仍是同一会话、同一成果并按原顺序恢复",
+      "pass": true,
+      "detail": "{\"currentId\":\"wb-1301c0ab\",\"openSeq\":3,\"ackedOpenSeq\":3,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-1301c0ab\",\"wb-3839546f\"],\"artifacts\":[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":true,\"available\":true},{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\",\"current\":false,\"available\":true}],\"artifact\":{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\"},\"target\":{\"receipt\":\"WB-d03deadd\",\"artifactId\":\"wb-1301c0ab\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"stale\":false,\"insertedAt\":null},\"artifactOrigin\":\"http://wb-1301c0ab.localhost:55642\",\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":2,\"limit\":8}}}"
+    },
+    {
+      "id": "L18",
+      "label": "重启后原有效指认仍为当前，且工作台处于已选状态",
+      "pass": true,
+      "detail": "{\"target\":{\"receipt\":\"WB-d03deadd\",\"artifactId\":\"wb-1301c0ab\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"stale\":false,\"insertedAt\":null},\"selected\":\"true\",\"stale\":\"false\"}"
+    },
+    {
+      "id": "L19",
+      "label": "完整重启后外层明确说明页面已重载且指认可继续引用",
+      "pass": true,
+      "detail": "页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。"
+    },
+    {
+      "id": "L20",
+      "label": "NF-1：内层「已选概要」不假装页内仍有高亮，提示页内高亮未恢复且外层已恢复",
+      "pass": true,
+      "detail": "{\"recovery\":{\"state\":\"reloaded\",\"kind\":\"element\",\"selector\":\"#alpha-title\",\"tag\":\"h1\",\"excerpt\":null},\"kicker\":\"页内高亮未恢复\",\"badge\":\"外层已恢复 · 元素\",\"note\":\"页面已重新载入，页内高亮未恢复；外层已恢复上次有效指认，仍可继续引用。\",\"noteHidden\":false,\"selector\":\"#alpha-title\",\"excerpt\":\"（此元素无文字）\"}"
+    },
+    {
+      "id": "L21",
+      "label": "NF-1：内外恢复说明对“页面已重载、页内高亮未恢复、外层已恢复、可继续引用”一致而不误报已选高亮",
+      "pass": true,
+      "detail": "{\"outer\":\"页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。\",\"inner\":\"页面已重新载入，页内高亮未恢复；外层已恢复上次有效指认，仍可继续引用。\"}"
+    },
+    {
+      "id": "L22",
+      "label": "完整重启后成果 origin 未变，localStorage 读回同一标记",
+      "pass": true,
+      "detail": "{\"origin\":\"http://wb-1301c0ab.localhost:55642\",\"marker\":\"alpha-restart\",\"h1\":\"M2b 入口成果 Alpha\"}"
+    },
+    {
+      "id": "L23",
+      "label": "重启后再点文件树仍复用恢复的同一案台，不新增成果或临时预览",
+      "pass": true,
+      "detail": "{\"currentId\":\"wb-1301c0ab\",\"openSeq\":4,\"ackedOpenSeq\":3,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-1301c0ab\",\"wb-3839546f\"],\"artifacts\":[{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"current\":true,\"available\":true},{\"id\":\"wb-3839546f\",\"title\":\"beta.html\",\"revision\":\"rv-0a76f1c7d9117f69de5d679414d6f6b437a096f987813dccffabaa64d011a12c\",\"current\":false,\"available\":true}],\"artifact\":{\"id\":\"wb-1301c0ab\",\"title\":\"alpha.html\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\"},\"target\":{\"receipt\":\"WB-d03deadd\",\"artifactId\":\"wb-1301c0ab\",\"revision\":\"rv-c5229bbed5259d891bc1b356979235ffeeb057f0e6cd8a8a60bab9819a2be23f\",\"stale\":false,\"insertedAt\":null},\"artifactOrigin\":\"http://wb-1301c0ab.localhost:55642\",\"host\":{\"port\":55642,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":2,\"limit\":8}}}"
+    },
+    {
+      "id": "L24",
+      "label": "重启后入口动作未改写源 HTML",
+      "pass": true,
+      "detail": "sha256 未变"
+    },
+    {
+      "id": "B1",
+      "label": "场景 B 的真实 profile 确实未安装 html-live-preview",
+      "pass": true,
+      "detail": "session-2b65e24c-7957-46ce-9f01-06d00f78583c"
+    },
+    {
+      "id": "B2",
+      "label": "内置路径点击前共享案台为空",
+      "pass": true,
+      "detail": "{\"currentId\":null,\"openSeq\":0,\"ackedOpenSeq\":0,\"status\":\"idle\",\"error\":null,\"order\":[],\"artifacts\":[],\"artifact\":null,\"target\":null,\"artifactOrigin\":null,\"host\":{\"port\":55926,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":0,\"limit\":8}}}"
+    },
+    {
+      "id": "B3",
+      "label": "无 live-preview 时点击 HTML 仍自动登记并打开同一共享案台",
+      "pass": true,
+      "detail": "{\"currentId\":\"wb-aca6551a\",\"openSeq\":1,\"ackedOpenSeq\":0,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-aca6551a\"],\"artifacts\":[{\"id\":\"wb-aca6551a\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"current\":true,\"available\":true}],\"artifact\":{\"id\":\"wb-aca6551a\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\"},\"target\":null,\"artifactOrigin\":\"http://wb-aca6551a.localhost:55926\",\"host\":{\"port\":55926,\"server\":{\"ok\":true,\"error\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":1,\"limit\":8}}}"
+    },
+    {
+      "id": "B4",
+      "label": "内置路径实际加载 Gamma 成果且页面未带 live-preview 运行时",
+      "pass": true,
+      "detail": "{\"h1\":\"M2b 内置 HTML 路径 Gamma\",\"hlp\":false}"
+    },
+    {
+      "id": "B5",
+      "label": "内置路径的成果仍可进行正常选区（不为入口牺牲既有能力）",
+      "pass": true,
+      "detail": "WB-7741e262"
+    },
+    {
+      "id": "B6",
+      "label": "内置路径只登记一份成果且不改写源 HTML",
+      "pass": true,
+      "detail": "sha256 未变"
+    }
+  ],
+  "finishedAt": "2026-12-22T11:14:35.396Z"
+}

@@ -1,0 +1,3 @@
+- insert:
+    - id: m2b-preflight-probe
+      name: '@local/m2b-preflight-probe'

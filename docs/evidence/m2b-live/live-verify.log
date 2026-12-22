@@ -1,0 +1,70 @@
+
+> dsh-side-workbench@0.1.0 verify:m2b-live
+> npm run verify:m2b-live --workspace=@local/dsh-workbench
+
+
+> @local/dsh-workbench@0.2.0 verify:m2b-live
+> node verify-m2b-live.mjs
+
+准备：临时复制插件、分配彼此独立的 DSH / Chrome / 共享案台端口
+
+=== 场景 A：安装 html-live-preview，点击真实文件树入口 ===
+1) 真实 DSH + Chrome 启动，创建空白会话
+  初始弹窗：{"state":"closed"}
+  ✅ L1 全新隔离 DSH_HOME 创建真实会话且 cwd 为真实工作区
+  ✅ L2 点击前共享案台为空，无预置登记
+2) 真实鼠标点击 alpha.html，自动进入共享案台
+  已真实点击文件树：alpha.html（1128,538）
+  ✅ L3 点击一份 HTML 只登记一份成果（以文件名命名），且它就是当前成果
+  ✅ L4 自动打开的共享案台属于同一真实会话
+  ✅ L5 成果在独立稳定 origin 上，而非 DSH 页面 origin
+  ✅ L6 共享案台内真实加载了 Alpha 成果（非空白壳）
+3) 写入选区并为完整重启后的稳定存储留证
+  已真实点击成果元素：#alpha-title（1117,310）
+  ✅ L7 选区建立后可在成果内写入 localStorage，并记录稳定 origin
+4) 切回文件树点击 beta.html，再点回 alpha.html：同一间案台、同一份成果身份
+  已真实点击文件树：beta.html（1128,538）
+  ✅ L8 第二份 HTML 加入同一会话同一案台，成果顺序为 Alpha、Beta
+  ✅ L9 Beta 的修订与 Alpha 各自独立，事实源未改文件
+  ✅ L10 Beta 在案台内加载并拥有自己的稳定 origin，不与 Alpha 串用站点存储
+  已真实点击文件树：alpha.html（1128,538）
+  ✅ L11 再点 Alpha 聚焦原有成果，不新建第三份也不改变成果顺序
+  ✅ L12 切回 Alpha 后原成果修订与有效回执均保持
+  ✅ L12b 切回 Alpha 后其 origin 与站点存储均未被点击其他成果扰动
+  ✅ L12c 从文件树回点 Alpha 后新画面如实提示重载，不声称本地仍有高亮，也不误报另一窗口
+  ✅ L13 界面始终只有一个共享案台，反复点击不残留第二个 HTML 预览
+4b) 同一案台列表切到 Beta 再切回 Alpha：不把本页早先的指认误报为另一窗口
+  ✅ L12d 同一案台切到 Beta 后不把 Alpha 的旧指认显示成 Beta 的当前已选
+  ✅ L12e 同一页面内用案台列表切回 Alpha：本页旧指认提示为画面重载而非另一窗口，页内不伪造高亮
+5) 失败入口不写隐藏登记：无会话、缺失文件分别被 Host 拒绝
+  ✅ L14 无当前会话的入口请求被拒绝且不创建成果
+  ✅ L15 文件不可用的入口请求被拒绝，既有登记、修订和指认全程未变
+  ✅ L16 整个入口过程未改写源 HTML
+6) 完整重启 DSH：仍恢复 Alpha、原指认、恢复提示与同源存储
+  重启后首启弹窗：{"state":"closed"}
+  ✅ L17 完整重启 DSH 后仍是同一会话、同一成果并按原顺序恢复
+  ✅ L18 重启后原有效指认仍为当前，且工作台处于已选状态
+  ✅ L19 完整重启后外层明确说明页面已重载且指认可继续引用
+  ✅ L20 NF-1：内层「已选概要」不假装页内仍有高亮，提示页内高亮未恢复且外层已恢复
+  ✅ L21 NF-1：内外恢复说明对“页面已重载、页内高亮未恢复、外层已恢复、可继续引用”一致而不误报已选高亮
+  ✅ L22 完整重启后成果 origin 未变，localStorage 读回同一标记
+7) 重启恢复后再从文件树点 alpha：仍聚焦恢复的案台，不叠第二个预览
+  已真实点击文件树：alpha.html（1128,538）
+  ✅ L23 重启后再点文件树仍复用恢复的同一案台，不新增成果或临时预览
+  ✅ L24 重启后入口动作未改写源 HTML
+  浏览器异常记录：[]
+
+=== 场景 B：不安装 html-live-preview，验证内置 HTML 预览入口 ===
+1) 独立 DSH_HOME + Chrome 启动（profile 不含 html-live-preview）
+  初始弹窗：{"state":"closed"}
+  ✅ B1 场景 B 的真实 profile 确实未安装 html-live-preview
+  ✅ B2 内置路径点击前共享案台为空
+2) 真实鼠标点击 gamma.html，自动进入共享案台
+  已真实点击文件树：gamma.html（1128,538）
+  ✅ B3 无 live-preview 时点击 HTML 仍自动登记并打开同一共享案台
+  ✅ B4 内置路径实际加载 Gamma 成果且页面未带 live-preview 运行时
+  ✅ B5 内置路径的成果仍可进行正常选区（不为入口牺牲既有能力）
+  ✅ B6 内置路径只登记一份成果且不改写源 HTML
+  浏览器异常记录：[]
+
+M2B LIVE ACCEPTANCE OK

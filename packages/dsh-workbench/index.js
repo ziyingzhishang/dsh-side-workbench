@@ -5,7 +5,7 @@
  *  - storageDomain 可用：M2Manager + M2Server（固定 loopback 端口 45831）
  *  - 无 storageDomain（旧离线集成/vitest 假上下文）：回退 M1 原实现，不静默丢持久性
  *
- * 路由：/api/dsh-workbench/m2/{state,select,activate,remove,target/inserted,
+ * 路由：/api/dsh-workbench/m2/{state,entry,select,activate,remove,target/inserted,
  *       target/clear,open/ack,applied,retry,repair}
  * 工具：workbench_present / workbench_context
  * ========================================================================== */
@@ -14,15 +14,16 @@ import { fileURLToPath } from 'node:url';
 import { M2Manager, M2_HOST_CODES } from './lib/m2-manager.js';
 import { M2Server } from './lib/m2-server.js';
 import { defineTool, textContent } from './lib/define-tool.js';
-import { ERROR_CODES } from '../workbench-core/index.js';
+import { ERROR_CODES, WorkbenchError } from '../workbench-core/index.js';
 import * as m1 from './index-m1.js';
 
 export const name = 'dsh-workbench';
-export const inject = ['tools', 'connection', 'systemPrompt', 'storageDomain'];
+export const inject = ['tools', 'connection', 'systemPrompt', 'storageDomain', 'sessions'];
 
 const API = '/api/dsh-workbench/m2';
 const BODY_LIMIT = 16 * 1024;
 const DEFAULT_PORT = 45831;
+export const M2_ENTRY_SESSION_UNAVAILABLE = 'SESSION_UNAVAILABLE';
 
 const HTTP_BY_CODE = {
   [ERROR_CODES.NO_ARTIFACT]: 404,
@@ -38,6 +39,7 @@ const HTTP_BY_CODE = {
   [M2_HOST_CODES.STORAGE_UNAVAILABLE]: 503,
   [M2_HOST_CODES.STORAGE_WRITE]: 500,
   [M2_HOST_CODES.HOST_UNAVAILABLE]: 503,
+  [M2_ENTRY_SESSION_UNAVAILABLE]: 404,
   PAYLOAD_TOO_LARGE: 413,
   INVALID_JSON: 400,
 };
@@ -46,6 +48,24 @@ const sessionInfo = (exec) => {
   const session = exec && exec.agent && exec.agent.session;
   return { sessionId: session && session.id, cwd: session && session.header && session.header.cwd };
 };
+
+/**
+ * 工作区用户点击 HTML 的权威入口解析。
+ *
+ * 会话与 cwd 只取 Host 的会话表，不接受请求体里的 cwd；路径是否在 cwd 内、
+ * 是否为可读的 .html/.htm 仍交给 manager.present 的同一套校验。这里不是工具，
+ * 仅由 apply 挂到专用 HTTP 路由上，AI 的工具清单不会因此多出任何登记方法。
+ */
+export async function resolveM2Entry({ manager, sessions, sessionId, path }) {
+  const session = sessions && typeof sessions.get === 'function' && typeof sessionId === 'string' && sessionId
+    ? sessions.get(sessionId)
+    : undefined;
+  const cwd = session && session.header && session.header.cwd;
+  if (!session || (session.id !== undefined && session.id !== sessionId) || typeof cwd !== 'string' || cwd === '') {
+    throw new WorkbenchError(M2_ENTRY_SESSION_UNAVAILABLE, '当前会话不可用，无法打开共享案台。');
+  }
+  return manager.present({ sessionId, cwd, path });
+}
 
 /** 动态提示只含已登记成果与使用约定；不发 capability、不展开本机路径。 */
 export function buildM2Prompt(artifact) {
@@ -123,6 +143,10 @@ export function apply(ctx) {
     if (typeof b.artifactId !== 'string' || !b.artifactId) return json({ ok: false, error: { code: ERROR_CODES.INVALID_ARGUMENT, message: '缺少 artifactId' } }, 400);
     await manager.activate(b.sessionId, b.artifactId);
     return json({ ok: true, state: manager.state(b.sessionId) }, 200);
+  });
+  const entryHandler = post(async (b) => {
+    const result = await resolveM2Entry({ manager, sessions: ctx.sessions, sessionId: b.sessionId, path: b.path });
+    return json({ ok: true, ...result }, 200);
   });
   const removeHandler = post(async (b) => {
     if (typeof b.artifactId !== 'string' || !b.artifactId) return json({ ok: false, error: { code: ERROR_CODES.INVALID_ARGUMENT, message: '缺少 artifactId' } }, 400);
@@ -226,6 +250,7 @@ export function apply(ctx) {
     reg('open/ack', ['POST'], ackHandler);
     reg('applied', ['POST'], appliedHandler);
     reg('activate', ['POST'], activateHandler);
+    reg('entry', ['POST'], entryHandler);
     reg('remove', ['POST'], removeHandler);
     reg('retry', ['POST'], retryHandler);
     reg('repair', ['POST'], repairHandler);

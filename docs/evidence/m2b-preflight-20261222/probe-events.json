@@ -1,0 +1,36 @@
+[
+  {
+    "at": 1797935138981,
+    "sessionId": "session-c96a4ccc-0792-4a94-9d23-b6f1559f30d2",
+    "contentId": "dsh-resource://file/session/session-c96a4ccc-0792-4a94-9d23-b6f1559f30d2//Users/xudong/Documents/deepseek-harness/default-workspace/m2b-preflight-gate-20261222/entry.html",
+    "absolutePath": null,
+    "navigation": {
+      "revision": 1,
+      "address": "dsh-resource://file/session/session-c96a4ccc-0792-4a94-9d23-b6f1559f30d2//Users/xudong/Documents/deepseek-harness/default-workspace/m2b-preflight-gate-20261222/entry.html",
+      "params": null
+    },
+    "pane": {
+      "id": "pane1",
+      "isFloating": false
+    },
+    "visible": true,
+    "key": "@local/html-live-preview/html"
+  },
+  {
+    "at": 1797935138983,
+    "sessionId": "session-c96a4ccc-0792-4a94-9d23-b6f1559f30d2",
+    "contentId": "dsh-resource://file/session/session-c96a4ccc-0792-4a94-9d23-b6f1559f30d2//Users/xudong/Documents/deepseek-harness/default-workspace/m2b-preflight-gate-20261222/entry.html",
+    "absolutePath": "/Users/xudong/Documents/deepseek-harness/default-workspace/m2b-preflight-gate-20261222/entry.html",
+    "navigation": {
+      "revision": 1,
+      "address": "dsh-resource://file/session/session-c96a4ccc-0792-4a94-9d23-b6f1559f30d2//Users/xudong/Documents/deepseek-harness/default-workspace/m2b-preflight-gate-20261222/entry.html",
+      "params": null
+    },
+    "pane": {
+      "id": "pane1",
+      "isFloating": false
+    },
+    "visible": true,
+    "key": "@local/html-live-preview/html"
+  }
+]
