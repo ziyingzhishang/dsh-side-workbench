@@ -2,7 +2,7 @@
 // 按需文件监听。纯 Node；存储域由真实 DSH 注入，也可用内存 fake 离线测试。
 
 import { createHash, randomBytes } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, realpathSync, watch } from 'node:fs';
+import { readFileSync, statSync, lstatSync, realpathSync, watch } from 'node:fs';
 import { basename, dirname, extname, resolve, sep, relative } from 'node:path';
 import {
   ERROR_CODES, WorkbenchError, makeRevisionId, isValidReceipt, cleanText, LIMITS,
@@ -16,6 +16,24 @@ const MAX_WALK_DEPTH = 8;
 const MAX_WALK_FILES = 1000;
 const SKIP_DIRS = new Set(['node_modules', '.git', '.hg', '.svn']);
 const STORAGE_DOMAIN_NAME = 'side_workbench';
+
+// 修订范围 = 入口 + 它自己（含传递）引用的资源。只做静态相对路径扫描：不解析运行时才拼出的
+// 地址、不跟随绝对 URL；另一个 HTML 入口是独立成果边界，永远不算依赖。这样同目录注册多少
+// 兄弟成果都不改变一件成果的修订，兄弟的入口/私有资源也不泄露进来。
+const HTML_REF_ATTR = /\b(?:src|href|poster|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
+const SRCSET_ATTR = /\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
+const CSS_URL_REF = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]+))\s*\)/gi;
+const CSS_IMPORT_REF = /@import\s+(?:url\(\s*)?(?:"([^"]*)"|'([^']*)')/gi;
+const JS_FROM_REF = /\b(?:import|export)\b[^;\n"'`]*?\bfrom\s*["']([^"']+)["']/g;
+const JS_SIDE_EFFECT_REF = /\bimport\s*["']([^"']+)["']/g;
+const JS_DYNAMIC_REF = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+
+function collectRefs(re, text, out) {
+  for (const m of text.matchAll(re)) {
+    const value = m[1] ?? m[2] ?? m[3];
+    if (typeof value === 'string') out.push(value);
+  }
+}
 
 /** M2 宿主机错误码；叠加在 core 领域码之上。 */
 export const M2_HOST_CODES = Object.freeze({
@@ -233,32 +251,90 @@ export class M2Manager {
     return { cwdReal, pathReal, root: dirname(pathReal), entryName: basename(pathReal) };
   }
 
-  _walk(root, list) {
-    const walkDir = (dir, depth) => {
-      if (depth > MAX_WALK_DEPTH || list.length > MAX_WALK_FILES) return;
-      const entries = readdirSync(dir, { withFileTypes: true });
-      for (const e of entries) {
-        if (e.isSymbolicLink()) continue;
-        if (e.name.startsWith('.')) continue;
-        const abs = resolve(dir, e.name);
-        if (e.isDirectory()) {
-          if (SKIP_DIRS.has(e.name)) continue;
-          walkDir(abs, depth + 1);
-        } else if (e.isFile()) {
-          const content = readFileSync(abs);
-          list.push({ rel: relative(root, abs).split(sep).join('/'), hash: createHash('sha256').update(content).digest('hex') });
+  /** 从一个文件里提取候选相对引用；返回原始字符串，解析与安全校验交给 _resolveReference。 */
+  _references(abs, content) {
+    const ext = extname(abs).toLowerCase();
+    const text = content.toString('utf8');
+    const refs = [];
+    const htmlLike = ext === '.html' || ext === '.htm' || ext === '.svg';
+    if (htmlLike) {
+      // 先去注释与脚本/样式正文，避免把正文里形似属性的文本当引用；再单独扫描内联 CSS/JS 引用。
+      const tags = text
+        .replace(/<!--[\s\S]*?-->/g, ' ')
+        .replace(/(<script\b[^>]*>)[\s\S]*?(<\/script\s*>)/gi, '$1$2')
+        .replace(/(<style\b[^>]*>)[\s\S]*?(<\/style\s*>)/gi, '$1$2');
+      collectRefs(HTML_REF_ATTR, tags, refs);
+      for (const m of tags.matchAll(SRCSET_ATTR)) {
+        const value = m[1] ?? m[2] ?? m[3] ?? '';
+        for (const part of value.split(',')) {
+          const url = part.trim().split(/\s+/)[0];
+          if (url) refs.push(url);
         }
       }
-    };
-    walkDir(root, 0);
+      collectRefs(CSS_URL_REF, text, refs);
+      collectRefs(CSS_IMPORT_REF, text, refs);
+      collectRefs(JS_FROM_REF, text, refs);
+      collectRefs(JS_SIDE_EFFECT_REF, text, refs);
+      collectRefs(JS_DYNAMIC_REF, text, refs);
+    } else if (ext === '.css') {
+      collectRefs(CSS_URL_REF, text, refs);
+      collectRefs(CSS_IMPORT_REF, text, refs);
+    } else if (ext === '.js' || ext === '.mjs' || ext === '.cjs') {
+      collectRefs(JS_FROM_REF, text, refs);
+      collectRefs(JS_SIDE_EFFECT_REF, text, refs);
+      collectRefs(JS_DYNAMIC_REF, text, refs);
+    }
+    // JS 模块说明符只接受相对路径；HTML/CSS 里的裸文件名（style.css）按所在目录相对解析。
+    if (ext === '.js' || ext === '.mjs' || ext === '.cjs') return refs.filter((r) => r.startsWith('.'));
+    return refs;
   }
 
-  _digest(root) {
-    const list = [];
-    this._walk(root, list);
-    list.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+  /** 相对引用 → 根内的普通文件真实路径；越界、符号链接、其他 HTML 入口与非法路径都返回 null。 */
+  _resolveReference(root, baseFile, raw) {
+    let s = typeof raw === 'string' ? raw.trim() : '';
+    if (!s || s.startsWith('#')) return null;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(s) || s.startsWith('//')) return null;
+    s = s.split(/[?#]/, 1)[0];
+    if (!s) return null;
+    try { s = decodeURIComponent(s); } catch { /* 保留原样按字面解析 */ }
+    if (!s || s.startsWith('/') || s.includes('\0')) return null;
+    const abs = resolve(dirname(baseFile), s);
+    if (abs !== root && !abs.startsWith(root + sep)) return null;
+    const rel = relative(root, abs);
+    if (rel.split(sep).some((seg) => seg.startsWith('.') || SKIP_DIRS.has(seg))) return null;
+    if (HTML_EXT.has(extname(abs).toLowerCase())) return null;
+    let st; let real;
+    try { st = lstatSync(abs); real = realpathSync(abs); } catch { return null; }
+    if (st.isSymbolicLink() || !st.isFile()) return null;
+    if (real !== root && !real.startsWith(root + sep)) return null;
+    return real;
+  }
+
+  _digest(entryPath) {
+    const root = dirname(entryPath);
+    const list = new Map(); // abs -> { rel, hash }
+    const queue = [{ abs: entryPath, depth: 0 }];
+    while (queue.length > 0 && list.size < MAX_WALK_FILES) {
+      const { abs, depth } = queue.shift();
+      if (list.has(abs)) continue;
+      let content;
+      try { content = readFileSync(abs); }
+      catch (err) { if (abs === entryPath) throw err; continue; }
+      list.set(abs, { rel: relative(root, abs).split(sep).join('/'), hash: createHash('sha256').update(content).digest('hex') });
+      if (depth >= MAX_WALK_DEPTH) continue;
+      let refs;
+      try { refs = this._references(abs, content); } catch { continue; }
+      for (const ref of refs) {
+        const target = this._resolveReference(root, abs, ref);
+        if (!target || list.has(target)) continue;
+        const targetDepth = relative(root, target).split(sep).length - 1;
+        if (targetDepth > MAX_WALK_DEPTH) continue;
+        queue.push({ abs: target, depth: targetDepth });
+      }
+    }
+    const entries = [...list.values()].sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
     const h = createHash('sha256');
-    for (const { rel, hash } of list) h.update(rel).update('\u0000').update(hash).update('\n');
+    for (const { rel, hash } of entries) h.update(rel).update('\u0000').update(hash).update('\n');
     return h.digest('hex');
   }
 
@@ -320,7 +396,7 @@ export class M2Manager {
       const artifact = session.artifacts[id];
       try {
         const { pathReal } = this._checkArtifact(session, artifact);
-        const revision = makeRevisionId(this._digest(dirname(pathReal)));
+        const revision = makeRevisionId(this._digest(pathReal));
         if (revision !== artifact.revision) { artifact.revision = revision; artifact.revisionChangedAt = this._now(); changed = true; }
         this._setAvailability(sessionId, id, true, null, null);
       } catch (err) {
@@ -348,7 +424,7 @@ export class M2Manager {
     this._requireDomain();
     const v = this._validatePresent({ cwd, path });
     let revision;
-    try { revision = makeRevisionId(this._digest(v.root)); }
+    try { revision = makeRevisionId(this._digest(v.pathReal)); }
     catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取成果目录失败：' + this._sanitizeFsError(err)); }
     const result = await this._run(async () => {
       this._requireDomain();
@@ -443,7 +519,7 @@ export class M2Manager {
       let changed = false;
       try {
         const { pathReal } = this._checkArtifact(session, artifact);
-        const revision = makeRevisionId(this._digest(dirname(pathReal)));
+        const revision = makeRevisionId(this._digest(pathReal));
         if (revision !== artifact.revision) {
           artifact.revision = revision; artifact.revisionChangedAt = this._now(); changed = true;
           if (artifact.target && !artifact.target.stale) { artifact.target.stale = true; artifact.target.staleReason = 'revision-changed'; changed = true; }
@@ -496,7 +572,7 @@ export class M2Manager {
           const next = session.artifacts[session.currentId];
           try {
             const { pathReal } = this._checkArtifact(session, next);
-            const revision = makeRevisionId(this._digest(dirname(pathReal)));
+            const revision = makeRevisionId(this._digest(pathReal));
             if (revision !== next.revision) {
               next.revision = revision; next.revisionChangedAt = this._now();
               if (next.target && !next.target.stale) { next.target.stale = true; next.target.staleReason = 'revision-changed'; }
@@ -732,7 +808,7 @@ export class M2Manager {
       let revision;
       try {
         const { pathReal } = this._checkArtifact(old, oldArt);
-        revision = makeRevisionId(this._digest(dirname(pathReal)));
+        revision = makeRevisionId(this._digest(pathReal));
       } catch (err) {
         const msg = httpSafeMessage(err);
         this._setAvailability(sessionId, artifactId, false, msg, err.code || null);

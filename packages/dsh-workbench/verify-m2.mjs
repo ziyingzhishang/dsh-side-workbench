@@ -376,7 +376,7 @@ try {
   const regRoot = join(rootDir, 'regressions');
   mkdirSync(join(regRoot, 'reg-a'), { recursive: true });
   mkdirSync(join(regRoot, 'reg-b'), { recursive: true });
-  writeFileSync(join(regRoot, 'reg-a', 'index.html'), '<!doctype html><h1 id="ra">Reg A</h1>');
+  writeFileSync(join(regRoot, 'reg-a', 'index.html'), '<!doctype html><h1 id="ra">Reg A</h1><script src="d1/d2/d3/d4/d5/d6/d7/deep.js"></script>');
   writeFileSync(join(regRoot, 'reg-b', 'index.html'), '<!doctype html><h1 id="rb">Reg B</h1>');
   const facilityReg = createMemoryFacility();
   const reg = new M2Manager({ storageFacility: facilityReg, port: 0 });
@@ -385,12 +385,15 @@ try {
     eq(await reg.init(), true, '回归用 Manager 打开成功');
     reg.setServerState({ ok: true });
     const regA = await reg.present({ sessionId: 'reg-r2', cwd: regRoot, path: 'reg-a/index.html', title: 'Reg A' });
-    // 7 层目录里的资源仍应进入修订摘要（M1 为 8 层，不能回退成 6 层）。
+    // 7 层目录里被入口引用的资源仍应进入修订摘要（M1 为 8 层，不能回退成 6 层）。
     mkdirSync(join(regRoot, 'reg-a', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'), { recursive: true });
     writeFileSync(join(regRoot, 'reg-a', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'deep.js'), 'window.__deep=1;');
     const regArefreshed = await reg.refreshArtifact('reg-r2', regA.artifactId);
     ok(regArefreshed.revision && regArefreshed.revision !== regA.revision, '第 7 层目录资源参与摘要并产生新修订');
-    const regSel = await reg.select('reg-r2', { artifactId: regA.artifactId, revision: regArefreshed.revision, kind: 'text', selector: '#ra', excerpt: 'Reg A' });
+    writeFileSync(join(regRoot, 'reg-a', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'deep.js'), 'window.__deep=2;');
+    const regAdeep = await reg.refreshArtifact('reg-r2', regA.artifactId);
+    ok(regAdeep.changed === true && regAdeep.revision !== regArefreshed.revision, '第 7 层目录资源内容变化再次产生新修订');
+    const regSel = await reg.select('reg-r2', { artifactId: regA.artifactId, revision: regAdeep.revision, kind: 'text', selector: '#ra', excerpt: 'Reg A' });
     // 运行期文件变缺失：refresh 失败必须立即撤下可用性与旧回执，而非只记 error。
     unlinkSync(join(regRoot, 'reg-a', 'index.html'));
     const failedRefresh = await reg.refreshArtifact('reg-r2', regA.artifactId);
@@ -473,6 +476,157 @@ try {
     try { await reg.dispose(); } catch { /* 忽略 */ }
     try { if (capM) await capM.dispose(); } catch { /* 忽略 */ }
     try { if (badM) await badM.dispose(); } catch { /* 忽略 */ }
+  }
+
+  // —— 同目录多成果修订隔离回归（C1 真机缺陷）：revision 只覆盖入口及其依赖，不覆盖兄弟入口/私有资源 ——
+  const isoRoot = join(rootDir, 'iso-sibling');
+  mkdirSync(isoRoot, { recursive: true });
+  const isoA = (heading) => `<!doctype html><html><head><link rel="stylesheet" href="./shared.css"><link rel="stylesheet" href="./alpha.css"></head><body><h1 id="iso-a">${heading}</h1><script src="./shared.js"></script><script type="module" src="./alpha-mod.js"></script></body></html>`;
+  const isoB = (heading) => `<!doctype html><html><head><link rel="stylesheet" href="./shared.css"><link rel="stylesheet" href="./beta.css"></head><body><h1 id="iso-b">${heading}</h1><script src="./shared.js"></script></body></html>`;
+  writeFileSync(join(isoRoot, 'alpha.html'), isoA('A1'));
+  writeFileSync(join(isoRoot, 'beta.html'), isoB('B1'));
+  writeFileSync(join(isoRoot, 'shared.css'), 'h1{font-weight:700}');
+  writeFileSync(join(isoRoot, 'shared.js'), 'window.__shared=1;');
+  writeFileSync(join(isoRoot, 'alpha-deep.css'), '#iso-a{background-image:url("./alpha-bg.png")}');
+  writeFileSync(join(isoRoot, 'alpha-bg.png'), 'png-v1');
+  writeFileSync(join(isoRoot, 'alpha.css'), '@import "./alpha-deep.css";\n#iso-a{color:#aa0000}');
+  writeFileSync(join(isoRoot, 'alpha-lib.js'), 'export const v = 1;');
+  writeFileSync(join(isoRoot, 'alpha-mod.js'), 'import { v } from "./alpha-lib.js";\nwindow.__alpha=v;');
+  writeFileSync(join(isoRoot, 'beta.css'), '#iso-b{color:#00bb00}');
+  const isoM = new M2Manager({ storageFacility: createMemoryFacility(), port: 0 });
+  try {
+    eq(await isoM.init(), true, '同目录回归：Manager 打开成功');
+    isoM.setServerState({ ok: true });
+    const ipA = await isoM.present({ sessionId: 'iso-s', cwd: isoRoot, path: 'alpha.html', title: 'Iso A' });
+    const ipB = await isoM.present({ sessionId: 'iso-s', cwd: isoRoot, path: 'beta.html', title: 'Iso B' });
+    const isoRevs = () => Object.fromEntries(isoM.state('iso-s').artifacts.map((a) => [a.entryName, a.revision]));
+    const isoSummary = (name) => isoM.state('iso-s').artifacts.find((a) => a.entryName === name);
+    const isoSelectB = () => isoM.select('iso-s', { artifactId: ipB.artifactId, revision: isoSummary('beta.html').revision, kind: 'text', selector: '#iso-b', excerpt: 'B' });
+    const r0 = isoRevs();
+    ok(r0['alpha.html'] && r0['beta.html'] && r0['alpha.html'] !== r0['beta.html'], '同目录 A/B 注册后各自有独立修订');
+    await isoM.markApplied('iso-s', ipB.artifactId, r0['beta.html']);
+    let iSelB = await isoSelectB();
+
+    // 1) 改 A 入口：只有 A 换修订；当前 B 不换修订、不标 hasUpdate、有效指认仍 current。
+    writeFileSync(join(isoRoot, 'alpha.html'), isoA('A2'));
+    const ia1 = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    const ib1 = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    let ir = isoRevs();
+    ok(ia1.changed === true && ir['alpha.html'] !== r0['alpha.html'], '同目录：改 A 入口后 refresh A 得到新修订');
+    ok(ib1.changed === false && ir['beta.html'] === r0['beta.html'], '同目录：改 A 入口后 refresh B 的修订不变');
+    let is = isoM.state('iso-s');
+    ok(is.currentId === ipB.artifactId && is.artifact.revision === r0['beta.html'], '同目录：改 A 后当前仍是 B 且未换修订');
+    ok(is.target && is.target.receipt === iSelB.target.receipt && is.target.stale === false, '同目录：改 A 后 B 的指认未被标 stale');
+    eq(isoM.context('iso-s', iSelB.target.receipt).targetStatus, 'current', '同目录：改 A 后 B 回执 context 仍为 current');
+    ok(is.artifact.hasUpdate === false, '同目录：当前 B 不因 A 变化标 hasUpdate（不自动重载）');
+    ok(isoSummary('alpha.html').hasUpdate === true, '同目录：非当前 A 标 hasUpdate，切到 A 才载入新修订');
+    const rA1 = ir['alpha.html'];
+
+    // 2) 改 B 入口：对称——A 修订不变，当前 B 换修订并按其自身变化标 stale。
+    writeFileSync(join(isoRoot, 'beta.html'), isoB('B2'));
+    const ia2 = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    const ib2 = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    ir = isoRevs();
+    ok(ib2.changed === true && ir['beta.html'] !== r0['beta.html'], '同目录：改 B 入口后 refresh B 得到新修订');
+    ok(ia2.changed === false && ir['alpha.html'] === rA1, '同目录：改 B 入口后 refresh A 的修订不变');
+    is = isoM.state('iso-s');
+    ok(is.target && is.target.receipt === iSelB.target.receipt && is.target.stale === true && is.target.staleReason === 'revision-changed', '同目录：B 自身换修订时 B 指认 stale(revision-changed)');
+    eq(isoM.context('iso-s', iSelB.target.receipt).targetStatus, 'stale', '同目录：B 变更后旧回执 stale');
+    await isoM.markApplied('iso-s', ipB.artifactId, ir['beta.html']);
+    iSelB = await isoSelectB();
+    const rB2 = ir['beta.html'];
+
+    // 3) 改 A 私有 CSS：只影响 A，不影响 B；改 B 私有 CSS 对称。
+    writeFileSync(join(isoRoot, 'alpha.css'), '@import "./alpha-deep.css";\n#iso-a{color:#aa1111}');
+    const ia3 = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    const ib3 = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    ir = isoRevs();
+    ok(ia3.changed === true && ir['alpha.html'] !== rA1, '同目录：A 私有 CSS 变化刷新 A 修订');
+    ok(ib3.changed === false && ir['beta.html'] === rB2, '同目录：A 私有 CSS 变化不改 B 修订');
+    is = isoM.state('iso-s');
+    ok(is.target && is.target.receipt === iSelB.target.receipt && is.target.stale === false && is.artifact.hasUpdate === false, '同目录：A 私有 CSS 变化不使当前 B 重载/失效');
+    const rA3 = ir['alpha.html'];
+    writeFileSync(join(isoRoot, 'alpha-bg.png'), 'png-v2');
+    const iaBg = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    const ibBg = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    ir = isoRevs();
+    ok(iaBg.changed === true && ir['alpha.html'] !== rA3, '同目录：A 经 CSS 传递引用的图片变化刷新 A 修订');
+    ok(ibBg.changed === false && ir['beta.html'] === rB2, '同目录：A 传递引用的图片变化不改 B 修订');
+    const rA4 = ir['alpha.html'];
+    writeFileSync(join(isoRoot, 'alpha-lib.js'), 'export const v = 2;');
+    const iaLib = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    const ibLib = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    ir = isoRevs();
+    ok(iaLib.changed === true && ir['alpha.html'] !== rA4, '同目录：A 经模块 import 传递引用的 JS 变化刷新 A 修订');
+    ok(ibLib.changed === false && ir['beta.html'] === rB2, '同目录：A 传递引用的 JS 变化不改 B 修订');
+    const rA5 = ir['alpha.html'];
+    writeFileSync(join(isoRoot, 'beta.css'), '#iso-b{color:#00cc00}');
+    const ia4 = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    const ib4 = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    ir = isoRevs();
+    ok(ib4.changed === true && ir['beta.html'] !== rB2, '同目录：B 私有 CSS 变化刷新 B 修订');
+    ok(ia4.changed === false && ir['alpha.html'] === rA5, '同目录：B 私有 CSS 变化不改 A 修订');
+    await isoM.markApplied('iso-s', ipB.artifactId, ir['beta.html']);
+    iSelB = await isoSelectB();
+    const rB4 = ir['beta.html'];
+
+    // 4) 共享非入口 CSS 被两件成果共同引用：变化同时影响两者（合理共享）；共享 JS 同理。
+    writeFileSync(join(isoRoot, 'shared.css'), 'h1{font-weight:800}');
+    const ia5 = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    const ib5 = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    ir = isoRevs();
+    ok(ia5.changed === true && ir['alpha.html'] !== rA5, '同目录：共享 CSS 变化刷新 A 修订');
+    ok(ib5.changed === true && ir['beta.html'] !== rB4, '同目录：共享 CSS 变化刷新 B 修订');
+    is = isoM.state('iso-s');
+    ok(is.artifact.hasUpdate === true && is.target && is.target.stale === true && is.target.staleReason === 'revision-changed', '同目录：共享资源变化后当前 B 标 hasUpdate 且旧指认 stale');
+    await isoM.markApplied('iso-s', ipB.artifactId, ir['beta.html']);
+    iSelB = await isoSelectB();
+    const rA6 = ir['alpha.html'];
+    const rB5 = ir['beta.html'];
+    writeFileSync(join(isoRoot, 'shared.js'), 'window.__shared=2;');
+    const ia6 = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    const ib6 = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    ir = isoRevs();
+    ok(ia6.changed === true && ir['alpha.html'] !== rA6, '同目录：共享 JS 变化刷新 A 修订');
+    ok(ib6.changed === true && ir['beta.html'] !== rB5, '同目录：共享 JS 变化刷新 B 修订');
+    await isoM.markApplied('iso-s', ipB.artifactId, ir['beta.html']);
+    iSelB = await isoSelectB();
+
+    // 5) 兄弟 HTML/私有资源的新增与移除、成果登记增删与切换，都不得让未改成果换修订或丢指认。
+    const rStable = isoRevs();
+    writeFileSync(join(isoRoot, 'gamma.html'), '<!doctype html><h1 id="iso-g">Gamma</h1><link rel="stylesheet" href="./shared.css"><link rel="stylesheet" href="./gamma.css">');
+    writeFileSync(join(isoRoot, 'gamma.css'), '#iso-g{color:#333}');
+    let igA = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    let igB = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    ok(igA.changed === false && igB.changed === false && isoRevs()['alpha.html'] === rStable['alpha.html'] && isoRevs()['beta.html'] === rStable['beta.html'], '同目录：新增兄弟 HTML 不改 A/B 修订');
+    writeFileSync(join(isoRoot, 'gamma.css'), '#iso-g{color:#444}');
+    igA = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    igB = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    ok(igA.changed === false && igB.changed === false, '同目录：兄弟私有资源变化不改 A/B 修订');
+    const ipG = await isoM.present({ sessionId: 'iso-s', cwd: isoRoot, path: 'gamma.html', title: 'Iso G' });
+    ok(isoRevs()['alpha.html'] === rStable['alpha.html'] && isoRevs()['beta.html'] === rStable['beta.html'], '同目录：呈报第三份成果不改未改文件的 A/B 修订');
+    eq(isoM.context('iso-s', iSelB.target.receipt).targetStatus, 'current', '同目录：呈报兄弟后 B 的指认仍 current');
+    await isoM.activate('iso-s', ipA.artifactId);
+    ok(isoRevs()['alpha.html'] === rStable['alpha.html'] && isoRevs()['beta.html'] === rStable['beta.html'], '同目录：切到 A 不改 A/B 修订');
+    eq(isoM.context('iso-s', iSelB.target.receipt).targetStatus, 'current', '同目录：切到 A 后 B 指认仍 current');
+    await isoM.remove('iso-s', ipG.artifactId);
+    ok(isoRevs()['alpha.html'] === rStable['alpha.html'] && isoRevs()['beta.html'] === rStable['beta.html'], '同目录：移除兄弟成果不改 A/B 修订');
+    unlinkSync(join(isoRoot, 'gamma.html'));
+    igA = await isoM.refreshArtifact('iso-s', ipA.artifactId);
+    igB = await isoM.refreshArtifact('iso-s', ipB.artifactId);
+    ok(igA.changed === false && igB.changed === false, '同目录：移除兄弟 HTML 文件不改 A/B 修订');
+
+    // 当前 A 上建立指认，再把 B 重新呈报为当前、最后移除 B：A 修订与指认必须存活。
+    const iSelA = await isoM.select('iso-s', { artifactId: ipA.artifactId, revision: rStable['alpha.html'], kind: 'text', selector: '#iso-a', excerpt: 'A' });
+    await isoM.present({ sessionId: 'iso-s', cwd: isoRoot, path: 'beta.html', title: 'Iso B again' });
+    eq(isoM.context('iso-s', iSelA.target.receipt).targetStatus, 'current', '同目录：从 A 切到 B 后 A 的指认仍 current');
+    await isoM.remove('iso-s', ipB.artifactId);
+    is = isoM.state('iso-s');
+    ok(is.currentId === ipA.artifactId && is.artifact.revision === rStable['alpha.html'], '同目录：移除当前 B 回到 A 后 A 修订不变');
+    ok(is.target && is.target.receipt === iSelA.target.receipt && is.target.stale === false, '同目录：移除 B 后 A 的有效指认不被标 stale');
+    eq(isoM.context('iso-s', iSelA.target.receipt).targetStatus, 'current', '同目录：移除 B 后 A 回执仍 current');
+  } finally {
+    try { await isoM.dispose(); } catch { /* 忽略 */ }
   }
 
   // —— 客户端静态边界 ——
