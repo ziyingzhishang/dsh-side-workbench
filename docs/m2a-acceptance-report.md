@@ -1,11 +1,12 @@
 # 共享案台 M2a 机检验收报告
 
 - 执行日期：2026-12-22（Asia/Shanghai）
-- 状态：**机检与代码审查回归完成；F1 仍等待用户明确确认**（确认前不称「M2a 已验收」）
+- 状态：**机检、代码审查回归与真实桌面复验完成；F1 仍等待用户明确确认**（确认前不称「M2a 已验收」）
 - 范围：按已批准的 `a7f581e` 修订，只做稳定 origin、跨重启恢复、多成果切换/更新提示、安全生命周期与多类型展示的结构边界
 - 机器可读汇总：[result.json](evidence/m2a-live/result.json)（`ok=true`）
 - 离线/旧链路日志：[npm-test.log](evidence/m2a-live/npm-test.log)、[m1-integration.log](evidence/m2a-live/m1-integration.log)
 - 真机日志：[live-verify.log](evidence/m2a-live/live-verify.log)
+- 真实桌面补验（2026-12-22 17:18–17:24）：见第 9 节；[现场记录](evidence/m2a-live-desktop-20261222/observations.md)、[最终根测试日志](evidence/m2a-live-desktop-20261222/final2-root-npm-test.log)、[最终 M1 独立集成日志](evidence/m2a-live-desktop-20261222/final2-m1-integration.log)
 
 ## 1. 最终结果摘要
 
@@ -14,10 +15,11 @@
 | 检验 | 最终结果 |
 |---|---|
 | M2a 真机全链路（A1/A2/A3 + R1） | **21/21 通过**，`result.json#ok=true` |
-| M2a 离线套件（含审查 R-1～R-6 回归） | **177/177 通过**，已纳入 `npm test` |
-| 仓库根 `npm test` | 通过；覆盖 `@local/html-live-preview`、探针 1～3、M1 core/host/ui 与 M2a |
+| M2a 离线套件（含审查 R-1～R-6 与静态引用闭包回归） | **276/276 通过**，已纳入 `npm test` |
+| 仓库根 `npm test` | **通过**（最终代码 17:25 复跑，12.05 秒）；覆盖 `@local/html-live-preview`、探针 1～3、M1 core/host/ui 与 M2a |
 | M1 独立集成（真实浏览器） | **398/398 通过**，本轮最终代码重跑 |
 | 代码审查 finding | P0×1、P1×3、P2×2 均已修复并补断言 |
+| 真实桌面补验（非 headless） | **通过**；同目录 A/B、运行期更新、两次完整重启、恢复指认带入输入框，详见第 9 节 |
 
 最终真机运行记录：`2026-12-22T03:27:32.887Z`–`2026-12-22T03:27:55.987Z`，共 23.1 秒；会话 `session-48d30095-304a-463f-9317-d311cdf8ea11`，独立 DSH 端口 `62215`，成果端口 `45831`。
 
@@ -27,14 +29,14 @@
 
 | 尺子 | 本轮实测依据 | 状态 |
 |---|---|---|
-| A1 完整重启后恢复 | A0/A1-1：全新隔离 `DSH_HOME` 停机重启后，同一真实会话、成果 A 与修订恢复；A1-2：上一有效指认可再次点击带入输入框；A1-3：只进入输入框、提示未发送、会话记录无新增 | 通过 |
+| A1 完整重启后恢复 | A0/A1-1：全新隔离 `DSH_HOME` 停机重启后，同一真实会话、成果 A 与修订恢复；A1-2：上一有效指认可再次点击带入输入框；A1-3：只进入输入框、提示未发送、会话记录无新增。真实桌面第二次完整重启后也实测恢复指认并带入输入框，页面内层局部概要有一处非阻断文案差异（第 9.4 节） | 通过 |
 | A2 离线期间文件变化 | A2-1/A2-6：停机后改真实 HTML/CSS，重启显示最新修订与样式；A2-2/3：旧指认明确失效、展示原因与旧回执、不提供带入；A2-4/5：旧回执与旧修订提交均 409，拒绝后不静默重锚；A2-7/8：可清除并从当前修订重新指认 | 通过 |
 | A3 站点存储留得住 | A3-1/2：重启前写入 localStorage 标记/计数与 IndexedDB；A3-3/4：完整重启后同源仍可读；A3-5：origin 未变且为新加载页面 | 通过 |
 | B1 跨成果隔离 | 离线套件验证 A/B 独立 id、独立稳定子域 origin 与 capability；HTTP 服务校验 Host/路径边界。实现期间补充人工真机探针确认 A/B 同端口不同源互不可见、非当前实例跨源 fetch 被拒 | 离线自动；真机人工补充 |
-| C1 换成果不串台 | 离线验证当前/非当前成果独立修订、有更新提示、切换后载入新修订、失效指认不沿用；R3 回归覆盖移除当前后重算下一成果修订/可用性；R1-4 覆盖他窗替换选区时本窗同步撤销 | 通过 |
+| C1 换成果不串台 | 离线验证当前/非当前成果独立修订、有更新提示、切换后载入新修订、失效指认不沿用；R3 回归覆盖移除当前后重算下一成果修订/可用性；R1-4 覆盖他窗替换选区时本窗同步撤销。真实桌面补验：非当前 A 更新时当前 B 的 revision/页面/回执不变；当前 A 自身更新时旧回执立即失效并载入新构建，B 不受影响（第 9 节） | 通过 |
 | D1 安全与撤销 | 离线覆盖错误/旧/已撤销 capability、错误 Host、目录穿越、符号链接逃逸、跨会话访问、端口冲突、损坏记录显式失败与修复、不静默换 origin。R5 回归确保打开失败不残留半套内存态 | 通过 |
 | E1 M1 不回归 | 根 `npm test` 通过；M1 独立浏览器集成 398/398；M2 客户端静态断言不允许自动发送；A1-3 真机确认未发送。M2 分支真实模型往返与草稿暂缓更新的真实浏览器复跑仍沿用前轮结论 | 回归通过；真实模型链路未重跑 |
-| F1 结论 | 以上为机检结果，等待用户明确确认 | 待确认 |
+| F1 结论 | 机检、代码审查回归与真实桌面复验已完成；重启后内层局部概要的提示文案差异不阻断功能，等待用户明确确认是否通过 | 待确认 |
 
 ## 3. 代码审查 R-1～R-6 修复对账
 
@@ -42,7 +44,7 @@
 
 | Finding | 处置 | 回归证据 |
 |---|---|---|
-| R-1 P0 运行期修订变化后旧指认仍可带入 | 修复失效优先：服务端 stale 或他窗替换/清空选区时立即清本地选区并展示说明；快照按请求序号不倒退；`insertCitation` 改为先由服务端 `markInserted` 原子确认再写输入框，失败不写；成功后才标记 inserted | 真机 R1-1～R1-3（运行期改文件后新修订进入、旧选区撤销、stale 且无 `insertedAt`）；R1-4（他窗换选区同步撤销）；离线 177 项 |
+| R-1 P0 运行期修订变化后旧指认仍可带入 | 修复失效优先：服务端 stale 或他窗替换/清空选区时立即清本地选区并展示说明；快照按请求序号不倒退；`insertCitation` 改为先由服务端 `markInserted` 原子确认再写输入框，失败不写；成功后才标记 inserted | 真机 R1-1～R1-3（运行期改文件后新修订进入、旧选区撤销、stale 且无 `insertedAt`）；R1-4（他窗换选区同步撤销）；最终离线 276 项（含后续闭包与 watcher 回归） |
 | R-2 P1 运行期缺失不撤销可用性、旧指认可复活 | `refreshArtifact` 失败分支与 `activate` 对齐：撤销该成果可用性、把未失效 target 标为 `staleReason=unavailable` 并持久化，移除其 watcher | 离线审查回归段：present→select→删除→refresh 后 `available=false`、target stale、context 非 current，恢复不自动复活旧回执 |
 | R-3 P1 移除当前后新 current 用旧修订 | `remove()` 在当前成果被移除后，对新的 current 重算摘要、可用性或缺失状态，并刷新运行时 | 离线 R3 常规与缺失两分支：新 current revision 更新、旧 target 失效原因正确 |
 | R-4 P1 8 个 watcher 上限下当前成果未监听 | 监听分配改为当前成果优先，满额时按优先级淘汰最低的非当前项 | 离线 R4：9 个成果时第 9 个成为 current 必被监听且总数仍为 8；切回后被挤掉者优先恢复 |
@@ -58,6 +60,7 @@
 - [运行期改文件后立即展示旧回执失效](evidence/m2a-live/a2-runtime-stale.png)
 - [另一窗口替换选区后本窗同步撤销](evidence/m2a-live/a2-other-window-replaced.png)
 - [第二次完整重启后的页面与站点存储](evidence/m2a-live/a3-after-restart.png)
+- 真实桌面补验：[第一次完整重启后 A 的站点存储](evidence/m2a-live-desktop-20261222/11-after-final-restart-A-build2-storage-persisted.webp)、[B 的独立站点存储与修订](evidence/m2a-live-desktop-20261222/14-B-fresh-valid-target-after-restart.webp)、[非当前 A 更新时当前 B 不变](evidence/m2a-live-desktop-20261222/15-fixed-C1-A-noncurrent-update-B-unchanged.webp)、[当前 A 更新后旧回执失效并载入构建 4](evidence/m2a-live-desktop-20261222/18-current-A-self-update-old-target-stale-banner.webp)、[第二次完整重启后恢复的指认带入输入框](evidence/m2a-live-desktop-20261222/25-second-restart-restored-citation-clean.webp)
 
 ## 5. 实现范围
 
@@ -107,3 +110,38 @@ M2a 真机验收发现：同目录呈报 A/B 两件 HTML 时，原实现把入�
 - **其他静态扫描边界**：`<base href>`、import maps、Worker/Service Worker 内部加载，以及不含相对字面量的复杂动态加载不在本轮范围。
 
 回归：`verify-m2.mjs` 增加了同目录多成果隔离（入口/私有资源/传递依赖/共享 CSS、JS/兄弟增删/登记切换与移除）、多行 ESM（含多行 import、多行 export-from、跨行动态 import，及注释/字符串/模板/普通语句不误判）、样式来源边界（外链 CSS、`<style>`、`style` 属性与 SVG 样式为真实来源；脚本正文、HTML 文本、注释、其他属性与 CSS 注释里的 `url(...)` 文本不进入闭包；共享 CSS 与传递引用保留）、真实 fs.watch 同目录回归（写 A 入口后，A/B watcher 收到事件并完成重算，B revision/viewedRevision/target 不变、status 回 ready）、根内符号链接文件/目录链接不进入闭包的断言，以及非文本资源不做 UTF-8 解码的断言。本次补充后 M2 离线套件 276 项通过。
+
+## 9. 真实桌面补验（2026-12-22 17:18–17:24）
+
+本节补的是自动化隔离环境之外的、本机 macOS 已解锁桌面上的真实 `DeepSeek Harness.app` 侧栏实测：当前会话 `session-e61081c1-67e6-41b4-8a48-2f7ee608aab3`，cwd `AI 统一`，夹具为同目录 `m2a-live-check/alpha.html`、`beta.html` 与相对 `probe.css` / `probe.js`。截图、状态摘录、逐条现场记录和最终日志在 [evidence/m2a-live-desktop-20261222/](evidence/m2a-live-desktop-20261222/observations.md)。
+
+### 9.1 同目录 A/B 与运行期更新
+
+| 验收点 | 真实桌面观察 | 判定 |
+|---|---|---|
+| B1 独立 origin 与站点存储隔离 | A origin `http://wb-e328e113.localhost:45831`，localStorage/IndexedDB 均为 `artifact:"alpha"`、`token:"ALPHA-DESKTOP-7B2F"`、`count:2`、`writtenAt:"2026-12-22T08:53:37.039Z"`；B 初始为空，写入后为 `artifact:"beta"`、`token:"BETA-DESKTOP-41C9"`、`count:4`；A 再写第 2 次后 B 仍只有 BETA，没有 ALPHA 数据 | 通过 |
+| C1 修复后，只改非当前 A 不扰动当前 B | 17:20:55 +08:00 左右只把 A 的构建标记 2→3；current 仍是 B，B 的 revision `rv-86a21547…`、viewedRevision、页面身份（17:20:21）和有效回执 `WB-7a8ca4ae` 均不变，B 未重载；A 列表项出现新修订提示。手动切到 A 后载入「构建 3」，ALPHA 两库仍 count 2 | 通过 |
+| C1 当前 A 自身更新：旧回执失效并载入新修订 | 17:21:37 左右只把 A 的构建标记 3→4；A 立即显示旧回执 `WB-849d9f3f` 失效、原因 `revision-changed`，页面自动载入「构建 4」；B 仍 `rv-86a21547…`，`WB-7a8ca4ae` 仍有效。随后在 A 构建 4 重新选取 `#subject`，获得有效回执 `WB-38e30bd5`；A 的 `revision=viewedRevision=rv-d3b7d082…`，A/B 两个 target 均 `stale:false` | 通过 |
+
+### 9.2 两次完整重启与最终恢复
+
+| 验收点 | 真实桌面观察 | 判定 |
+|---|---|---|
+| A3 第一次完整重启（17:19） | 真机窗口重载后当前仍是 A「构建 2」，稳定 origin 未变，ALPHA 两库仍 count 2、writtenAt 不变；切 B 后两库仍为 BETA/count 4，未出现 A 数据；B 重载后能重新指认，回执 `WB-7a8ca4ae` | 通过 |
+| A1/A3 第二次完整重启（17:22） | 退出旧宿主重开真实应用：宿主新进程 13842、新 GUI 地址 `http://127.0.0.1:55078`。当前仍是 A「构建 4」，`revision=viewedRevision=rv-d3b7d082…`；ALPHA 两库仍 count 2、writtenAt `2026-12-22T08:53:37.039Z`，A 页面身份更新为 17:22:47；相对 CSS「已加载」、相对 JS「已执行」。服务端持久状态中 A 回执 `WB-38e30bd5`、B 回执 `WB-7a8ca4ae` 均 `stale:false`、`staleReason:null`，带 A 回执查询 `workbench_context` 得 `targetStatus:"current"` | 通过 |
+| A1-2/A1-3 恢复的指认能带入且不发送 | 在重启后的真实窗口点击“引用到下一句”：输入框出现一条引用，状态显示“已放入输入框（未发送）”；服务端 A 的 `insertedAt` 从 null 变为 `1797931418529`（2026-12-22 17:23:38.529 +08:00），B 的 `insertedAt` 仍 null；未发送消息 | 通过 |
+
+现场原始状态（未提交，因含本机已呈报会话的运行时信息）保存在工作区的 `m2a-live-evidence/desktop-20261222/`；本报告提交了截图、现场记录与最终日志副本。为免把左侧会话和其他工作区画面带入仓库，提交的 5 张截图只裁出右侧共享案台（工作区保留完整原图），包括第一次重启后的 [A 存储](evidence/m2a-live-desktop-20261222/11-after-final-restart-A-build2-storage-persisted.webp)、[B 独立 origin 与存储](evidence/m2a-live-desktop-20261222/14-B-fresh-valid-target-after-restart.webp)、[非当前 A 更新时 B 不变](evidence/m2a-live-desktop-20261222/15-fixed-C1-A-noncurrent-update-B-unchanged.webp)、[当前 A 自身更新旧回执失效](evidence/m2a-live-desktop-20261222/18-current-A-self-update-old-target-stale-banner.webp) 和 [第二次完整重启后指认带入输入框](evidence/m2a-live-desktop-20261222/25-second-restart-restored-citation-clean.webp)。
+
+### 9.3 最终代码机检复跑
+
+在报告收尾时再次以最终代码运行：
+
+- `npm test`：退出码 0，12.05 秒；最终 M2a 离线 **276 项通过**；日志见 [final2-root-npm-test.log](evidence/m2a-live-desktop-20261222/final2-root-npm-test.log)。
+- `node packages/dsh-workbench/verify-m1-integration.mjs`：退出码 0，29.25 秒；**398/398 通过**；日志见 [final2-m1-integration.log](evidence/m2a-live-desktop-20261222/final2-m1-integration.log)。
+
+### 9.4 已知非阻断毛边与 F1
+
+第二次完整重启后，**成果页内层壳自己的“已选概要”区域**显示“尚未选取”（页内壳的局部选区随页面重载清空），与此同时**外层共享案台**的“已选元素 `<span>：#subject`”、“引用到下一句”和服务端有效回执均已恢复，点击后确实只进入真实输入框。这是同一事实的两处提示文案不一致，属非阻断的界面毛边；功能尺子 A1-2 仍满足，本轮没有为它继续改代码。建议在用户确认时决定是否将内层提示同步为“页面已重载，外层已恢复的指认仍可引用”，或补页内选区高亮。
+
+**没有被本轮观察到的**：指认误失效、重启丢失有效回执、站点存储丢失、A/B 数据串扰、旧回执被用于写入输入框。上述均为真实桌面实测结果，但不替代用户对 F1（是否通过 M2a）的明确确认。
