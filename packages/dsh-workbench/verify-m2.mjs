@@ -21,6 +21,15 @@ const rejects = async (fn, code, label) => {
   ok(err && (code ? err.code === code : true), label, err ? `code=${err.code} msg=${err.message}` : '未抛错');
   return err;
 };
+const waitFor = async (fn, timeoutMs, label, intervalMs = 25) => {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await fn();
+    if (value) return value;
+    if (Date.now() >= deadline) throw new Error('等待超时：' + label);
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+};
 
 export function createMemoryFacility() {
   const data = { sessions: new Map(), workbenches: new Map() };
@@ -627,6 +636,168 @@ try {
     eq(isoM.context('iso-s', iSelA.target.receipt).targetStatus, 'current', '同目录：移除 B 后 A 回执仍 current');
   } finally {
     try { await isoM.dispose(); } catch { /* 忽略 */ }
+  }
+
+  // —— 样式来源边界（审查补）：CSS url()/@import 只能来自外链 CSS、<style> 块、style 属性 ——
+  const cssRoot = join(rootDir, 'css-sources');
+  mkdirSync(cssRoot, { recursive: true });
+  const cssReals = {
+    'real.css': '@import "./real-import.css";\n/* url("./css-comment.png") */ .r{background:url("./real-bg.png")}',
+    'real-import.css': '.ri{background:url("./import-bg.png")}',
+    'inline.css': '.i{background:url("./inline-css-bg.png")}',
+    'real-bg.png': 'real-bg-v1',
+    'import-bg.png': 'import-bg-v1',
+    'inline-bg.png': 'inline-bg-v1',
+    'inline-css-bg.png': 'inline-css-bg-v1',
+    'attr-bg.png': 'attr-bg-v1',
+    'svg-style.png': 'svg-style-v1',
+    'svg-attr.png': 'svg-attr-v1',
+  };
+  for (const [name, body] of Object.entries(cssReals)) writeFileSync(join(cssRoot, name), body);
+  writeFileSync(join(cssRoot, 'app.js'), `const s = "url(./js-file-private.png) @import './js-file-private.css'";`);
+  writeFileSync(join(cssRoot, 'page.html'), `<!doctype html>
+<html><head>
+<link rel="stylesheet" href="./real.css">
+<style>
+  @import "./inline.css";
+  #css-hero { background-image: url("./inline-bg.png"); }
+</style>
+</head>
+<body>
+<h1 id="css-hero" style="background-image: url('./attr-bg.png')">CSS</h1>
+<script>const note = "see url(./script-private.png) and @import './script-private.css'"; const t = \`<style>url(./script-style-private.png)</style>\`;</script>
+<script src="./app.js"></script>
+<svg><style>.s{fill:url(./svg-style.png)}</style><rect style="filter:url('./svg-attr.png')"/></svg>
+<p data-note="url(./attr-text-private.png)">url(./text-private.png) @import "./text-private.css"</p>
+<!-- url(./comment-private.png) -->
+</body></html>`);
+  const cssFakes = ['css-comment.png', 'script-private.png', 'script-private.css', 'script-style-private.png', 'js-file-private.png', 'js-file-private.css', 'attr-text-private.png', 'text-private.png', 'text-private.css', 'comment-private.png'];
+  for (const name of cssFakes) writeFileSync(join(cssRoot, name), 'private-v1');
+  // 手动 refresh 的确定性测试：拉长去抖，避免本机 watcher 同时自动重算抢跑；真实 watcher 由下一段单独覆盖。
+  const cssM = new M2Manager({ storageFacility: createMemoryFacility(), port: 0, debounceMs: 60000 });
+  try {
+    eq(await cssM.init(), true, '样式来源边界：Manager 打开成功');
+    cssM.setServerState({ ok: true });
+    const cp = await cssM.present({ sessionId: 'css-s', cwd: cssRoot, path: 'page.html', title: 'CSS sources' });
+    await cssM.markApplied('css-s', cp.artifactId, cp.revision);
+    const cssSel = await cssM.select('css-s', { artifactId: cp.artifactId, revision: cp.revision, kind: 'text', selector: '#css-hero', excerpt: 'CSS' });
+    const cssBefore = cssM.state('css-s');
+    eq(cssBefore.status, 'ready', '样式来源边界：起点 ready 且已有有效指认');
+    for (const name of cssFakes) {
+      writeFileSync(join(cssRoot, name), 'changed:' + name);
+      const res = await cssM.refreshArtifact('css-s', cp.artifactId);
+      const now = cssM.state('css-s');
+      ok(res.changed === false && now.artifact.revision === cssBefore.artifact.revision, `样式来源边界：${name} 的 url(...) 文本不进入依赖闭包`);
+    }
+    const cssAfterFakes = cssM.state('css-s');
+    ok(cssAfterFakes.status === 'ready' && cssAfterFakes.artifact.hasUpdate === false && cssAfterFakes.target && cssAfterFakes.target.receipt === cssSel.target.receipt && cssAfterFakes.target.stale === false, '样式来源边界：假引用改动后当前成果不重载、指认仍有效');
+    eq(cssM.context('css-s', cssSel.target.receipt).targetStatus, 'current', '样式来源边界：假引用改动后回执仍 current');
+
+    const cssRealNames = ['real.css', 'real-import.css', 'real-bg.png', 'import-bg.png', 'inline.css', 'inline-bg.png', 'inline-css-bg.png', 'attr-bg.png', 'svg-style.png', 'svg-attr.png'];
+    for (const name of cssRealNames) {
+      const oldRev = cssM.state('css-s').artifact.revision;
+      writeFileSync(join(cssRoot, name), cssReals[name] + '\n/* changed:' + name + ' */');
+      const res = await cssM.refreshArtifact('css-s', cp.artifactId);
+      ok(res.changed === true && res.revision !== oldRev, `样式来源边界：真实样式来源 ${name} 变化使修订更新`);
+    }
+
+    // B) 非文本资源直接参与哈希，不做 UTF-8 解码。
+    const binaryPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0xfe, 0x00, 0x80]);
+    const bufferToString = Buffer.prototype.toString;
+    let binaryDecoded = 0;
+    Buffer.prototype.toString = function (...args) {
+      if (this === binaryPng) binaryDecoded += 1;
+      return bufferToString.apply(this, args);
+    };
+    let binaryRefs = null;
+    try {
+      binaryRefs = cssM._references(join(cssRoot, 'binary.png'), binaryPng);
+    } finally {
+      Buffer.prototype.toString = bufferToString;
+    }
+    ok(binaryDecoded === 0 && Array.isArray(binaryRefs) && binaryRefs.length === 0, '样式来源边界：非文本资源直接哈希、不做 UTF-8 解码（B）');
+  } finally {
+    try { await cssM.dispose(); } catch { /* 忽略 */ }
+  }
+
+  // —— 符号链接依赖边界（文档 C）：根内符号链接文件与符号链接目录均不进入引用闭包 ——
+  const symRoot = join(rootDir, 'symlink-deps');
+  mkdirSync(join(symRoot, 'real-dir'), { recursive: true });
+  writeFileSync(join(symRoot, 'styles.css'), 'h1{color:#123}');
+  writeFileSync(join(symRoot, 'real-dir', 'app.js'), 'window.__sym=1;');
+  symlinkSync(join(symRoot, 'styles.css'), join(symRoot, 'alias.css'));
+  symlinkSync(join(symRoot, 'real-dir'), join(symRoot, 'alias-dir'));
+  writeFileSync(join(symRoot, 'page.html'), '<!doctype html><link rel="stylesheet" href="./alias.css"><script src="./alias-dir/app.js"></script><h1 id="sym">sym</h1>');
+  const symM = new M2Manager({ storageFacility: createMemoryFacility(), port: 0, debounceMs: 60000 });
+  try {
+    eq(await symM.init(), true, '符号链接边界：Manager 打开成功');
+    symM.setServerState({ ok: true });
+    const sp = await symM.present({ sessionId: 'sym-s', cwd: symRoot, path: 'page.html', title: 'Symlink deps' });
+    const symBefore = symM.state('sym-s');
+    await symM.markApplied('sym-s', sp.artifactId, symBefore.artifact.revision);
+    const symSel = await symM.select('sym-s', { artifactId: sp.artifactId, revision: symBefore.artifact.revision, kind: 'text', selector: '#sym', excerpt: 'sym' });
+    writeFileSync(join(symRoot, 'styles.css'), 'h1{color:#456}');
+    writeFileSync(join(symRoot, 'real-dir', 'app.js'), 'window.__sym=2;');
+    const symRes = await symM.refreshArtifact('sym-s', sp.artifactId);
+    const symAfter = symM.state('sym-s');
+    ok(symRes.changed === false && symAfter.artifact.revision === symBefore.artifact.revision, '符号链接边界：根内符号链接文件与符号链接目录指向的资源不进入依赖闭包');
+    ok(symAfter.target && symAfter.target.receipt === symSel.target.receipt && symAfter.target.stale === false, '符号链接边界：修改链接目标后当前指认仍有效');
+  } finally {
+    try { await symM.dispose(); } catch { /* 忽略 */ }
+  }
+
+  // —— 真实 watcher 级同目录隔离回归（审查 A）：写 A 入口，只等真实 fs.watch 驱动 ——
+  const watchRoot = join(rootDir, 'watcher-sibling');
+  mkdirSync(watchRoot, { recursive: true });
+  const watchA = (v) => `<!doctype html><h1 id="watch-a">Watcher A ${v}</h1>`;
+  writeFileSync(join(watchRoot, 'wa.html'), watchA(1));
+  writeFileSync(join(watchRoot, 'wb.html'), '<!doctype html><h1 id="watch-b">Watcher B</h1>');
+  const watchM = new M2Manager({ storageFacility: createMemoryFacility(), port: 0 });
+  try {
+    eq(await watchM.init(), true, '真实 watcher 回归：Manager 打开成功');
+    watchM.setServerState({ ok: true });
+    const wpA = await watchM.present({ sessionId: 'watch-s', cwd: watchRoot, path: 'wa.html', title: 'Watcher A' });
+    const wpB = await watchM.present({ sessionId: 'watch-s', cwd: watchRoot, path: 'wb.html', title: 'Watcher B' });
+    const wInitial = watchM.state('watch-s');
+    await watchM.markApplied('watch-s', wpB.artifactId, wInitial.artifact.revision);
+    const wApplied = watchM.state('watch-s');
+    const wSel = await watchM.select('watch-s', { artifactId: wpB.artifactId, revision: wApplied.artifact.revision, kind: 'text', selector: '#watch-b', excerpt: 'Watcher B' });
+    const wAKey = `watch-s\u0000${wpA.artifactId}`;
+    const wBKey = `watch-s\u0000${wpB.artifactId}`;
+    ok(watchM._watchers.has(wAKey) && watchM._watchers.has(wBKey), '真实 watcher 回归：A/B 同目录的 fs.watch 监听均已建立');
+    const wBefore = watchM.state('watch-s');
+    const wABefore = wBefore.artifacts.find((a) => a.id === wpA.artifactId);
+    const wBBefore = wBefore.artifacts.find((a) => a.id === wpB.artifactId);
+    eq(wBefore.status, 'ready', '真实 watcher 回归：起点 B 当前且 status=ready');
+    // 观察真实 watcher 回调：不调用 refreshArtifact，必须由 fs.watch 事件送达并触发重算。
+    const wOrigOnWatch = watchM._onWatchEvent.bind(watchM);
+    let wACallbacks = 0; let wBCallbacks = 0;
+    watchM._onWatchEvent = (key) => {
+      if (key === wAKey) wACallbacks += 1;
+      if (key === wBKey) wBCallbacks += 1;
+      return wOrigOnWatch(key);
+    };
+    writeFileSync(join(watchRoot, 'wa.html'), watchA(2));
+    const wAfter = await waitFor(() => {
+      const s = watchM.state('watch-s');
+      const a = s.artifacts.find((x) => x.id === wpA.artifactId);
+      // A 换修订证明 A watcher 完成重算；B callback 已收到事件且 status 回 ready 证明 B watcher 的重算也完成。
+      return a && a.revision !== wABefore.revision && wACallbacks >= 1 && wBCallbacks >= 1 && s.status === 'ready' ? s : null;
+    }, 8000, '真实 watcher 回归：写 A 入口后 fs.watch 送达 A/B 并完成重算');
+    const wBAfter = wAfter.artifacts.find((a) => a.id === wpB.artifactId);
+    const wAAfter = wAfter.artifacts.find((a) => a.id === wpA.artifactId);
+    ok(wACallbacks >= 1 && wBCallbacks >= 1 && wAAfter.revision !== wABefore.revision && wAAfter.hasUpdate === true, '真实 watcher 回归：A 入口经 fs.watch 刷新为新修订并标记 hasUpdate（未手工调用 refreshArtifact）');
+    ok(wAfter.currentId === wpB.artifactId && wAfter.artifact.id === wpB.artifactId, '真实 watcher 回归：写 A 后当前成果仍是 B');
+    eq(wBAfter.revision, wBBefore.revision, '真实 watcher 回归：B watcher 收到事件并重算后 B revision 未变');
+    eq(wBAfter.viewedRevision, wBBefore.viewedRevision, '真实 watcher 回归：B viewedRevision 未变');
+    eq(wBAfter.viewedRevision, wBAfter.revision, '真实 watcher 回归：B 仍无待应用更新（viewedRevision === revision）');
+    ok(wBAfter.hasUpdate === false, '真实 watcher 回归：B watcher 重算后 hasUpdate=false（不触发客户端重载）');
+    eq(wAfter.status, 'ready', '真实 watcher 回归：B watcher 事件处理完成后 status=ready');
+    ok(wAfter.target && wAfter.target.receipt === wSel.target.receipt && wAfter.target.stale === false, '真实 watcher 回归：B 有效指认回执未变且未 stale');
+    eq(watchM.context('watch-s', wSel.target.receipt).targetStatus, 'current', '真实 watcher 回归：B 回执仍 current');
+    eq(wAfter.artifactUrl, wBefore.artifactUrl, '真实 watcher 回归：B artifactUrl（含 rev）未变，无需重载');
+  } finally {
+    try { await watchM.dispose(); } catch { /* 忽略 */ }
   }
 
   // —— 多行 ESM 静态导入/再导出与注释/字符串屏蔽回归 ——

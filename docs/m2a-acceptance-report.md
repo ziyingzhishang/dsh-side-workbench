@@ -91,7 +91,7 @@ node packages/dsh-workbench/verify-m2-live.mjs
 
 M2a 真机验收发现：同目录呈报 A/B 两件 HTML 时，原实现把入口所在目录的整棵目录树算作每件成果的修订。只改 A 的入口，B 的 revision 也会变，当前 B 被自动重载，B 的有效指认被标为 `stale(revision-changed)`（违反尺子 C1）。此后修订范围改为**入口文件 + 它静态可达的相对引用闭包**：
 
-- 入口 HTML 的 `src`/`href`/`poster`/`data`/`srcset` 等引用；内联与外链 CSS 的 `url()`/`@import`；JS 的静态 `import`、`export ... from`、动态 `import()`（支持多行、注释与空白）；图片等叶资源。引用可传递（如 CSS → 图片、JS → JS）。
+- 入口 HTML 的 `src`/`href`/`poster`/`data`/`srcset` 等引用；`url()`/`@import` 只从真正的样式来源读取：外链 CSS 文件、`<style>` 块与 `style` 属性（含 SVG 的 `style` 属性；CSS 注释先忽略）；JS 的静态 `import`、`export ... from`、动态 `import()`（支持多行、注释与空白）；图片等叶资源。引用可传递（如 CSS → 图片、JS → JS）。
 - 另一个 HTML 入口是独立成果边界。兄弟入口、它的私有资源与无关文件不进入本成果摘要；被多件成果共同引用的共享资源变化则同时影响两者。
 - 成果登记、切换、移除不参与摘要计算，不会让未改文件的成果 revision 变化或使有效指认失效。
 
@@ -100,6 +100,10 @@ M2a 真机验收发现：同目录呈报 A/B 两件 HTML 时，原实现把入�
 - **运行时拼接 / fetch**：脚本运行时拼出的 URL（如 `fetch("./data.json")`、变量拼接或模板插值后的地址）不在闭包内，改这类文件不会触发新修订。
 - **绝对 URL**：`http(s)://`、根路径 `/...`、`data:` 不跟踪。
 - **HTML 入口边界**：iframe、链接或 include 的另一个 HTML 视为独立入口；它内部资源变化不会自动传给父入口。
-- **静态扫描的近似性**：不是完整的 JS/CSS/HTML 解析器；`<base href>`、import maps、Worker/Service Worker 内部加载，以及不含相对字面量的复杂动态加载不在本轮范围。
+- **JS 词法近似**：不是 JS 解析器。扫描前把注释换成空白、字符串/模板字面量整体换成占位符，因此模板表达式 `${...}` 内不扫描 import；正则字面量未做专门词法处理，其中形似引号或注释的文本可能干扰识别。
+- **内联 `on*` 事件属性不扫**：`onclick` 等内联事件属性中的代码不解析；脚本引用只从 `<script>` 正文与外链 JS 文件读取。普通 HTML 文本、注释及非 `style` 属性里的 `url(...)`/`@import` 文本不是样式引用；运行时由 DOM 写入的样式/脚本也不跟踪。
+- **根内符号链接不跟踪**：依赖路径任一级遇到符号链接（即使指向根内）都会跳过，只解析根内普通文件。
+- **截断上限**：单件成果的引用闭包最多 **1000** 个文件、路径深度最多 **8** 层（`MAX_WALK_FILES`/`MAX_WALK_DEPTH`）；达到上限后剩余资源静默不计入摘要。`node_modules`、`.git`/`.hg`/`.svn` 与点开头的路径段会被跳过。
+- **其他静态扫描边界**：`<base href>`、import maps、Worker/Service Worker 内部加载，以及不含相对字面量的复杂动态加载不在本轮范围。
 
-回归：`verify-m2.mjs` 增加了同目录多成果隔离（入口/私有资源/传递依赖/共享 CSS、JS/兄弟增删/登记切换与移除）与多行 ESM（含多行 import、多行 export-from、跨行动态 import，及注释/字符串/模板/普通语句不误判）回归。本次补充后 M2 离线套件 235 项通过。
+回归：`verify-m2.mjs` 增加了同目录多成果隔离（入口/私有资源/传递依赖/共享 CSS、JS/兄弟增删/登记切换与移除）、多行 ESM（含多行 import、多行 export-from、跨行动态 import，及注释/字符串/模板/普通语句不误判）、样式来源边界（外链 CSS、`<style>`、`style` 属性与 SVG 样式为真实来源；脚本正文、HTML 文本、注释、其他属性与 CSS 注释里的 `url(...)` 文本不进入闭包；共享 CSS 与传递引用保留）、真实 fs.watch 同目录回归（写 A 入口后，A/B watcher 收到事件并完成重算，B revision/viewedRevision/target 不变、status 回 ready）、根内符号链接文件/目录链接不进入闭包的断言，以及非文本资源不做 UTF-8 解码的断言。本次补充后 M2 离线套件 276 项通过。

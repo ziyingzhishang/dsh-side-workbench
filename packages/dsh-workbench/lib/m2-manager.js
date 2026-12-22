@@ -3,7 +3,7 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, statSync, lstatSync, realpathSync, watch } from 'node:fs';
-import { basename, dirname, extname, resolve, sep, relative } from 'node:path';
+import { basename, dirname, extname, join, resolve, sep, relative } from 'node:path';
 import {
   ERROR_CODES, WorkbenchError, makeRevisionId, isValidReceipt, cleanText, LIMITS,
   createSessionRecord, createWorkbenchRecord, createArtifactRecord, validateSessionRecord,
@@ -25,6 +25,8 @@ const SRCSET_ATTR = /\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
 const CSS_URL_REF = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]+))\s*\)/gi;
 const CSS_IMPORT_REF = /@import\s+(?:url\(\s*)?(?:"([^"]*)"|'([^']*)')/gi;
 const SCRIPT_BODY = /<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi;
+const STYLE_BODY = /<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi;
+const STYLE_ATTR = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
 // JS 先经 maskJsSource：注释变空白、字符串/模板字面量变 §n§ 占位，再匹配 import/export。
 // 这样多行 import { ... } from / export { ... } from、跨行 import(...) 都能识别，而注释、
 // 字符串正文或普通语句里出现的 “from "./x"” 文本不会被当成依赖。
@@ -37,6 +39,13 @@ function collectRefs(re, text, out) {
     const value = m[1] ?? m[2] ?? m[3];
     if (typeof value === 'string') out.push(value);
   }
+}
+
+/** 只在真正的样式来源上调用：去掉 CSS 注释后收集 url()/@import 候选。 */
+function collectCssRefs(css, out) {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  collectRefs(CSS_URL_REF, clean, out);
+  collectRefs(CSS_IMPORT_REF, clean, out);
 }
 
 /** JS 词法近似：去掉注释（保留换行），把字符串/模板字面量换成 §n§ 占位符并记回原值。 */
@@ -356,15 +365,18 @@ export class M2Manager {
   /** 从一个文件里提取候选相对引用；返回原始字符串，解析与安全校验交给 _resolveReference。 */
   _references(abs, content) {
     const ext = extname(abs).toLowerCase();
-    const text = content.toString('utf8');
     const refs = [];
     const htmlLike = ext === '.html' || ext === '.htm' || ext === '.svg';
     if (htmlLike) {
-      // 先去注释与脚本/样式正文，避免把正文里形似属性的文本当引用；再单独扫描内联 CSS/JS 引用。
+      const text = content.toString('utf8');
+      // 注释不是引用。脚本正文单独走 JS 扫描；其余标记才作为属性来源。
       const markup = text.replace(/<!--[\s\S]*?-->/g, ' ');
-      const tags = markup
-        .replace(/(<script\b[^>]*>)[\s\S]*?(<\/script\s*>)/gi, '$1$2')
-        .replace(/(<style\b[^>]*>)[\s\S]*?(<\/style\s*>)/gi, '$1$2');
+      for (const m of markup.matchAll(SCRIPT_BODY)) collectJsRefs(m[1], refs);
+      // 去掉脚本正文后再找 <style>：JS 字符串里的 "<style>url(...)</style>" 不是样式来源。
+      const withoutScripts = markup.replace(/(<script\b[^>]*>)[\s\S]*?(<\/script\s*>)/gi, '$1$2');
+      for (const m of withoutScripts.matchAll(STYLE_BODY)) collectCssRefs(m[1], refs);
+      // 去掉样式正文后再扫属性：CSS 正文里的 "src=..." 文本不是 HTML 属性。
+      const tags = withoutScripts.replace(/(<style\b[^>]*>)[\s\S]*?(<\/style\s*>)/gi, '$1$2');
       collectRefs(HTML_REF_ATTR, tags, refs);
       for (const m of tags.matchAll(SRCSET_ATTR)) {
         const value = m[1] ?? m[2] ?? m[3] ?? '';
@@ -373,14 +385,12 @@ export class M2Manager {
           if (url) refs.push(url);
         }
       }
-      collectRefs(CSS_URL_REF, markup, refs);
-      collectRefs(CSS_IMPORT_REF, markup, refs);
-      for (const m of markup.matchAll(SCRIPT_BODY)) collectJsRefs(m[1], refs);
+      // 只有 style 属性（含 SVG 的 style 属性）才跑 CSS 扫描；其他属性、正文、脚本正文都不跑。
+      for (const m of tags.matchAll(STYLE_ATTR)) collectCssRefs(m[1] ?? m[2] ?? m[3] ?? '', refs);
     } else if (ext === '.css') {
-      collectRefs(CSS_URL_REF, text, refs);
-      collectRefs(CSS_IMPORT_REF, text, refs);
+      collectCssRefs(content.toString('utf8'), refs);
     } else if (ext === '.js' || ext === '.mjs' || ext === '.cjs') {
-      collectJsRefs(text, refs);
+      collectJsRefs(content.toString('utf8'), refs);
     }
     // JS 说明符只接受相对路径（collectJsRefs 已过滤）；HTML/CSS 里的裸文件名按所在目录相对解析。
     return refs;
@@ -400,10 +410,17 @@ export class M2Manager {
     const rel = relative(root, abs);
     if (rel.split(sep).some((seg) => seg.startsWith('.') || SKIP_DIRS.has(seg))) return null;
     if (HTML_EXT.has(extname(abs).toLowerCase())) return null;
-    let st; let real;
-    try { st = lstatSync(abs); real = realpathSync(abs); } catch { return null; }
-    if (st.isSymbolicLink() || !st.isFile()) return null;
+    let real;
+    try { real = realpathSync(abs); } catch { return null; }
     if (real !== root && !real.startsWith(root + sep)) return null;
+    // 路径任一级是符号链接（即使指向根内）都跳过：不跟随符号链接资源，只解析根内普通文件。
+    let cursor = root; let st = null;
+    for (const seg of rel.split(sep)) {
+      cursor = join(cursor, seg);
+      try { st = lstatSync(cursor); } catch { return null; }
+      if (st.isSymbolicLink()) return null;
+    }
+    if (!st || !st.isFile()) return null;
     return real;
   }
 
