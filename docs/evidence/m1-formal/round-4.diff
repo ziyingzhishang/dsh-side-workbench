@@ -1,0 +1,11 @@
+--- /private/tmp/m1-formal-round-4-before.html	2026-12-22 09:16:25
++++ /private/tmp/m1-formal-round-4-after.html	2026-12-22 09:16:34
+@@ -206,7 +206,7 @@
+ 
+     <div class="note info" style="margin-top:18px">
+       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+-      <div><b>落地路径总纲：</b>以「灯塔场景速赢」切入 → 用「平台化 + 多智能体组织」规模复制 → 最终走向「数字劳动力 + 组织重塑」。全程以「证据先行、可回滚、可审计」为底线。</div>
++      <div><b>落地路径总纲：</b>以「灯塔场景速赢」切入 → 用「平台化 + 多智能体组织」规模复制 → 最终走向「数字劳动力 + 组织重塑」。全程以「证据先行、可回滚、可审计、可验收」为底线。</div>
+     </div>
+   </section>
+ 

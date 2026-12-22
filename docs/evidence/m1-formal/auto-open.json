@@ -1,0 +1,105 @@
+{
+  "capturedAt": "2026-12-22T01:13:39.738Z",
+  "trial": "separate new blank session; sidebar closed by switching to 新会话 before present; no manual click on 打开右侧边栏 or 共享案台 after that",
+  "priorOfficialSessionId": "session-70020e0e-fadf-403e-804c-d0bbf869331c",
+  "newSessionId": "session-50519618-22a0-42a8-8795-8ad7d020719e",
+  "differsFromOfficial": true,
+  "pre": {
+    "users": 0,
+    "finishedTurns": 0,
+    "hasOpenRightButton": true,
+    "panel": null,
+    "bodyTail": "新会话\n⌥\n⌘\nN\n插件\n自动化任务\n更多\n工作区\n默认工作区\n新会话\n呈报企业提案验收副本\n刚刚\n呈报企业智能体提案副本\n18分钟\n雷旭东\n探索未至之境\n预览版\n默认工作区\n标准模式\n描述你想要构建的内容, / 调用指令, @ 文件或对话\n工作区内修改\ndeepseek-v4-flash\nOff"
+  },
+  "prompt": "请调用 workbench_present 呈报工作副本 /Users/xudong/Documents/deepseek-harness/default-workspace/m1-formal-20261222-0909/proposal.html，标题叫「共享案台自动打开验证」。不要修改任何文件。完成后简短回报 artifactId、revision。",
+  "typedText": "请调用 workbench_present 呈报工作副本 /Users/xudong/Documents/deepseek-harness/default-workspace/m1-formal-20261222-0909/proposal.html，标题叫「共享案台自动打开验证」。不要修改任何文件。完成后简短回报 artifactId、revision。",
+  "firstPanelAppearedMs": 3158,
+  "after": {
+    "panel": {
+      "attrs": {
+        "data-side-workbench-m1": "true",
+        "data-m1-phase": "ready",
+        "data-m1-session": "session-50519618-22a0-42a8-8795-8ad7d020719e",
+        "data-m1-paused": "false",
+        "data-m1-deferred": "false",
+        "data-m1-entry-error": "false",
+        "data-m1-nonblocking-error": "false",
+        "data-m1-selected": "false",
+        "data-m1-inserted": "false",
+        "data-m1-revision": "rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557",
+        "lang": "zh-CN",
+        "style": "box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 420px; background: rgb(16, 19, 24); color: rgb(237, 241, 246);"
+      },
+      "rect": {
+        "x": 881,
+        "y": 38,
+        "w": 719,
+        "h": 975
+      },
+      "display": "flex",
+      "visibility": "visible",
+      "visible": true,
+      "text": "共享案台\n修订 rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557\n自动更新中\n暂停自动更新"
+    },
+    "users": 1,
+    "finishedTurns": 1,
+    "hasOpenRightButton": false,
+    "bodyTail": "tml，标题叫「共享案台自动打开验证」。不要修改任何文件。完成后简短回报 artifactId、revision。\n09:13\n已完成\n已完成，用时 4秒\n\n已呈报。artifactId：wb-bf829651；revision：rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557。未修改任何文件。\n\n用量 38.5K tok\n09:13\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\ndeepseek-v4-flash\nOff\n1 轮 2 步·206 tok/s\n38.5K tok·缓存命中 86%\n2%\n共享案台\n共享案台\n修订 rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557\n自动更新中\n暂停自动更新"
+  },
+  "readyPanel": {
+    "attrs": {
+      "data-side-workbench-m1": "true",
+      "data-m1-phase": "ready",
+      "data-m1-session": "session-50519618-22a0-42a8-8795-8ad7d020719e",
+      "data-m1-paused": "false",
+      "data-m1-deferred": "false",
+      "data-m1-entry-error": "false",
+      "data-m1-nonblocking-error": "false",
+      "data-m1-selected": "false",
+      "data-m1-inserted": "false",
+      "data-m1-revision": "rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557",
+      "lang": "zh-CN",
+      "style": "box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 420px; background: rgb(16, 19, 24); color: rgb(237, 241, 246);"
+    },
+    "rect": {
+      "x": 881,
+      "y": 38,
+      "w": 719,
+      "h": 975
+    },
+    "display": "flex",
+    "visibility": "visible",
+    "visible": true,
+    "text": "共享案台\n修订 rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557\n自动更新中\n暂停自动更新"
+  },
+  "state": {
+    "sessionId": "session-50519618-22a0-42a8-8795-8ad7d020719e",
+    "seq": 3,
+    "artifact": {
+      "id": "wb-bf829651",
+      "title": "共享案台自动打开验证",
+      "entryName": "proposal.html",
+      "revision": "rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557",
+      "presentSeq": 1,
+      "revisionChangedAt": 1797902018193
+    },
+    "target": null,
+    "status": "ready",
+    "error": null,
+    "openSeq": 1,
+    "ackedOpenSeq": 1,
+    "timing": {
+      "firstSignalAt": null,
+      "stableAt": null,
+      "appliedAt": 1797902018374,
+      "lastLatencyMs": null
+    },
+    "artifactUrl": "http://127.0.0.1:53357/w/c42c2f1b23c69a0428a73fd1f50733e2/shell.html?rev=rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557"
+  },
+  "apiOk": true,
+  "reply": "已呈报。artifactId：wb-bf829651；revision：rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557。未修改任何文件。",
+  "screenshots": {
+    "before": "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/auto-open-before.png",
+    "after": "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/auto-open-after.png"
+  }
+}

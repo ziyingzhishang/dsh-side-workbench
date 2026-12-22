@@ -77,15 +77,16 @@ check(Boolean(p3?.Probe3Body) && p3?.KIND === 'workbench-probe3' && p3?.ID === '
     },
   };
   plugin.apply(ctx);
-  check(types.length === 3 && new Set(types.map((t) => t.kind)).size === 3, '三个页面标签类型同时注册，探针 1/2 未被移除');
-  const ordered = types.slice().sort((a, b) => (a.guide?.[0]?.order ?? 99) - (b.guide?.[0]?.order ?? 99));
+  const probeTypes = types.filter((t) => t.kind.startsWith('workbench-probe'));
+  check(probeTypes.length === 3 && new Set(probeTypes.map((t) => t.kind)).size === 3, '三个探针标签类型同时注册，探针 1/2 未被移除（新增案台 tab 不影响）');
+  const ordered = probeTypes.slice().sort((a, b) => (a.guide?.[0]?.order ?? 99) - (b.guide?.[0]?.order ?? 99));
   check(ordered.map((t) => t.guide?.[0]?.order).join(',') === '0,1,2', '引导页顺序保持 探针 1 → 探针 2 → 探针 3');
   const t3 = types.find((t) => t.kind === p3.KIND);
   check(Boolean(t3) && t3.id === p3.ID, '新增的是第三类 workbench-probe3，未覆盖旧探针');
   check(typeof t3?.title === 'function' && t3.title().includes('探针 3'), '第三类标签标题区分探针 3');
   const g3 = guides.find((g) => g.kind === p3.KIND);
   check(g3?.order === 2 && g3?.title?.().includes('探针 3') && g3?.description?.(), '引导页有独立、可读的第三项');
-  check(slots.length === 3 && slots.filter((s) => s.meta?.name === p3.SLOT).length === 3, '三个正文 body 都注册到同一右侧栏 slot，没有替换旧 body');
+  check(slots.length >= 3 && slots.filter((s) => s.meta?.name === p3.SLOT).length === slots.length, '三个探针 body 都注册到同一右侧栏 slot，没有替换旧 body');
   check(slots.some((s) => s.meta?.key === p3.ID), '探针 3 的 body 以独立 key 注册');
 }
 

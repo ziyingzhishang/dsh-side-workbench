@@ -1,0 +1,11 @@
+--- /private/tmp/m1-formal-round-2-before.html	2026-12-22 09:16:04
++++ /private/tmp/m1-formal-round-2-after.html	2026-12-22 09:16:14
+@@ -180,7 +180,7 @@
+       <div class="num" style="background:var(--navy)">★</div>
+       <h2>执行摘要</h2>
+     </div>
+-    <div class="sec-lead">企业智能体已进入「规模化落地元年」：行业关注点从「要不要做」转向「怎么做、如何治理」。本提案的核心判断与建议如下。</div>
++    <div class="sec-lead">企业智能体已进入「规模化价值兑现元年」：行业关注点从「要不要做」转向「怎么做、如何治理」。本提案的核心判断与建议如下。</div>
+ 
+     <div class="grid c4">
+       <div class="stat teal"><span class="bar"></span><div class="big">45%<em>+</em></div><div class="lbl">Gartner 预测：2026 年底含任务型 AI 智能体的企业应用占比（2025 年不足 5%）</div></div>

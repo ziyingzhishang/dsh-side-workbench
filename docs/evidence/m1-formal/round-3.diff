@@ -1,0 +1,11 @@
+--- /private/tmp/m1-formal-round-3-before.html	2026-12-22 09:16:15
++++ /private/tmp/m1-formal-round-3-after.html	2026-12-22 09:16:23
+@@ -183,7 +183,7 @@
+     <div class="sec-lead">企业智能体已进入「规模化价值兑现元年」：行业关注点从「要不要做」转向「怎么做、如何治理」。本提案的核心判断与建议如下。</div>
+ 
+     <div class="grid c4">
+-      <div class="stat teal"><span class="bar"></span><div class="big">45%<em>+</em></div><div class="lbl">Gartner 预测：2026 年底含任务型 AI 智能体的企业应用占比（2025 年不足 5%）</div></div>
++      <div class="stat teal"><span class="bar"></span><div class="big">45%<em>+</em></div><div class="lbl">Gartner 最新预测：2026 年底含任务型 AI 智能体的企业应用占比（2025 年不足 5%）</div></div>
+       <div class="stat blue"><span class="bar"></span><div class="big">70%<em></em></div><div class="lbl">国务院「人工智能+」行动目标：2027 年智能体等应用普及率</div></div>
+       <div class="stat amber"><span class="bar"></span><div class="big">17%</div><div class="lbl">当前已部署智能体的组织占比；42% 计划 12 个月内部署（Gartner 2026）</div></div>
+       <div class="stat red"><span class="bar"></span><div class="big">51<span style="font-size:16px"> 个</span></div><div class="lbl">国家能源局公布的「人工智能+能源」高价值场景（八大类）</div></div>

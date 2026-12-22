@@ -1,0 +1,606 @@
+{
+  "generatedAt": "2026-12-22T01:19:06.035Z",
+  "runKind": "clean formal rerun on fresh copy",
+  "sessionId": "session-3297e301-39ef-4165-acbc-6c0127c4b777",
+  "casePath": "/Users/xudong/Documents/deepseek-harness/default-workspace/m1-formal-20261222-0914/proposal.html",
+  "pageOrigin": "http://127.0.0.1:53356",
+  "viewport": {
+    "w": 1600,
+    "h": 1013
+  },
+  "startedAt": 1797902127281,
+  "updatedAt": "2026-12-22T01:16:48.651Z",
+  "completedThrough": 5,
+  "initialRevision": "rv-20c9856542406a6ac0cfbf5e62e871d9cdf9ee21dca3e67512a531347b5b227b",
+  "finalRevision": "rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557",
+  "finalHash": "ea191291b9669aad206de9604918312e02e6ca8d7891dd3e58ec09f565f0c827",
+  "artifactId": "wb-fac82f02",
+  "artifactTitle": "企业智能体落地提案（M1 验收副本）",
+  "entryName": "proposal.html",
+  "livePage": {
+    "timeOrigin": 1797901683045.1,
+    "now": 1797902346034,
+    "path": "/",
+    "origin": "http://127.0.0.1:53356",
+    "currentM1Session": "session-3297e301-39ef-4165-acbc-6c0127c4b777",
+    "loadedBeforeRunStart": true,
+    "timeOriginToRunStartMs": 444235.89990234375
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "kind": "element",
+      "receipt": "WB-b5da2f13",
+      "target": {
+        "selector": "#summary > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "label": "40%+",
+        "excerpt": null
+      },
+      "targetRevision": "rv-20c9856542406a6ac0cfbf5e62e871d9cdf9ee21dca3e67512a531347b5b227b",
+      "preRevision": "rv-20c9856542406a6ac0cfbf5e62e871d9cdf9ee21dca3e67512a531347b5b227b",
+      "newRevision": "rv-74330fb74fff654fbd888a35b671a0e312af8be7b1203432d5106e35ea0d7ca7",
+      "lastLatencyMs": 370,
+      "heldMs": 7623,
+      "reply": "已核对并完成修改，仅改动了指定元素中的这一处数字。\n\n本轮回执：WB-b5da2f13\n修改时修订：rv-20c9856542406a6ac0cfbf5e62e871d9cdf9ee21dca3e67512a531347b5b227b\n实际修改目标：#summary > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)，即执行摘要首个数据卡片中的 div.big 元素，文本由「40%+」改为「45%+」（proposal.html:186）\nworkbench_context 返回的 targetStatus：修改前为 current；修改后用同一回执复核为 stale（因修订已更新）\n最终新修订：rv-74330fb74fff654fbd888a35b671a0e312af8be7b1203432d5106e35ea0d7ca7",
+      "prompt": "请先调用 workbench_context 核对本轮回执 WB-b5da2f13（修改前应为 current）。然后把刚指认的元素文本中「40%+」改为「45%+」，只改这一处，不要改其他内容。完成后回复：本轮回执、修改时修订、实际修改目标、workbench_context 返回的 targetStatus、以及最终新修订。",
+      "checks": {
+        "targetFreshBeforeEdit": true,
+        "targetStaleAfterEdit": true,
+        "deferredBeforeApply": true,
+        "newRevisionAtDeferred": true,
+        "draftPreserved": true,
+        "draftPreservedAfterReply": true,
+        "focusPreserved": true,
+        "caretPreserved": true,
+        "onlyOneUserMessage": true,
+        "latencyUnder1000": true,
+        "latencyUnder2000": true,
+        "domHasNewText": true,
+        "targetSelectorMatches": true,
+        "replyReportsOldAndNewText": true,
+        "contextCalledForThisReceipt": true,
+        "usedSingleEditTool": true,
+        "visibleCitationFields": true,
+        "previousReceiptChecked": null,
+        "domOldTextGone": true,
+        "replyHasReceipt": true,
+        "replyHasModificationRevision": true,
+        "replyHasNewRevision": true,
+        "replyHasSelector": true,
+        "replyHasOldText": true,
+        "replyHasNewText": true,
+        "finalRevisionStable": true,
+        "finalStatusReady": true,
+        "hashChanged": true,
+        "oneEditTool": true
+      },
+      "replyChecks": {
+        "hasReceipt": true,
+        "hasModificationRevision": true,
+        "hasNewRevision": true,
+        "hasSelector": true,
+        "hasLabel": true,
+        "hasExcerpt": false,
+        "reportsOldText": true,
+        "reportsNewText": true,
+        "hasTargetStatus": true
+      },
+      "toolCalls": [
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-b5da2f13"
+        },
+        {
+          "tool": "read",
+          "state": "ok",
+          "text": "读取m1-formal-20261222-0914/proposal.html"
+        },
+        {
+          "tool": "grep",
+          "state": "ok",
+          "text": "搜索文件内容40%"
+        },
+        {
+          "tool": "edit",
+          "state": "ok",
+          "text": "编辑m1-formal-20261222-0914/proposal.html1KB+1 -1"
+        },
+        {
+          "tool": null,
+          "state": null,
+          "text": "运行命令Verify only target line changed"
+        },
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-b5da2f13"
+        }
+      ],
+      "toolCallsCount": 6,
+      "contextCalls": [
+        "工具调用workbench_context · WB-b5da2f13",
+        "工具调用workbench_context · WB-b5da2f13"
+      ],
+      "editToolCalls": 1,
+      "diff": {
+        "addedLines": 1,
+        "removedLines": 1,
+        "exactSourceReplacement": true,
+        "sourceOld": "40%<em>+</em>",
+        "sourceNew": "45%<em>+</em>"
+      },
+      "screenshots": [
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-1-inserted.png",
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-1-deferred.png",
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-1-applied.png"
+      ]
+    },
+    {
+      "n": 2,
+      "kind": "text",
+      "receipt": "WB-2cc613f7",
+      "target": {
+        "selector": "#summary > div:nth-of-type(2)",
+        "label": "规模化落地元年",
+        "excerpt": "规模化落地元年"
+      },
+      "targetRevision": "rv-74330fb74fff654fbd888a35b671a0e312af8be7b1203432d5106e35ea0d7ca7",
+      "preRevision": "rv-74330fb74fff654fbd888a35b671a0e312af8be7b1203432d5106e35ea0d7ca7",
+      "newRevision": "rv-fb652628245980d89d7856286a763a20bcf1e7d818adfa7a8cca7ead72e5ac80",
+      "lastLatencyMs": 386,
+      "heldMs": 4159,
+      "reply": "已核对并完成修改，仅改动了这一处文字。\n\n本轮回执：WB-2cc613f7\n修改时修订：rv-74330fb74fff654fbd888a35b671a0e312af8be7b1203432d5106e35ea0d7ca7\n实际修改目标：#summary > div:nth-of-type(2)（摘要导语），文本「规模化落地元年」→「规模化价值兑现元年」（proposal.html:183）\nworkbench_context 返回的 targetStatus：修改前为 current；修改后用同一回执复核为 stale；上一轮回执 WB-b5da2f13 复核为 superseded\n最终新修订：rv-fb652628245980d89d7856286a763a20bcf1e7d818adfa7a8cca7ead72e5ac80",
+      "prompt": "请先调用 workbench_context 核对本轮回执 WB-2cc613f7（修改前应为 current）；再用上一轮回执 WB-b5da2f13 复核它已过期（应为 stale 或 superseded）。然后把刚指认的文字中「规模化落地元年」替换为「规模化价值兑现元年」，只改这一处，不要改其他内容。完成后回复：本轮回执、修改时修订、实际修改目标、workbench_context 返回的 targetStatus、以及最终新修订。",
+      "checks": {
+        "targetFreshBeforeEdit": true,
+        "targetStaleAfterEdit": true,
+        "deferredBeforeApply": true,
+        "newRevisionAtDeferred": true,
+        "draftPreserved": true,
+        "draftPreservedAfterReply": true,
+        "focusPreserved": true,
+        "caretPreserved": true,
+        "onlyOneUserMessage": true,
+        "latencyUnder1000": true,
+        "latencyUnder2000": true,
+        "domHasNewText": true,
+        "targetSelectorMatches": true,
+        "replyReportsOldAndNewText": true,
+        "contextCalledForThisReceipt": true,
+        "usedSingleEditTool": true,
+        "visibleCitationFields": true,
+        "previousReceiptChecked": true,
+        "domOldTextGone": true,
+        "replyHasReceipt": true,
+        "replyHasModificationRevision": true,
+        "replyHasNewRevision": true,
+        "replyHasSelector": true,
+        "replyHasOldText": true,
+        "replyHasNewText": true,
+        "finalRevisionStable": true,
+        "finalStatusReady": true,
+        "hashChanged": true,
+        "oneEditTool": true
+      },
+      "replyChecks": {
+        "hasReceipt": true,
+        "hasModificationRevision": true,
+        "hasNewRevision": true,
+        "hasSelector": true,
+        "hasLabel": true,
+        "hasExcerpt": true,
+        "reportsOldText": true,
+        "reportsNewText": true,
+        "hasTargetStatus": true
+      },
+      "toolCalls": [
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-2cc613f7"
+        },
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-b5da2f13"
+        },
+        {
+          "tool": "grep",
+          "state": "ok",
+          "text": "搜索文件内容规模化落地元年"
+        },
+        {
+          "tool": "edit",
+          "state": "ok",
+          "text": "编辑m1-formal-20261222-0914/proposal.html1KB+1 -1"
+        },
+        {
+          "tool": null,
+          "state": null,
+          "text": "运行命令Verify edited summary line"
+        },
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-2cc613f7"
+        }
+      ],
+      "toolCallsCount": 6,
+      "contextCalls": [
+        "工具调用workbench_context · WB-2cc613f7",
+        "工具调用workbench_context · WB-b5da2f13",
+        "工具调用workbench_context · WB-2cc613f7"
+      ],
+      "editToolCalls": 1,
+      "diff": {
+        "addedLines": 1,
+        "removedLines": 1,
+        "exactSourceReplacement": true,
+        "sourceOld": "规模化落地元年",
+        "sourceNew": "规模化价值兑现元年"
+      },
+      "screenshots": [
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-2-inserted.png",
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-2-deferred.png",
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-2-applied.png"
+      ]
+    },
+    {
+      "n": 3,
+      "kind": "element",
+      "receipt": "WB-4ba11952",
+      "target": {
+        "selector": "#summary > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "label": "Gartner 预测：2026 年底含任务型 AI 智能体的企业应用占比（2025 年不足 5%）",
+        "excerpt": null
+      },
+      "targetRevision": "rv-fb652628245980d89d7856286a763a20bcf1e7d818adfa7a8cca7ead72e5ac80",
+      "preRevision": "rv-fb652628245980d89d7856286a763a20bcf1e7d818adfa7a8cca7ead72e5ac80",
+      "newRevision": "rv-1ac838c0a8caf0c34c0bf251e612624850667639ba7f8d5373316213afdcf458",
+      "lastLatencyMs": 290,
+      "heldMs": 4124,
+      "reply": "已核对并完成修改，仅改动了这一处文字。\n\n本轮回执：WB-4ba11952\n修改时修订：rv-fb652628245980d89d7856286a763a20bcf1e7d818adfa7a8cca7ead72e5ac80\n实际修改目标：#summary > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)（首张数据卡片的 div.lbl），「Gartner 预测：」→「Gartner 最新预测：」（proposal.html:186）\nworkbench_context 返回的 targetStatus：修改前为 current；修改后用同一回执复核为 stale；上一轮回执 WB-2cc613f7 复核为 superseded\n最终新修订：rv-1ac838c0a8caf0c34c0bf251e612624850667639ba7f8d5373316213afdcf458",
+      "prompt": "请先调用 workbench_context 核对本轮回执 WB-4ba11952（修改前应为 current）；再用上一轮回执 WB-2cc613f7 复核它已过期（应为 stale 或 superseded）。然后把刚指认的元素文本中「Gartner 预测：」改为「Gartner 最新预测：」，只改这一处，不要改其他内容。完成后回复：本轮回执、修改时修订、实际修改目标、workbench_context 返回的 targetStatus、以及最终新修订。",
+      "checks": {
+        "targetFreshBeforeEdit": true,
+        "targetStaleAfterEdit": true,
+        "deferredBeforeApply": true,
+        "newRevisionAtDeferred": true,
+        "draftPreserved": true,
+        "draftPreservedAfterReply": true,
+        "focusPreserved": true,
+        "caretPreserved": true,
+        "onlyOneUserMessage": true,
+        "latencyUnder1000": true,
+        "latencyUnder2000": true,
+        "domHasNewText": true,
+        "targetSelectorMatches": true,
+        "replyReportsOldAndNewText": true,
+        "contextCalledForThisReceipt": true,
+        "usedSingleEditTool": true,
+        "visibleCitationFields": true,
+        "previousReceiptChecked": true,
+        "domOldTextGone": true,
+        "replyHasReceipt": true,
+        "replyHasModificationRevision": true,
+        "replyHasNewRevision": true,
+        "replyHasSelector": true,
+        "replyHasOldText": true,
+        "replyHasNewText": true,
+        "finalRevisionStable": true,
+        "finalStatusReady": true,
+        "hashChanged": true,
+        "oneEditTool": true
+      },
+      "replyChecks": {
+        "hasReceipt": true,
+        "hasModificationRevision": true,
+        "hasNewRevision": true,
+        "hasSelector": true,
+        "hasLabel": false,
+        "hasExcerpt": false,
+        "reportsOldText": true,
+        "reportsNewText": true,
+        "hasTargetStatus": true
+      },
+      "toolCalls": [
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-4ba11952"
+        },
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-2cc613f7"
+        },
+        {
+          "tool": "grep",
+          "state": "ok",
+          "text": "搜索文件内容Gartner 预测："
+        },
+        {
+          "tool": "edit",
+          "state": "ok",
+          "text": "编辑m1-formal-20261222-0914/proposal.html1KB+1 -1"
+        },
+        {
+          "tool": null,
+          "state": null,
+          "text": "运行命令Verify edited card label"
+        },
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-4ba11952"
+        }
+      ],
+      "toolCallsCount": 6,
+      "contextCalls": [
+        "工具调用workbench_context · WB-4ba11952",
+        "工具调用workbench_context · WB-2cc613f7",
+        "工具调用workbench_context · WB-4ba11952"
+      ],
+      "editToolCalls": 1,
+      "diff": {
+        "addedLines": 1,
+        "removedLines": 1,
+        "exactSourceReplacement": true,
+        "sourceOld": "Gartner 预测：",
+        "sourceNew": "Gartner 最新预测："
+      },
+      "screenshots": [
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-3-inserted.png",
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-3-deferred.png",
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-3-applied.png"
+      ]
+    },
+    {
+      "n": 4,
+      "kind": "text",
+      "receipt": "WB-565dff9a",
+      "target": {
+        "selector": "#summary > div:nth-of-type(5) > div:nth-of-type(1)",
+        "label": "证据先行、可回滚、可审计",
+        "excerpt": "证据先行、可回滚、可审计"
+      },
+      "targetRevision": "rv-1ac838c0a8caf0c34c0bf251e612624850667639ba7f8d5373316213afdcf458",
+      "preRevision": "rv-1ac838c0a8caf0c34c0bf251e612624850667639ba7f8d5373316213afdcf458",
+      "newRevision": "rv-ee4ab3d3344a0c26db28efad0752d7ddabfaf7d4ce176dfb782b7f68f2951968",
+      "lastLatencyMs": 347,
+      "heldMs": 3938,
+      "reply": "已核对并完成修改，仅改动了这一处文字。\n\n本轮回执：WB-565dff9a\n修改时修订：rv-1ac838c0a8caf0c34c0bf251e612624850667639ba7f8d5373316213afdcf458\n实际修改目标：#summary > div:nth-of-type(5) > div:nth-of-type(1)（「落地路径总纲」提示框文本），「证据先行、可回滚、可审计」→「证据先行、可回滚、可审计、可验收」（proposal.html:209）\nworkbench_context 返回的 targetStatus：修改前为 current；修改后用同一回执复核为 stale；上一轮回执 WB-4ba11952 复核为 superseded\n最终新修订：rv-ee4ab3d3344a0c26db28efad0752d7ddabfaf7d4ce176dfb782b7f68f2951968",
+      "prompt": "请先调用 workbench_context 核对本轮回执 WB-565dff9a（修改前应为 current）；再用上一轮回执 WB-4ba11952 复核它已过期（应为 stale 或 superseded）。然后把刚指认的文字中「证据先行、可回滚、可审计」改为「证据先行、可回滚、可审计、可验收」，只改这一处，不要改其他内容。完成后回复：本轮回执、修改时修订、实际修改目标、workbench_context 返回的 targetStatus、以及最终新修订。",
+      "checks": {
+        "targetFreshBeforeEdit": true,
+        "targetStaleAfterEdit": true,
+        "deferredBeforeApply": true,
+        "newRevisionAtDeferred": true,
+        "draftPreserved": true,
+        "draftPreservedAfterReply": true,
+        "focusPreserved": true,
+        "caretPreserved": true,
+        "onlyOneUserMessage": true,
+        "latencyUnder1000": true,
+        "latencyUnder2000": true,
+        "domHasNewText": true,
+        "targetSelectorMatches": true,
+        "replyReportsOldAndNewText": true,
+        "contextCalledForThisReceipt": true,
+        "usedSingleEditTool": true,
+        "visibleCitationFields": true,
+        "previousReceiptChecked": true,
+        "domOldTextGone": null,
+        "replyHasReceipt": true,
+        "replyHasModificationRevision": true,
+        "replyHasNewRevision": true,
+        "replyHasSelector": true,
+        "replyHasOldText": true,
+        "replyHasNewText": true,
+        "finalRevisionStable": true,
+        "finalStatusReady": true,
+        "hashChanged": true,
+        "oneEditTool": true
+      },
+      "replyChecks": {
+        "hasReceipt": true,
+        "hasModificationRevision": true,
+        "hasNewRevision": true,
+        "hasSelector": true,
+        "hasLabel": true,
+        "hasExcerpt": true,
+        "reportsOldText": true,
+        "reportsNewText": true,
+        "hasTargetStatus": true
+      },
+      "toolCalls": [
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-565dff9a"
+        },
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-4ba11952"
+        },
+        {
+          "tool": "grep",
+          "state": "ok",
+          "text": "搜索文件内容证据先行、可回滚、可审计"
+        },
+        {
+          "tool": "edit",
+          "state": "ok",
+          "text": "编辑m1-formal-20261222-0914/proposal.html1KB+1 -1"
+        },
+        {
+          "tool": null,
+          "state": null,
+          "text": "运行命令Verify edited note text"
+        },
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-565dff9a"
+        }
+      ],
+      "toolCallsCount": 6,
+      "contextCalls": [
+        "工具调用workbench_context · WB-565dff9a",
+        "工具调用workbench_context · WB-4ba11952",
+        "工具调用workbench_context · WB-565dff9a"
+      ],
+      "editToolCalls": 1,
+      "diff": {
+        "addedLines": 1,
+        "removedLines": 1,
+        "exactSourceReplacement": true,
+        "sourceOld": "证据先行、可回滚、可审计",
+        "sourceNew": "证据先行、可回滚、可审计、可验收"
+      },
+      "screenshots": [
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-4-inserted.png",
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-4-deferred.png",
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-4-applied.png"
+      ]
+    },
+    {
+      "n": 5,
+      "kind": "element",
+      "receipt": "WB-2f26d2bb",
+      "target": {
+        "selector": "#team > div:nth-of-type(1) > h2:nth-of-type(1)",
+        "label": "专家团构成与协作方式",
+        "excerpt": null
+      },
+      "targetRevision": "rv-ee4ab3d3344a0c26db28efad0752d7ddabfaf7d4ce176dfb782b7f68f2951968",
+      "preRevision": "rv-ee4ab3d3344a0c26db28efad0752d7ddabfaf7d4ce176dfb782b7f68f2951968",
+      "newRevision": "rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557",
+      "lastLatencyMs": 505,
+      "heldMs": 5720,
+      "reply": "已核对并完成修改，仅改动了这一处文字。\n\n本轮回执：WB-2f26d2bb\n修改时修订：rv-ee4ab3d3344a0c26db28efad0752d7ddabfaf7d4ce176dfb782b7f68f2951968\n实际修改目标：#team > div:nth-of-type(1) > h2:nth-of-type(1)（专家团章节标题），「专家团构成与协作方式」→「专家团构成与协作机制」（proposal.html:643）\nworkbench_context 返回的 targetStatus：修改前为 current；修改后用同一回执复核为 stale；上一轮回执 WB-565dff9a 复核为 superseded\n最终新修订：rv-c5b14458ab2d42636bb0726e86893585182116cd3077b73334d499b3e07b2557",
+      "prompt": "请先调用 workbench_context 核对本轮回执 WB-2f26d2bb（修改前应为 current）；再用上一轮回执 WB-565dff9a 复核它已过期（应为 stale 或 superseded）。然后把刚指认的元素文本中「专家团构成与协作方式」改为「专家团构成与协作机制」，只改这一处，不要改其他内容。完成后回复：本轮回执、修改时修订、实际修改目标、workbench_context 返回的 targetStatus、以及最终新修订。",
+      "checks": {
+        "targetFreshBeforeEdit": true,
+        "targetStaleAfterEdit": true,
+        "deferredBeforeApply": true,
+        "newRevisionAtDeferred": true,
+        "draftPreserved": true,
+        "draftPreservedAfterReply": true,
+        "focusPreserved": true,
+        "caretPreserved": true,
+        "onlyOneUserMessage": true,
+        "latencyUnder1000": true,
+        "latencyUnder2000": true,
+        "domHasNewText": true,
+        "targetSelectorMatches": true,
+        "replyReportsOldAndNewText": true,
+        "contextCalledForThisReceipt": true,
+        "usedSingleEditTool": true,
+        "visibleCitationFields": true,
+        "previousReceiptChecked": true,
+        "domOldTextGone": true,
+        "replyHasReceipt": true,
+        "replyHasModificationRevision": true,
+        "replyHasNewRevision": true,
+        "replyHasSelector": true,
+        "replyHasOldText": true,
+        "replyHasNewText": true,
+        "finalRevisionStable": true,
+        "finalStatusReady": true,
+        "hashChanged": true,
+        "oneEditTool": true
+      },
+      "replyChecks": {
+        "hasReceipt": true,
+        "hasModificationRevision": true,
+        "hasNewRevision": true,
+        "hasSelector": true,
+        "hasLabel": true,
+        "hasExcerpt": false,
+        "reportsOldText": true,
+        "reportsNewText": true,
+        "hasTargetStatus": true
+      },
+      "toolCalls": [
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-2f26d2bb"
+        },
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-565dff9a"
+        },
+        {
+          "tool": "grep",
+          "state": "ok",
+          "text": "搜索文件内容专家团构成与协作方式"
+        },
+        {
+          "tool": "read",
+          "state": "ok",
+          "text": "读取m1-formal-20261222-0914/proposal.html"
+        },
+        {
+          "tool": "edit",
+          "state": "ok",
+          "text": "编辑m1-formal-20261222-0914/proposal.html1KB+1 -1"
+        },
+        {
+          "tool": null,
+          "state": null,
+          "text": "运行命令Verify edited team heading"
+        },
+        {
+          "tool": "workbench_context",
+          "state": "ok",
+          "text": "工具调用workbench_context · WB-2f26d2bb"
+        }
+      ],
+      "toolCallsCount": 7,
+      "contextCalls": [
+        "工具调用workbench_context · WB-2f26d2bb",
+        "工具调用workbench_context · WB-565dff9a",
+        "工具调用workbench_context · WB-2f26d2bb"
+      ],
+      "editToolCalls": 1,
+      "diff": {
+        "addedLines": 1,
+        "removedLines": 1,
+        "exactSourceReplacement": true,
+        "sourceOld": "专家团构成与协作方式",
+        "sourceNew": "专家团构成与协作机制"
+      },
+      "screenshots": [
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-5-inserted.png",
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-5-deferred.png",
+        "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m1-formal/round-5-applied.png"
+      ]
+    }
+  ],
+  "latency": {
+    "valuesMs": [
+      290,
+      347,
+      370,
+      386,
+      505
+    ],
+    "p50Ms": 370,
+    "p95Ms": 505,
+    "minMs": 290,
+    "maxMs": 505,
+    "method": "lastLatencyMs from backend timing, nearest-rank"
+  },
+  "allEssentialChecksTrue": true,
+  "notes": [
+    "preflight run archived under preflight/ was not used for formal latency statistics",
+    "round 4 replacement is additive (new text contains old text); domOldTextGone is null by design and per-round diff confirms exactly one added suffix",
+    "p95 is nearest-rank over 5 formal samples; <=2000ms threshold"
+  ],
+  "userConfirmation": "PENDING: M1 runbook requires explicit user confirmation before recording M1 as passed or closing WI-354."
+}

@@ -120,10 +120,13 @@ function typesHaveTwo(types) {
 {
   const host = await import('./index.js');
   check(Array.isArray(host.inject) && host.inject.includes('connection'), 'Host 显式声明 connection');
+  check(host.inject.includes('tools') && host.inject.includes('systemPrompt'), 'Host 显式声明 tools + systemPrompt（M1 工具/提示）');
   let route = null;
   let cleanup = null;
   const ctx = {
     connection: { fetch: { register: (def) => { route = def; return () => { route = null; }; } } },
+    tools: { register: () => {} },
+    systemPrompt: { context: () => {} },
     effect: (fn) => { cleanup = fn(); },
   };
   host.apply(ctx);

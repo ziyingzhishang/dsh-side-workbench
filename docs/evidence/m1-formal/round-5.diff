@@ -1,0 +1,11 @@
+--- /private/tmp/m1-formal-round-5-before.html	2026-12-22 09:16:36
++++ /private/tmp/m1-formal-round-5-after.html	2026-12-22 09:16:48
+@@ -640,7 +640,7 @@
+   <section id="team">
+     <div class="sec-head">
+       <div class="num" style="background:var(--red)">5</div>
+-      <h2>专家团构成与协作方式</h2>
++      <h2>专家团构成与协作机制</h2>
+     </div>
+     <div class="sec-lead">本提案由多专家角色协同编制，各司其职、交叉评审，确保「调研有依据、场景可落地、规划可执行」。</div>
+     <div class="tbl-wrap">
