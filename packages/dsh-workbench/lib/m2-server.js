@@ -18,12 +18,14 @@ const MIME = {
   '.gif': 'image/gif', '.ico': 'image/x-icon', '.avif': 'image/avif', '.woff': 'font/woff', '.woff2': 'font/woff2',
   '.ttf': 'font/ttf', '.otf': 'font/otf', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
 };
-const ARTIFACT_CSP = "frame-ancestors 'self' http://127.0.0.1:* http://localhost:*";
 // DSH 桌面版的顶层文档是 dsh-app://app，不是回环 HTTP。外壳 iframe 必须允许
 // 这个自定义 scheme，否则 Electron 会在加载前按 frame-ancestors 拒绝整个外壳。
+// 内层成果 iframe 也有同样要求：frame-ancestors 会检查整条祖先链（壳 → 桌面），
+// 所以外壳与成果 HTML 必须使用同一份白名单。
 // 与 Probe2 已真机验证过的列表一致；不要放宽为 *。
-const SHELL_FRAME_ANCESTORS =
+const FRAME_ANCESTORS =
   "'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell";
+const ARTIFACT_CSP = `frame-ancestors ${FRAME_ANCESTORS}`;
 const MAX_BYTES = 8 * 1024 * 1024;
 const CAP_RE = /^[0-9a-f]{48}$/;
 const WORKBENCH_ID_RE = /^wb-[0-9a-f]{4,32}$/;
@@ -47,7 +49,7 @@ function inlineHashes(html) {
 
 function shellCsp(html) {
   const { scripts, styles } = inlineHashes(html);
-  return `default-src 'self'; script-src 'self'${scripts.length ? ' ' + scripts.join(' ') : ''}; style-src 'self'${styles.length ? ' ' + styles.join(' ') : ''}; img-src 'self' data:; frame-src 'self'; frame-ancestors ${SHELL_FRAME_ANCESTORS};`;
+  return `default-src 'self'; script-src 'self'${scripts.length ? ' ' + scripts.join(' ') : ''}; style-src 'self'${styles.length ? ' ' + styles.join(' ') : ''}; img-src 'self' data:; frame-src 'self'; frame-ancestors ${FRAME_ANCESTORS};`;
 }
 
 export class M2Server {

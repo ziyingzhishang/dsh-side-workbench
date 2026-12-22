@@ -48,11 +48,10 @@ plugin.inject = ["slots","locale","documentPreviews"]
 > @local/html-live-preview@1.0.0 verify:host
 > node verify-host.mjs $(pwd)/test/fixture/index.html
 
-[html-live-preview] 端口回退到 39418：origin 不稳定，localStorage 可能无法跨重启保留
-register → http://127.0.0.1:39418/m/31637caaca04d6bd/b0b82140896dffc2bff778793d1ac871/index.html
+register → http://127.0.0.1:39417/m/aea8b979029f4150/68485e564f939858c8ba3a8ba2863d4b/index.html
 ✅ register ok=true
 ✅ URL 形如 /m/<mountId>/<token>/<file>（token 在路径段）
-✅ 端口 39418：首选端口被占用已顺延，且已标记 stableOrigin=false
+✅ 端口 39417 = 首选 39417（origin 跨重启稳定）
 ✅ 主文档 GET → HTTP 200
 ✅ 主文档内容正确
 ✅ frame-ancestors 金断言逐字相符: "frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell"
@@ -108,7 +107,7 @@ register → http://127.0.0.1:39418/m/31637caaca04d6bd/b0b82140896dffc2bff778793
 ✅ Host 显式声明 tools + systemPrompt（M1 工具/提示）
 ✅ Host 注册探针 2 打开路由
 ✅ 路由支持带 body 的 POST 约定
-✅ Host 返回一次性本地外框 URL — http://127.0.0.1:62774/probe2/<token>/shell.html
+✅ Host 返回一次性本地外框 URL — http://127.0.0.1:59685/probe2/<token>/shell.html
 ✅ 外框 URL 与成果 URL 同 origin + 同 token
 ✅ 外框响应带受限 frame-ancestors
 ✅ Host effect 卸载时关闭探针服务并摘路由
@@ -125,7 +124,7 @@ register → http://127.0.0.1:39418/m/31637caaca04d6bd/b0b82140896dffc2bff778793
 ✅ 服务健康检查可读（不含 token）
 
 — 真实 Chrome（480×860，模拟右侧栏宽度）—
-  外框 origin: http://127.0.0.1:62777  /  成果 origin: http://127.0.0.1:62777
+  外框 origin: http://127.0.0.1:59688  /  成果 origin: http://127.0.0.1:59688
 ✅ 外框能读内层 document（同源）
 ✅ 外框与成果的 location.origin 完全相同
 ✅ 成果自有外部 ES module 脚本在严格 CSP 下执行
@@ -257,8 +256,8 @@ register → http://127.0.0.1:39418/m/31637caaca04d6bd/b0b82140896dffc2bff778793
 
 — F. 真实 Chrome：真实跨源 iframe、真实点击、可见草稿（模拟 DSH 端） —
   ✓ 找到可用于离线验证的本机 Chrome/Chromium
-  会话页替身 origin: http://127.0.0.1:62807
-  外框 origin: http://127.0.0.1:62808
+  会话页替身 origin: http://127.0.0.1:59802
+  外框 origin: http://127.0.0.1:59803
   ✓ 真实测试中会话页与外框分属两个不同的 HTTP origin
   ✓ 同一外框页面按 ?probe=3 显示探针 3 的带入区
   ✓ 外框只把结果发回已握手的会话页 origin
@@ -414,7 +413,7 @@ register → http://127.0.0.1:39418/m/31637caaca04d6bd/b0b82140896dffc2bff778793
   ✓ 内容未变 refresh → changed=false
   ✓ 内容未变 refresh 后 status=ready（不卡 updating）
   ✓ revision 不前进
-  ✓ 3 轮真实写文件每轮 lastLatencyMs 独立且 <=3000ms（实际 [1ms, 0ms, 0ms]）
+  ✓ 3 轮真实写文件每轮 lastLatencyMs 独立且 <=3000ms（实际 [0ms, 1ms, 0ms]）
 — B. M1Server（内容哈希 CSP / artifact / 拒绝）—
   ✓ shell.html 由 M1Server 正常服务
   ✓ shell CSP 用内容哈希且无 unsafe-inline
@@ -576,4 +575,4 @@ register → http://127.0.0.1:39418/m/31637caaca04d6bd/b0b82140896dffc2bff778793
 
 ✅ 前端验证全部通过（仍待真机/集成验证 fetch 闭环）
 
-✅ 共享案台 M2a 离线验证通过（177 项）
+✅ 共享案台 M2a 离线验证通过（179 项）

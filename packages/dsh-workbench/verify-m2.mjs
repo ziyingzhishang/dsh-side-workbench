@@ -296,6 +296,7 @@ try {
   const cap = new URL(url).pathname.split('/')[1];
   res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html` });
   ok(res.status === 200 && res.body.includes('A v1') && res.headers['content-security-policy'].includes("frame-ancestors"), 'artifact 入口 200 且带 frame-ancestors CSP（同源壳可嵌）');
+  ok(res.headers['content-security-policy'].includes("frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell"), 'artifact CSP 允许整条桌面祖先链（壳 → DSH 桌面），与外壳白名单一致');
   res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/style.css` });
   ok(res.status === 200 && res.body.includes('#654321') && res.headers['content-type'].startsWith('text/css'), '相对 CSS 子资源 200 且 MIME 正确');
   res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/sub/app.js` });
