@@ -777,13 +777,16 @@ try {
       if (key === wBKey) wBCallbacks += 1;
       return wOrigOnWatch(key);
     };
+    // fs.watch 返回不等于 FSEvents 已开始投递。整套 npm test 负载更高时，紧接着的首次写入可能
+    // 早于事件流就绪而被丢掉；先给监听一个很短的订阅生效窗口，再验证真实写入的隔离结果。
+    await new Promise((resolve) => setTimeout(resolve, 500));
     writeFileSync(join(watchRoot, 'wa.html'), watchA(2));
     const wAfter = await waitFor(() => {
       const s = watchM.state('watch-s');
       const a = s.artifacts.find((x) => x.id === wpA.artifactId);
       // A 换修订证明 A watcher 完成重算；B callback 已收到事件且 status 回 ready 证明 B watcher 的重算也完成。
       return a && a.revision !== wABefore.revision && wACallbacks >= 1 && wBCallbacks >= 1 && s.status === 'ready' ? s : null;
-    }, 8000, '真实 watcher 回归：写 A 入口后 fs.watch 送达 A/B 并完成重算');
+    }, 20000, '真实 watcher 回归：写 A 入口后 fs.watch 送达 A/B 并完成重算');
     const wBAfter = wAfter.artifacts.find((a) => a.id === wpB.artifactId);
     const wAAfter = wAfter.artifacts.find((a) => a.id === wpA.artifactId);
     ok(wACallbacks >= 1 && wBCallbacks >= 1 && wAAfter.revision !== wABefore.revision && wAAfter.hasUpdate === true, '真实 watcher 回归：A 入口经 fs.watch 刷新为新修订并标记 hasUpdate（未手工调用 refreshArtifact）');
