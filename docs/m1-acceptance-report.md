@@ -1,7 +1,7 @@
 # 共享案台 M1 正式验收复跑报告
 
 - 执行日期：2026-12-22（Asia/Shanghai）
-- 状态：**机检全部达标；最终 M1 通过结论待用户明确确认**（按 [验收 runbook](m1-acceptance-runbook.md) 最后一条，不由 agent 自报关账）
+- 状态：**M1 通过**（机检全部达标，用户于 2026-12-22 09:34 CST 明确确认；按 [验收 runbook](m1-acceptance-runbook.md) 的记录）
 - 范围：同一真实 HTML 工作副本、同一新会话，连续 5 轮「真实模型呈报 → 用户指认 → 引用到下一句 → 用户手动发送 → AI 改源文件 → 案台自动更新」。不扩到 M2
 - 机器可读汇总：[formal-summary.json](evidence/m1-formal/formal-summary.json)
 - 完整原始记录：[live-run.json](evidence/m1-formal/live-run.json)
@@ -105,8 +105,9 @@
 
 本轮未修改原始交付 HTML `examples/m1-acceptance/enterprise-agent-proposal.html`；只改验收工作副本。正式副本最终 SHA-256 为 `ea191291…f0c827`。
 
-## 6. 结论与人工确认门
+## 6. 结论与用户确认
 
 - 机器验收结论：**五轮全绿、命中 5/5、p50=370ms ≤1s、p95=505ms ≤2s、输入保护 5/5、安全与回归全绿**。正式轮次没有失败检查。
-- 按 [m1-acceptance-runbook.md](m1-acceptance-runbook.md)「真机结论由用户明确确认后写回」：**尚未替用户宣布 M1 通过**，WI-354 保持 `working`，待用户确认后再写回最终结论与验收记录。
-- 待用户回复：是否确认「M1 通过」并关闭 WI-354；确认后可把确认时间与用户原话附在本节。
+- 用户确认：**2026-12-22 09:34 CST**，用户回复：
+  > M1 通过， 请继续检讨接下来的迭代计划，批准后再作业
+- 据此将 **M1 通过**写回本页与 [验收 runbook](m1-acceptance-runbook.md)，并关闭 WI-354。该确认只关闭 M1；M2 及之后的迭代须另行提交计划并经用户批准后才会开始实施。
