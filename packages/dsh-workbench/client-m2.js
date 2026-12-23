@@ -37,7 +37,7 @@ window.__ModuleLoader__.load({
     const WB_INITIAL_UI = {
       snapshot: null, frame: null, deferred: null, paused: false,
       selection: null, inserted: false, busy: null, notice: "",
-      entryError: null, confirmRemove: null,
+      entryError: null, confirmRemove: null, historyMode: false,
     };
     // 只在本页面 JS 生命周期内有效：完整重载后清空，组件重挂载/切换成果仍保留。
     // 本页建过的回执因换成果或重开案台而重新恢复时，页内高亮已随画面重建而丢失，
@@ -293,12 +293,59 @@ window.__ModuleLoader__.load({
         return () => events.forEach((name) => document.removeEventListener(name, markInput, true));
       }, []);
 
+      // 只有“当前画面 + 后端仍认当前”的指认才可带入。新修订已在摘要里、但画面还没切换时，
+      // 指认仍指向用户正在看的修订，应继续有效（M3）。
+      function usableSelectionOf(cur) {
+        const sel = cur.selection;
+        const frame = cur.frame;
+        const st = cur.snapshot && cur.snapshot.state ? cur.snapshot.state : null;
+        if (!sel || sel.stale || !frame || !st) return null;
+        const target = st.target;
+        if (!target || target.stale || target.receipt !== sel.target.receipt) return null;
+        if (target.artifactId !== frame.artifactId || target.revision !== frame.revision) return null;
+        return locatorOf(target) ? sel : null;
+      }
+
+      function stalePresentationOf(cur) {
+        const frame = cur.frame;
+        if (!frame) return null;
+        const st = cur.snapshot && cur.snapshot.state ? cur.snapshot.state : null;
+        const target = st && st.target && st.target.artifactId === frame.artifactId ? st.target : null;
+        if (target && target.stale) {
+          const loc = locatorOf(target);
+          return target && {
+            receipt: target.receipt, kind: loc ? loc.kind : "element", tag: loc ? loc.tag : null,
+            selector: loc ? loc.selector : "", excerpt: target.excerpt || "", revision: target.revision,
+            reason: target.staleReason || "unknown",
+          };
+        }
+        const sel = cur.selection;
+        if (sel && sel.stale && sel.target.artifactId === frame.artifactId) {
+          const loc = locatorOf(sel.target);
+          return sel.target && {
+            receipt: sel.target.receipt, kind: loc ? loc.kind : "element", tag: loc ? loc.tag : null,
+            selector: loc ? loc.selector : "", excerpt: sel.target.excerpt || "", revision: sel.target.revision,
+            reason: "revision-changed",
+          };
+        }
+        return null;
+      }
+
+      // 切换画面：若仍有旧修订的指认，保留它并标成失效应答，等后端也确认。
+      // 这让“立即更新”之后出现可解释的失效条，而不是静默消失。
       const applyRevision = React.useCallback((src, artifactId, revision) => {
-        setUi((p) => ({
-          ...p,
-          frame: { src, key: (p.frame ? p.frame.key : 0) + 1, artifactId, revision },
-          deferred: null, selection: null, inserted: false, entryError: null,
-        }));
+        setUi((p) => {
+          const hadSameArtifact = Boolean(p.frame && p.frame.artifactId === artifactId);
+          const keepStale = hadSameArtifact && p.selection && p.selection.target.artifactId === artifactId
+            ? { ...p.selection, stale: true } : null;
+          return {
+            ...p,
+            frame: { src, key: (p.frame ? p.frame.key : 0) + 1, artifactId, revision },
+            deferred: null, deferredDismissed: false,
+            selection: keepStale, inserted: false, entryError: null, notice: "",
+            historyMode: false,
+          };
+        });
       }, []);
 
       const reportApplied = React.useCallback((artifactId, revision) => {
@@ -306,13 +353,73 @@ window.__ModuleLoader__.load({
         wbPost(WB_ROUTES.applied, { sessionId, artifactId, revision }).catch(() => { /* 回报失败不阻断查看 */ });
       }, [sessionId]);
 
+      // 外层只通过这一份状态驱动 M3 壳；壳不自行读取后端或改写成果。
+      const postShellState = React.useCallback(() => {
+        const cur = uiRef.current;
+        const frameEl = frameRef.current;
+        const frame = cur.frame;
+        if (!frameEl || !frameEl.contentWindow || !frame) return;
+        let origin;
+        try { origin = new URL(frame.src).origin; } catch { return; }
+        const snap = cur.snapshot;
+        const st = snap && snap.state ? snap.state : null;
+        const artifact = st ? st.artifact : null;
+        const host = st && st.host ? st.host : null;
+        const hostError = (host && host.server && host.server.ok === false && host.server.error)
+          || (host && host.storage && host.storage.ok === false && host.storage.error) || null;
+        const canRepair = Boolean(host && host.storage && host.storage.canRepair);
+        const nonblockingError = (st && st.status === "error" && st.error) ? readableError(st.error)
+          : (snap && snap.error ? readableError(snap.error) : null);
+        const connection = hostError
+          ? { title: "共享案台连接异常", copy: readableError(hostError), canRepair }
+          : nonblockingError
+            ? { title: "成果更新遇到问题，仍显示上一修订", copy: nonblockingError, canRepair: false }
+            : null;
+        const active = usableSelectionOf(cur);
+        const loc = active ? locatorOf(active.target) : null;
+        const selected = active && loc ? {
+          receipt: active.target.receipt, kind: loc.kind, tag: loc.tag || null,
+          selector: loc.selector, label: active.target.label || null, excerpt: active.target.excerpt || null,
+          origin: active.origin === "reloaded" || active.origin === "other-window" ? active.origin : "local",
+          inserted: Boolean(cur.inserted),
+        } : null;
+        const stale = !selected ? stalePresentationOf(cur) : null;
+        const artifacts = (st && Array.isArray(st.artifacts) ? st.artifacts : []).map((a) => ({
+          id: a.id, title: a.title || a.entryName || a.id, entryName: a.entryName,
+          revision: a.revision, viewedRevision: a.viewedRevision || null,
+          hasUpdate: Boolean(a.hasUpdate), current: Boolean(a.current), available: a.available !== false,
+          unavailableReason: a.unavailableReason || null,
+        }));
+        const pendingUpdate = cur.deferred && cur.deferred.revision !== frame.revision && !cur.deferredDismissed
+          ? cur.deferred.revision : null;
+        const payload = {
+          channel: WB_CHANNEL, type: "state",
+          state: {
+            artifactId: frame.artifactId, revision: frame.revision, viewedRevision: frame.revision,
+            entryName: artifact && artifact.entryName ? artifact.entryName : "",
+            artifacts, paused: Boolean(cur.paused), busy: cur.busy || null,
+            pendingUpdate, selected, stale,
+            notice: cur.notice || "", connection,
+            history: Array.isArray(artifact && artifact.history) ? artifact.history : [],
+            historyPolicy: st && st.historyPolicy ? st.historyPolicy : null,
+            versions: artifact && artifact.versions && typeof artifact.versions === "object" ? artifact.versions : null,
+            versionPolicy: st && st.versionPolicy && typeof st.versionPolicy === "object" ? st.versionPolicy : null,
+            historyMode: Boolean(cur.historyMode),
+          },
+        };
+        try { frameEl.contentWindow.postMessage(payload, origin); } catch { /* 壳就绪消息会再次触发同步 */ }
+      }, []);
+
+      React.useEffect(() => { postShellState(); }, [ui, postShellState]);
+
       function handleSelection(raw) {
         const sel = sanitizeSelection(raw);
         if (!sel) { setUi((p) => ({ ...p, notice: "收到的选区无效或过长，已忽略。" })); return; }
         const cur = uiRef.current;
         if (!cur.frame) { setUi((p) => ({ ...p, notice: "当前没有可指认的修订。" })); return; }
         const { revision, artifactId } = cur.frame;
-        setUi((p) => ({ ...p, busy: "selecting", inserted: false, notice: "" }));
+        if (cur.busy) { setUi((p) => ({ ...p, notice: "上一项操作仍在进行，请稍候再选。" })); return; }
+        setUi((p) => ({ ...p, busy: "selecting", notice: "" }));
         wbPost(WB_ROUTES.select, {
           sessionId, artifactId, revision, kind: sel.kind, selector: sel.selector,
           tag: sel.tag || undefined, label: sel.label || undefined, excerpt: sel.excerpt || undefined,
@@ -321,16 +428,17 @@ window.__ModuleLoader__.load({
           if (target) rememberLocalReceipt(target.receipt);
           const now = uiRef.current;
           if (!now.frame || now.frame.revision !== revision || now.frame.artifactId !== artifactId) {
-            setUi((p) => ({ ...p, busy: null }));
+            setUi((p) => ({ ...p, busy: null, notice: "画面已切换，旧选区未记入；请在新画面重新选取。" }));
             return;
           }
           if (!target || !locatorOf(target)) throw new Error("后端未返回目标");
           const art = now.snapshot && now.snapshot.state ? now.snapshot.state.artifact : null;
-          const citation = data.citation && typeof data.citation === "object" ? { text: data.citation.text, summary: data.citation.summary } : buildCitation(target, art);
+          const citation = data.citation && typeof data.citation === "object"
+            ? { text: data.citation.text, summary: data.citation.summary } : buildCitation(target, art);
           setUi((p) => {
-            const next = { ...p, busy: null, inserted: false, selection: { target, citation, origin: "local" } };
+            const next = { ...p, busy: null, inserted: false, notice: "", selection: { target, citation, origin: "local" } };
             const old = p.snapshot && p.snapshot.state;
-            if (old && old.artifact && old.artifact.id === artifactId && old.artifact.revision === revision && typeof old.seq === "number") {
+            if (old && old.artifact && old.artifact.id === artifactId && typeof old.seq === "number") {
               // select 已在服务端成功并递增 seq；立即收下目标，避免较旧轮询把新选区盖回旧状态。
               next.snapshot = { ...p.snapshot, state: { ...old, target, seq: old.seq + 1 }, error: null };
             }
@@ -339,29 +447,32 @@ window.__ModuleLoader__.load({
         }).catch((error) => {
           setUi((p) => ({
             ...p, busy: null, selection: null,
-            notice: error && error.status === 409 ? "该修订已过期或已切换成果，请等画面更新后重新选取。" : "指认失败：" + (error && error.message ? error.message : String(error)),
+            notice: error && error.status === 409
+              ? "该指认已不被当前画面接受，请等画面更新后重新选取。"
+              : "指认失败：" + (error && error.message ? error.message : String(error)),
           }));
         });
       }
 
       function insertCitation() {
         const cur = uiRef.current;
-        if (!cur.selection || cur.inserted || cur.busy) return;
-        const snapshotTarget = cur.snapshot && cur.snapshot.state ? cur.snapshot.state.target : null;
-        if (snapshotTarget && snapshotTarget.stale && snapshotTarget.receipt === cur.selection.target.receipt) {
-          setUi((p) => ({ ...p, selection: null, inserted: false, notice: "原指认已失效，未写入输入框；请从当前修订重新选取。" }));
+        const usable = usableSelectionOf(cur);
+        if (!usable || cur.inserted || cur.busy) {
+          if (cur.selection && !usable) setUi((p) => ({ ...p, selection: null, inserted: false, notice: "原指认已失效，未写入输入框；请重新选取。" }));
           return;
         }
         const actions = actionsRef.current;
-        if (!actions || typeof actions.insertQuote !== "function") { setUi((p) => ({ ...p, notice: "当前会话没有可用的输入框入口。" })); return; }
-        const { target, citation } = cur.selection;
+        if (!actions || typeof actions.insertQuote !== "function") {
+          setUi((p) => ({ ...p, notice: "当前会话没有可用的输入框入口。" }));
+          return;
+        }
+        const { target, citation } = usable;
         setUi((p) => ({ ...p, busy: "inserting", notice: "" }));
-        // 先由 Host 原子地接受这个回执，再写输入框。这样已被修订变化/切换/其他窗口淘汰的回执绝不会污染草稿。
+        // 先由 Host 原子地接受这个回执，再写输入框；过期回执绝不污染草稿。
         wbPost(WB_ROUTES.inserted, { sessionId, receipt: target.receipt }).then(() => {
           const now = uiRef.current;
-          const latest = now.snapshot && now.snapshot.state ? now.snapshot.state.target : null;
-          if (!now.selection || now.selection.target.receipt !== target.receipt || (latest && latest.stale && latest.receipt === target.receipt)) {
-            setUi((p) => ({ ...p, busy: null, inserted: false, notice: "选区已变化，未写入输入框；请从当前修订重新选取。" }));
+          if (!usableSelectionOf(now) || !now.selection || now.selection.target.receipt !== target.receipt) {
+            setUi((p) => ({ ...p, busy: null, inserted: false, selection: null, notice: "选区已变化，未写入输入框；请重新选取。" }));
             return;
           }
           let ok = false;
@@ -379,7 +490,7 @@ window.__ModuleLoader__.load({
           setUi((p) => ({ ...p, busy: null, inserted: true, notice: "已放入输入框（未发送）。请补充要求后手动发送。" }));
         }).catch((error) => {
           if (error && error.status === 409) {
-            setUi((p) => ({ ...p, busy: null, inserted: false, selection: null, notice: "回执已不是当前选区（修订已变、成果已切换或文件不可用），未写入输入框；请重新选取。" }));
+            setUi((p) => ({ ...p, busy: null, inserted: false, selection: null, notice: "回执已不是当前选区，未写入输入框；请重新选取。" }));
           } else {
             setUi((p) => ({ ...p, busy: null, inserted: false, notice: "未写入输入框：无法确认回执仍有效，请重试或重新选取。" }));
           }
@@ -388,17 +499,39 @@ window.__ModuleLoader__.load({
 
       function cancelSelection() {
         const target = uiRef.current.selection && uiRef.current.selection.target;
-        setUi((p) => ({ ...p, selection: null, inserted: false, notice: "" }));
-        if (target && target.receipt) wbPost(WB_ROUTES.clear, { sessionId, receipt: target.receipt }).catch(() => { /* 忽略 */ });
+        if (!target || !target.receipt || uiRef.current.busy) return;
+        setUi((p) => ({ ...p, busy: "canceling", selection: null, inserted: false, notice: "" }));
+        wbPost(WB_ROUTES.clear, { sessionId, receipt: target.receipt }).then(() => {
+          setUi((p) => {
+            const old = p.snapshot && p.snapshot.state;
+            if (!old || !old.target || old.target.receipt !== target.receipt || typeof old.seq !== "number") return { ...p, busy: null };
+            return { ...mergeSnapshot(p, { ...old, target: null, seq: old.seq + 1 }, null), busy: null };
+          });
+        }).catch((error) => {
+          setUi((p) => ({
+            ...p, busy: null, notice: "取消指认失败：" + (error && error.message ? error.message : String(error)),
+          }));
+        });
       }
 
       function dismissStaleTarget() {
         const cur = uiRef.current;
-        const target = cur.snapshot && cur.snapshot.state ? cur.snapshot.state.target : null;
-        if (!target || !target.stale || !target.receipt || cur.busy) return;
+        // 画面刚切换时，失效条可能先由本地保留的旧选区呈现，后端快照要等下一轮轮询才确认失效。
+        // 必须以用户眼前这条失效回执为准；只读 snapshot.target 会在这个窗口里静默吞掉点击。
+        const stale = stalePresentationOf(cur);
+        if (!stale || !stale.receipt || cur.busy) return;
+        const receipt = stale.receipt;
         setUi((p) => ({ ...p, busy: "clear-stale", notice: "" }));
-        wbPost(WB_ROUTES.clear, { sessionId, receipt: target.receipt }).then(() => {
-          setUi((p) => ({ ...p, busy: null, notice: "已清除失效指认；请从当前修订中重新选取。" }));
+        wbPost(WB_ROUTES.clear, { sessionId, receipt }).then(() => {
+          setUi((p) => {
+            const old = p.snapshot && p.snapshot.state;
+            let next = p;
+            if (old && old.target && old.target.receipt === receipt && typeof old.seq === "number") {
+              next = mergeSnapshot(p, { ...old, target: null, seq: old.seq + 1 }, null);
+            }
+            if (next.selection && next.selection.target && next.selection.target.receipt === receipt) next = { ...next, selection: null, inserted: false };
+            return { ...next, busy: null };
+          });
         }).catch((error) => {
           setUi((p) => ({
             ...p, busy: null,
@@ -407,12 +540,98 @@ window.__ModuleLoader__.load({
         });
       }
 
+      function reselectStaleTarget() {
+        const cur = uiRef.current;
+        const stale = stalePresentationOf(cur);
+        if (!stale || !stale.receipt) return;
+        const receipt = stale.receipt;
+        // 清掉失效回执，但不禁用选元素：用户的下一次点选会直接用新修订建立新指认。
+        wbPost(WB_ROUTES.clear, { sessionId, receipt }).then(() => {
+          setUi((p) => {
+            const old = p.snapshot && p.snapshot.state;
+            let next = p;
+            if (old && old.target && old.target.receipt === receipt && typeof old.seq === "number") {
+              next = mergeSnapshot(p, { ...old, target: null, seq: old.seq + 1 }, null);
+            }
+            if (next.selection && next.selection.target && next.selection.target.receipt === receipt) next = { ...next, selection: null, inserted: false };
+            return { ...next, notice: "" };
+          });
+        }).catch((error) => {
+          setUi((p) => ({ ...p, notice: "清除失效指认失败：" + (error && error.message ? error.message : String(error)) }));
+        });
+      }
+
       function togglePaused() { setUi((p) => ({ ...p, paused: !p.paused })); }
 
       function applyNow() {
         const cur = uiRef.current;
-        if (!cur.deferred) return;
+        if (cur.busy || !cur.deferred) return;
         applyRevision(cur.deferred.src, cur.deferred.artifactId, cur.deferred.revision);
+      }
+
+      function updateLater() {
+        setUi((p) => p.deferred ? { ...p, deferredDismissed: true, notice: "稍后提醒；当前画面保持不动。" } : p);
+      }
+
+      function activateArtifact(artifactId) {
+        if (uiRef.current.busy) return;
+        setUi((p) => ({ ...p, busy: "activate:" + artifactId, notice: "" }));
+        wbPost(WB_ROUTES.activate, { sessionId, artifactId }).then((data) => {
+          setUi((p) => ({ ...mergeSnapshot(p, data.state || null, null), busy: null }));
+        }).catch((error) => {
+          setUi((p) => ({ ...p, busy: null, notice: "切换失败：" + (error && error.message ? error.message : String(error)) }));
+        });
+      }
+
+      function removeArtifact(artifactId) {
+        if (uiRef.current.busy) return;
+        setUi((p) => ({ ...p, busy: "remove:" + artifactId, notice: "" }));
+        wbPost(WB_ROUTES.remove, { sessionId, artifactId }).then((data) => {
+          setUi((p) => ({
+            ...mergeSnapshot(p, data.state || null, null), busy: null,
+            notice: data.siteDataNote || "已从案台移除。",
+            frame: p.frame && p.frame.artifactId === artifactId ? null : p.frame,
+            selection: p.frame && p.frame.artifactId === artifactId ? null : p.selection,
+            inserted: p.frame && p.frame.artifactId === artifactId ? false : p.inserted,
+            deferred: p.frame && p.frame.artifactId === artifactId ? null : p.deferred,
+            deferredDismissed: p.frame && p.frame.artifactId === artifactId ? false : p.deferredDismissed,
+          }));
+        }).catch((error) => {
+          setUi((p) => ({ ...p, busy: null, notice: "移除失败：" + (error && error.message ? error.message : String(error)) }));
+        });
+      }
+
+      function hostRetry() {
+        if (uiRef.current.busy) return;
+        setUi((p) => ({ ...p, busy: "host-retry", notice: "" }));
+        wbPost(WB_ROUTES.retry, { sessionId }).then((data) => {
+          setUi((p) => ({ ...mergeSnapshot(p, data.state || null, null), busy: null }));
+        }).catch((error) => setUi((p) => ({ ...p, busy: null, notice: "重试失败：" + (error && error.message ? error.message : String(error)) })));
+      }
+
+      function hostRepair() {
+        if (uiRef.current.busy) return;
+        setUi((p) => ({ ...p, busy: "host-repair", notice: "" }));
+        wbPost(WB_ROUTES.repair, { sessionId }).then((data) => {
+          setUi((p) => ({ ...mergeSnapshot(p, data.state || null, null), busy: null }));
+        }).catch((error) => setUi((p) => ({ ...p, busy: null, notice: "修复失败：" + (error && error.message ? error.message : String(error)) })));
+      }
+
+      function shellAction(data) {
+        switch (data.action) {
+          case "activate": if (typeof data.artifactId === "string") activateArtifact(data.artifactId); break;
+          case "remove": if (typeof data.artifactId === "string") removeArtifact(data.artifactId); break;
+          case "update-now": applyNow(); break;
+          case "update-later": updateLater(); break;
+          case "toggle-paused": if (!uiRef.current.busy) togglePaused(); break;
+          case "insert": insertCitation(); break;
+          case "cancel-selection": cancelSelection(); break;
+          case "stale-dismiss": dismissStaleTarget(); break;
+          case "stale-reselect": reselectStaleTarget(); break;
+          case "host-retry": hostRetry(); break;
+          case "host-repair": hostRepair(); break;
+          default: break;
+        }
       }
 
       React.useEffect(() => {
@@ -421,7 +640,7 @@ window.__ModuleLoader__.load({
         const tick = () => {
           if (cancelled) return;
           const cur = uiRef.current;
-          if (cur.deferred && !cur.paused && !detectActiveDraft()) {
+          if (cur.deferred && !cur.historyMode && !cur.paused && !detectActiveDraft() && !usableSelectionOf(cur)) {
             applyRevision(cur.deferred.src, cur.deferred.artifactId, cur.deferred.revision);
           }
           if (!sessionId) return;
@@ -458,7 +677,7 @@ window.__ModuleLoader__.load({
         if (!artifact || !artifactUrl) {
           // 服务短暂故障时保留当前成果的上一画面（标不可用/宿主故障另见 banner）。
           if (cur.frame && st.status === "error" && artifact && artifact.id === cur.frame.artifactId) return;
-          if (cur.frame || cur.entryError) setUi((p) => ({ ...p, frame: null, entryError: null, deferred: null, selection: null, inserted: false }));
+          if (cur.frame || cur.entryError) setUi((p) => ({ ...p, frame: null, entryError: null, deferred: null, deferredDismissed: false, selection: null, inserted: false }));
           return;
         }
         if (safeEntryPath(typeof artifact.entryName === "string" ? artifact.entryName : "") === null) {
@@ -469,23 +688,35 @@ window.__ModuleLoader__.load({
         if (!cur.frame || cur.frame.artifactId !== artifact.id) { applyRevision(src, artifact.id, artifact.revision); return; }
         // 非阻断错误：保留旧画面与旧修订，不换帧。
         if (st.status === "error" && st.error) return;
+        if (cur.frame.revision === artifact.revision) {
+          if (cur.deferred) setUi((p) => ({ ...p, deferred: null, deferredDismissed: false }));
+          return;
+        }
         if (cur.frame.revision !== artifact.revision) {
-          if (cur.paused || detectActiveDraft()) {
-            setUi((p) => ({ ...p, deferred: { artifactId: artifact.id, revision: artifact.revision, src } }));
+          const blocked = cur.historyMode || cur.paused || detectActiveDraft() || Boolean(usableSelectionOf(cur));
+          if (blocked) {
+            setUi((p) => {
+              if (p.deferred && p.deferred.revision === artifact.revision) return p;
+              return { ...p, deferred: { artifactId: artifact.id, revision: artifact.revision, src }, deferredDismissed: false };
+            });
           } else {
             applyRevision(src, artifact.id, artifact.revision);
           }
         }
       }, [ui.snapshot, applyRevision]);
 
-      // 刷新/重启恢复：服务端仍认定有效的指认回到面板，等待用户再次带入；绝不自动放入或发送。
+      // 刷新/重启或其他窗口恢复：后端仍有效且对应当前画面的指认回到面板，等待用户再次带入；
+      // 不自动写输入框，也不伪造页内高亮。新摘要先行时依然对着 frame.revision（实际画面）比较。
       React.useEffect(() => {
         const snap = ui.snapshot;
         if (!snap || !snap.state) return;
         const st = snap.state;
         const target = st.target;
         const artifact = st.artifact;
-        const curSelection = uiRef.current.selection;
+        const cur = uiRef.current;
+        const frame = cur.frame;
+        if (!frame) return;
+        const curSelection = cur.selection;
         if (curSelection) {
           const localReceipt = curSelection.target.receipt;
           if (!target || target.receipt !== localReceipt) {
@@ -494,54 +725,29 @@ window.__ModuleLoader__.load({
               ? { ...p, selection: null, inserted: false, notice: "当前选区已在其他窗口更新或清除，已同步撤销；请重新选取。" } : p);
             return;
           }
-          if (target.stale) {
-            // Host 已判旧回执失效时，即使草案使自动更新暂缓，也不能继续保留可带入的旧选区。
-            setUi((p) => p.selection && p.selection.target.receipt === localReceipt ? { ...p, selection: null, inserted: false } : p);
+          if (curSelection.stale || target.stale) {
+            setUi((p) => p.selection && p.selection.target.receipt === localReceipt
+              ? { ...p, selection: null, inserted: false } : p);
             return;
           }
+          return;
         }
+        if (cur.busy === "selecting") return;
         if (!target || !artifact || target.stale) return;
-        if (target.artifactId !== artifact.id || target.revision !== artifact.revision) return;
+        if (target.artifactId !== frame.artifactId || target.revision !== frame.revision) return;
         if (!locatorOf(target)) return;
-        if (uiRef.current.selection) return;
         setUi((p) => {
           if (p.selection || !p.snapshot || !p.snapshot.state) return p;
           const s = p.snapshot.state;
           const t = s.target;
           const a = s.artifact;
-          if (!t || !a || t.stale || t.artifactId !== a.id || t.revision !== a.revision) return p;
-          // 只有页面本次启动之前创建、且服务端仍判有效的指认，才是“刷新/重启恢复”；
-          // 本页启动后由另一窗口更新来的指认属于“他窗同步”。两者都只恢复外层可引用态，不伪造页内高亮。
+          const f = p.frame;
+          if (!t || !a || !f || t.stale || t.artifactId !== f.artifactId || t.revision !== f.revision) return p;
+          // 本页启动后由另一窗口更新来的指认属于“他窗同步”；本页建过的回执或启动前创建的属“重载恢复”。
           const origin = WB_LOCAL_RECEIPTS.has(t.receipt) || t.createdAt < WB_PAGE_BOOT_AT ? "reloaded" : "other-window";
           return { ...p, selection: { target: t, citation: buildCitation(t, a), origin }, inserted: Boolean(t.insertedAt) };
         });
       }, [ui.snapshot]);
-
-      // 外层知道这次恢复的来源，壳才能把“未恢复的高亮”解释一致：
-      // 页面重载恢复 → 外层已恢复；另一窗口更新 → 外层已同步。消息仅在壳就绪后发送，revision 不匹配会被壳丢弃。
-      const postOuterSelection = React.useCallback(() => {
-        const cur = uiRef.current;
-        const frameEl = frameRef.current;
-        const frame = cur.frame;
-        if (!frameEl || !frameEl.contentWindow || !frame) return;
-        let origin;
-        try { origin = new URL(frame.src).origin; } catch { return; }
-        const backendTarget = cur.snapshot && cur.snapshot.state ? cur.snapshot.state.target : null;
-        const sel = cur.selection
-          && !(backendTarget && backendTarget.stale && backendTarget.receipt === cur.selection.target.receipt)
-          ? cur.selection : null;
-        const loc = sel ? locatorOf(sel.target) : null;
-        const payload = {
-          channel: WB_CHANNEL, type: "outer-target", revision: frame.revision, artifactId: frame.artifactId,
-          recovery: sel && loc ? {
-            state: sel.origin === "reloaded" || sel.origin === "other-window" ? sel.origin : "local",
-            kind: loc.kind, selector: loc.selector, tag: loc.tag || null, excerpt: sel.target.excerpt || null,
-          } : null,
-        };
-        try { frameEl.contentWindow.postMessage(payload, origin); } catch { /* 下一轮再发 */ }
-      }, []);
-
-      React.useEffect(() => { postOuterSelection(); }, [ui.selection, ui.snapshot, postOuterSelection]);
 
       React.useEffect(() => {
         const handler = (event) => {
@@ -556,57 +762,20 @@ window.__ModuleLoader__.load({
           if (data.type === "ready") {
             if (typeof data.revision !== "string" || data.revision !== cur.frame.revision) return;
             reportApplied(cur.frame.artifactId, cur.frame.revision);
-            postOuterSelection();
+            postShellState();
             return;
           }
-          if (data.type === "selection") handleSelection(data.selection);
+          if (data.type === "selection") { handleSelection(data.selection); return; }
+          if (data.type === "history-state") {
+            const active = data.active === true;
+            if (Boolean(cur.historyMode) !== active) setUi((p) => p.historyMode === active ? p : { ...p, historyMode: active });
+            return;
+          }
+          if (data.type === "action") shellAction(data);
         };
         window.addEventListener("message", handler);
         return () => window.removeEventListener("message", handler);
-      }, [reportApplied, postOuterSelection]);
-
-      function activateArtifact(artifactId) {
-        if (uiRef.current.busy) return;
-        setUi((p) => ({ ...p, busy: "activate:" + artifactId, notice: "", confirmRemove: null }));
-        wbPost(WB_ROUTES.activate, { sessionId, artifactId }).then((data) => {
-          setUi((p) => ({ ...mergeSnapshot(p, data.state || null, null), busy: null }));
-        }).catch((error) => {
-          setUi((p) => ({ ...p, busy: null, notice: "切换失败：" + (error && error.message ? error.message : String(error)) }));
-        });
-      }
-
-      function removeArtifact(artifactId) {
-        if (uiRef.current.busy) return;
-        setUi((p) => ({ ...p, busy: "remove:" + artifactId, notice: "", confirmRemove: null }));
-        wbPost(WB_ROUTES.remove, { sessionId, artifactId }).then((data) => {
-          setUi((p) => ({
-            ...mergeSnapshot(p, data.state || null, null), busy: null,
-            notice: data.siteDataNote || "已从案台移除。",
-            frame: p.frame && p.frame.artifactId === artifactId ? null : p.frame,
-            selection: p.frame && p.frame.artifactId === artifactId ? null : p.selection,
-            inserted: p.frame && p.frame.artifactId === artifactId ? false : p.inserted,
-            deferred: p.frame && p.frame.artifactId === artifactId ? null : p.deferred,
-          }));
-        }).catch((error) => {
-          setUi((p) => ({ ...p, busy: null, notice: "移除失败：" + (error && error.message ? error.message : String(error)) }));
-        });
-      }
-
-      function hostRetry() {
-        if (uiRef.current.busy) return;
-        setUi((p) => ({ ...p, busy: "host-retry", notice: "" }));
-        wbPost(WB_ROUTES.retry, { sessionId }).then((data) => {
-          setUi((p) => ({ ...mergeSnapshot(p, data.state || null, null), busy: null }));
-        }).catch((error) => setUi((p) => ({ ...p, busy: null, notice: "重试失败：" + (error && error.message ? error.message : String(error)) })));
-      }
-
-      function hostRepair() {
-        if (uiRef.current.busy) return;
-        setUi((p) => ({ ...p, busy: "host-repair", notice: "" }));
-        wbPost(WB_ROUTES.repair, { sessionId }).then((data) => {
-          setUi((p) => ({ ...mergeSnapshot(p, data.state || null, null), busy: null }));
-        }).catch((error) => setUi((p) => ({ ...p, busy: null, notice: "修复失败：" + (error && error.message ? error.message : String(error)) })));
-      }
+      }, [reportApplied, postShellState]);
 
       const snap = ui.snapshot;
       const st = snap && snap.state ? snap.state : null;
@@ -615,12 +784,12 @@ window.__ModuleLoader__.load({
       const host = st && st.host ? st.host : null;
       const hostError = (host && host.server && host.server.ok === false && host.server.error)
         || (host && host.storage && host.storage.ok === false && host.storage.error) || null;
-      const canRepair = Boolean(host && host.storage && host.storage.canRepair);
-
-      const usableFrame = ui.frame && artifact && ui.frame.artifactId === artifact.id;
       const nonblockingError = ui.frame
         ? (st && st.status === "error" && st.error) ? readableError(st.error) : (snap && snap.error ? readableError(snap.error) : null)
         : null;
+      const selectedNow = usableSelectionOf(ui);
+      const staleNow = stalePresentationOf(ui);
+      const usableFrame = ui.frame && artifact && ui.frame.artifactId === artifact.id;
       let phase;
       if (ui.entryError) phase = "entry-error";
       else if (!snap) phase = "loading";
@@ -632,136 +801,51 @@ window.__ModuleLoader__.load({
       else if (!ui.frame) phase = "loading";
       else phase = "ready";
       const revision = ui.frame ? ui.frame.revision : (artifact ? artifact.revision : null);
-      const updateStatus = ui.paused ? "已暂停自动更新" : ui.deferred ? "有新修订，暂缓中" : "自动更新中";
       const tone = ui.inserted ? "#76d6a5" : (ui.busy || ui.deferred) ? "#f0b866" : "#a8b1be";
-      const artifacts = st && Array.isArray(st.artifacts) ? st.artifacts : [];
-      const staleTarget = st && st.target && st.target.stale && artifact
-        && st.target.artifactId === artifact.id ? st.target : null;
-      const staleReason = staleTarget ? (staleTarget.staleReason === "revision-changed"
-        ? "成果文件已更新，原指认所在修订已过期。"
-        : staleTarget.staleReason === "unavailable"
-          ? "成果文件暂不可用，原指认已失效。"
-          : "指认已失效（" + (staleTarget.staleReason || "未知原因") + "）。") : "";
 
-      const smallButtonStyle = { border: "1px solid rgba(255,255,255,.2)", borderRadius: "6px", background: "transparent", color: "#a8b1be", cursor: "pointer", fontSize: "11px", padding: "2px 7px" };
+      const baseStyle = {
+        boxSizing: "border-box", display: "flex", flexDirection: "column", width: "100%", height: "100%",
+        minHeight: "320px", background: "#11161e", color: "#edf1f6", fontFamily: "system-ui, -apple-system, 'PingFang SC', sans-serif",
+      };
+      const fallbackStyle = {
+        flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center",
+        gap: "8px", padding: "22px",
+      };
 
       return h("section", {
         "data-side-workbench-m2": "true", "data-m2-phase": phase, "data-m2-session": sessionId,
         "data-m2-paused": ui.paused ? "true" : "false", "data-m2-deferred": ui.deferred ? "true" : "false",
         "data-m2-entry-error": ui.entryError ? "true" : "false", "data-m2-nonblocking-error": nonblockingError ? "true" : "false",
-        "data-m2-selected": ui.selection && !staleTarget ? "true" : "false", "data-m2-inserted": ui.inserted ? "true" : "false",
-        "data-m2-has-stale-target": staleTarget ? "true" : "false",
+        "data-m2-selected": selectedNow ? "true" : "false", "data-m2-inserted": selectedNow && ui.inserted ? "true" : "false",
+        "data-m2-has-stale-target": staleNow ? "true" : "false",
         "data-m2-revision": revision || "", "data-m2-artifact-id": artifact ? artifact.id : "",
-        "data-m2-artifact-count": String(artifacts.length),
-        lang: "zh-CN",
-        style: { boxSizing: "border-box", display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: "420px", background: "#101318", color: "#edf1f6" },
+        "data-m2-artifact-count": String(st && Array.isArray(st.artifacts) ? st.artifacts.length : 0),
+        "data-m2-host-error": hostError ? "true" : "false",
+        lang: "zh-CN", style: baseStyle,
       },
-      h("header", { style: { flex: "0 0 auto", display: "flex", flexDirection: "column", gap: "3px", padding: "9px 12px", borderBottom: "1px solid rgba(255,255,255,.12)", fontFamily: "system-ui, -apple-system, 'PingFang SC', sans-serif", lineHeight: 1.45 } },
-        h("div", { style: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "8px" } },
-          h("strong", { style: { fontSize: "12.5px", fontWeight: 650 } }, "共享案台"),
-          h("span", { style: { flex: "0 0 auto", color: "#7f8997", fontSize: "10.5px", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" } }, revision ? `修订 ${revision}` : (sessionId ? `会话 ${sessionId.slice(0, 8)}` : "未绑定会话")),
-        ),
-        h("div", { role: "status", style: { color: tone, fontSize: "11.5px" } }, updateStatus),
-      ),
-      artifacts.length > 0
-        ? h("div", { "data-m2-artifact-list": "true", style: { flex: "0 0 auto", display: "flex", flexDirection: "column", gap: "4px", padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,.1)", maxHeight: "140px", overflowY: "auto" } },
-            artifacts.map((a) => h("div", { key: a.id, "data-m2-artifact-row": a.id, style: { display: "flex", alignItems: "center", gap: "6px", padding: "3px 4px", borderRadius: "6px", background: a.current ? "rgba(255,107,44,.12)" : "transparent" } },
-              h("button", {
-                type: "button", "data-m2-artifact": a.id, "data-m2-artifact-current": a.current ? "true" : "false",
-                "aria-current": a.current ? "true" : undefined, onClick: () => activateArtifact(a.id), disabled: Boolean(ui.busy),
-                title: a.available === false ? `不可用：${a.unavailableReason || "文件缺失"}` : "切换到这个成果",
-                style: { flex: "1 1 auto", minWidth: 0, textAlign: "left", border: 0, background: "transparent", color: a.available === false ? "#ffb9b9" : "#edf1f6", cursor: ui.busy ? "default" : "pointer", fontSize: "12px", padding: "2px 4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-              }, (a.current ? "● " : "○ ") + (a.title || a.entryName || a.id) + (a.hasUpdate ? " · 有新修订" : "") + (a.available === false ? " · 不可用" : "")),
-              h("button", { type: "button", "data-m2-remove": a.id, onClick: () => setUi((p) => ({ ...p, confirmRemove: a.id, notice: "" })), disabled: Boolean(ui.busy), title: "从案台移除", style: smallButtonStyle }, "移除"),
-            )),
-            ui.confirmRemove
-              ? h("div", { "data-m2-remove-confirm": ui.confirmRemove, role: "alertdialog", style: { display: "flex", flexDirection: "column", gap: "5px", margin: "4px 4px 2px", padding: "7px 8px", border: "1px solid rgba(240,184,102,.4)", borderRadius: "6px", background: "rgba(240,184,102,.07)" } },
-                  h("span", { style: { color: "#f0b866", fontSize: "11.5px", lineHeight: 1.5 } }, "从案台移除此成果？不会删除磁盘文件；浏览器内该成果 origin 的 localStorage/IndexedDB 不会被清理。"),
-                  h("div", { style: { display: "flex", gap: "6px" } },
-                    h("button", { type: "button", "data-m2-remove-confirm-yes": ui.confirmRemove, onClick: () => removeArtifact(ui.confirmRemove), disabled: Boolean(ui.busy), style: { ...smallButtonStyle, borderColor: "#ff6b2c", background: "#ff6b2c", color: "#101318", fontWeight: 600 } }, "确认移除"),
-                    h("button", { type: "button", "data-m2-remove-confirm-no": "true", onClick: () => setUi((p) => ({ ...p, confirmRemove: null })), style: smallButtonStyle }, "保留"),
-                  ),
-                )
-              : null,
-          )
-        : null,
-      hostError
-        ? h("div", { "data-m2-host-error": "true", role: "alert", style: { flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "7px 12px", borderBottom: "1px solid rgba(255,185,185,.35)", background: "rgba(255,185,185,.08)", color: "#ffb9b9", fontSize: "12px" } },
-            h("span", { style: { minWidth: 0, wordBreak: "break-word" } }, hostError),
-            h("span", { style: { flex: "0 0 auto", display: "flex", gap: "5px" } },
-              canRepair ? h("button", { type: "button", "data-m2-host-repair": "true", onClick: hostRepair, disabled: Boolean(ui.busy), style: smallButtonStyle }, "移除损坏记录并重试") : null,
-              h("button", { type: "button", "data-m2-host-retry": "true", onClick: hostRetry, disabled: Boolean(ui.busy), style: smallButtonStyle }, "重试"),
-            ),
-          )
-        : null,
-      ui.deferred
-        ? h("div", { "data-m2-deferred-banner": "true", style: { flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", padding: "7px 12px", borderBottom: "1px solid rgba(240,184,102,.35)", background: "rgba(240,184,102,.08)", color: "#f0b866", fontSize: "12px" } },
-            h("span", { role: "status" }, ui.paused ? "有新修订；自动更新已暂停。" : "检测到你在输入或有待处理选区，暂缓应用新修订；草稿清空/选区结束后会自动更新。"),
-            h("button", { type: "button", "data-m2-apply-now": "true", onClick: applyNow, style: { flex: "0 0 auto", border: "1px solid #f0b866", borderRadius: "6px", background: "transparent", color: "#f0b866", cursor: "pointer", fontSize: "11.5px", padding: "3px 9px" } }, "立即应用"),
-          )
-        : null,
-      nonblockingError
-        ? h("div", { "data-m2-nonblocking-error": "true", role: "status", style: { flex: "0 0 auto", display: "flex", alignItems: "center", padding: "7px 12px", borderBottom: "1px solid rgba(255,185,185,.35)", background: "rgba(255,185,185,.08)", color: "#ffb9b9", fontSize: "12px" } },
-            h("span", null, "成果更新失败（仍显示上一修订）：" + nonblockingError))
-        : null,
-      phase === "empty"
-        ? h("div", { "data-m2-empty": "true", style: { flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: "8px", padding: "22px" } },
-            h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "13px" } }, "本会话还没有呈报成果。"),
-            h("p", { style: { margin: 0, color: "#7f8997", fontSize: "12px" } }, "请 AI 用 workbench_present 呈报一份 HTML 成果，画面会在此自动出现。"))
-        : phase === "unavailable"
-          ? h("div", { "data-m2-unavailable": "true", role: "status", style: { flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: "8px", padding: "22px" } },
-              h("p", { style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, "当前成果暂不可用：" + ((artifact && artifact.unavailableReason) || "文件缺失、越界或无法读取")),
-              h("p", { style: { margin: 0, color: "#7f8997", fontSize: "12px" } }, "原文件恢复后，可切换到别的成果再切回（或让 AI 重新呈报）以重新核对。此前指认不会因此复活为当前。"))
-          : phase === "entry-error"
-            ? h("div", { "data-m2-entry-error": "true", role: "status", style: { flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: "8px", padding: "22px" } },
-                h("p", { style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, ui.entryError || "成果入口名不安全或缺失"),
-                h("p", { style: { margin: 0, color: "#7f8997", fontSize: "12px" } }, "请让 AI 用 workbench_present 重新呈报一个入口名合法的 HTML 成果（不要以点开头）。"))
-            : phase === "error"
-              ? h("div", { "data-m2-error": "true", style: { flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: "8px", padding: "22px" } },
-                  h("p", { role: "status", style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, "案台暂不可用：" + (hostError || (snap && snap.error ? readableError(snap.error) : "未知错误"))),
-                  h("p", { style: { margin: 0, color: "#7f8997", fontSize: "12px" } }, "页面会自动重试；存储或端口故障时可用上方按钮重试。持久化恢复失败时不会用空状态覆盖旧记录。"))
-              : phase === "loading"
-                ? h("div", { "data-m2-loading": "true", style: { flex: "1 1 auto", display: "flex", alignItems: "center", justifyContent: "center", padding: "22px", color: "#a8b1be", fontSize: "13px" } }, "正在连接成果…")
+      phase === "entry-error"
+        ? h("div", { "data-m2-entry-error": "true", role: "status", style: fallbackStyle },
+            h("p", { style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, ui.entryError || "成果入口名不安全或缺失"),
+            h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, "请让 AI 用 workbench_present 重新呈报一个入口名合法的 HTML 成果（不要以点开头）。"))
+        : phase === "error"
+          ? h("div", { "data-m2-error": "true", style: fallbackStyle },
+              h("p", { role: "status", style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, "案台暂不可用：" + (hostError || (snap && snap.error ? readableError(snap.error) : "未知错误"))),
+              h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, "页面会自动重试；存储或端口故障时可用重试按钮。持久化恢复失败时不会用空状态覆盖旧记录。"))
+          : phase === "loading"
+            ? h("div", { "data-m2-loading": "true", style: { ...fallbackStyle, alignItems: "center", color: "#a8b1be", fontSize: "13px" } }, "正在连接成果…")
+            : phase === "empty"
+              ? h("div", { "data-m2-empty": "true", style: fallbackStyle },
+                  h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "13px" } }, "本会话还没有呈报成果。"),
+                  h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, "请 AI 用 workbench_present 呈报一份 HTML 成果，画面会在此自动出现。"))
+              : phase === "unavailable"
+                ? h("div", { "data-m2-unavailable": "true", role: "status", style: fallbackStyle },
+                    h("p", { style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, "当前成果暂不可用：" + ((artifact && artifact.unavailableReason) || "文件缺失、越界或无法读取")),
+                    h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, "原文件恢复后，可切换到别的成果再切回（或让 AI 重新呈报）以重新核对。此前指认不会因此复活为当前。"))
                 : h("iframe", {
                     key: ui.frame ? ui.frame.key : 0, ref: frameRef, src: ui.frame ? ui.frame.src : undefined,
                     title: "共享案台成果", "data-m2-frame": "true",
-                    style: { display: "block", flex: "1 1 auto", width: "100%", minHeight: "420px", border: 0, background: "#0b0d10" },
+                    style: { display: "block", flex: "1 1 auto", width: "100%", minHeight: "320px", height: "100%", border: 0, background: "#11161e" },
                   }),
-      ui.selection && !staleTarget && locatorOf(ui.selection.target)
-        ? h("div", { "data-m2-selection-panel": "true", style: { flex: "0 0 auto", display: "flex", flexDirection: "column", gap: "6px", padding: "8px 12px", borderTop: "1px solid rgba(255,255,255,.12)" } },
-            h("div", { style: { color: "#a8b1be", fontSize: "11.5px" } },
-              locatorOf(ui.selection.target).kind === "element"
-                ? `已选元素${locatorOf(ui.selection.target).tag ? " <" + locatorOf(ui.selection.target).tag + ">" : ""}：${locatorOf(ui.selection.target).selector}`
-                : `已选文字（${(ui.selection.target.excerpt || "").length} 字）：${locatorOf(ui.selection.target).selector}`),
-            ui.selection.origin === "reloaded" || ui.selection.origin === "other-window"
-              ? h("p", {
-                  "data-m2-recovery-note": ui.selection.origin, role: "status",
-                  style: { margin: 0, color: "#a8b1be", fontSize: "11.5px", lineHeight: 1.5 },
-                }, ui.selection.origin === "reloaded"
-                  ? "页面已重新载入，页内高亮未恢复；已恢复上次有效指认，可继续引用。"
-                  : "另一窗口已更新指认，本页高亮未恢复；已同步该指认，可继续引用。")
-              : null,
-            h("div", { style: { display: "flex", gap: "8px" } },
-              h("button", { type: "button", "data-m2-insert": "true", onClick: insertCitation, disabled: Boolean(ui.busy || ui.inserted), style: { border: "1px solid #ff6b2c", borderRadius: "6px", background: "#ff6b2c", color: "#101318", cursor: ui.busy || ui.inserted ? "default" : "pointer", fontSize: "12px", fontWeight: 600, padding: "5px 12px" } }, ui.inserted ? "已放入输入框（未发送）" : "引用到下一句"),
-              h("button", { type: "button", "data-m2-cancel": "true", onClick: cancelSelection, disabled: Boolean(ui.busy), style: { border: "1px solid rgba(255,255,255,.2)", borderRadius: "6px", background: "transparent", color: "#a8b1be", cursor: ui.busy ? "default" : "pointer", fontSize: "12px", padding: "5px 12px" } }, "取消"),
-            ),
-            h("p", { role: "status", "data-m2-notice": "true", style: { margin: 0, color: tone, fontSize: "11.5px" } }, ui.notice || "引用只会进入输入框，不会自动发送。"),
-          )
-        : null,
-      staleTarget
-        ? h("div", { "data-m2-stale-target": "true", "data-m2-stale-reason": staleTarget.staleReason || "unknown", "data-m2-stale-receipt": staleTarget.receipt, role: "alert", style: { flex: "0 0 auto", display: "flex", flexDirection: "column", gap: "5px", padding: "8px 12px", borderTop: "1px solid rgba(240,184,102,.35)", background: "rgba(240,184,102,.07)", color: "#f0b866", fontSize: "11.5px", lineHeight: 1.55 } },
-            h("strong", { style: { fontSize: "12px" } }, "原指认已失效 · 回执 " + staleTarget.receipt),
-            h("span", { "data-m2-stale-reason-text": "true" }, staleReason + "旧回执不能带入，也不会自动重新定位；请从当前修订重新选取。"),
-            h("span", { style: { color: "#a8b1be", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: "10.5px", overflowWrap: "anywhere" } }, "原修订 " + staleTarget.revision + " → 当前修订 " + (artifact ? artifact.revision : "—")),
-            h("div", { style: { display: "flex", gap: "8px" } },
-              h("button", { type: "button", "data-m2-stale-dismiss": "true", onClick: dismissStaleTarget, disabled: Boolean(ui.busy), style: { border: "1px solid rgba(240,184,102,.5)", borderRadius: "6px", background: "transparent", color: "#f0b866", cursor: ui.busy ? "default" : "pointer", fontSize: "11.5px", padding: "3px 9px" } }, "清除失效指认"),
-            ),
-          )
-        : null,
-      h("div", { style: { flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "4px 12px 8px" } },
-        h("p", { role: "status", "data-m2-footer-notice": "true", style: { margin: 0, color: tone, fontSize: "11px", minWidth: 0 } }, ui.notice && !ui.selection ? ui.notice : ""),
-        h("button", { type: "button", "data-m2-pause": "true", onClick: togglePaused, style: { flex: "0 0 auto", border: "1px solid rgba(255,255,255,.2)", borderRadius: "6px", background: "transparent", color: "#7f8997", cursor: "pointer", fontSize: "11px", padding: "3px 9px" } }, ui.paused ? "恢复自动更新" : "暂停自动更新"),
-      ),
       );
     }
 

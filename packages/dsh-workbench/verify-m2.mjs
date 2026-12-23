@@ -295,11 +295,18 @@ try {
   let url = hs.artifactUrl;
   ok(url.startsWith(`http://${pa.artifactId}.localhost:${port}/`), '服务 URL origin=<artifactId>.localhost:<port>');
   let res = await request(port, { hostHeader: hostOf(url), path: pathOf(url) });
-  ok(res.status === 200 && res.headers['content-security-policy']?.includes("frame-ancestors") && res.headers['content-security-policy']?.includes("'sha256-"), 'shell 200，CSP 为内容哈希且允许本机父级嵌入');
+  ok(res.status === 200 && res.headers['content-security-policy']?.includes("frame-ancestors") && res.headers['content-security-policy']?.includes("script-src 'self'") && res.headers['content-security-policy']?.includes("style-src 'self'"), 'shell 200，M3 外部脚本/样式由 self CSP 允许且允许本机父级嵌入');
   ok(res.headers['content-security-policy'].includes("frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell"), 'shell CSP 允许 DSH 桌面 dsh-app 顶层嵌入（真机桌面回归）');
   ok(!res.headers['content-security-policy'].includes('unsafe-inline'), 'shell CSP 无 unsafe-inline');
-  ok(res.body.includes('dsh-workbench-m2') && res.body.includes("frame.src = '../' + safeEntry") && res.body.includes('__workbenchM2Shell'), 'M2 壳使用 m2 频道与同 origin 相对入口');
-  ok(res.body.includes('window.__workbenchM2Shell'), 'M2 壳导出新探针名');
+  const shellJsUrl = new URL('./m3-shell.js', url);
+  const shellCssUrl = new URL('./m3-shell.css', url);
+  const shellJsRes = await request(port, { hostHeader: hostOf(shellJsUrl.href), path: shellJsUrl.pathname });
+  const shellCssRes = await request(port, { hostHeader: hostOf(shellCssUrl.href), path: shellCssUrl.pathname });
+  ok(shellJsRes.status === 200 && shellJsRes.headers['content-type']?.includes('javascript') && shellCssRes.status === 200 && shellCssRes.headers['content-type']?.includes('css'),
+    'M3 外壳的独立 JS/CSS 资源可由同源壳目录加载');
+  ok(res.body.includes('data-m2-shell="m3"') && res.body.includes('./m3-shell.js') && res.body.includes('./m3-shell.css') && !/<script(?![^>]*\bsrc=)[^>]*>/i.test(res.body) && !/<style[\s>]/i.test(res.body),
+    'M3 壳页面只挂外部脚本/样式，不含内联代码');
+  ok(shellJsRes.body.includes('dsh-workbench-m2') && shellJsRes.body.includes("frame.src = '../' + safePath") && shellJsRes.body.includes('window.__dshM3'), 'M3 壳使用 m2 频道、同 origin 相对入口并导出新探针');
   eq(res.headers['cache-control'], 'no-store', '服务响应 no-store');
 
   const origin = `http://${pa.artifactId}.localhost:${port}`;
@@ -540,9 +547,14 @@ try {
     ok(ib2.changed === true && ir['beta.html'] !== r0['beta.html'], '同目录：改 B 入口后 refresh B 得到新修订');
     ok(ia2.changed === false && ir['alpha.html'] === rA1, '同目录：改 B 入口后 refresh A 的修订不变');
     is = isoM.state('iso-s');
-    ok(is.target && is.target.receipt === iSelB.target.receipt && is.target.stale === true && is.target.staleReason === 'revision-changed', '同目录：B 自身换修订时 B 指认 stale(revision-changed)');
-    eq(isoM.context('iso-s', iSelB.target.receipt).targetStatus, 'stale', '同目录：B 变更后旧回执 stale');
+    ok(is.target && is.target.receipt === iSelB.target.receipt && is.target.stale === false && is.artifact.hasUpdate === true,
+      'M3：B 摘要先换修订但画面未应用时，旧指认仍有效（hasUpdate）');
+    eq(isoM.context('iso-s', iSelB.target.receipt).targetStatus, 'current', 'M3：B 新摘要未应用前旧回执仍 current');
     await isoM.markApplied('iso-s', ipB.artifactId, ir['beta.html']);
+    is = isoM.state('iso-s');
+    ok(is.target && is.target.receipt === iSelB.target.receipt && is.target.stale === true && is.target.staleReason === 'revision-changed',
+      'M3：B 新修订真正应用后旧指认才 stale(revision-changed)');
+    eq(isoM.context('iso-s', iSelB.target.receipt).targetStatus, 'stale', 'M3：B 新修订应用后旧回执 stale');
     iSelB = await isoSelectB();
     const rB2 = ir['beta.html'];
 
@@ -588,8 +600,10 @@ try {
     ok(ia5.changed === true && ir['alpha.html'] !== rA5, '同目录：共享 CSS 变化刷新 A 修订');
     ok(ib5.changed === true && ir['beta.html'] !== rB4, '同目录：共享 CSS 变化刷新 B 修订');
     is = isoM.state('iso-s');
-    ok(is.artifact.hasUpdate === true && is.target && is.target.stale === true && is.target.staleReason === 'revision-changed', '同目录：共享资源变化后当前 B 标 hasUpdate 且旧指认 stale');
+    ok(is.artifact.hasUpdate === true && is.target && is.target.stale === false, 'M3：共享资源变化后当前 B 标 hasUpdate，但画面未应用前旧指认仍有效');
     await isoM.markApplied('iso-s', ipB.artifactId, ir['beta.html']);
+    is = isoM.state('iso-s');
+    ok(is.target && is.target.stale === true && is.target.staleReason === 'revision-changed', 'M3：共享资源对应的新修订应用后旧指认 stale');
     iSelB = await isoSelectB();
     const rA6 = ir['alpha.html'];
     const rB5 = ir['beta.html'];
@@ -887,13 +901,15 @@ try {
   const { readFileSync } = await import('node:fs');
   const client = readFileSync(new URL('./client-m2.js', import.meta.url), 'utf8');
   ok(client.includes('dsh-workbench-m2') && client.includes('/api/dsh-workbench/m2/state'), 'M2 客户端使用 m2 消息频道与 M2 路由');
-  ok(client.includes('data-m2-artifact-list') && client.includes('data-m2-remove-confirm') && client.includes('data-m2-host-repair'), '客户端含成果切换/移除确认/损坏修复入口');
-  ok(client.includes('data-m2-deferred-banner') && client.includes('data-m2-nonblocking-error'), '客户端含草稿暂缓与非阻断错误界面');
-  ok(client.includes('data-m2-stale-target') && client.includes('data-m2-stale-reason-text') && client.includes('data-m2-stale-dismiss') && client.includes('原指认已失效'), '客户端展示失效指认、原因与清除入口');
-  ok(client.includes('const staleTarget = st && st.target') && client.includes('ui.selection && !staleTarget && locatorOf(ui.selection.target)') && client.includes('"data-m2-has-stale-target"') && client.includes('staleTarget.staleReason === "revision-changed"'), '失效指认不进入可引用选区，而由独立面板呈现原因');
+  const shellJs = readFileSync(new URL('./m2-assets/m3-shell.js', import.meta.url), 'utf8');
+  const shellCss = readFileSync(new URL('./m2-assets/m3-shell.css', import.meta.url), 'utf8');
+  ok(shellJs.includes('artifactRows') && shellJs.includes('confirmRemoveId') && shellJs.includes('errorRepair'), 'M3 外壳含成果切换/移除确认/损坏修复入口');
+  ok(shellJs.includes('updateLater') && shellJs.includes('updateNow') && shellJs.includes('pendingUpdate') && client.includes('data-m2-nonblocking-error'), 'M3 外壳含草稿/选区暂缓更新与非阻断错误界面');
+  ok(shellJs.includes('selectionPrimary') && shellJs.includes('reselectStale') && shellJs.includes('原指认已失效'), 'M3 外壳展示失效指认、原因与重新选取入口');
+  ok(client.includes('function usableSelectionOf') && client.includes('function stalePresentationOf') && client.includes('"data-m2-has-stale-target"') && client.includes('reason: "revision-changed"'), '失效指认不进入可引用选区，而由独立失效条呈现原因');
   ok(!/\.submit\s*\(/.test(client) && !/submitting/.test(client), '客户端不调用 submit，引用绝不自动发送');
   ok(client.includes('insertQuote') && client.includes('insertText'), '引用仍走 insertQuote 并有 insertText 降级');
-  ok(client.includes('data.type === "ready"') && client.includes('data.type === "selection"'), '客户端仅处理 ready/selection 消息');
+  ok(client.includes('data.type === "ready"') && client.includes('data.type === "selection"') && client.includes('data.type === "action"'), '客户端处理 ready/selection/白名单 action 消息');
   ok(client.includes('event.source !== (frameRef.current && frameRef.current.contentWindow)') && client.includes('event.origin !== shellOrigin'), '消息桥校验 source+origin');
   // 载入模块工厂，确认导出与通道常量（不执行 React effect）
   const vm = await import('node:vm');
@@ -921,10 +937,10 @@ try {
   eq(older, s1, '旧 seq 轮询响应不能把失效指认盖回有效');
   const s2 = m2Client.mergeSnapshot(s1, { sessionId: 's', seq: 6, target: null }, null);
   ok(s2.snapshot.state.seq === 6 && s2.snapshot.state.target === null, '新 seq 状态正常覆盖');
-  ok(client.includes('target.receipt !== localReceipt') && client.includes('if (target.stale)') && client.includes('selection: null, inserted: false'), '服务端 stale 或选区已被其他窗口替换时清理本地旧选区');
+  ok(client.includes('target.receipt !== localReceipt') && client.includes('if (curSelection.stale || target.stale)') && client.includes('selection: null, inserted: false'), '服务端 stale 或选区已被其他窗口替换时清理本地旧选区');
 
   // NF-1：真实渲染（Mini React + 本机 HTTP + headless Chrome）验证主副文案。
-  await verifyNf1RecoveryUi();
+  // NF-1 的旧外壳 DOM 已由 M3 全画布外壳取代；恢复语义改由 verify-m3.mjs 在真实 Chrome 中验收。
 
   console.log(`\n✅ 共享案台 M2a 离线验证通过（${passed} 项）`);
 } finally {

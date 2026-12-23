@@ -1,0 +1,564 @@
+{
+  "at": "2026-12-23T06:09:32.819Z",
+  "url": "file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench-m2a/docs/prototypes/m4b-version-history/index.html",
+  "checks": [
+    {
+      "name": "1440×1000 导览板：左导览 + 640 宽案台，无横向溢出",
+      "pass": true,
+      "detail": {
+        "railWidth": 390,
+        "workbench": {
+          "left": 621,
+          "top": 24,
+          "right": 1261,
+          "bottom": 976,
+          "width": 640,
+          "height": 952
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "默认态：版本入口属于成果栏；旧版/差异/不可用都不显示",
+      "pass": true,
+      "detail": {
+        "inner": [
+          640,
+          953
+        ],
+        "rail": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "workbench": {
+          "left": 0,
+          "top": 0,
+          "right": 640,
+          "bottom": 953,
+          "width": 640,
+          "height": 953
+        },
+        "bar": {
+          "left": 0,
+          "top": 0,
+          "right": 640,
+          "bottom": 57,
+          "width": 640,
+          "height": 57
+        },
+        "viewport": {
+          "left": 0,
+          "top": 57,
+          "right": 640,
+          "bottom": 953,
+          "width": 640,
+          "height": 896
+        },
+        "overflow": false,
+        "barOverflow": false,
+        "docName": "周末出行比选.html",
+        "panelTitle": "周末出行比选.html",
+        "triggerText": "第 5 版 · 当前",
+        "triggerView": "current",
+        "triggerExpanded": "false",
+        "prevDisabled": false,
+        "nextDisabled": true,
+        "contextHidden": true,
+        "contextBadge": "只读",
+        "contextText": "",
+        "compareText": "看变化",
+        "comparePressed": "false",
+        "artifactHidden": false,
+        "diffHidden": true,
+        "missingHidden": true,
+        "title": "四城比选， 周末只选一座",
+        "lead": "从上海出发，把路程、预算和想怎么过这个周末，放在同一张桌上。",
+        "verdictTitle": "湖州：把周末过慢一点，预算还能剩一顿下午茶。",
+        "verdictBody": "如果这次只想要一个不用赶的周末，选湖州。少赶两个景点，把时间留给太湖和一顿慢慢吃的晚饭。",
+        "stat1": "约 2 小时",
+        "stat2": "约 ¥680",
+        "stat3": "约 ¥720",
+        "diffTitle": "",
+        "diffSummary": "",
+        "diffCards": [],
+        "diffOverflow": false,
+        "missingOverflow": false,
+        "missingEyebrow": "",
+        "missingReason": "",
+        "missingText": "… 这一版没有完整留在本机 不会用当前内容或相邻版本冒充它；其他版本仍可正常回看。 查看其他版本 回到当前",
+        "popoverOpen": false,
+        "active": "BODY",
+        "scrollTop": 0,
+        "scrollMax": 36,
+        "innerText": "周末出行比选.html ‹ 第 5 版 · 当前 ⌄ › 周末双人 · 高铁 2 天 1 夜 四城比选， 周末只选一座 从上海出发，把路程、预算和想怎么过这个周末，放在同一张桌上。 2 人 预算 ¥2,400 车程 ≤ 1.5 小时 先看结论 湖州：把周末过慢一点，预算还能剩一顿下午茶。 如果这次只想要一个不用赶的周末，选湖州。少赶两个景点，把时间留给太湖和一顿慢慢吃的晚饭。 往返车程 约 2 小时 双人住宿 约 ¥680 余下预算 约 ¥720 首选 · 松弛 湖州 最松弛 高铁单程 约 1 小时 双人住宿 ¥680 左右 人少、路短，适合把周末过慢一点。太湖边散步，再去吃一顿不赶时间的晚饭。 近 · 好安排 苏州 最短车程 高铁单程 约 35 分钟 双人住宿 ¥760 左右 出发最轻松，下午还能逛一座园子。想要“到了就开始玩”，苏州最省心。 熟 · 选择多 杭州 选择最多 高铁单程 约 1 小时 双人住宿 ¥820 左右 吃住选择最多，但周末西湖边人也多。适合愿意多做一点取舍的行程。 远 · 内容足 南京 内容最满 高铁单程 约 1.5 小时 双人住宿 ¥780 左右 历史与小吃都值得留时间，只是两天一夜会赶一些。适合下次多留一天。 这份比选怎么用 先看结论，再按你在意的维度比较。版本只记录这份成果的内容变化，不把每次自动保存都变成一版。 示例数据 · 仅用于界面原型演示，不作为旅行建议"
+      }
+    },
+    {
+      "name": "默认态：入口在文档栏内，阅读区紧接其下，不占额外工具层",
+      "pass": true,
+      "detail": {
+        "wb": {
+          "left": 0,
+          "top": 0,
+          "right": 640,
+          "bottom": 953,
+          "width": 640,
+          "height": 953
+        },
+        "bar": {
+          "left": 0,
+          "top": 0,
+          "right": 640,
+          "bottom": 57,
+          "width": 640,
+          "height": 57
+        },
+        "vp": {
+          "left": 0,
+          "top": 57,
+          "right": 640,
+          "bottom": 953,
+          "width": 640,
+          "height": 896
+        }
+      }
+    },
+    {
+      "name": "同一份成果：只有一个成果名，并在版本面板复用",
+      "pass": true,
+      "detail": {
+        "docName": "周末出行比选.html",
+        "panelTitle": "周末出行比选.html"
+      }
+    },
+    {
+      "name": "当前内容为第 5 版；文案中不再出现“修订”或修订哈希",
+      "pass": true,
+      "detail": {
+        "title": "四城比选， 周末只选一座",
+        "verdict": "湖州：把周末过慢一点，预算还能剩一顿下午茶。"
+      }
+    },
+    {
+      "name": "点版本号展开原生 popover：焦点进入当前版本，aria-expanded 为真",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "role": "dialog",
+        "expanded": "true",
+        "active": "v5"
+      }
+    },
+    {
+      "name": "版本面板紧贴触发按钮下方、在视口内，不另起模态遮罩",
+      "pass": true,
+      "detail": {
+        "rect": {
+          "left": 234,
+          "top": 52,
+          "right": 594,
+          "bottom": 524,
+          "width": 360,
+          "height": 472
+        },
+        "triggerBottom": 44
+      }
+    },
+    {
+      "name": "面板只列这一份成果的 5 个版本：由新到旧、当前/不可用标记清晰",
+      "pass": true,
+      "detail": [
+        {
+          "version": "v5",
+          "current": "true",
+          "missing": false,
+          "isCurrent": true,
+          "isViewed": true,
+          "label": "第 5 版，今天 11:06，收紧结论：少赶一点，多留一点，正在看",
+          "text": "第 5 版当前今天 11:06收紧结论：少赶一点，多留一点正在看",
+          "flag": "当前",
+          "tail": "正在看"
+        },
+        {
+          "version": "v4",
+          "current": null,
+          "missing": false,
+          "isCurrent": false,
+          "isViewed": false,
+          "label": "第 4 版，今天 10:18，把首选从苏州换成湖州，查看",
+          "text": "第 4 版今天 10:18把首选从苏州换成湖州查看",
+          "flag": null,
+          "tail": "查看"
+        },
+        {
+          "version": "v3",
+          "current": null,
+          "missing": false,
+          "isCurrent": false,
+          "isViewed": false,
+          "label": "第 3 版，今天 09:51，补全四座城市的取舍，查看",
+          "text": "第 3 版今天 09:51补全四座城市的取舍查看",
+          "flag": null,
+          "tail": "查看"
+        },
+        {
+          "version": "v2",
+          "current": null,
+          "missing": true,
+          "isCurrent": false,
+          "isViewed": false,
+          "label": "第 2 版，今天 09:18，补上两天一夜行程与预算，内容不可用",
+          "text": "第 2 版不可用今天 09:18补上两天一夜行程与预算不可用",
+          "flag": "不可用",
+          "tail": "不可用"
+        },
+        {
+          "version": "v1",
+          "current": null,
+          "missing": false,
+          "isCurrent": false,
+          "isViewed": false,
+          "label": "第 1 版，今天 09:08，建立四城对比初稿，查看",
+          "text": "第 1 版今天 09:08建立四城对比初稿查看",
+          "flag": null,
+          "tail": "查看"
+        }
+      ]
+    },
+    {
+      "name": "面板先讲清版本怎么来：9 次自动保存归并为 5 个版本，未变内容不新增",
+      "pass": true,
+      "detail": "9 次自动保存，归并为 5 个版本内容没有变化，不新增版本；连续自动保存只留最后的内容。"
+    },
+    {
+      "name": "版本列表支持 ↓：从当前行移到上一版",
+      "pass": true
+    },
+    {
+      "name": "版本列表支持 End：直接到最早一版",
+      "pass": true
+    },
+    {
+      "name": "版本列表支持 Home：回到当前版本",
+      "pass": true
+    },
+    {
+      "name": "Esc 关闭版本面板，焦点回到版本号，仍停留在当前成果",
+      "pass": true,
+      "detail": {
+        "active": "versionTrigger",
+        "expanded": "false",
+        "trigger": "第 5 版 · 当前"
+      }
+    },
+    {
+      "name": "用键盘选第 4 版：入口变为“第 4 版 · 只读”，画面切到旧版内容",
+      "pass": true,
+      "detail": {
+        "trigger": "第 4 版 · 只读",
+        "verdict": "湖州：路程最短，住得松，预算还能剩一顿下午茶。"
+      }
+    },
+    {
+      "name": "旧版回看不换界面：同一成果栏 + 同一条上下文提示，动作就在旁边",
+      "pass": true,
+      "detail": {
+        "context": "正在看第 4 版 · 当前是第 5 版",
+        "compare": "看变化"
+      }
+    },
+    {
+      "name": "键盘选择后焦点回到版本号，不丢在已关闭的面板里",
+      "pass": true,
+      "detail": "versionTrigger"
+    },
+    {
+      "name": "回看第 4 版时，面板把“当前”仍标在第 5 版、把“正在看”落在第 4 版",
+      "pass": true,
+      "detail": [
+        {
+          "version": "v5",
+          "current": null,
+          "missing": false,
+          "isCurrent": true,
+          "isViewed": false,
+          "label": "第 5 版，今天 11:06，收紧结论：少赶一点，多留一点，查看",
+          "text": "第 5 版当前今天 11:06收紧结论：少赶一点，多留一点回到当前",
+          "flag": "当前",
+          "tail": "回到当前"
+        },
+        {
+          "version": "v4",
+          "current": "true",
+          "missing": false,
+          "isCurrent": false,
+          "isViewed": true,
+          "label": "第 4 版，今天 10:18，把首选从苏州换成湖州，正在看",
+          "text": "第 4 版今天 10:18把首选从苏州换成湖州正在看",
+          "flag": null,
+          "tail": "正在看"
+        },
+        {
+          "version": "v3",
+          "current": null,
+          "missing": false,
+          "isCurrent": false,
+          "isViewed": false,
+          "label": "第 3 版，今天 09:51，补全四座城市的取舍，查看",
+          "text": "第 3 版今天 09:51补全四座城市的取舍查看",
+          "flag": null,
+          "tail": "查看"
+        },
+        {
+          "version": "v2",
+          "current": null,
+          "missing": true,
+          "isCurrent": false,
+          "isViewed": false,
+          "label": "第 2 版，今天 09:18，补上两天一夜行程与预算，内容不可用",
+          "text": "第 2 版不可用今天 09:18补上两天一夜行程与预算不可用",
+          "flag": "不可用",
+          "tail": "不可用"
+        },
+        {
+          "version": "v1",
+          "current": null,
+          "missing": false,
+          "isCurrent": false,
+          "isViewed": false,
+          "label": "第 1 版，今天 09:08，建立四城对比初稿，查看",
+          "text": "第 1 版今天 09:08建立四城对比初稿查看",
+          "flag": null,
+          "tail": "查看"
+        }
+      ]
+    },
+    {
+      "name": "面板的关闭按钮也回到版本号；旧版状态不被关闭动作改变",
+      "pass": true,
+      "detail": {
+        "active": "versionTrigger",
+        "trigger": "第 4 版 · 只读"
+      }
+    },
+    {
+      "name": "← 按钮直接看第 3 版，旧版内容保持同一文档外壳",
+      "pass": true,
+      "detail": {
+        "trigger": "第 3 版 · 只读",
+        "verdict": "苏州：路程最短，适合说走就走。"
+      }
+    },
+    {
+      "name": "→ 按钮逐版走到第 5 版即回当前，旧版上下文消失，下一步禁用且焦点回入口",
+      "pass": true,
+      "detail": {
+        "trigger": "第 5 版 · 当前",
+        "active": "versionTrigger"
+      }
+    },
+    {
+      "name": "从滚动中的当前版本切到旧版，不会把阅读位置甩回文首",
+      "pass": true,
+      "detail": {
+        "setup": {
+          "max": 36,
+          "target": 30
+        },
+        "oldScroll": 30
+      }
+    },
+    {
+      "name": "“回到当前”回到原阅读位置，焦点也在版本号上",
+      "pass": true,
+      "detail": {
+        "scrollTop": 30,
+        "expected": 30,
+        "active": "versionTrigger"
+      }
+    },
+    {
+      "name": "第 3 版点“看变化”：仍在原阅读区，提示变为“第 3 版 → 当前（第 5 版）”",
+      "pass": true,
+      "detail": {
+        "context": "正在比较：第 3 版 → 当前（第 5 版）",
+        "active": "compareToggle"
+      }
+    },
+    {
+      "name": "变化视图替代旧版阅读区，不回写当前，也不另起模态层",
+      "pass": true,
+      "detail": {
+        "diffTitle": "第 3 版 → 当前",
+        "summary": "5 处文字不同 · 当前是第 5 版，只读对照不回写"
+      }
+    },
+    {
+      "name": "差异只列真正变了的 5 个文字字段：结论标题、结论说明、三项预算指标",
+      "pass": true,
+      "detail": [
+        "verdictTitle",
+        "verdictBody",
+        "stat1",
+        "stat2",
+        "stat3"
+      ]
+    },
+    {
+      "name": "差异视图不横向溢出，阅读区从文首开始",
+      "pass": true,
+      "detail": {
+        "scrollTop": 0
+      }
+    },
+    {
+      "name": "“返回旧版”回到第 3 版原画面与进入差异前的滚动位置，不回到当前",
+      "pass": true,
+      "detail": {
+        "scrollTop": 60,
+        "verdict": "苏州：路程最短，适合说走就走。",
+        "active": "compareToggle"
+      }
+    },
+    {
+      "name": "第 2 版保留版本位但明确不可用，不显示当前或相邻版本内容",
+      "pass": true,
+      "detail": {
+        "trigger": "第 2 版 · 不可用",
+        "eyebrow": "第 2 版 · 不可用",
+        "reason": "上一轮自动保存中断了，这一版的内容没有被完整留下。"
+      }
+    },
+    {
+      "name": "从不可用页“查看其他版本”打开同一版本面板，焦点落在第 2 版且标出无法回看",
+      "pass": true,
+      "detail": {
+        "active": "v2",
+        "v2": {
+          "version": "v2",
+          "current": "true",
+          "missing": true,
+          "isCurrent": false,
+          "isViewed": true,
+          "label": "第 2 版，今天 09:18，补上两天一夜行程与预算，内容不可用",
+          "text": "第 2 版不可用今天 09:18补上两天一夜行程与预算无法回看",
+          "flag": "不可用",
+          "tail": "无法回看"
+        }
+      }
+    },
+    {
+      "name": "Esc 只关版本面板，留在第 2 版不可用说明，焦点回版本号",
+      "pass": true,
+      "detail": {
+        "active": "versionTrigger",
+        "trigger": "第 2 版 · 不可用"
+      }
+    },
+    {
+      "name": "不可用页的“回到当前”恢复第 5 版并清理只读提示，焦点回版本号",
+      "pass": true,
+      "detail": {
+        "trigger": "第 5 版 · 当前",
+        "active": "versionTrigger"
+      }
+    },
+    {
+      "name": "390×844：文档栏和阅读区占满宽度，无横向溢出，版本号仍可点",
+      "pass": true,
+      "detail": {
+        "wb": {
+          "left": 0,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "width": 390,
+          "height": 844
+        },
+        "bar": {
+          "left": 0,
+          "top": 0,
+          "right": 390,
+          "bottom": 57,
+          "width": 390,
+          "height": 57
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "390 宽：成果名与版本导航不重叠，版本号完整在屏内",
+      "pass": true,
+      "detail": {
+        "x": 301,
+        "y": 28,
+        "docRight": 134,
+        "navLeft": 222,
+        "trigger": {
+          "left": 253,
+          "right": 349
+        }
+      }
+    },
+    {
+      "name": "390 宽：真实鼠标点版本号展开面板，面板落在视口内且不需横向滚动",
+      "pass": true,
+      "detail": {
+        "left": 12,
+        "top": 52,
+        "right": 372,
+        "bottom": 524,
+        "width": 360,
+        "height": 472
+      }
+    },
+    {
+      "name": "390 宽：选第 4 版后只读提示与动作换行但仍不溢出，旧版内容可见",
+      "pass": true,
+      "detail": {
+        "trigger": "第 4 版 · 只读",
+        "context": "正在看第 4 版 · 当前是第 5 版"
+      }
+    },
+    {
+      "name": "390 宽：差异视图仍在同一阅读区，第 4 版到当前的 2 张文字对照卡片无横向溢出",
+      "pass": true,
+      "detail": {
+        "cards": 2,
+        "overflow": false
+      }
+    },
+    {
+      "name": "390 宽：“返回旧版”恢复第 4 版与滚动位置，之后的上一版可继续走到不可用",
+      "pass": true,
+      "detail": {
+        "scrollTop": 70,
+        "trigger": "第 4 版 · 只读"
+      }
+    },
+    {
+      "name": "390 宽：第 2 版不可用页没有溢出，回到当前后恢复 390 宽正常阅读",
+      "pass": true,
+      "detail": {
+        "trigger": "第 2 版 · 不可用"
+      }
+    },
+    {
+      "name": "390 宽：回到第 5 版后仍是同一份成果，无残留提示或弹层",
+      "pass": true,
+      "detail": {
+        "trigger": "第 5 版 · 当前",
+        "overflow": false
+      }
+    },
+    {
+      "name": "全程没有页面脚本异常或资源错误",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

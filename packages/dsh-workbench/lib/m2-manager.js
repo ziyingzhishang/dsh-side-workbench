@@ -10,12 +10,29 @@ import {
   validateWorkbenchRecord, makeTarget, newReceipt, buildM2Citation, publicTarget,
   M2_SCHEMA_VERSION, M2_MAX_WATCHERS, HTML_TYPE, HTML_ADAPTER_ID, HTML_VIEWER_ID, HTML_LAYOUT,
 } from '../../workbench-core/index.js';
+import { HistoryStore, HISTORY_POLICY, buildHistoryDiff, publicHistory } from './m4-history.js';
+import {
+  VERSION_POLICY, publicVersions, publicVersionPolicy, migrateHistoryToVersions,
+  normalizeUnavailableReason, summarizeVersionChange,
+} from './m4-versions.js';
 
 const HTML_EXT = new Set(['.html', '.htm']);
 const MAX_WALK_DEPTH = 8;
 const MAX_WALK_FILES = 1000;
 const SKIP_DIRS = new Set(['node_modules', '.git', '.hg', '.svn']);
 const STORAGE_DOMAIN_NAME = 'side_workbench';
+
+// M3：文件修订可以先到，但用户画面仍可能停在上一修订（尤其在“稍后”处理更新提示时）。
+// 指认是否有效要对着“实际已应用/正在查看的修订”判断，而不是一发现新文件摘要就判死。
+// reportApplied 之前的旧数据可能没有 viewedRevision；此时退回当前摘要，保持 M2 语义。
+function viewedRevisionOf(artifact) {
+  return artifact.viewedRevision || artifact.revision;
+}
+
+function targetIsUsable(artifact, target, available = true) {
+  return Boolean(available && target && !target.stale
+    && target.revision === viewedRevisionOf(artifact));
+}
 
 // 修订范围 = 入口 + 它自己（含传递）引用的资源。只做静态相对路径扫描：不解析运行时才拼出的
 // 地址、不跟随绝对 URL；另一个 HTML 入口是独立成果边界，永远不算依赖。这样同目录注册多少
@@ -184,7 +201,7 @@ function httpSafeMessage(err) {
 }
 
 export class M2Manager {
-  constructor({ now, randomHex, debounceMs = 100, storageFacility = null, port = 45831 } = {}) {
+  constructor({ now, randomHex, debounceMs = 100, versionIdleMs = VERSION_POLICY.idleMs, storageFacility = null, port = 45831, historyRoot = null } = {}) {
     this._now = now || (() => Date.now());
     this._randomHex = randomHex || (() => randomBytes(4).toString('hex'));
     this._debounceMs = debounceMs;
@@ -202,6 +219,20 @@ export class M2Manager {
     this._queue = Promise.resolve();
     this._disposed = false;
     this._storageRepaired = false;
+    this._historyPolicy = { maxRevisions: HISTORY_POLICY.maxRevisions, retentionDays: HISTORY_POLICY.retentionDays, maxFiles: HISTORY_POLICY.maxFiles, maxSnapshotBytes: HISTORY_POLICY.maxSnapshotBytes };
+    this._historyStore = null;
+    this._versionIdleMs = Number.isFinite(versionIdleMs) && versionIdleMs > 0 ? versionIdleMs : VERSION_POLICY.idleMs;
+    this._versionPolicy = {
+      maxVersions: VERSION_POLICY.maxVersions,
+      retentionDays: VERSION_POLICY.retentionDays,
+      idleMs: this._versionIdleMs,
+    };
+    this._versionTimers = new Map(); // artifactId -> { timer, seq }
+    this._versionTimerSeq = 0;
+    if (historyRoot) {
+      try { this._historyStore = new HistoryStore({ root: historyRoot, now: this._now }); }
+      catch { this._historyStore = null; }
+    }
   }
 
   // ———————————————————— 持久层 ————————————————————
@@ -267,6 +298,8 @@ export class M2Manager {
       try { entry.watcher.close(); } catch { /* 忽略 */ }
     }
     this._watchers.clear();
+    for (const entry of this._versionTimers.values()) clearTimeout(entry.timer);
+    this._versionTimers.clear();
     this._watchUnavailable.clear();
     this._sessions.clear();
     this._workbenches.clear();
@@ -290,7 +323,9 @@ export class M2Manager {
     const workbenches = domain.table('workbenches');
     for (const [, rec] of workbenches.entries()) {
       validateWorkbenchRecord(rec);
-      this._workbenches.set(rec.id, structuredClone(rec));
+      const loaded = structuredClone(rec);
+      if (!Array.isArray(loaded.history)) loaded.history = [];
+      this._workbenches.set(rec.id, loaded);
     }
     for (const [, rec] of sessions.entries()) {
       validateSessionRecord(rec);
@@ -300,13 +335,41 @@ export class M2Manager {
     this._storage = { ok: true, status: 'ready', error: null, canRepair: false, repaired: this._storageRepaired };
     // 恢复时必须重新做 realpath/存在性/摘要校验，不能相信落盘时的旧摘要。
     await this._run(async () => {
+      const historyDirty = new Set();
+      // M4b：先把旧 M4a 的 history 迁移成版本线，并把上次未到期的 pending
+      // 在重新测量之前提交；迁移/提交结果落盘，后续启动不重复迁移。
+      for (const [id, wb] of [...this._workbenches]) {
+        let dirty = false;
+        if (!wb.versions && Array.isArray(wb.history) && wb.history.length > 0) {
+          wb.versions = migrateHistoryToVersions(wb.history);
+          dirty = true;
+        }
+        if (wb.versions) {
+          if (wb.versions.pending && this._commitPendingVersion(wb, this._now())) dirty = true;
+          if (this._pruneVersionLine(wb, this._now())) dirty = true;
+          const before = Array.isArray(wb.history) ? wb.history : [];
+          const pruned = this._pruneHistory(wb, before, null, this._now());
+          if (pruned.length !== before.length) dirty = true;
+          wb.history = pruned;
+        }
+        if (dirty) {
+          validateWorkbenchRecord(wb);
+          await this._put('workbenches', id, wb);
+        }
+      }
       for (const sessionId of [...this._sessions.keys()]) {
-        const changed = this._recoverSession(sessionId);
+        const changed = this._recoverSession(sessionId, historyDirty);
         if (changed) {
           const next = this._sessions.get(sessionId);
           validateSessionRecord(next);
           await this._put('sessions', sessionId, next);
         }
+      }
+      for (const id of historyDirty) {
+        const wb = this._workbenches.get(id);
+        if (!wb) continue;
+        validateWorkbenchRecord(wb);
+        await this._put('workbenches', id, wb);
       }
     });
     this._syncWatchers();
@@ -424,9 +487,10 @@ export class M2Manager {
     return real;
   }
 
-  _digest(entryPath) {
+  /** 一次遍历同时得到修订摘要和文件内容，供快照捕获使用（避免摘要与快照分两次读导致错配）。 */
+  _measureRevision(entryPath) {
     const root = dirname(entryPath);
-    const list = new Map(); // abs -> { rel, hash }
+    const list = new Map(); // abs -> { rel, hash, content }
     const queue = [{ abs: entryPath, depth: 0 }];
     while (queue.length > 0 && list.size < MAX_WALK_FILES) {
       const { abs, depth } = queue.shift();
@@ -434,7 +498,7 @@ export class M2Manager {
       let content;
       try { content = readFileSync(abs); }
       catch (err) { if (abs === entryPath) throw err; continue; }
-      list.set(abs, { rel: relative(root, abs).split(sep).join('/'), hash: createHash('sha256').update(content).digest('hex') });
+      list.set(abs, { rel: relative(root, abs).split(sep).join('/'), hash: createHash('sha256').update(content).digest('hex'), content });
       if (depth >= MAX_WALK_DEPTH) continue;
       let refs;
       try { refs = this._references(abs, content); } catch { continue; }
@@ -449,7 +513,318 @@ export class M2Manager {
     const entries = [...list.values()].sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
     const h = createHash('sha256');
     for (const { rel, hash } of entries) h.update(rel).update('\u0000').update(hash).update('\n');
-    return h.digest('hex');
+    const digest = h.digest('hex');
+    return { digest, revision: makeRevisionId(digest), files: entries };
+  }
+
+  _digest(entryPath) { return this._measureRevision(entryPath).digest; }
+
+  // ———————————————————— M4a 只读修订历史 ————————————————————
+
+  _pruneHistory(workbench, history, currentRevision, now) {
+    const versions = workbench && workbench.versions;
+    if (versions && Array.isArray(versions.items)) {
+      // M4b：history 只保留版本线仍引用（含 pending 与本次测量）的快照条目；
+      // 被版本保留策略删掉的旧版本，其 history 条目与快照一起回收。
+      const referenced = new Set();
+      for (const item of versions.items) referenced.add(item.revision);
+      if (versions.pending) referenced.add(versions.pending.revision);
+      if (typeof currentRevision === 'string') referenced.add(currentRevision);
+      const kept = [];
+      const keptRevisions = new Set();
+      for (const e of history) {
+        if (!referenced.has(e.revision) || keptRevisions.has(e.revision)) continue;
+        kept.push(e);
+        keptRevisions.add(e.revision);
+      }
+      if (this._historyStore) {
+        for (const e of history) {
+          if (!keptRevisions.has(e.revision)) this._historyStore.removeRevision(workbench.id, e.revision);
+        }
+      }
+      return kept;
+    }
+    // 兼容尚无 versions 的旧记录：沿用 M4a 的 20 条/30 天裁剪。
+    const maxRevisions = Math.max(1, this._historyPolicy.maxRevisions);
+    const cutoff = now - this._historyPolicy.retentionDays * 24 * 60 * 60 * 1000;
+    let keep = history.filter((e) => e.revision === currentRevision || e.at >= cutoff);
+    if (keep.length > maxRevisions) {
+      const current = keep.find((e) => e.revision === currentRevision);
+      const others = keep.filter((e) => e.revision !== currentRevision).sort((a, b) => b.at - a.at);
+      keep = [...(current ? [current] : []), ...others.slice(0, Math.max(0, maxRevisions - (current ? 1 : 0)))];
+    }
+    const kept = new Set(keep.map((e) => e.revision));
+    for (const e of history) {
+      if (!kept.has(e.revision) && this._historyStore) this._historyStore.removeRevision(workbench.id, e.revision);
+    }
+    return keep.slice().sort((a, b) => (a.at - b.at) || (a.revision < b.revision ? -1 : a.revision > b.revision ? 1 : 0));
+  }
+
+  /**
+   * 确保本次测量的修订进入历史：旧当前若从未被捕获则诚实记 not-captured，新修订尽力捕获。
+   * 只有真正的元数据变化才返回 true；调用方负责把 workbench 记录持久化。
+   */
+  _updateHistoryForMeasurement(workbench, { previousRevision, previousEntryName, previousAt, revision, entryName, files, now }) {
+    if (!workbench) return false;
+    let history = Array.isArray(workbench.history) ? workbench.history : [];
+    let dirty = false;
+    if (previousRevision && previousRevision !== revision && !history.some((e) => e.revision === previousRevision)) {
+      history = [...history, {
+        revision: previousRevision, state: 'not-captured', at: Number.isFinite(previousAt) && previousAt > 0 ? previousAt : now,
+        entryName: previousEntryName || workbench.entryName, fileCount: 0, totalBytes: 0, reason: null,
+      }];
+      dirty = true;
+    }
+    if (!history.some((e) => e.revision === revision)) {
+      const totalBytes = (files || []).reduce((sum, f) => sum + (f && f.content ? f.content.length : 0), 0);
+      const captured = this._historyStore
+        ? this._historyStore.capture({ artifactId: workbench.id, revision, entryName, files: files || [], at: now })
+        : { state: 'incomplete', reason: 'not-stored', fileCount: (files || []).length, totalBytes };
+      history = [...history, {
+        revision, state: captured.state, at: now, entryName,
+        fileCount: captured.fileCount || 0, totalBytes: captured.totalBytes || 0,
+        reason: captured.state === 'complete' ? null : (captured.reason || 'write-failed'),
+      }];
+      dirty = true;
+    }
+    if (!dirty) return false;
+    workbench.history = this._pruneHistory(workbench, history, revision, now);
+    return true;
+  }
+
+  // ———————————————————— M4b 版本线（归并提交） ————————————————————
+
+  _clearVersionTimer(artifactId) {
+    const entry = this._versionTimers.get(artifactId);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    this._versionTimers.delete(artifactId);
+  }
+
+  /** pending 变化或建立时重置空闲计时；相同摘要的重复测量不走这里。 */
+  _scheduleVersionTimer(artifactId) {
+    this._clearVersionTimer(artifactId);
+    const seq = ++this._versionTimerSeq;
+    const timer = setTimeout(() => {
+      const cur = this._versionTimers.get(artifactId);
+      if (!cur || cur.timer !== timer || cur.seq !== seq) return;
+      this._flushPendingVersion(artifactId, seq).catch(() => { /* state/storage 可见 */ });
+    }, this._versionIdleMs);
+    if (typeof timer.unref === 'function') timer.unref();
+    this._versionTimers.set(artifactId, { timer, seq });
+  }
+
+  /** 稳定边界：提交当前 pending。seq 非空时若期间又排了新的计时器则放弃，交给新边界。 */
+  async _flushPendingVersion(artifactId, seq = null) {
+    if (!this._domain) return false;
+    return this._run(async () => {
+      if (!this._domain) return false;
+      if (seq !== null) {
+        const cur = this._versionTimers.get(artifactId);
+        // 计时器对象在回调后仍留在 map 中，直到真正轮到本次提交：
+        // 期间相同摘要的重复测量看到它就不会重置计时；若摘要被替换/改回当前版，
+        // 调度逻辑会删掉/换掉它，这里发现 seq 或对象不再匹配就直接交给新边界。
+        if (!cur || cur.seq !== seq) return false;
+        this._versionTimers.delete(artifactId);
+      }
+      const wb = this._workbenches.get(artifactId);
+      if (!wb || !wb.versions || !wb.versions.pending) return false;
+      if (!this._commitPendingVersion(wb, this._now())) return false;
+      const now = this._now();
+      this._pruneVersionLine(wb, now);
+      const before = Array.isArray(wb.history) ? wb.history : [];
+      const pruned = this._pruneHistory(wb, before, null, now);
+      if (pruned.length !== before.length) wb.history = pruned;
+      validateWorkbenchRecord(wb);
+      await this._put('workbenches', artifactId, wb);
+      for (const [sessionId, s] of this._sessions) if (s.artifacts[artifactId]) this._bump(sessionId);
+      return true;
+    });
+  }
+
+  /** 强制提交一件成果的 pending（切换/离开/启动恢复）。已无 pending 时返回 false。 */
+  _commitWorkbenchPending(workbench, now) {
+    if (!workbench || !workbench.versions || !workbench.versions.pending) return false;
+    const pendingRevision = workbench.versions.pending.revision;
+    const dirty = this._commitPendingVersion(workbench, now);
+    this._clearVersionTimer(workbench.id);
+    if (!dirty) return false;
+    this._pruneVersionLine(workbench, now);
+    const before = Array.isArray(workbench.history) ? workbench.history : [];
+    const pruned = this._pruneHistory(workbench, before, pendingRevision, now);
+    if (pruned.length !== before.length) workbench.history = pruned;
+    return true;
+  }
+
+  /**
+   * 把 pending 与当前版比较后提交：同摘要直接丢弃，否则分配下一个只增的编号。
+   * 捕获状态来自 history 条目；没有快照存储/捕获失败时提交 unavailable 占位。
+   */
+  _commitPendingVersion(workbench, now) {
+    const versions = workbench && workbench.versions;
+    if (!versions || !versions.pending || !Array.isArray(versions.items)) return false;
+    const pending = versions.pending;
+    const items = versions.items;
+    const current = items.length > 0 ? items[items.length - 1] : null;
+    if (current && current.revision === pending.revision) {
+      versions.pending = null;
+      this._clearVersionTimer(workbench.id);
+      return true;
+    }
+    const entry = (Array.isArray(workbench.history) ? workbench.history : []).find((e) => e.revision === pending.revision) || null;
+    const complete = Boolean(entry && entry.state === 'complete');
+    const number = Number.isInteger(versions.nextNumber) && versions.nextNumber > 0 ? versions.nextNumber : (current ? current.number + 1 : 1);
+    const next = {
+      id: 'v' + number,
+      number,
+      revision: pending.revision,
+      committedAt: now,
+      state: complete ? 'complete' : 'unavailable',
+      entryName: entry && entry.entryName ? entry.entryName : pending.entryName,
+      summary: '更新了页面内容',
+      reason: complete ? null : normalizeUnavailableReason(entry && entry.reason, entry && entry.state === 'not-captured' ? 'not-captured' : (entry ? 'missing-snapshot' : 'not-captured')),
+    };
+    next.summary = summarizeVersionChange({ store: this._historyStore, artifactId: workbench.id, previous: current, current: next });
+    items.push(next);
+    versions.currentId = next.id;
+    versions.nextNumber = number + 1;
+    versions.pending = null;
+    this._clearVersionTimer(workbench.id);
+    return true;
+  }
+
+  /** 最多 20 版 / 30 天；当前版始终保留；nextNumber 只增不减。 */
+  _pruneVersionLine(workbench, now) {
+    const versions = workbench && workbench.versions;
+    if (!versions || !Array.isArray(versions.items) || versions.items.length === 0) return false;
+    const items = versions.items;
+    const current = items.find((v) => v.id === versions.currentId) || items[items.length - 1];
+    if (!current) return false;
+    const cutoff = now - this._versionPolicy.retentionDays * 24 * 60 * 60 * 1000;
+    let kept = items.filter((v) => v.id === current.id || v.committedAt >= cutoff);
+    const maxVersions = Math.max(1, this._versionPolicy.maxVersions);
+    if (kept.length > maxVersions) kept = kept.slice(kept.length - maxVersions);
+    if (kept.length === items.length) return false;
+    versions.items = kept;
+    const last = kept[kept.length - 1];
+    if (last && versions.currentId !== last.id) versions.currentId = last.id;
+    return true;
+  }
+
+  /** 首次测量：不用迁移假装历史，直接用本次测量的快照状态建立 v1（初始版）。 */
+  _initVersionLine(workbench, { revision, entryName, now }) {
+    const entry = (Array.isArray(workbench.history) ? workbench.history : []).find((e) => e.revision === revision) || null;
+    const complete = Boolean(entry && entry.state === 'complete');
+    const old = workbench.versions;
+    const number = old && Number.isInteger(old.nextNumber) && old.nextNumber > 1 ? old.nextNumber : 1;
+    const item = {
+      id: 'v' + number,
+      number,
+      revision,
+      committedAt: now,
+      state: complete ? 'complete' : 'unavailable',
+      entryName: entry && entry.entryName ? entry.entryName : entryName,
+      summary: '初始版本',
+      reason: complete ? null : normalizeUnavailableReason(entry && entry.reason, entry && entry.state === 'not-captured' ? 'not-captured' : (entry ? 'missing-snapshot' : 'not-captured')),
+    };
+    workbench.versions = {
+      currentId: item.id,
+      nextNumber: number + 1,
+      items: [item],
+      pending: null,
+    };
+    this._clearVersionTimer(workbench.id);
+    return true;
+  }
+
+  /**
+   * 把一次测量接到版本线：与当前版相同则丢弃 pending；否则替换 pending 并重置计时。
+   * 相同 pending 的重复测量不改 since/updatedAt，也不重置计时。
+   */
+  _noteMeasuredRevision(workbench, { revision, entryName, now }) {
+    const versions = workbench.versions;
+    const items = versions.items;
+    const current = items.find((v) => v.id === versions.currentId) || items[items.length - 1];
+    if (!current) return false;
+    if (revision === current.revision) {
+      if (versions.pending) {
+        versions.pending = null;
+        this._clearVersionTimer(workbench.id);
+        return true;
+      }
+      if (this._versionTimers.has(workbench.id)) this._clearVersionTimer(workbench.id);
+      return false;
+    }
+    const pending = versions.pending;
+    if (pending && pending.revision === revision) {
+      // 没有新摘要：不更新 updatedAt、不重置计时；计时器意外缺失时才补一个。
+      if (!this._versionTimers.has(workbench.id)) this._scheduleVersionTimer(workbench.id);
+      return false;
+    }
+    versions.pending = {
+      revision,
+      entryName: entryName || workbench.entryName,
+      since: now,
+      updatedAt: now,
+    };
+    this._scheduleVersionTimer(workbench.id);
+    return true;
+  }
+
+  /**
+   * 测量后的统一入口：捕获 history → 维护版本线 → 裁剪版本与 history → 持久化由调用方负责。
+   * 返回 workbench 元数据是否变化。
+   */
+  _updateHistoryAndVersions(workbench, args) {
+    if (!workbench) return false;
+    const { revision, entryName, now } = args;
+    let dirty = this._updateHistoryForMeasurement(workbench, args);
+    const versions = workbench.versions;
+    if (!versions || !Array.isArray(versions.items) || versions.items.length === 0) {
+      if (this._initVersionLine(workbench, { revision, entryName, now })) dirty = true;
+    } else if (this._noteMeasuredRevision(workbench, { revision, entryName, now })) {
+      dirty = true;
+    }
+    if (this._pruneVersionLine(workbench, now)) dirty = true;
+    const before = Array.isArray(workbench.history) ? workbench.history : [];
+    const pruned = this._pruneHistory(workbench, before, revision, now);
+    if (pruned.length !== before.length) dirty = true;
+    workbench.history = pruned;
+    return dirty;
+  }
+
+  _historyOf(artifactId) {
+    const wb = this._workbenches.get(artifactId);
+    return wb && Array.isArray(wb.history) ? wb.history : [];
+  }
+
+  _historyEntry(artifactId, revision) {
+    return this._historyOf(artifactId).find((e) => e.revision === revision) || null;
+  }
+
+  /** 只读快照文件：仅完整且确实存在于历史中的修订可读；调用方限制扩展名/CSP。 */
+  historySnapshotFile(artifactId, revision, rel) {
+    if (!this._historyStore || !this._historyEntry(artifactId, revision)) return null;
+    const entry = this._historyEntry(artifactId, revision);
+    if (!entry || entry.state !== 'complete') return null;
+    return this._historyStore.readEntry(artifactId, revision, rel);
+  }
+
+  /** 历史文本差异：只比较两个已经保存在本机的完整快照，不读取当前文件。 */
+  historyDiff(artifactId, fromRevision, toRevision) {
+    if (!this._historyStore) return { ok: false, error: { code: 'SNAPSHOT_UNAVAILABLE', message: '本机快照存储不可用' } };
+    if (typeof fromRevision !== 'string' || typeof toRevision !== 'string') return { ok: false, error: { code: 'INVALID_ARGUMENT', message: '缺少修订参数' } };
+    const from = this._historyEntry(artifactId, fromRevision);
+    const to = this._historyEntry(artifactId, toRevision);
+    if (!from || !to || from.state !== 'complete' || to.state !== 'complete') return { ok: false, error: { code: 'SNAPSHOT_UNAVAILABLE', message: '所选修订没有可用快照' } };
+    const before = this._historyStore.readManifest(artifactId, fromRevision);
+    const after = this._historyStore.readManifest(artifactId, toRevision);
+    if (!before || !after) return { ok: false, error: { code: 'SNAPSHOT_UNAVAILABLE', message: '快照文件缺失或不完整' } };
+    try {
+      return buildHistoryDiff({ artifactId, from, to, before, after, store: this._historyStore });
+    } catch {
+      return { ok: false, error: { code: 'SNAPSHOT_UNAVAILABLE', message: '读取快照差异失败' } };
+    }
   }
 
   _sanitizeFsError(err) {
@@ -500,7 +875,7 @@ export class M2Manager {
   _bump(sessionId) { this._ensureRuntime(sessionId).seq += 1; }
 
   /** 启动/重开域后的恢复：重算每个成果摘要；离线变化标旧指认过期，文件缺失标不可用。 */
-  _recoverSession(sessionId) {
+  _recoverSession(sessionId, historyDirty) {
     const session = this._sessions.get(sessionId);
     if (!session) return false;
     let changed = false;
@@ -510,8 +885,17 @@ export class M2Manager {
       const artifact = session.artifacts[id];
       try {
         const { pathReal } = this._checkArtifact(session, artifact);
-        const revision = makeRevisionId(this._digest(pathReal));
+        const measured = this._measureRevision(pathReal);
+        const revision = measured.revision;
+        const previousRevision = artifact.revision;
+        const previousEntryName = artifact.entryName;
+        const previousAt = artifact.revisionChangedAt;
         if (revision !== artifact.revision) { artifact.revision = revision; artifact.revisionChangedAt = this._now(); changed = true; }
+        const wb = this._workbenches.get(id);
+        if (this._updateHistoryAndVersions(wb, {
+          previousRevision, previousEntryName, previousAt, revision, entryName: artifact.entryName,
+          files: measured.files, now: this._now(),
+        }) && historyDirty) historyDirty.add(id);
         this._setAvailability(sessionId, id, true, null, null);
       } catch (err) {
         this._setAvailability(sessionId, id, false, httpSafeMessage(err), err.code || null);
@@ -537,9 +921,10 @@ export class M2Manager {
   async present({ sessionId, cwd, path, title }) {
     this._requireDomain();
     const v = this._validatePresent({ cwd, path });
-    let revision;
-    try { revision = makeRevisionId(this._digest(v.pathReal)); }
+    let measured;
+    try { measured = this._measureRevision(v.pathReal); }
     catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取成果目录失败：' + this._sanitizeFsError(err)); }
+    const revision = measured.revision;
     const result = await this._run(async () => {
       this._requireDomain();
       const existingSession = this._sessions.get(sessionId);
@@ -558,6 +943,9 @@ export class M2Manager {
         wbChanged = true;
       }
       const existingArtifact = wb ? (session.artifacts[wb.id] || null) : null;
+      const previousRevision = existingArtifact ? existingArtifact.revision : null;
+      const previousEntryName = existingArtifact ? existingArtifact.entryName : null;
+      const previousAt = existingArtifact ? existingArtifact.revisionChangedAt : null;
       if (!wb) {
         let id;
         do { id = 'wb-' + this._randomHex(); } while (this._workbenches.has(id) || session.artifacts[id]);
@@ -580,11 +968,24 @@ export class M2Manager {
         if (cleanTitle && artifact.title !== cleanTitle) artifact.title = cleanTitle;
         if (artifact.revision !== revision) {
           artifact.revision = revision; artifact.revisionChangedAt = this._now();
-          if (artifact.target && !artifact.target.stale) { artifact.target.stale = true; artifact.target.staleReason = 'revision-changed'; }
+          // 新摘要不等于新画面：M3 允许旧画面在有效指认存在时先提示、稍后再更新。
+          // 旧指认在 reportApplied(新修订) 或重启恢复时失效。
         }
         artifact.path = v.pathReal; artifact.entryName = v.entryName;
       }
+      if (this._updateHistoryAndVersions(wb, {
+        previousRevision, previousEntryName, previousAt, revision, entryName: v.entryName,
+        files: measured.files, now: this._now(),
+      })) wbChanged = true;
       const previousCurrent = session.currentId;
+      // 切到别的成果前，先把离开成果的 pending 归并提交（不让等待中的编辑丢在切换后）。
+      if (previousCurrent && previousCurrent !== wb.id) {
+        const oldWb = this._workbenches.get(previousCurrent);
+        if (oldWb && this._commitWorkbenchPending(oldWb, this._now())) {
+          validateWorkbenchRecord(oldWb);
+          await this._put('workbenches', oldWb.id, oldWb);
+        }
+      }
       const refocused = !created && previousCurrent === wb.id;
       if (previousCurrent !== wb.id) { this._revokeSessionCaps(sessionId); session.currentId = wb.id; }
       const revisionChanged = created || existingArtifact?.revision !== revision;
@@ -630,20 +1031,38 @@ export class M2Manager {
       const session = structuredClone(old);
       const artifact = session.artifacts[artifactId];
       const rt = this._ensureRuntime(sessionId);
+      const switching = old.currentId !== artifactId;
+      // 切换成果时先提交上一成果的 pending（稳定边界被切换动作提前）。
+      if (switching && old.currentId) {
+        const oldWb = this._workbenches.get(old.currentId);
+        if (oldWb && this._commitWorkbenchPending(oldWb, this._now())) {
+          validateWorkbenchRecord(oldWb);
+          await this._put('workbenches', oldWb.id, oldWb);
+        }
+      }
       let changed = false;
+      let historyDirty = false;
       try {
         const { pathReal } = this._checkArtifact(session, artifact);
-        const revision = makeRevisionId(this._digest(pathReal));
+        const measured = this._measureRevision(pathReal);
+        const revision = measured.revision;
+        const previousRevision = artifact.revision;
+        const previousEntryName = artifact.entryName;
+        const previousAt = artifact.revisionChangedAt;
         if (revision !== artifact.revision) {
           artifact.revision = revision; artifact.revisionChangedAt = this._now(); changed = true;
-          if (artifact.target && !artifact.target.stale) { artifact.target.stale = true; artifact.target.staleReason = 'revision-changed'; changed = true; }
+          // 同 present：保留指认，等新修订真正应用到画面后再失效。
         }
+        const wb = this._workbenches.get(artifactId);
+        historyDirty = this._updateHistoryAndVersions(wb, {
+          previousRevision, previousEntryName, previousAt, revision, entryName: artifact.entryName,
+          files: measured.files, now: this._now(),
+        });
         this._setAvailability(sessionId, artifactId, true, null, null);
       } catch (err) {
         this._setAvailability(sessionId, artifactId, false, httpSafeMessage(err), err.code || null);
         if (artifact.target && !artifact.target.stale) { artifact.target.stale = true; artifact.target.staleReason = 'unavailable'; changed = true; }
       }
-      const switching = old.currentId !== artifactId;
       if (switching) {
         this._revokeSessionCaps(sessionId);
         session.currentId = artifactId;
@@ -651,10 +1070,16 @@ export class M2Manager {
         rt.timing = { firstSignalAt: null, stableAt: null, appliedAt: null, lastLatencyMs: null };
       }
       rt.status = 'ready'; rt.error = null;
+      if (historyDirty) {
+        const wb = this._workbenches.get(artifactId);
+        if (wb) { validateWorkbenchRecord(wb); await this._put('workbenches', artifactId, wb); }
+      }
       if (changed || switching) {
         validateSessionRecord(session);
         await this._put('sessions', sessionId, session);
         this._sessions.set(sessionId, session);
+        this._bump(sessionId);
+      } else if (historyDirty) {
         this._bump(sessionId);
       }
     });
@@ -672,8 +1097,13 @@ export class M2Manager {
       const session = structuredClone(old);
       const wasCurrent = session.currentId === artifactId;
       const title = session.artifacts[artifactId].title;
+      // 离开/移除时：提交该成果的 pending（若别处仍在使用则落盘）并清掉它的版本计时器。
+      const removedWb = this._workbenches.get(artifactId) || null;
+      const removedPendingDirty = removedWb ? this._commitWorkbenchPending(removedWb, this._now()) : false;
+      this._clearVersionTimer(artifactId);
       delete session.artifacts[artifactId];
       session.order = session.order.filter((id) => id !== artifactId);
+      let nextHistoryDirty = false;
       if (wasCurrent) {
         this._revokeSessionCaps(sessionId);
         session.currentId = session.order[0] || null;
@@ -686,11 +1116,19 @@ export class M2Manager {
           const next = session.artifacts[session.currentId];
           try {
             const { pathReal } = this._checkArtifact(session, next);
-            const revision = makeRevisionId(this._digest(pathReal));
+            const measured = this._measureRevision(pathReal);
+            const revision = measured.revision;
+            const previousRevision = next.revision;
+            const previousEntryName = next.entryName;
+            const previousAt = next.revisionChangedAt;
             if (revision !== next.revision) {
               next.revision = revision; next.revisionChangedAt = this._now();
-              if (next.target && !next.target.stale) { next.target.stale = true; next.target.staleReason = 'revision-changed'; }
+              // 切换后的画面加载完成后会 reportApplied；不要仅因摘要不同先判死。
             }
+            nextHistoryDirty = this._updateHistoryAndVersions(this._workbenches.get(next.id), {
+              previousRevision, previousEntryName, previousAt, revision, entryName: next.entryName,
+              files: measured.files, now: this._now(),
+            });
             this._setAvailability(sessionId, next.id, true, null, null);
           } catch (err) {
             this._setAvailability(sessionId, next.id, false, httpSafeMessage(err), err.code || null);
@@ -700,14 +1138,23 @@ export class M2Manager {
         }
       }
       const stillUsed = [...this._sessions.values()].some((s) => s.sessionId !== sessionId && s.artifacts[artifactId]);
+      if (removedPendingDirty && stillUsed && removedWb) {
+        validateWorkbenchRecord(removedWb);
+        await this._put('workbenches', artifactId, removedWb);
+      }
       validateSessionRecord(session);
       await this._put('sessions', sessionId, session);
       this._sessions.set(sessionId, session);
+      if (nextHistoryDirty) {
+        const nextWb = session.currentId ? this._workbenches.get(session.currentId) : null;
+        if (nextWb) { validateWorkbenchRecord(nextWb); await this._put('workbenches', nextWb.id, nextWb); }
+      }
       const availability = this._runtime.get(sessionId)?.availability;
       if (availability) availability.delete(artifactId);
       if (!stillUsed) {
         await this._delete('workbenches', artifactId);
         this._workbenches.delete(artifactId);
+        if (this._historyStore) this._historyStore.removeArtifact(artifactId);
       }
       this._bump(sessionId);
       return { title, currentId: session.currentId };
@@ -730,9 +1177,12 @@ export class M2Manager {
       if (!artifact) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '当前会话没有已呈报的成果');
       if (input.artifactId !== artifact.id) throw new WorkbenchError(ERROR_CODES.TARGET_NOT_CURRENT, '只能指认当前成果');
       if (!this._availability(sessionId, artifact.id).available) throw new WorkbenchError(ERROR_CODES.TARGET_NOT_CURRENT, '当前成果不可用，无法指认');
-      if (input.revision !== artifact.revision) throw new WorkbenchError(ERROR_CODES.STALE_REVISION, '修订已过期，请重新指认');
+      // 只允许对画面实际停留的修订指认；artifact.revision 可能已先行更新为尚未应用的摘要。
+      if (input.revision !== viewedRevisionOf(artifact)) {
+        throw new WorkbenchError(ERROR_CODES.STALE_REVISION, '修订已过期，请重新指认');
+      }
       const target = makeTarget({
-        receipt: newReceipt(this._randomHex), artifactId: artifact.id, revision: artifact.revision,
+        receipt: newReceipt(this._randomHex), artifactId: artifact.id, revision: input.revision,
         kind: input.kind, selector: input.selector, tag: input.tag, label: input.label, excerpt: input.excerpt,
       }, this._now());
       artifact.target = target;
@@ -752,7 +1202,8 @@ export class M2Manager {
       const artifact = old?.currentId ? old.artifacts[old.currentId] : null;
       if (!old || !artifact) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '当前会话没有已呈报的成果');
       if (!isValidReceipt(receipt) || !artifact.target || artifact.target.receipt !== receipt || artifact.target.stale
-        || artifact.target.revision !== artifact.revision || !this._availability(sessionId, artifact.id).available) {
+        || artifact.target.revision !== viewedRevisionOf(artifact)
+        || !this._availability(sessionId, artifact.id).available) {
         throw new WorkbenchError(ERROR_CODES.TARGET_NOT_CURRENT, '回执不是当前有效选区或已过期');
       }
       const session = structuredClone(old);
@@ -815,6 +1266,11 @@ export class M2Manager {
       const session = structuredClone(old);
       const target = session.artifacts[old.currentId];
       target.viewedRevision = revision;
+      if (target.target && !target.target.stale && target.target.revision !== revision) {
+        // 新修订已经成为画面；旧画面上的指认此刻起真正失效。
+        target.target.stale = true;
+        target.target.staleReason = 'revision-changed';
+      }
       validateSessionRecord(session);
       await this._put('sessions', sessionId, session);
       this._sessions.set(sessionId, session);
@@ -920,9 +1376,11 @@ export class M2Manager {
       const oldArt = old.artifacts[artifactId];
       const rt = this._ensureRuntime(sessionId);
       let revision;
+      let measured = null;
       try {
         const { pathReal } = this._checkArtifact(old, oldArt);
-        revision = makeRevisionId(this._digest(pathReal));
+        measured = this._measureRevision(pathReal);
+        revision = measured.revision;
       } catch (err) {
         const msg = httpSafeMessage(err);
         this._setAvailability(sessionId, artifactId, false, msg, err.code || null);
@@ -943,17 +1401,29 @@ export class M2Manager {
       const session = structuredClone(old);
       const artifact = session.artifacts[artifactId];
       const changed = revision !== artifact.revision;
+      const previousRevision = artifact.revision;
+      const previousEntryName = artifact.entryName;
+      const previousAt = artifact.revisionChangedAt;
+      if (changed) {
+        artifact.revision = revision;
+        artifact.revisionChangedAt = this._now();
+      }
+      const wb = this._workbenches.get(artifactId);
+      const historyDirty = this._updateHistoryAndVersions(wb, {
+        previousRevision, previousEntryName, previousAt, revision, entryName: artifact.entryName,
+        files: measured.files, now: this._now(),
+      });
+      if (historyDirty && wb) { validateWorkbenchRecord(wb); await this._put('workbenches', artifactId, wb); }
       if (!changed) {
         if (old.currentId === artifactId) {
           rt.timing.stableAt = this._now();
           if (rt.status === 'updating') rt.status = 'ready';
           rt.error = null;
         }
+        if (historyDirty) this._bump(sessionId);
         return { changed: false, error: null, revision };
       }
-      artifact.revision = revision;
-      artifact.revisionChangedAt = this._now();
-      if (artifact.target && !artifact.target.stale) { artifact.target.stale = true; artifact.target.staleReason = 'revision-changed'; }
+      // 发现新摘要时保留“正在查看旧修订”的指认；reportApplied 新修订后才失效。
       this._setAvailability(sessionId, artifactId, true, null, null);
       validateSessionRecord(session);
       await this._put('sessions', sessionId, session);
@@ -1016,6 +1486,8 @@ export class M2Manager {
       title: artifact.title, entryName: artifact.entryName, revision: artifact.revision,
       viewedRevision: artifact.viewedRevision, revisionChangedAt: artifact.revisionChangedAt,
       current: session.currentId === artifact.id, hasUpdate: artifact.revision !== artifact.viewedRevision,
+      history: publicHistory(this._historyOf(artifact.id)),
+      versions: publicVersions(this._workbenches.get(artifact.id)?.versions),
       available: av.available, unavailableReason: av.available ? null : av.reason,
     };
   }
@@ -1031,6 +1503,8 @@ export class M2Manager {
     const base = {
       sessionId, artifacts: [], currentId: null, artifact: null, target: null, artifactUrl: null,
       openSeq: 0, ackedOpenSeq: 0, seq: rt?.seq || 0, status, error,
+      historyPolicy: { ...this._historyPolicy },
+      versionPolicy: publicVersionPolicy(this._versionPolicy),
       timing: rt?.timing ? { ...rt.timing } : null,
       host: {
         port: this.port,
@@ -1050,6 +1524,11 @@ export class M2Manager {
       const av = this._availability(sessionId, current.id);
       base.artifact = this._artifactSummary(session, current);
       base.target = publicTarget(current.target);
+      if (base.target && !base.target.stale && base.target.revision !== viewedRevisionOf(current)) {
+        // 兼容尚未经过 reportApplied 的旧会话：此时没有可信的已查看修订，不把旧回执当有效。
+        base.target.stale = true;
+        base.target.staleReason = 'revision-changed';
+      }
       if (av.available && this._server.ok && this._domain) {
         const token = this._ensureCap(sessionId, current);
         base.artifactUrl = `http://${current.id}.localhost:${this.port}/${token}/__wb_shell__/shell.html?rev=${encodeURIComponent(current.revision)}&entry=${encodeURIComponent(current.entryName)}`;
@@ -1086,11 +1565,17 @@ export class M2Manager {
     for (const id of s.order) {
       const a = s.artifacts[id];
       if (!a.target || a.target.receipt !== receipt) continue;
-      const usable = av(id).available && !a.target.stale && a.target.revision === a.revision;
+      const usable = targetIsUsable(a, a.target, av(id).available);
       return {
         ok: true,
         artifact: { artifactId: a.id, title: a.title, entry: a.entryName, revision: a.revision, current: s.currentId === id },
-        target: publicTarget(a.target),
+        target: (() => {
+          const target = publicTarget(a.target);
+          if (target && !target.stale && target.revision !== viewedRevisionOf(a)) {
+            target.stale = true; target.staleReason = 'revision-changed';
+          }
+          return target;
+        })(),
         targetStatus: usable ? 'current' : 'stale',
       };
     }
@@ -1117,6 +1602,9 @@ export class M2Manager {
     }
     this._watchers.clear();
     this._watchUnavailable.clear();
+    // dispose 只清计时器；未到期的 pending 已随 workbench 落盘，下次 init 时提交。
+    for (const entry of this._versionTimers.values()) clearTimeout(entry.timer);
+    this._versionTimers.clear();
     await this._queue.catch(() => undefined);
     const domain = this._domain;
     this._domain = null;

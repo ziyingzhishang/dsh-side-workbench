@@ -11,6 +11,8 @@
  * ========================================================================== */
 
 import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { M2Manager, M2_HOST_CODES } from './lib/m2-manager.js';
 import { M2Server } from './lib/m2-server.js';
 import { defineTool, textContent } from './lib/define-tool.js';
@@ -81,7 +83,9 @@ export function buildM2Prompt(artifact) {
 export function apply(ctx) {
   if (!ctx.storageDomain) { return m1.apply(ctx); }
 
-  const manager = new M2Manager({ port: DEFAULT_PORT, storageFacility: ctx.storageDomain });
+  const dshHome = process.env.DSH_HOME || join(homedir(), '.dsh');
+  const historyRoot = join(dshHome, 'side-workbench', 'history');
+  const manager = new M2Manager({ port: DEFAULT_PORT, storageFacility: ctx.storageDomain, historyRoot });
   const shellAssetsDir = fileURLToPath(new URL('./m2-assets/', import.meta.url));
   const server = new M2Server({ manager, shellAssetsDir, port: DEFAULT_PORT });
 

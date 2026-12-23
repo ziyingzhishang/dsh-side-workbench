@@ -1,0 +1,677 @@
+{
+  "at": "2026-12-23T03:37:08.950Z",
+  "url": "file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench-m2a/docs/prototypes/m4a-revision-history/index.html",
+  "checks": [
+    {
+      "name": "1440×1000 导览板：左导览 + 640 宽案台都在视口内",
+      "pass": true,
+      "detail": {
+        "railWidth": 390,
+        "wbLeft": 621,
+        "wbWidth": 640,
+        "wbRight": 1261,
+        "overflow": false
+      }
+    },
+    {
+      "name": "默认态：成果铺满 640×953 案台，没有历史条和弹层",
+      "pass": true,
+      "detail": {
+        "left": 0,
+        "top": 0,
+        "right": 640,
+        "bottom": 953,
+        "width": 640,
+        "height": 953
+      }
+    },
+    {
+      "name": "默认态：常驻按钮仍只有“案台”把手，没有新增常驻控制",
+      "pass": true,
+      "detail": [
+        "dockLauncher"
+      ]
+    },
+    {
+      "name": "默认态：成果可见，工具坞、选区条与修订历史均未占用布局",
+      "pass": true
+    },
+    {
+      "name": "工具坞新增“修订”入口，位置在案台内且不撑破工具坞",
+      "pass": true,
+      "detail": {
+        "dockVisible": true,
+        "buttonLabel": "修订",
+        "buttonInside": true,
+        "buttonInsideWorkbench": true,
+        "dockInsideWorkbench": true,
+        "dockOverflow": false,
+        "expanded": null,
+        "buttonRole": "dialog"
+      }
+    },
+    {
+      "name": "“修订”入口声明弹出对话框语义，默认未展开",
+      "pass": true,
+      "detail": {
+        "dockVisible": true,
+        "buttonLabel": "修订",
+        "buttonInside": true,
+        "buttonInsideWorkbench": true,
+        "dockInsideWorkbench": true,
+        "dockOverflow": false,
+        "expanded": null,
+        "buttonRole": "dialog"
+      }
+    },
+    {
+      "name": "点“修订”打开原生模态抽屉，没有手写 role=dialog",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "modal": true,
+        "sheet": "false",
+        "rect": {
+          "left": 264,
+          "top": 10,
+          "right": 630,
+          "bottom": 666,
+          "width": 366,
+          "height": 656
+        },
+        "withinWorkbench": true,
+        "activeId": "historyClose",
+        "roleDialogNodes": 0,
+        "rows": 5,
+        "states": [
+          "current",
+          "captured",
+          "captured",
+          "missing",
+          "not-captured"
+        ],
+        "current": 1,
+        "captured": 2,
+        "missing": 1,
+        "disabled": 1,
+        "count": "2 个历史版本可回看",
+        "versionsHidden": false,
+        "changesHidden": true,
+        "expanded": "true",
+        "title": "修订记录",
+        "overflow": false,
+        "closedby": "any"
+      }
+    },
+    {
+      "name": "抽屉贴右对齐在案台内，不溢出；初始焦点在关闭按钮",
+      "pass": true,
+      "detail": {
+        "left": 264,
+        "top": 10,
+        "right": 630,
+        "bottom": 666,
+        "width": 366,
+        "height": 656
+      }
+    },
+    {
+      "name": "列表为 1 个当前 + 2 个可回看 + 1 个不完整 + 1 个未捕获；只撤销不可用项的点击",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "modal": true,
+        "sheet": "false",
+        "rect": {
+          "left": 264,
+          "top": 10,
+          "right": 630,
+          "bottom": 666,
+          "width": 366,
+          "height": 656
+        },
+        "withinWorkbench": true,
+        "activeId": "historyClose",
+        "roleDialogNodes": 0,
+        "rows": 5,
+        "states": [
+          "current",
+          "captured",
+          "captured",
+          "missing",
+          "not-captured"
+        ],
+        "current": 1,
+        "captured": 2,
+        "missing": 1,
+        "disabled": 1,
+        "count": "2 个历史版本可回看",
+        "versionsHidden": false,
+        "changesHidden": true,
+        "expanded": "true",
+        "title": "修订记录",
+        "overflow": false,
+        "closedby": "any"
+      }
+    },
+    {
+      "name": "默认落在“版本”页，带 aria-expanded 与关闭语义",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "modal": true,
+        "sheet": "false",
+        "rect": {
+          "left": 264,
+          "top": 10,
+          "right": 630,
+          "bottom": 666,
+          "width": 366,
+          "height": 656
+        },
+        "withinWorkbench": true,
+        "activeId": "historyClose",
+        "roleDialogNodes": 0,
+        "rows": 5,
+        "states": [
+          "current",
+          "captured",
+          "captured",
+          "missing",
+          "not-captured"
+        ],
+        "current": 1,
+        "captured": 2,
+        "missing": 1,
+        "disabled": 1,
+        "count": "2 个历史版本可回看",
+        "versionsHidden": false,
+        "changesHidden": true,
+        "expanded": "true",
+        "title": "修订记录",
+        "overflow": false,
+        "closedby": "any"
+      }
+    },
+    {
+      "name": "“版本 / 变化”支持方向键切换；未选旧版时变化页如实说明",
+      "pass": true,
+      "detail": {
+        "active": "historyTabChanges",
+        "versionsSelected": "false",
+        "changesSelected": "true",
+        "versionsHidden": true,
+        "changesHidden": false,
+        "text": "先选择一个历史版本在“版本”里点一个可回看的旧版本，再回来查看它相对当前的变化。"
+      }
+    },
+    {
+      "name": "方向键可切回“版本”，两个 tabpanel 只显示一个",
+      "pass": true
+    },
+    {
+      "name": "原生模态把 Tab 焦点留在抽屉内（不逃到被 inert 的成果里）",
+      "pass": true
+    },
+    {
+      "name": "安装前未捕获的条目不可点开，不伪造“旧版”",
+      "pass": true
+    },
+    {
+      "name": "点在抽屉内部空白处不会误关",
+      "pass": true
+    },
+    {
+      "name": "点遮罩外部关闭抽屉，仍留在当前版本",
+      "pass": true
+    },
+    {
+      "name": "不完整快照：关闭抽屉，显示“无法回看”的独立说明，没有拿当前页代替",
+      "pass": true,
+      "detail": {
+        "dialogOpen": false,
+        "bannerVisible": true,
+        "eyebrow": "无法回看",
+        "title": "这份修订的快照不完整",
+        "detail": "原因：缺少样式表 trip.css。没有显示替代内容，当前版本未被更改。",
+        "hostClass": "history-unavailable",
+        "hasOldArtifact": false,
+        "reason": "缺少样式表 trip.css",
+        "compareHidden": true,
+        "othersHidden": false,
+        "backVisible": true,
+        "activeId": "historyBack",
+        "viewportTop": 72,
+        "bannerBottom": 71,
+        "workbenchHistory": "true",
+        "artifactHidden": true,
+        "dockHidden": true,
+        "launcherHidden": true,
+        "selectionBoxes": 0,
+        "containsCurrentCopy": false
+      }
+    },
+    {
+      "name": "不完整快照：只给“查看其他修订 / 返回当前”，不给“查看变化”",
+      "pass": true,
+      "detail": {
+        "dialogOpen": false,
+        "bannerVisible": true,
+        "eyebrow": "无法回看",
+        "title": "这份修订的快照不完整",
+        "detail": "原因：缺少样式表 trip.css。没有显示替代内容，当前版本未被更改。",
+        "hostClass": "history-unavailable",
+        "hasOldArtifact": false,
+        "reason": "缺少样式表 trip.css",
+        "compareHidden": true,
+        "othersHidden": false,
+        "backVisible": true,
+        "activeId": "historyBack",
+        "viewportTop": 72,
+        "bannerBottom": 71,
+        "workbenchHistory": "true",
+        "artifactHidden": true,
+        "dockHidden": true,
+        "launcherHidden": true,
+        "selectionBoxes": 0,
+        "containsCurrentCopy": false
+      }
+    },
+    {
+      "name": "只读历史态：工具坞与把手都隐藏，焦点在“返回当前”，视口紧接提示条下方",
+      "pass": true,
+      "detail": {
+        "dialogOpen": false,
+        "bannerVisible": true,
+        "eyebrow": "无法回看",
+        "title": "这份修订的快照不完整",
+        "detail": "原因：缺少样式表 trip.css。没有显示替代内容，当前版本未被更改。",
+        "hostClass": "history-unavailable",
+        "hasOldArtifact": false,
+        "reason": "缺少样式表 trip.css",
+        "compareHidden": true,
+        "othersHidden": false,
+        "backVisible": true,
+        "activeId": "historyBack",
+        "viewportTop": 72,
+        "bannerBottom": 71,
+        "workbenchHistory": "true",
+        "artifactHidden": true,
+        "dockHidden": true,
+        "launcherHidden": true,
+        "selectionBoxes": 0,
+        "containsCurrentCopy": false
+      }
+    },
+    {
+      "name": "“查看其他修订”重新打开列表，可改选其它修订",
+      "pass": true
+    },
+    {
+      "name": "Esc 只关闭抽屉，不退出只读历史视图",
+      "pass": true
+    },
+    {
+      "name": "“返回当前”恢复成果、隐藏提示条，焦点回把手",
+      "pass": true
+    },
+    {
+      "name": "前置：在成果里选中结论标题，选区条出现且模式仍是选元素",
+      "pass": true,
+      "detail": {
+        "barHidden": false,
+        "status": "current",
+        "title": "结论",
+        "boxes": 1,
+        "activeMode": "element",
+        "label": "选元素中",
+        "dockHidden": true
+      }
+    },
+    {
+      "name": "选 09:51 修订后：抽屉收起，画布切为独立的只读旧版（不是当前 DOM）",
+      "pass": true,
+      "detail": {
+        "drawerOpen": false,
+        "clone": true,
+        "offlineReadonly": true,
+        "disabledButtons": 6,
+        "duplicateIds": 0,
+        "hostText": "周末双人 · 高铁 2 天 1 夜 四城比选，周末只选一座 从上海出发，把路程、预算和想怎么过这个周末，放在同一张桌上。 2 人预算 ¥2,400车程 ≤ 1.5 小时 先看结论 湖州：路短人少，预算也更从容。 把车程控制在两小时内，住宿预算还能留给一顿好饭。 往返车程约 2 小时 双人住宿约 ¥680 余下预算约 ¥720 全部 1.5 小时内 4 个方案 首选 · 松弛湖州 最松弛 高铁单程约 1 小时 双人住宿¥680 左右 人少、路短，适合把周末过慢一点。太湖边散步，再去吃一顿不赶时间的晚饭。 收藏 近 · 好安排苏州 最短车程 高铁单程约 35 分钟 双人住宿¥760 左右 出发最轻松，下午还能逛一座园子。想要“到了就开始玩”，苏州最省心。 收藏 熟 · 选择多杭州 选择最多 高铁单程约 1 小时 双人住宿¥820 左右 吃住选择最多，但周末西湖边人也多。适合愿意多做一点取舍的行程。 收藏 远 · 内容足南京 内容最满 高铁单程约 1.5 小时 双人住宿¥780 左右 历史与小吃都值得留时间，只是两天一夜会赶一些。适合下次多留一天。 收藏 这份比选怎么用 先看结论，再按你在意的维度比较。点任何一个标题、卡片或按钮，都能作为“下一句”的指认。 示例数据 · 仅用于界面原型演示，不作为旅行建议",
+        "oldTitlePresent": true,
+        "currentTitleKept": true,
+        "originalVisible": false,
+        "originalHidden": true,
+        "bannerVisible": true,
+        "eyebrow": "历史修订 · 只读",
+        "title": "正在查看 09:51 的修订",
+        "detail": "这是 rv-demo-3b76 的本机快照，不是当前版本。当前版本与源文件都未被替换。",
+        "activeId": "historyBack",
+        "viewportTop": 72,
+        "bannerBottom": 71,
+        "scrollTop": 0,
+        "selectionBarHidden": true,
+        "selectionBoxes": 0,
+        "dockHidden": true,
+        "launcherHidden": true,
+        "compareHidden": false,
+        "othersHidden": true
+      }
+    },
+    {
+      "name": "旧版只读：没有可点控件/可跟随链接/可聚焦字段，无重复 id，原指认框收起",
+      "pass": true,
+      "detail": {
+        "drawerOpen": false,
+        "clone": true,
+        "offlineReadonly": true,
+        "disabledButtons": 6,
+        "duplicateIds": 0,
+        "hostText": "周末双人 · 高铁 2 天 1 夜 四城比选，周末只选一座 从上海出发，把路程、预算和想怎么过这个周末，放在同一张桌上。 2 人预算 ¥2,400车程 ≤ 1.5 小时 先看结论 湖州：路短人少，预算也更从容。 把车程控制在两小时内，住宿预算还能留给一顿好饭。 往返车程约 2 小时 双人住宿约 ¥680 余下预算约 ¥720 全部 1.5 小时内 4 个方案 首选 · 松弛湖州 最松弛 高铁单程约 1 小时 双人住宿¥680 左右 人少、路短，适合把周末过慢一点。太湖边散步，再去吃一顿不赶时间的晚饭。 收藏 近 · 好安排苏州 最短车程 高铁单程约 35 分钟 双人住宿¥760 左右 出发最轻松，下午还能逛一座园子。想要“到了就开始玩”，苏州最省心。 收藏 熟 · 选择多杭州 选择最多 高铁单程约 1 小时 双人住宿¥820 左右 吃住选择最多，但周末西湖边人也多。适合愿意多做一点取舍的行程。 收藏 远 · 内容足南京 内容最满 高铁单程约 1.5 小时 双人住宿¥780 左右 历史与小吃都值得留时间，只是两天一夜会赶一些。适合下次多留一天。 收藏 这份比选怎么用 先看结论，再按你在意的维度比较。点任何一个标题、卡片或按钮，都能作为“下一句”的指认。 示例数据 · 仅用于界面原型演示，不作为旅行建议",
+        "oldTitlePresent": true,
+        "currentTitleKept": true,
+        "originalVisible": false,
+        "originalHidden": true,
+        "bannerVisible": true,
+        "eyebrow": "历史修订 · 只读",
+        "title": "正在查看 09:51 的修订",
+        "detail": "这是 rv-demo-3b76 的本机快照，不是当前版本。当前版本与源文件都未被替换。",
+        "activeId": "historyBack",
+        "viewportTop": 72,
+        "bannerBottom": 71,
+        "scrollTop": 0,
+        "selectionBarHidden": true,
+        "selectionBoxes": 0,
+        "dockHidden": true,
+        "launcherHidden": true,
+        "compareHidden": false,
+        "othersHidden": true
+      }
+    },
+    {
+      "name": "旧版有清晰只读提示、修订号与“返回当前”，焦点在返回按钮",
+      "pass": true,
+      "detail": {
+        "drawerOpen": false,
+        "clone": true,
+        "offlineReadonly": true,
+        "disabledButtons": 6,
+        "duplicateIds": 0,
+        "hostText": "周末双人 · 高铁 2 天 1 夜 四城比选，周末只选一座 从上海出发，把路程、预算和想怎么过这个周末，放在同一张桌上。 2 人预算 ¥2,400车程 ≤ 1.5 小时 先看结论 湖州：路短人少，预算也更从容。 把车程控制在两小时内，住宿预算还能留给一顿好饭。 往返车程约 2 小时 双人住宿约 ¥680 余下预算约 ¥720 全部 1.5 小时内 4 个方案 首选 · 松弛湖州 最松弛 高铁单程约 1 小时 双人住宿¥680 左右 人少、路短，适合把周末过慢一点。太湖边散步，再去吃一顿不赶时间的晚饭。 收藏 近 · 好安排苏州 最短车程 高铁单程约 35 分钟 双人住宿¥760 左右 出发最轻松，下午还能逛一座园子。想要“到了就开始玩”，苏州最省心。 收藏 熟 · 选择多杭州 选择最多 高铁单程约 1 小时 双人住宿¥820 左右 吃住选择最多，但周末西湖边人也多。适合愿意多做一点取舍的行程。 收藏 远 · 内容足南京 内容最满 高铁单程约 1.5 小时 双人住宿¥780 左右 历史与小吃都值得留时间，只是两天一夜会赶一些。适合下次多留一天。 收藏 这份比选怎么用 先看结论，再按你在意的维度比较。点任何一个标题、卡片或按钮，都能作为“下一句”的指认。 示例数据 · 仅用于界面原型演示，不作为旅行建议",
+        "oldTitlePresent": true,
+        "currentTitleKept": true,
+        "originalVisible": false,
+        "originalHidden": true,
+        "bannerVisible": true,
+        "eyebrow": "历史修订 · 只读",
+        "title": "正在查看 09:51 的修订",
+        "detail": "这是 rv-demo-3b76 的本机快照，不是当前版本。当前版本与源文件都未被替换。",
+        "activeId": "historyBack",
+        "viewportTop": 72,
+        "bannerBottom": 71,
+        "scrollTop": 0,
+        "selectionBarHidden": true,
+        "selectionBoxes": 0,
+        "dockHidden": true,
+        "launcherHidden": true,
+        "compareHidden": false,
+        "othersHidden": true
+      }
+    },
+    {
+      "name": "旧版不占新布局条：提示条紧接在只读视口上方，工具坞与把手隐藏，从顶部开始阅读",
+      "pass": true,
+      "detail": {
+        "drawerOpen": false,
+        "clone": true,
+        "offlineReadonly": true,
+        "disabledButtons": 6,
+        "duplicateIds": 0,
+        "hostText": "周末双人 · 高铁 2 天 1 夜 四城比选，周末只选一座 从上海出发，把路程、预算和想怎么过这个周末，放在同一张桌上。 2 人预算 ¥2,400车程 ≤ 1.5 小时 先看结论 湖州：路短人少，预算也更从容。 把车程控制在两小时内，住宿预算还能留给一顿好饭。 往返车程约 2 小时 双人住宿约 ¥680 余下预算约 ¥720 全部 1.5 小时内 4 个方案 首选 · 松弛湖州 最松弛 高铁单程约 1 小时 双人住宿¥680 左右 人少、路短，适合把周末过慢一点。太湖边散步，再去吃一顿不赶时间的晚饭。 收藏 近 · 好安排苏州 最短车程 高铁单程约 35 分钟 双人住宿¥760 左右 出发最轻松，下午还能逛一座园子。想要“到了就开始玩”，苏州最省心。 收藏 熟 · 选择多杭州 选择最多 高铁单程约 1 小时 双人住宿¥820 左右 吃住选择最多，但周末西湖边人也多。适合愿意多做一点取舍的行程。 收藏 远 · 内容足南京 内容最满 高铁单程约 1.5 小时 双人住宿¥780 左右 历史与小吃都值得留时间，只是两天一夜会赶一些。适合下次多留一天。 收藏 这份比选怎么用 先看结论，再按你在意的维度比较。点任何一个标题、卡片或按钮，都能作为“下一句”的指认。 示例数据 · 仅用于界面原型演示，不作为旅行建议",
+        "oldTitlePresent": true,
+        "currentTitleKept": true,
+        "originalVisible": false,
+        "originalHidden": true,
+        "bannerVisible": true,
+        "eyebrow": "历史修订 · 只读",
+        "title": "正在查看 09:51 的修订",
+        "detail": "这是 rv-demo-3b76 的本机快照，不是当前版本。当前版本与源文件都未被替换。",
+        "activeId": "historyBack",
+        "viewportTop": 72,
+        "bannerBottom": 71,
+        "scrollTop": 0,
+        "selectionBarHidden": true,
+        "selectionBoxes": 0,
+        "dockHidden": true,
+        "launcherHidden": true,
+        "compareHidden": false,
+        "othersHidden": true
+      }
+    },
+    {
+      "name": "“查看变化”打开“变化”页：2 处标注文本变化，旧值 → 当前值",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "activeTab": "historyClose",
+        "focusInside": true,
+        "tabSelected": "true",
+        "versionsHidden": true,
+        "changesHidden": false,
+        "summary": "09:51 的修订 与当前 11:06 对比 · 2 处文本变化",
+        "currentTitle": "湖州：路程最短，住得松，预算还能剩一顿下午茶。",
+        "labels": [
+          "结论标题",
+          "结论说明"
+        ],
+        "oldLines": [
+          "−旧版：湖州：路短人少，预算也更从容。",
+          "−旧版：把车程控制在两小时内，住宿预算还能留给一顿好饭。"
+        ],
+        "newLines": [
+          "+当前：湖州：路程最短，住得松，预算还能剩一顿下午茶。",
+          "+当前：如果这次只想要一个不用赶的周末，选湖州。把省下的路费和体力，留给一顿慢慢吃的晚饭。"
+        ],
+        "cards": 2,
+        "bodyOverflow": false,
+        "diffOverflow": false
+      }
+    },
+    {
+      "name": "差异数值来自“旧修订 vs 当前”，不是把旧版和当前混在一起；抽屉与卡片无横向溢出",
+      "pass": true,
+      "detail": {
+        "newBody": "+当前：如果这次只想要一个不用赶的周末，选湖州。把省下的路费和体力，留给一顿慢慢吃的晚饭。",
+        "oldBody": "−旧版：把车程控制在两小时内，住宿预算还能留给一顿好饭。"
+      }
+    },
+    {
+      "name": "抽屉 Esc 关闭后仍保留旧版；焦点回到仍可见的“查看变化”按钮",
+      "pass": true
+    },
+    {
+      "name": "“返回当前”恢复原成果、原选择与滚动位置，不改写当前内容",
+      "pass": true,
+      "detail": {
+        "bannerHidden": true,
+        "hostHidden": true,
+        "artifactVisible": true,
+        "selectionBarHidden": false,
+        "selectionTitle": "结论",
+        "boxes": 1,
+        "scrollTop": 120,
+        "activeMode": "element",
+        "label": "选元素中",
+        "focusInSelectionBar": true,
+        "originalTitle": "湖州：路程最短，住得松，预算还能剩一顿下午茶。",
+        "overflow": false
+      }
+    },
+    {
+      "name": "返回后恢复原有选择模式和指认（不是丢失成浏览态）",
+      "pass": true,
+      "detail": {
+        "bannerHidden": true,
+        "hostHidden": true,
+        "artifactVisible": true,
+        "selectionBarHidden": false,
+        "selectionTitle": "结论",
+        "boxes": 1,
+        "scrollTop": 120,
+        "activeMode": "element",
+        "label": "选元素中",
+        "focusInSelectionBar": true,
+        "originalTitle": "湖州：路程最短，住得松，预算还能剩一顿下午茶。",
+        "overflow": false
+      }
+    },
+    {
+      "name": "进入历史前滚到的位置在返回后还原（不把阅读位置跳回顶部）",
+      "pass": true,
+      "detail": {
+        "beforeScroll": 120,
+        "after": 120
+      }
+    },
+    {
+      "name": "导览“回看旧版”与真实路径落到同一只读状态",
+      "pass": true
+    },
+    {
+      "name": "导览“查看变化”展示较早的 10:18 修订，两个字段与当前不同",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "selected": "true",
+        "title": "正在查看 10:18 的修订",
+        "labels": [
+          "页面导语",
+          "结论说明"
+        ],
+        "oldFirst": "−旧版：从上海出发，把两天的时间留给路程、住处和一顿不赶的晚饭。",
+        "summary": "10:18 的修订 与当前 11:06 对比 · 2 处文本变化"
+      }
+    },
+    {
+      "name": "关闭差异抽屉后，10:18 旧版仍在，查看变化可再次打开",
+      "pass": true
+    },
+    {
+      "name": "导览“修订列表”直接打开真实原生抽屉",
+      "pass": true
+    },
+    {
+      "name": "从导览打开后关闭：回到干净的当前成果，不残留历史态",
+      "pass": true
+    },
+    {
+      "name": "导览“快照不完整”后回 01 会清空只读提示、恢复干净起点",
+      "pass": true
+    },
+    {
+      "name": "切换成果后（检查清单）历史为空，明确说明没有快照，不误列旅行成果的历史",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "rows": 0,
+        "text": "这份成果还没有已捕获的修订只能回看已经进入本机历史的版本。此原型只演示旅行成果的记录。",
+        "count": "暂无历史快照"
+      }
+    },
+    {
+      "name": "390×844 默认仍全宽，无横向溢出，导览收走",
+      "pass": true,
+      "detail": {
+        "wbW": 390,
+        "vpW": 390,
+        "vpH": 844,
+        "overflow": false,
+        "railWidth": 0
+      }
+    },
+    {
+      "name": "390 宽工具坞：修订入口仍可见并留在案台范围内",
+      "pass": true,
+      "detail": {
+        "dockL": 8,
+        "dockR": 382,
+        "wbR": 390,
+        "buttonVisible": true,
+        "buttonInside": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "390 宽修订抽屉变为底部 sheet：贴底、占满宽、高度约 80vh、无横向溢出",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "sheet": "true",
+        "left": 0,
+        "right": 390,
+        "top": 169,
+        "bottom": 844,
+        "width": 390,
+        "height": 675,
+        "innerH": 844,
+        "overflow": false,
+        "listOverflow": false,
+        "bodyOverflow": false
+      }
+    },
+    {
+      "name": "390 宽旧版：提示条换行但不溢出，按钮都留在案台内，只读快照可滚动阅读",
+      "pass": true,
+      "detail": {
+        "bannerTop": 0,
+        "bannerBottom": 126,
+        "bannerLeft": 0,
+        "bannerRight": 390,
+        "wbLeft": 0,
+        "wbRight": 390,
+        "vpTop": 126,
+        "backRight": 187,
+        "backVisible": true,
+        "compareVisible": true,
+        "overflow": false,
+        "activeId": "historyBack",
+        "host": true
+      }
+    },
+    {
+      "name": "390 宽变化页也在底部 sheet 内，2 条差异不横向溢出",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "sheet": "true",
+        "left": 0,
+        "right": 390,
+        "bottom": 844,
+        "diffOverflow": false,
+        "bodyOverflow": false,
+        "cards": 2
+      }
+    },
+    {
+      "name": "390 宽：关闭变化抽屉后仍是旧版历史态",
+      "pass": true
+    },
+    {
+      "name": "390 宽：返回当前后恢复成果，只留原把手且焦点回把手",
+      "pass": true
+    },
+    {
+      "name": "减少动效偏好：抽屉与浮条不使用位移动画",
+      "pass": true,
+      "detail": {
+        "dialog": 0.000001,
+        "banner": 0.000001
+      }
+    },
+    {
+      "name": "全程无页面脚本异常与资源错误",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

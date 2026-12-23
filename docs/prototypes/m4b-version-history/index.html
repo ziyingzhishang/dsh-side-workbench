@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共享案台 · M4b 版本模型与交互原型</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: dark;
+      --board: #090c11;
+      --surface: #121821;
+      --line: rgba(255, 255, 255, 0.12);
+      --text: #f0f4fa;
+      --muted: #a5b0bf;
+      --faint: #798596;
+      --accent: #ff7a45;
+      --accent-soft: rgba(255, 122, 69, 0.14);
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --font-editorial: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background:
+        radial-gradient(1100px 620px at 18% 4%, rgba(51, 62, 82, 0.35), transparent 62%),
+        var(--board);
+      color: var(--text);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    button { font: inherit; color: inherit; }
+    button:not([disabled]) { cursor: pointer; }
+    button:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid #ffb38f;
+      outline-offset: 2px;
+    }
+    [hidden] { display: none !important; }
+    .sr-only {
+      position: absolute !important;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0);
+      white-space: nowrap; border: 0;
+    }
+
+    /* ── 原型导览：只在宽屏展示，不属于产品界面 ───────────────────────── */
+    .prototype {
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: 390px minmax(0, 640px);
+      justify-content: center;
+      gap: 52px;
+      padding: 24px 32px;
+    }
+    .review-rail { align-self: center; padding: 24px 0 26px; }
+    .review-eyebrow {
+      display: flex; align-items: center; gap: 9px;
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 11.5px; font-weight: 650; letter-spacing: 0.15em;
+    }
+    .review-eyebrow::before {
+      content: ""; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+    .review-title {
+      margin: 0;
+      color: #f5f7fb;
+      font-size: 43px; line-height: 1.18; font-weight: 720;
+      letter-spacing: -0.045em;
+    }
+    .review-title em { color: #ff9c7a; font-style: normal; }
+    .review-lede {
+      max-width: 366px;
+      margin: 21px 0 0;
+      color: #bdc6d2;
+      font-size: 14px; line-height: 1.78;
+    }
+    .review-principles {
+      display: grid; gap: 12px;
+      margin: 24px 0 0; padding: 0; list-style: none;
+    }
+    .review-principles li {
+      display: grid; grid-template-columns: 62px 1fr;
+      gap: 10px;
+      color: #9da9b9;
+      font-size: 12px; line-height: 1.62;
+    }
+    .review-principles span { color: #e7ebf2; font-weight: 650; font-size: 11.5px; letter-spacing: 0.04em; white-space: nowrap; }
+    .review-principles p { margin: 0; }
+    .review-divider {
+      height: 1px; margin: 22px 0 18px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.17), rgba(255,255,255,0.02));
+    }
+    .review-section-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin-bottom: 9px;
+    }
+    .review-section-head h2 {
+      margin: 0; font-size: 11.5px; font-weight: 650; letter-spacing: 0.08em;
+      color: #e6ebf2;
+    }
+    .review-section-head span { color: var(--faint); font-size: 10.5px; }
+    .review-hint { margin: 0 0 10px; color: var(--faint); font-size: 11px; line-height: 1.55; }
+    .state-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .state-btn {
+      display: flex; align-items: center; gap: 8px;
+      min-height: 34px; padding: 7px 9px;
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 9px;
+      background: rgba(255,255,255,0.025);
+      color: #aeb9c7; text-align: left;
+      font-size: 11px;
+      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+    .state-btn b { color: #6f7d90; font-size: 10px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .state-btn[aria-pressed="true"] {
+      border-color: rgba(255, 138, 96, 0.58);
+      background: rgba(255, 122, 69, 0.12);
+      color: #ffe9de;
+    }
+    .state-btn[aria-pressed="true"] b { color: #ffad8b; }
+    .state-btn--wide { grid-column: span 2; }
+    @media (hover: hover) {
+      .state-btn:hover { border-color: rgba(255,255,255,0.24); color: #eef2f8; }
+    }
+    .review-note {
+      max-width: 365px;
+      margin: 17px 0 0;
+      color: #667386; font-size: 10.5px; line-height: 1.65;
+    }
+
+    /* ── 案台容器：宽屏是演示框，窄屏就是真正的整块区域 ───────────────── */
+    .stage-wrap { min-width: 0; align-self: center; }
+    .workbench {
+      position: relative;
+      width: 100%;
+      height: calc(100dvh - 48px);
+      max-height: 953px;
+      min-height: 560px;
+      overflow: hidden;
+      isolation: isolate;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 15px;
+      background: #11161e;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.04) inset;
+      container-type: inline-size;
+    }
+    @media (max-width: 1040px) {
+      body { background: #11161e; }
+      .prototype { display: block; padding: 0; min-height: 100dvh; }
+      .review-rail { display: none; }
+      .stage-wrap { display: block; }
+      .workbench {
+        width: 100%;
+        height: 100dvh;
+        max-height: none;
+        min-height: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    .doc-shell { height: 100%; min-height: 0; display: flex; flex-direction: column; background: #f1f3ed; }
+
+    /* ── 版本入口：是成果自己的文档栏，不是另一个工具 ─────────────────── */
+    .version-bar {
+      flex: none;
+      position: relative;
+      z-index: 3;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      min-height: 57px;
+      padding: 10px 12px 10px 14px;
+      background: #102c25;
+      color: #f8f9ef;
+      border-bottom: 1px solid rgba(223, 240, 140, 0.14);
+    }
+    .doc-id { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .doc-icon {
+      flex: 0 0 auto;
+      width: 25px; height: 25px;
+      display: grid; place-items: center;
+      border: 1px solid rgba(223, 240, 140, 0.22);
+      border-radius: 7px;
+      background: rgba(223, 240, 140, 0.07);
+      color: #dff08c;
+    }
+    .doc-icon svg { width: 13px; height: 13px; display: block; }
+    .doc-name {
+      min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: #e9f0e4;
+      font-family: var(--font-mono);
+      font-size: 11px; font-weight: 500; letter-spacing: -0.01em;
+    }
+    .version-nav { flex: none; display: flex; align-items: center; gap: 4px; }
+    .ver-step {
+      width: 30px; height: 30px; padding: 0;
+      display: grid; place-items: center;
+      border: 1px solid rgba(223, 240, 140, 0.18);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.035);
+      color: #d7e4ce;
+      font-size: 21px; line-height: 1;
+    }
+    .ver-step:disabled { opacity: 0.3; cursor: default; }
+    .ver-step:not(:disabled):hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(223, 240, 140, 0.34); }
+    .version-trigger {
+      display: inline-flex; align-items: center; gap: 7px;
+      min-height: 32px; padding: 5px 11px;
+      border: 1px solid rgba(223, 240, 140, 0.28);
+      border-radius: 999px;
+      background: rgba(223, 240, 140, 0.09);
+      color: #f3f8df;
+      font-size: 11.5px; font-weight: 650; white-space: nowrap;
+    }
+    .version-trigger:hover { background: rgba(223, 240, 140, 0.15); border-color: rgba(223, 240, 140, 0.42); }
+    .version-trigger[data-view="old"] {
+      border-color: rgba(247, 184, 121, 0.46);
+      background: rgba(247, 184, 121, 0.12);
+      color: #ffe9d0;
+    }
+    .version-trigger[data-view="unavailable"] {
+      border-color: rgba(247, 184, 121, 0.32);
+      background: rgba(247, 184, 121, 0.07);
+      color: #e8d7bd;
+    }
+    .chev { font-size: 11px; line-height: 1; opacity: 0.78; transform: translateY(-1px); }
+
+    /* 从当前进入旧版时只多一条上下文，仍在成果里，不是新的抽屉或工具面板。 */
+    .version-context {
+      flex: none;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 7px 12px;
+      padding: 9px 14px;
+      border-bottom: 1px solid rgba(122, 84, 25, 0.13);
+      background: #fff7e5;
+      color: #5e4a2e;
+      font-size: 11.5px; line-height: 1.5;
+    }
+    .context-copy { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .context-badge {
+      flex: none;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: rgba(157, 91, 43, 0.11);
+      color: #8c4f27;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+    }
+    .context-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+    .context-btn {
+      min-height: 29px; padding: 4px 11px;
+      border: 1px solid rgba(74, 99, 69, 0.24);
+      border-radius: 999px;
+      background: #fffdf7;
+      color: #365347;
+      font-size: 11px; font-weight: 650;
+    }
+    .context-btn:hover { background: #f8fbef; border-color: rgba(74, 99, 69, 0.4); }
+    .context-btn[aria-pressed="true"] { background: #173e38; border-color: #173e38; color: #f8f9ef; }
+    .context-link {
+      min-height: 29px; padding: 4px 5px;
+      border: 0; background: transparent;
+      color: #315f53;
+      font-size: 11px; font-weight: 650;
+      text-decoration: underline; text-underline-offset: 3px;
+    }
+
+    /* ── 成果 = 阅读区 ───────────────────────────────────────────────── */
+    .viewport {
+      flex: 1; min-height: 0;
+      overflow-y: auto; overflow-x: hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(19, 52, 46, 0.32) transparent;
+      background: #f1f3ed;
+    }
+    .viewport:focus-visible { outline-offset: -3px; }
+    .artifact {
+      --paper: #f1f3ed;
+      --ink: #172e2c;
+      --ink-soft: #4f635e;
+      --pine: #173e38;
+      --lime: #dff08c;
+      min-height: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-ui);
+    }
+    .artifact ::selection { background: #dff08c; color: #16322d; }
+    .trip-hero {
+      position: relative; overflow: hidden;
+      padding: 30px 28px 52px;
+      background: #173e38;
+      color: #f8f9ef;
+    }
+    .trip-hero::before {
+      content: "";
+      position: absolute; width: 340px; height: 340px; border-radius: 50%;
+      right: -155px; top: -165px;
+      border: 1px solid rgba(223, 240, 140, 0.15);
+      box-shadow: 0 0 0 45px rgba(223, 240, 140, 0.035), 0 0 0 95px rgba(223, 240, 140, 0.025);
+      pointer-events: none;
+    }
+    .trip-hero::after {
+      content: ""; position: absolute; right: 25px; bottom: 0;
+      width: 1px; height: 72px;
+      background: linear-gradient(to bottom, rgba(223, 240, 140, 0.48), transparent);
+      transform: rotate(27deg); transform-origin: bottom;
+      pointer-events: none;
+    }
+    .trip-kicker {
+      position: relative; margin: 0 0 15px;
+      color: var(--lime);
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.15em;
+    }
+    .trip-hero h1 {
+      position: relative; max-width: 430px; margin: 0;
+      color: #fffdf3;
+      font-family: var(--font-editorial);
+      font-size: 34px; line-height: 1.21; font-weight: 700; letter-spacing: -0.02em;
+      white-space: pre-line;
+    }
+    .trip-lead {
+      position: relative; max-width: 400px; margin: 15px 0 0;
+      color: rgba(246, 249, 236, 0.72);
+      font-size: 13px; line-height: 1.72;
+    }
+    .trip-meta { position: relative; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 20px; }
+    .trip-meta span {
+      padding: 5px 10px;
+      border: 1px solid rgba(233, 247, 190, 0.23); border-radius: 999px;
+      background: rgba(255,255,255,0.035); color: #edf5cf; font-size: 11px; line-height: 1.2;
+    }
+    .trip-route {
+      position: absolute; right: 43px; top: 93px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      width: 12px; pointer-events: none;
+    }
+    .trip-route span { width: 6px; height: 6px; border-radius: 50%; border: 1px solid rgba(223, 240, 140, 0.85); }
+    .trip-route span:first-child { background: var(--lime); }
+    .trip-route i { display: block; width: 1px; height: 24px; background: rgba(223, 240, 140, 0.3); }
+    .trip-content { position: relative; z-index: 1; margin-top: -28px; padding: 0 22px 28px; }
+    .verdict {
+      padding: 18px 19px 16px;
+      border: 1px solid rgba(23, 62, 56, 0.09); border-radius: 17px;
+      background: #fffdf8; box-shadow: 0 16px 36px rgba(16, 45, 40, 0.13);
+    }
+    .verdict-kicker {
+      display: flex; align-items: center; gap: 8px;
+      margin: 0 0 10px; color: #667c70;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+    }
+    .verdict-kicker::before { content: ""; width: 16px; height: 1px; background: currentColor; }
+    .verdict h2 {
+      margin: 0; color: #173e38;
+      font-family: var(--font-editorial);
+      font-size: 21px; line-height: 1.55; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .verdict-body { margin: 9px 0 0; color: #5a6b64; font-size: 12.5px; line-height: 1.75; }
+    .verdict-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
+      margin-top: 14px; padding-top: 12px;
+      border-top: 1px dashed rgba(23, 62, 56, 0.16);
+    }
+    .verdict-stats span { display: block; color: #8a998f; font-size: 10px; letter-spacing: 0.03em; }
+    .verdict-stats strong { display: block; margin-top: 3px; color: #254840; font-size: 12px; font-weight: 650; }
+    .city-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+    .city-card {
+      min-width: 0; padding: 14px 14px 12px;
+      border: 1px solid rgba(23, 62, 56, 0.1); border-radius: 14px; background: #fffdf8;
+    }
+    .city-card--first { background: #f9fbef; border-color: rgba(110, 140, 52, 0.22); }
+    .city-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .city-kicker { margin: 0 0 4px; color: #8a9a8e; font-size: 9.5px; font-weight: 650; letter-spacing: 0.08em; }
+    .city-card--first .city-kicker { color: #778d42; }
+    .city-name { margin: 0; color: #1e443d; font-family: var(--font-editorial); font-size: 24px; line-height: 1.15; font-weight: 700; }
+    .city-tag {
+      flex: 0 0 auto; margin-top: 2px; padding: 4px 7px;
+      border: 1px solid rgba(23, 62, 56, 0.12); border-radius: 6px;
+      color: #70827a; font-size: 9.5px; white-space: nowrap;
+    }
+    .city-card--first .city-tag { border-color: rgba(103, 131, 50, 0.22); color: #6d8240; }
+    .city-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; margin: 11px 0 9px; }
+    .city-facts span { display: block; color: #8b9a91; font-size: 9.5px; letter-spacing: 0.02em; }
+    .city-facts strong { display: block; margin-top: 2px; color: #2f5149; font-size: 11.5px; font-weight: 600; }
+    .city-note { margin: 0; color: #667871; font-size: 11.5px; line-height: 1.68; }
+    .trip-footnote { margin: 17px 3px 0; padding-top: 13px; border-top: 1px solid rgba(23, 62, 56, 0.11); }
+    .trip-footnote strong { display: block; margin-bottom: 5px; color: #365850; font-size: 11.5px; font-weight: 650; }
+    .trip-footnote p { margin: 0; color: #76877e; font-size: 11.5px; line-height: 1.7; }
+    .trip-footnote .demo-note { margin-top: 8px; color: #9aa59b; font-size: 10px; }
+
+    /* ── 版本列表：从当前文档的版本号展开，不换一套界面语言 ───────────── */
+    .version-popover {
+      position: fixed; inset: auto; margin: 0;
+      width: 360px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px);
+      padding: 0;
+      overflow: auto;
+      border: 1px solid rgba(23, 62, 56, 0.15);
+      border-radius: 18px;
+      background: #fffdf8;
+      color: #173e38;
+      box-shadow: 0 24px 72px rgba(4, 16, 12, 0.44), 0 2px 8px rgba(4, 16, 12, 0.18);
+      scrollbar-width: thin;
+    }
+    .version-popover:popover-open { display: block; animation: popover-in 140ms ease-out; }
+    @keyframes popover-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .version-popover:popover-open { animation: none; } }
+    .version-popover__head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 18px 16px 10px 18px;
+    }
+    .version-popover__eyebrow { margin: 0 0 5px; color: #7a8c7e; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; }
+    .version-popover__title {
+      margin: 0; color: #173e38;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600; line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .version-close {
+      flex: none; width: 28px; height: 28px; padding: 0;
+      display: grid; place-items: center;
+      border: 1px solid rgba(23, 62, 56, 0.12); border-radius: 50%;
+      background: #f5f5ec; color: #576f65; font-size: 17px; line-height: 1;
+    }
+    .version-close:hover { background: #e9eddd; color: #173e38; }
+    .version-save-note {
+      margin: 0 18px 10px; padding: 9px 10px;
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 5px;
+      border-radius: 9px; background: rgba(23, 62, 56, 0.055);
+      color: #61736a; font-size: 10.5px; line-height: 1.55;
+    }
+    .version-save-note strong { color: #254840; font-size: 12px; }
+    .version-save-note span { flex-basis: 100%; color: #85938a; font-size: 10px; }
+    .version-list { display: grid; gap: 0; margin: 0; padding: 0 10px 10px; list-style: none; }
+    .version-item {
+      position: relative;
+      display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 9px;
+      width: 100%; min-height: 56px; padding: 9px 9px 9px 8px;
+      border: 1px solid transparent; border-radius: 11px;
+      background: transparent; color: #24463e; text-align: left;
+    }
+    .version-item:hover { background: rgba(23, 62, 56, 0.055); border-color: rgba(23, 62, 56, 0.08); }
+    .version-item[aria-current="true"] { background: #f2f6e7; border-color: rgba(94, 125, 56, 0.22); }
+    .version-line { position: relative; align-self: stretch; display: flex; justify-content: center; padding-top: 5px; }
+    .version-line::before {
+      content: ""; position: relative; z-index: 1;
+      width: 8px; height: 8px; border: 2px solid #9aaba0; border-radius: 50%;
+      background: #fffdf8;
+    }
+    .version-item.is-current .version-line::before { border-color: #46775a; background: #7ca383; }
+    .version-item.is-viewed .version-line::before { border-color: #a95d31; background: #e8a478; box-shadow: 0 0 0 3px rgba(232, 164, 120, 0.18); }
+    .version-item.is-missing .version-line::before { border-style: dashed; border-color: #aa8b63; background: #fffdf8; }
+    .version-item:not(:last-child) .version-line::after {
+      content: ""; position: absolute; top: 15px; bottom: -18px; width: 1px;
+      background: #d4dbd1;
+    }
+    .version-item__copy { display: grid; gap: 3px; min-width: 0; }
+    .version-item__top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; }
+    .version-item__number { color: #163e36; font-size: 12.5px; font-weight: 720; letter-spacing: 0.01em; }
+    .version-flag {
+      display: inline-flex; align-items: center;
+      padding: 2px 6px; border-radius: 5px;
+      background: rgba(107, 142, 67, 0.13); color: #567132;
+      font-size: 9.5px; font-weight: 650; white-space: nowrap;
+    }
+    .version-flag--missing { background: rgba(161, 112, 57, 0.1); color: #956a35; }
+    .version-item__time { color: #92a095; font-size: 10px; white-space: nowrap; }
+    .version-item__summary { color: #526961; font-size: 11.5px; line-height: 1.55; }
+    .version-item.is-missing .version-item__summary { color: #8a7b68; }
+    .version-item__tail { align-self: center; color: #8b9a90; font-size: 10px; white-space: nowrap; }
+    .version-item[aria-current="true"] .version-item__tail { color: #8c4f27; font-weight: 650; }
+    .version-popover__foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 18px 13px;
+      border-top: 1px solid rgba(23, 62, 56, 0.09);
+      color: #8a978e; font-size: 10px; line-height: 1.55;
+    }
+    .version-popover__foot span { display: inline-flex; align-items: center; gap: 5px; }
+    .version-popover__foot svg { width: 11px; height: 11px; flex: none; }
+
+    /* ── 差异：仍然留在同一阅读区，只在版本之间对照文字 ───────────────── */
+    .diff-panel, .missing-panel { min-height: 100%; background: #f1f3ed; color: #173e38; }
+    .diff-hero {
+      position: relative; overflow: hidden;
+      padding: 24px 22px 22px;
+      background: #173e38; color: #f8f9ef;
+    }
+    .diff-hero::after {
+      content: ""; position: absolute; right: -55px; top: -75px;
+      width: 195px; height: 195px; border-radius: 50%;
+      border: 1px solid rgba(223, 240, 140, 0.13);
+      box-shadow: 0 0 0 30px rgba(223, 240, 140, 0.03);
+    }
+    .diff-eyebrow { margin: 0 0 8px; color: #dff08c; font-size: 10px; font-weight: 700; letter-spacing: 0.13em; }
+    .diff-hero h1 {
+      position: relative; z-index: 1; margin: 0;
+      font-family: var(--font-editorial); font-size: 27px; line-height: 1.35; font-weight: 700;
+    }
+    .diff-hero p:last-child { position: relative; z-index: 1; margin: 9px 0 0; color: rgba(246, 249, 236, 0.68); font-size: 11.5px; line-height: 1.65; }
+    .diff-list { display: grid; gap: 12px; padding: 18px 18px 0; }
+    .change-card {
+      padding: 13px 14px 12px;
+      border: 1px solid rgba(23, 62, 56, 0.1); border-radius: 14px;
+      background: #fffdf8;
+    }
+    .change-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 9px; color: #60766c; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; }
+    .change-kind { color: #a5836a; font-size: 9.5px; font-weight: 550; letter-spacing: 0; }
+    .change-line {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start;
+      padding: 9px 10px;
+      border-left: 2px solid transparent;
+      border-radius: 0 8px 8px 0;
+      font-size: 11.5px; line-height: 1.7;
+    }
+    .change-line + .change-line { margin-top: 5px; }
+    .change-line--old { background: #fbefea; border-left-color: #cb8669; color: #784d3d; }
+    .change-line--new { background: #eef5e3; border-left-color: #7a9d5d; color: #2c4b35; }
+    .change-tag {
+      display: inline-block; margin-top: 1px; padding: 2px 5px;
+      border-radius: 4px; background: rgba(203, 134, 105, 0.14); color: #975b43;
+      font-size: 9px; font-weight: 650; white-space: nowrap;
+    }
+    .change-line--new .change-tag { background: rgba(122, 157, 93, 0.15); color: #57723f; }
+    .change-text { white-space: pre-line; overflow-wrap: anywhere; }
+    .diff-note { margin: 0; padding: 15px 21px 24px; color: #8a978e; font-size: 10.5px; line-height: 1.7; }
+
+    /* ── 不可用：版本仍在原位，但不拿相邻版本冒充 ─────────────────────── */
+    .missing-panel { padding: 30px 18px; display: flex; justify-content: center; }
+    .missing-card {
+      width: 100%; max-width: 390px; height: max-content;
+      padding: 23px 22px 21px;
+      border: 1px solid rgba(154, 109, 56, 0.22); border-radius: 17px;
+      background: #fffaf0; box-shadow: 0 16px 35px rgba(70, 46, 21, 0.07);
+    }
+    .missing-mark {
+      width: 30px; height: 30px; display: grid; place-items: center;
+      margin-bottom: 14px;
+      border: 1px dashed rgba(154, 109, 56, 0.55); border-radius: 50%;
+      color: #9a6d38; font-size: 20px; line-height: 1;
+    }
+    .missing-card .diff-eyebrow { color: #9a6d38; }
+    .missing-card h1 { margin: 0; color: #463c30; font-family: var(--font-editorial); font-size: 22px; line-height: 1.45; }
+    .missing-reason { margin: 11px 0 0; color: #786a58; font-size: 12px; line-height: 1.75; }
+    .missing-note { margin: 8px 0 0; color: #9a8d7c; font-size: 10.5px; line-height: 1.65; }
+    .missing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+    .missing-primary, .missing-secondary {
+      min-height: 34px; padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 11.5px; font-weight: 650;
+    }
+    .missing-primary { border: 1px solid #173e38; background: #173e38; color: #f8f9ef; }
+    .missing-primary:hover { background: #214e44; }
+    .missing-secondary { border: 1px solid rgba(23, 62, 56, 0.2); background: #fffdf7; color: #315f53; }
+    .missing-secondary:hover { background: #f4f7ea; border-color: rgba(23, 62, 56, 0.34); }
+
+    @container (max-width: 480px) {
+      .trip-hero { padding: 26px 22px 48px; }
+      .trip-hero h1 { font-size: 29px; }
+      .trip-route { display: none; }
+      .trip-content { padding: 0 14px 24px; }
+      .verdict { padding: 16px 15px 14px; }
+      .verdict h2 { font-size: 19px; line-height: 1.52; }
+      .city-grid { grid-template-columns: 1fr; }
+      .city-name { font-size: 22px; }
+      .verdict-stats { gap: 6px; }
+      .version-bar { gap: 6px; padding: 8px 10px 8px 11px; }
+      .doc-id { gap: 7px; }
+      .doc-icon { width: 23px; height: 23px; }
+      .doc-name { font-size: 10.5px; }
+      .ver-step { width: 27px; height: 27px; font-size: 19px; }
+      .version-trigger { gap: 5px; padding: 5px 8px; font-size: 11px; }
+      .version-context { padding: 8px 10px; font-size: 11px; }
+      .diff-list { padding: 15px 12px 0; }
+      .diff-hero { padding: 21px 16px 19px; }
+      .diff-hero h1 { font-size: 24px; }
+      .diff-note { padding: 13px 15px 20px; }
+      .missing-panel { padding: 22px 12px; }
+      .missing-card { padding: 20px 17px 18px; }
+    }
+    @container (max-width: 340px) {
+      .trip-hero { padding-left: 18px; padding-right: 18px; }
+      .trip-content { padding-left: 10px; padding-right: 10px; }
+      .verdict-stats { grid-template-columns: 1fr; }
+      .verdict-stats > div { display: flex; align-items: baseline; gap: 7px; }
+      .verdict-stats strong { margin-top: 0; }
+      .doc-name { max-width: 75px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="prototype">
+    <aside class="review-rail" aria-label="原型说明与导览">
+      <p class="review-eyebrow">共享案台 · M4b 交互原型</p>
+      <h1 class="review-title">同一份成果，<br><em>一条版本线。</em></h1>
+      <p class="review-lede">不是把各阶段的文件罗列出来。版本只属于当前这份成果：内容真的变了才留下一版，回看也还在成果里。</p>
+      <ul class="review-principles">
+        <li><span>一份成果</span><p>同一个文档名、同一处入口。所有版本都是它的前后版本。</p></li>
+        <li><span>变化成版</span><p>重复内容和连续自动保存先归并，只留“相较上一版改了什么”。</p></li>
+        <li><span>原地回看</span><p>版本号就在文档栏；旧版、变化和返回都不离开这块阅读区。</p></li>
+      </ul>
+      <div class="review-divider"></div>
+      <div class="review-section-head">
+        <h2>导览状态</h2><span>也可直接操作右侧</span>
+      </div>
+      <p class="review-hint">先看当前成果，再点版本号 → 自选一版 → 看变化或回到当前。</p>
+      <div class="state-grid" role="group" aria-label="原型状态导览">
+        <button class="state-btn" type="button" data-review="default" aria-pressed="true"><b>01</b>当前成果</button>
+        <button class="state-btn" type="button" data-review="history" aria-pressed="false"><b>02</b>版本列表</button>
+        <button class="state-btn" type="button" data-review="old" aria-pressed="false"><b>03</b>看旧版</button>
+        <button class="state-btn" type="button" data-review="diff" aria-pressed="false"><b>04</b>看变化</button>
+        <button class="state-btn state-btn--wide" type="button" data-review="missing" aria-pressed="false"><b>05</b>版本不可用</button>
+      </div>
+      <p class="review-note">演示数据 · 9 次自动保存归并为 5 个版本。M4b · v1 · 只做模型与交互，不改生产入口。</p>
+    </aside>
+
+    <main class="stage-wrap">
+      <section class="workbench" id="workbench" aria-label="共享案台 M4b 交互原型">
+        <div class="doc-shell">
+          <header class="version-bar" id="versionBar">
+            <div class="doc-id">
+              <span class="doc-icon" aria-hidden="true">
+                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
+                  <path d="M3 2h6l2 2v8H3V2Z"/><path d="M5 6h4M5 8.5h4"/>
+                </svg>
+              </span>
+              <span class="doc-name" id="docName">周末出行比选.html</span>
+            </div>
+            <div class="version-nav" aria-label="切换版本">
+              <button class="ver-step" id="prevVersion" type="button" aria-label="上一版">‹</button>
+              <button class="version-trigger" id="versionTrigger" type="button" popovertarget="versionPopover" aria-controls="versionPopover" aria-expanded="false" aria-label="查看这份成果的版本">
+                <span id="versionTriggerLabel">第 5 版 · 当前</span>
+                <span class="chev" aria-hidden="true">⌄</span>
+              </button>
+              <button class="ver-step" id="nextVersion" type="button" aria-label="下一版">›</button>
+            </div>
+          </header>
+
+          <div class="version-context" id="versionContext" hidden>
+            <div class="context-copy">
+              <span class="context-badge" id="contextBadge">只读</span>
+              <span id="contextText"></span>
+            </div>
+            <div class="context-actions">
+              <button class="context-btn" id="compareToggle" type="button" aria-pressed="false">看变化</button>
+              <button class="context-link" id="returnCurrent" type="button">回到当前</button>
+            </div>
+          </div>
+
+          <div class="viewport" id="viewport" tabindex="0" aria-label="成果阅读区，可滚动浏览">
+            <article class="artifact" id="artifact" aria-label="同一份成果：周末出行比选">
+              <header class="trip-hero">
+                <div class="trip-route" aria-hidden="true"><span></span><i></i><span></span><i></i><span></span><i></i><span></span></div>
+                <p class="trip-kicker">周末双人 · 高铁 2 天 1 夜</p>
+                <h1 id="trip-title" data-field="title"></h1>
+                <p class="trip-lead" data-field="lead"></p>
+                <div class="trip-meta" aria-label="行程概览">
+                  <span>2 人</span><span>预算 ¥2,400</span><span>车程 ≤ 1.5 小时</span>
+                </div>
+              </header>
+              <div class="trip-content">
+                <section class="verdict" aria-labelledby="verdict-title">
+                  <p class="verdict-kicker">先看结论</p>
+                  <h2 id="verdict-title" data-field="verdictTitle"></h2>
+                  <p class="verdict-body" data-field="verdictBody"></p>
+                  <div class="verdict-stats">
+                    <div><span>往返车程</span><strong data-field="stat1"></strong></div>
+                    <div><span>双人住宿</span><strong data-field="stat2"></strong></div>
+                    <div><span>余下预算</span><strong data-field="stat3"></strong></div>
+                  </div>
+                </section>
+                <div class="city-grid" aria-label="城市方案">
+                  <article class="city-card city-card--first" data-city="湖州">
+                    <div class="city-top">
+                      <div><p class="city-kicker">首选 · 松弛</p><h3 class="city-name">湖州</h3></div>
+                      <span class="city-tag">最松弛</span>
+                    </div>
+                    <div class="city-facts">
+                      <div><span>高铁单程</span><strong>约 1 小时</strong></div>
+                      <div><span>双人住宿</span><strong>¥680 左右</strong></div>
+                    </div>
+                    <p class="city-note">人少、路短，适合把周末过慢一点。太湖边散步，再去吃一顿不赶时间的晚饭。</p>
+                  </article>
+                  <article class="city-card" data-city="苏州">
+                    <div class="city-top">
+                      <div><p class="city-kicker">近 · 好安排</p><h3 class="city-name">苏州</h3></div>
+                      <span class="city-tag">最短车程</span>
+                    </div>
+                    <div class="city-facts">
+                      <div><span>高铁单程</span><strong>约 35 分钟</strong></div>
+                      <div><span>双人住宿</span><strong>¥760 左右</strong></div>
+                    </div>
+                    <p class="city-note">出发最轻松，下午还能逛一座园子。想要“到了就开始玩”，苏州最省心。</p>
+                  </article>
+                  <article class="city-card" data-city="杭州">
+                    <div class="city-top">
+                      <div><p class="city-kicker">熟 · 选择多</p><h3 class="city-name">杭州</h3></div>
+                      <span class="city-tag">选择最多</span>
+                    </div>
+                    <div class="city-facts">
+                      <div><span>高铁单程</span><strong>约 1 小时</strong></div>
+                      <div><span>双人住宿</span><strong>¥820 左右</strong></div>
+                    </div>
+                    <p class="city-note">吃住选择最多，但周末西湖边人也多。适合愿意多做一点取舍的行程。</p>
+                  </article>
+                  <article class="city-card" data-city="南京">
+                    <div class="city-top">
+                      <div><p class="city-kicker">远 · 内容足</p><h3 class="city-name">南京</h3></div>
+                      <span class="city-tag">内容最满</span>
+                    </div>
+                    <div class="city-facts">
+                      <div><span>高铁单程</span><strong>约 1.5 小时</strong></div>
+                      <div><span>双人住宿</span><strong>¥780 左右</strong></div>
+                    </div>
+                    <p class="city-note">历史与小吃都值得留时间，只是两天一夜会赶一些。适合下次多留一天。</p>
+                  </article>
+                </div>
+                <section class="trip-footnote">
+                  <strong>这份比选怎么用</strong>
+                  <p>先看结论，再按你在意的维度比较。版本只记录这份成果的内容变化，不把每次自动保存都变成一版。</p>
+                  <p class="demo-note">示例数据 · 仅用于界面原型演示，不作为旅行建议</p>
+                </section>
+              </div>
+            </article>
+
+            <section class="diff-panel" id="diffPanel" aria-labelledby="diffTitle" hidden>
+              <header class="diff-hero">
+                <p class="diff-eyebrow">版本对照 · 只比较文字</p>
+                <h1 id="diffTitle"></h1>
+                <p id="diffSummary"></p>
+              </header>
+              <div class="diff-list" id="diffList"></div>
+              <p class="diff-note">旧版文字不会被改回当前。这里只比较正文文字字段，不比较样式、布局或附件；返回“当前”仍是原来的当前版本。</p>
+            </section>
+
+            <section class="missing-panel" id="missingPanel" aria-labelledby="missingTitle" hidden>
+              <div class="missing-card">
+                <span class="missing-mark" aria-hidden="true">…</span>
+                <p class="diff-eyebrow" id="missingEyebrow"></p>
+                <h1 id="missingTitle">这一版没有完整留在本机</h1>
+                <p class="missing-reason" id="missingReason"></p>
+                <p class="missing-note">不会用当前内容或相邻版本冒充它；其他版本仍可正常回看。</p>
+                <div class="missing-actions">
+                  <button class="missing-primary" id="missingVersions" type="button">查看其他版本</button>
+                  <button class="missing-secondary" id="missingCurrent" type="button">回到当前</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="version-popover" id="versionPopover" popover="auto" role="dialog" aria-labelledby="versionPopoverTitle" aria-describedby="versionPopoverNote">
+    <header class="version-popover__head">
+      <div>
+        <p class="version-popover__eyebrow">这份成果的版本</p>
+        <h2 class="version-popover__title" id="versionPopoverTitle">周末出行比选.html</h2>
+      </div>
+      <button class="version-close" id="versionClose" type="button" aria-label="关闭版本列表">×</button>
+    </header>
+    <p class="version-save-note" id="versionPopoverNote"><strong>9</strong> 次自动保存，归并为 <strong>5</strong> 个版本<span>内容没有变化，不新增版本；连续自动保存只留最后的内容。</span></p>
+    <ol class="version-list" id="versionList" aria-label="这份成果的版本，由新到旧"></ol>
+    <footer class="version-popover__foot">
+      <span>
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true"><rect x="2.2" y="5.3" width="7.6" height="5" rx="1"/><path d="M4 5V3.8a2 2 0 0 1 4 0V5"/></svg>
+        本机保存 · 只读回看
+      </span>
+      <span>不回写当前成果</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CURRENT_ID = 'v5';
+      const FIELD_ORDER = ['title', 'lead', 'verdictTitle', 'verdictBody', 'stat1', 'stat2', 'stat3'];
+      const FIELD_LABELS = {
+        title: '页面标题', lead: '导语', verdictTitle: '结论标题', verdictBody: '结论说明',
+        stat1: '往返车程', stat2: '双人住宿', stat3: '余下预算',
+      };
+
+      const CURRENT_FIELDS = {
+        title: '四城比选，\n周末只选一座',
+        lead: '从上海出发，把路程、预算和想怎么过这个周末，放在同一张桌上。',
+        verdictTitle: '湖州：把周末过慢一点，预算还能剩一顿下午茶。',
+        verdictBody: '如果这次只想要一个不用赶的周末，选湖州。少赶两个景点，把时间留给太湖和一顿慢慢吃的晚饭。',
+        stat1: '约 2 小时', stat2: '约 ¥680', stat3: '约 ¥720',
+      };
+
+      // 演示数据：同一份成果的完整版本链。版本按从旧到新保存，界面由新到旧显示。
+      const VERSIONS = [
+        {
+          id: 'v1', number: 1, time: '今天 09:08', summary: '建立四城对比初稿', state: 'complete',
+          fields: {
+            title: '周末去四城，\n先比哪一件事？',
+            lead: '从上海出发。把路程、住宿和想怎么过周末，先放在同一张桌上。',
+            verdictTitle: '先看车程，再决定去哪一座。',
+            verdictBody: '四座城各有取舍，先按能接受的车程筛一遍。',
+            stat1: '1–3 小时', stat2: '约 ¥670', stat3: '待核算',
+          },
+        },
+        {
+          id: 'v2', number: 2, time: '今天 09:18', summary: '补上两天一夜行程与预算', state: 'missing',
+          reason: '上一轮自动保存中断了，这一版的内容没有被完整留下。',
+        },
+        {
+          id: 'v3', number: 3, time: '今天 09:51', summary: '补全四座城市的取舍', state: 'complete',
+          fields: {
+            title: '四城比选，\n周末只选一座',
+            lead: '从上海出发，把路程、预算和想怎么过这个周末，放在同一张桌上。',
+            verdictTitle: '苏州：路程最短，适合说走就走。',
+            verdictBody: '把时间省在路上，下午还能逛一座园子。如果只想快点出发，苏州最省心。',
+            stat1: '约 1.2 小时', stat2: '约 ¥760', stat3: '约 ¥520',
+          },
+        },
+        {
+          id: 'v4', number: 4, time: '今天 10:18', summary: '把首选从苏州换成湖州', state: 'complete',
+          fields: {
+            title: '四城比选，\n周末只选一座',
+            lead: '从上海出发，把路程、预算和想怎么过这个周末，放在同一张桌上。',
+            verdictTitle: '湖州：路程最短，住得松，预算还能剩一顿下午茶。',
+            verdictBody: '如果这次只想要一个不用赶的周末，选湖州。把省下的路费和体力，留给一顿慢慢吃的晚饭。',
+            stat1: '约 2 小时', stat2: '约 ¥680', stat3: '约 ¥720',
+          },
+        },
+        {
+          id: 'v5', number: 5, time: '今天 11:06', summary: '收紧结论：少赶一点，多留一点', state: 'complete',
+          fields: CURRENT_FIELDS,
+        },
+      ];
+
+      const $ = (selector) => document.querySelector(selector);
+      const $$ = (selector) => [...document.querySelectorAll(selector)];
+      const norm = (text) => text.replace(/\s+/g, ' ').trim();
+      const byId = (id) => VERSIONS.find((version) => version.id === id);
+      const currentVersion = byId(CURRENT_ID);
+
+      const artifact = $('#artifact');
+      const diffPanel = $('#diffPanel');
+      const missingPanel = $('#missingPanel');
+      const viewport = $('#viewport');
+      const versionTrigger = $('#versionTrigger');
+      const versionTriggerLabel = $('#versionTriggerLabel');
+      const versionPopover = $('#versionPopover');
+      const versionList = $('#versionList');
+      const prevVersion = $('#prevVersion');
+      const nextVersion = $('#nextVersion');
+      const versionContext = $('#versionContext');
+      const contextBadge = $('#contextBadge');
+      const contextText = $('#contextText');
+      const compareToggle = $('#compareToggle');
+      const returnCurrent = $('#returnCurrent');
+
+      const state = { viewed: CURRENT_ID, mode: 'read' };
+      let savedCurrentScroll = 0;
+      let savedOldScroll = 0;
+
+      const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      })[char]);
+
+      function changedFields(fromVersion, toVersion) {
+        if (!fromVersion.fields || !toVersion.fields) return [];
+        return FIELD_ORDER.filter((field) => fromVersion.fields[field] !== toVersion.fields[field]);
+      }
+
+      function previousComplete(version) {
+        const index = VERSIONS.indexOf(version);
+        for (let i = index - 1; i >= 0; i -= 1) {
+          if (VERSIONS[i].state === 'complete') return VERSIONS[i];
+        }
+        return null;
+      }
+
+      function applyFields(version) {
+        for (const field of FIELD_ORDER) {
+          const node = artifact.querySelector('[data-field="' + field + '"]');
+          if (node) node.textContent = version.fields[field];
+        }
+      }
+
+      function renderArtifact() {
+        const version = byId(state.viewed);
+        const showArtifact = version.state === 'complete' && state.mode !== 'diff';
+        artifact.hidden = !showArtifact;
+        diffPanel.hidden = state.mode !== 'diff';
+        missingPanel.hidden = state.mode !== 'missing';
+        if (showArtifact) applyFields(version);
+      }
+
+      function renderBar() {
+        const version = byId(state.viewed);
+        const index = VERSIONS.indexOf(version);
+        const older = VERSIONS[index - 1];
+        const newer = VERSIONS[index + 1];
+        const status = version.id === CURRENT_ID ? '当前' : version.state === 'missing' ? '不可用' : '只读';
+        versionTriggerLabel.textContent = '第 ' + version.number + ' 版 · ' + status;
+        versionTrigger.dataset.view = version.id === CURRENT_ID ? 'current' : version.state === 'missing' ? 'unavailable' : 'old';
+        versionTrigger.setAttribute('aria-label', '查看版本，正在看第 ' + version.number + ' 版，' + status);
+        prevVersion.disabled = !older;
+        nextVersion.disabled = !newer;
+        prevVersion.setAttribute('aria-label', older ? '上一版，第 ' + older.number + ' 版' : '没有更早的版本');
+        nextVersion.setAttribute('aria-label', newer ? '下一版，第 ' + newer.number + ' 版' : '没有更新的版本');
+        prevVersion.title = older ? '上一版：第 ' + older.number + ' 版' : '没有更早的版本';
+        nextVersion.title = newer ? '下一版：第 ' + newer.number + ' 版' : '没有更新的版本';
+      }
+
+      function renderContext() {
+        const version = byId(state.viewed);
+        const isOld = version.state === 'complete' && version.id !== CURRENT_ID;
+        const showContext = isOld && (state.mode === 'read' || state.mode === 'diff');
+        versionContext.hidden = !showContext;
+        if (!showContext) return;
+        if (state.mode === 'diff') {
+          contextBadge.textContent = '对照';
+          contextText.textContent = '正在比较：第 ' + version.number + ' 版 → 当前（第 ' + currentVersion.number + ' 版）';
+          compareToggle.textContent = '返回旧版';
+          compareToggle.setAttribute('aria-pressed', 'true');
+          compareToggle.setAttribute('aria-label', '返回第 ' + version.number + ' 版的只读画面');
+        } else {
+          contextBadge.textContent = '只读';
+          contextText.textContent = '正在看第 ' + version.number + ' 版 · 当前是第 ' + currentVersion.number + ' 版';
+          compareToggle.textContent = '看变化';
+          compareToggle.setAttribute('aria-pressed', 'false');
+          compareToggle.setAttribute('aria-label', '看第 ' + version.number + ' 版到当前的变化');
+        }
+      }
+
+      function renderDiff() {
+        const version = byId(state.viewed);
+        const changes = changedFields(version, currentVersion);
+        $('#diffTitle').textContent = '第 ' + version.number + ' 版 → 当前';
+        $('#diffSummary').textContent = changes.length + ' 处文字不同 · 当前是第 ' + currentVersion.number + ' 版，只读对照不回写';
+        const list = $('#diffList');
+        list.replaceChildren();
+        for (const field of changes) {
+          const card = document.createElement('article');
+          card.className = 'change-card';
+          card.dataset.field = field;
+
+          const label = document.createElement('p');
+          label.className = 'change-label';
+          const labelText = document.createElement('span');
+          labelText.textContent = FIELD_LABELS[field];
+          const kind = document.createElement('span');
+          kind.className = 'change-kind';
+          kind.textContent = '文字已改';
+          label.append(labelText, kind);
+
+          const oldLine = document.createElement('div');
+          oldLine.className = 'change-line change-line--old';
+          const oldTag = document.createElement('span');
+          oldTag.className = 'change-tag';
+          oldTag.textContent = '第 ' + version.number + ' 版';
+          const oldText = document.createElement('span');
+          oldText.className = 'change-text';
+          oldText.textContent = version.fields[field];
+          oldLine.append(oldTag, oldText);
+
+          const newLine = document.createElement('div');
+          newLine.className = 'change-line change-line--new';
+          const newTag = document.createElement('span');
+          newTag.className = 'change-tag';
+          newTag.textContent = '当前';
+          const newText = document.createElement('span');
+          newText.className = 'change-text';
+          newText.textContent = currentVersion.fields[field];
+          newLine.append(newTag, newText);
+
+          card.append(label, oldLine, newLine);
+          list.append(card);
+        }
+      }
+
+      function renderMissing() {
+        const version = byId(state.viewed);
+        $('#missingEyebrow').textContent = '第 ' + version.number + ' 版 · 不可用';
+        $('#missingReason').textContent = version.reason;
+      }
+
+      function renderVersionList() {
+        versionList.replaceChildren();
+        for (const version of VERSIONS.slice().reverse()) {
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'version-item';
+          button.dataset.version = version.id;
+          button.classList.toggle('is-current', version.id === CURRENT_ID);
+          button.classList.toggle('is-viewed', version.id === state.viewed);
+          button.classList.toggle('is-missing', version.state === 'missing');
+          if (version.id === state.viewed) button.setAttribute('aria-current', 'true');
+
+          const line = document.createElement('span');
+          line.className = 'version-line';
+          line.setAttribute('aria-hidden', 'true');
+          const copy = document.createElement('span');
+          copy.className = 'version-item__copy';
+          const top = document.createElement('span');
+          top.className = 'version-item__top';
+          const number = document.createElement('span');
+          number.className = 'version-item__number';
+          number.textContent = '第 ' + version.number + ' 版';
+          top.append(number);
+          if (version.id === CURRENT_ID) {
+            const flag = document.createElement('span');
+            flag.className = 'version-flag';
+            flag.textContent = '当前';
+            top.append(flag);
+          } else if (version.state === 'missing') {
+            const flag = document.createElement('span');
+            flag.className = 'version-flag version-flag--missing';
+            flag.textContent = '不可用';
+            top.append(flag);
+          }
+          const time = document.createElement('time');
+          time.className = 'version-item__time';
+          time.textContent = version.time;
+          top.append(time);
+          const summary = document.createElement('span');
+          summary.className = 'version-item__summary';
+          summary.textContent = version.summary;
+          copy.append(top, summary);
+          const tail = document.createElement('span');
+          tail.className = 'version-item__tail';
+          tail.textContent = version.id === state.viewed
+            ? (version.state === 'missing' ? '无法回看' : '正在看')
+            : (version.state === 'missing' ? '不可用' : version.id === CURRENT_ID ? '回到当前' : '查看');
+          button.append(line, copy, tail);
+          button.setAttribute('aria-label', '第 ' + version.number + ' 版，' + version.time + '，' + version.summary
+            + (version.state === 'missing' ? '，内容不可用' : version.id === state.viewed ? '，正在看' : '，查看'));
+          item.append(button);
+          versionList.append(item);
+        }
+      }
+
+      function updateRail() {
+        const open = versionPopover.matches(':popover-open');
+        const key = open ? 'history' : (
+          state.mode === 'diff' ? 'diff'
+            : state.mode === 'missing' ? 'missing'
+              : state.viewed === CURRENT_ID ? 'default' : 'old'
+        );
+        for (const button of $$('[data-review]')) {
+          button.setAttribute('aria-pressed', String(button.dataset.review === key));
+        }
+      }
+
+      function renderVersionState() {
+        renderArtifact();
+        renderBar();
+        renderContext();
+        if (state.mode === 'diff') renderDiff();
+        if (state.mode === 'missing') renderMissing();
+        renderVersionList();
+        updateRail();
+      }
+
+      function syncScrollAfterRender(carriedScroll) {
+        if (state.viewed === CURRENT_ID) {
+          viewport.scrollTop = savedCurrentScroll;
+        } else if (state.mode === 'read') {
+          viewport.scrollTop = carriedScroll;
+        } else {
+          viewport.scrollTop = 0;
+        }
+      }
+
+      function selectVersion(id) {
+        const next = byId(id);
+        if (!next) return;
+        if (state.viewed === CURRENT_ID && state.mode === 'read') {
+          savedCurrentScroll = viewport.scrollTop;
+        }
+        const carriedScroll = state.mode === 'read' ? viewport.scrollTop : 0;
+        state.viewed = id;
+        state.mode = next.state === 'missing' ? 'missing' : 'read';
+        renderVersionState();
+        syncScrollAfterRender(carriedScroll);
+      }
+
+      function enterDiff(id) {
+        selectVersion(id);
+        if (byId(state.viewed).state !== 'complete' || state.viewed === CURRENT_ID) return;
+        savedOldScroll = 0;
+        state.mode = 'diff';
+        renderVersionState();
+        viewport.scrollTop = 0;
+      }
+
+      function toggleCompare() {
+        const version = byId(state.viewed);
+        if (!version || version.state !== 'complete' || version.id === CURRENT_ID) return;
+        if (state.mode === 'read') {
+          savedOldScroll = viewport.scrollTop;
+          state.mode = 'diff';
+          renderVersionState();
+          viewport.scrollTop = 0;
+        } else if (state.mode === 'diff') {
+          state.mode = 'read';
+          renderVersionState();
+          viewport.scrollTop = savedOldScroll;
+        }
+      }
+
+      function goCurrent(options = {}) {
+        selectVersion(CURRENT_ID);
+        if (options.focus) versionTrigger.focus();
+      }
+
+      function stepVersion(direction) {
+        const index = VERSIONS.indexOf(byId(state.viewed));
+        const target = VERSIONS[index + direction];
+        if (!target) return;
+        selectVersion(target.id);
+        const button = direction < 0 ? prevVersion : nextVersion;
+        if (button.disabled) versionTrigger.focus();
+      }
+
+      function positionPopover() {
+        const rect = versionTrigger.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth;
+        const vh = document.documentElement.clientHeight;
+        const width = Math.min(360, vw - 24);
+        const left = Math.min(Math.max(12, rect.right - width), vw - width - 12);
+        const top = Math.max(12, Math.min(rect.bottom + 8, vh - 180));
+        versionPopover.style.width = width + 'px';
+        versionPopover.style.left = left + 'px';
+        versionPopover.style.top = top + 'px';
+        versionPopover.style.maxHeight = Math.max(180, vh - top - 12) + 'px';
+      }
+
+      versionPopover.addEventListener('beforetoggle', (event) => {
+        const open = event.newState === 'open';
+        versionTrigger.setAttribute('aria-expanded', String(open));
+        if (open) {
+          renderVersionList();
+          positionPopover();
+        } else if (versionPopover.contains(document.activeElement)) {
+          versionTrigger.focus();
+        }
+      });
+      versionPopover.addEventListener('toggle', () => {
+        const open = versionPopover.matches(':popover-open');
+        versionTrigger.setAttribute('aria-expanded', String(open));
+        if (open) {
+          // toggle 在 popover 已进入顶层之后触发；直接聚焦，避免 rAF 被后台节流后焦点还留在触发按钮上。
+          const target = versionList.querySelector('button[aria-current="true"]') || versionList.querySelector('button');
+          if (target) target.focus();
+        }
+        updateRail();
+      });
+      window.addEventListener('resize', () => {
+        if (versionPopover.matches(':popover-open')) positionPopover();
+      });
+
+      $('#versionClose').addEventListener('click', () => {
+        versionPopover.hidePopover();
+        versionTrigger.focus();
+      });
+      versionList.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-version]');
+        if (!button) return;
+        versionPopover.hidePopover();
+        selectVersion(button.dataset.version);
+      });
+      versionList.addEventListener('keydown', (event) => {
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const buttons = $$('#versionList button[data-version]');
+        const index = buttons.indexOf(document.activeElement);
+        if (index < 0) return;
+        event.preventDefault();
+        let next = index;
+        if (event.key === 'ArrowDown') next = Math.min(buttons.length - 1, index + 1);
+        if (event.key === 'ArrowUp') next = Math.max(0, index - 1);
+        if (event.key === 'Home') next = 0;
+        if (event.key === 'End') next = buttons.length - 1;
+        buttons[next].focus();
+      });
+
+      prevVersion.addEventListener('click', () => stepVersion(-1));
+      nextVersion.addEventListener('click', () => stepVersion(1));
+      compareToggle.addEventListener('click', toggleCompare);
+      returnCurrent.addEventListener('click', () => goCurrent({ focus: true }));
+      $('#missingCurrent').addEventListener('click', () => goCurrent({ focus: true }));
+      $('#missingVersions').addEventListener('click', () => {
+        versionPopover.showPopover();
+        positionPopover();
+        const viewedButton = versionList.querySelector('button[aria-current="true"]');
+        if (viewedButton) viewedButton.focus();
+      });
+
+      for (const button of $$('[data-review]')) {
+        button.addEventListener('click', () => {
+          const requested = button.dataset.review;
+          if (versionPopover.matches(':popover-open')) versionPopover.hidePopover();
+          if (requested === 'default') selectVersion(CURRENT_ID);
+          if (requested === 'history') {
+            if (state.viewed !== CURRENT_ID || state.mode !== 'read') selectVersion(CURRENT_ID);
+            versionPopover.showPopover();
+            positionPopover();
+          }
+          if (requested === 'old') selectVersion('v4');
+          if (requested === 'diff') enterDiff('v3');
+          if (requested === 'missing') selectVersion('v2');
+        });
+      }
+
+      renderVersionState();
+      renderVersionList();
+    })();
+  </script>
+</body>
+</html>

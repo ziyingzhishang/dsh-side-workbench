@@ -5,644 +5,204 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>共享案台</title>
   <link rel="icon" href="data:,">
-  <style>
-    :root {
-      color-scheme: dark;
-      --ink: #101318;
-      --ink-soft: #1a1f27;
-      --panel: #181d25;
-      --line: rgba(255, 255, 255, 0.11);
-      --line-strong: rgba(255, 255, 255, 0.2);
-      --text: #edf1f6;
-      --muted: #a8b1be;
-      --faint: #7f8997;
-      --accent: #ff6b2c;
-      --accent-soft: rgba(255, 107, 44, 0.15);
-      --ok: #76d6a5;
-      --warn: #f0b866;
-      --err: #ffb9b9;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; height: 100%; }
-    body {
-      background: var(--ink);
-      color: var(--text);
-      font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
-      font-size: 13px;
-      line-height: 1.5;
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      overflow: hidden;
-    }
-    .bar {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--line);
-    }
-    .bar__id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .eyebrow {
-      color: var(--accent);
-      font-size: 10.5px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .bar__id h1 { margin: 0; font-size: 14.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rev-chip {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 9px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      color: var(--muted);
-      font-family: var(--mono);
-      font-size: 10.5px;
-    }
-    .rev-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
-    .rev-chip[data-state="ready"] .rev-dot { background: var(--ok); }
-    .rev-chip[data-state="error"] .rev-dot { background: var(--err); }
-    .controls {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px 0;
-      flex-wrap: wrap;
-    }
-    .mode-group { display: flex; gap: 4px; }
-    .mode-btn {
-      border: 1px solid var(--line);
-      background: transparent;
-      color: var(--muted);
-      border-radius: 7px;
-      padding: 5px 10px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .mode-btn[aria-pressed="true"] {
-      border-color: var(--accent);
-      color: var(--text);
-      background: var(--accent-soft);
-    }
-    .mode-hint { flex: 0 0 auto; color: var(--faint); font-size: 11.5px; margin: 0; }
-    .stage-wrap { flex: 1 1 auto; position: relative; margin: 8px 12px 0; min-height: 0; display: flex; }
-    .stage { position: relative; flex: 1 1 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #0b0d10; }
-    #artifact { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #0b0d10; }
-    .overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-    .m1-box { position: absolute; border: 2px solid var(--accent); background: rgba(255, 107, 44, 0.12); border-radius: 2px; pointer-events: none; }
-    .m1-box--text { border-color: #4fa8ff; background: rgba(79, 168, 255, 0.14); }
-    .details {
-      flex: 0 0 auto;
-      margin: 8px 12px 12px;
-      padding: 8px 10px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--panel);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .details__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .details__kicker { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; }
-    .details__badge {
-      padding: 1px 8px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      color: var(--muted);
-      border: 1px solid var(--line);
-      font-family: var(--mono);
-    }
-    .details__badge[data-empty="false"] { color: var(--accent); border-color: var(--accent); }
-    .details__list { margin: 2px 0 0; display: flex; flex-direction: column; gap: 2px; }
-    .details__list > div { display: flex; gap: 8px; }
-    .details__list dt { flex: 0 0 44px; color: var(--faint); font-size: 11px; }
-    .details__list dd { margin: 0; color: var(--text); font-size: 11.5px; font-family: var(--mono); word-break: break-all; }
-    .details__recovery { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
-    .status {
-      flex: 0 0 auto;
-      margin: 0 12px 10px;
-      color: var(--muted);
-      font-size: 11.5px;
-      min-height: 16px;
-    }
-    .status[data-state="ok"] { color: var(--ok); }
-    .status[data-state="error"] { color: var(--err); }
-  </style>
+  <link rel="stylesheet" href="./m3-shell.css">
+  <link rel="stylesheet" href="./m4-history.css">
 </head>
-<body data-probe="m2">
-  <header class="bar">
-    <div class="bar__id">
-      <span class="eyebrow">共享案台 · 成果视图</span>
-      <h1 id="title">成果</h1>
+<body>
+  <main class="workbench" id="workbench" data-mode="browse" data-selection="false" data-m2-shell="m3">
+    <div class="viewport" id="viewport" tabindex="-1" aria-label="成果画布">
+      <iframe class="artifact-frame" id="artifact" title="当前成果" src="about:blank"></iframe>
+      <div class="loading-card" id="loadingCard" role="status">正在载入成果…</div>
+      <div class="history-host" id="historyHost" hidden>
+        <iframe class="history-frame" id="historyFrame" title="版本只读快照" sandbox="allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
+        <div class="history-loading" id="historyLoading" role="status" hidden>正在读取版本快照…</div>
+        <div class="version-diff" id="versionDiff" hidden></div>
+        <section class="history-unavailable" id="historyUnavailable" aria-label="这一版无法回看" hidden>
+          <span class="history-unavailable__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 7.5h9l4 4v5H5z"/><path d="M14 7.5v4h4"/><path d="M8.5 14.5h7"/><path d="M4 4l16 16"/>
+            </svg>
+          </span>
+          <h2 id="versionUnavailableTitle">这一版<br>无法回看。</h2>
+          <p id="versionUnavailableCopy">保存的记录缺少一部分资源。我们不会用当前页或猜测的内容替代旧版，也不会改动当前版本。</p>
+          <code id="historyUnavailableReason"></code>
+          <div class="history-unavailable__actions">
+            <button class="btn version-light-btn" id="versionUnavailableOpen" type="button">查看其他版本</button>
+            <button class="btn version-light-btn version-light-btn--primary" id="versionUnavailableBack" type="button">回到当前</button>
+          </div>
+        </section>
+      </div>
     </div>
-    <div class="rev-chip" id="rev-chip" data-state="loading">
-      <span class="rev-dot" aria-hidden="true"></span>
-      <span id="rev-text">连接中…</span>
+
+    <section class="version-context" id="versionContext" data-tone="read" aria-label="正在查看旧版本" hidden>
+      <button class="version-context__trigger" id="versionContextTrigger" type="button" aria-haspopup="dialog" aria-controls="versionPopover" aria-expanded="false" title="打开版本面板">
+        <span class="version-context__glyph" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a6 6 0 1 0 1.8-4.3"/><path d="M3.6 3.5v3.1h3.1"/><path d="M10 6.3v4.2l2.6 1.5"/></svg>
+        </span>
+        <span class="version-context__copy">
+          <span class="version-context__eyebrow" id="versionContextEyebrow">只读 · 旧版</span>
+          <strong id="versionContextTitle">正在看第 1 版</strong>
+          <small id="versionContextDetail">当前是第 1 版</small>
+        </span>
+      </button>
+      <div class="version-context__actions">
+        <button class="btn version-context__ghost" id="versionCompare" type="button">看变化</button>
+        <button class="btn version-context__back" id="versionBack" type="button">回到当前</button>
+      </div>
+    </section>
+
+    <div class="overlays" aria-hidden="true">
+      <div class="hover-box" id="hoverBox" data-placement="above" hidden><span class="hover-label" id="hoverLabel"></span></div>
+      <div id="selLayer"></div>
     </div>
-  </header>
 
-  <section class="controls" aria-label="选取方式">
-    <div class="mode-group" role="group" aria-label="选取模式">
-      <button type="button" class="mode-btn" data-mode="element" id="mode-element" aria-pressed="true">选取元素</button>
-      <button type="button" class="mode-btn" data-mode="text" id="mode-text" aria-pressed="false">选择文字</button>
-      <button type="button" class="mode-btn" data-mode="interact" id="mode-interact" aria-pressed="false">允许操作成果</button>
+    <div class="control-cluster" id="controlCluster">
+      <button class="version-trigger" id="versionTrigger" type="button" aria-haspopup="dialog" aria-controls="versionPopover" aria-expanded="false" aria-label="查看这份成果的版本" title="查看这份成果的版本">
+        <span class="version-trigger__dot" aria-hidden="true"></span>
+        <span id="versionTriggerLabel">版本</span>
+      </button>
+      <span class="control-cluster__sep" aria-hidden="true"></span>
+      <button class="dock-launcher" id="dockLauncher" type="button" aria-expanded="false" aria-controls="dock" aria-label="打开案台工具" title="打开案台工具">
+        <svg class="dock-launcher__icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 6.4V4.2A1.2 1.2 0 0 1 4.2 3h2.2M11.6 3h2.2A1.2 1.2 0 0 1 15 4.2v2.2M15 11.6v2.2a1.2 1.2 0 0 1-1.2 1.2h-2.2M6.4 15H4.2A1.2 1.2 0 0 1 3 13.8v-2.2"/>
+          <path d="M9 6.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2Z" fill="currentColor" stroke="none"/>
+        </svg>
+        <span id="launcherLabel">案台</span>
+        <span class="launcher-dot" id="launcherDot" data-state="live" aria-hidden="true"></span>
+      </button>
     </div>
-    <p class="mode-hint" id="mode-hint">点成果中的任一元素；外框只在成果上方描边，不改写成果。</p>
-  </section>
 
-  <div class="stage-wrap">
-    <div class="stage" id="stage">
-      <iframe id="artifact" title="成果页面（与此外框同源）"></iframe>
-      <div class="overlay" id="overlay" aria-hidden="true"></div>
+    <div class="dock" id="dock" role="toolbar" aria-label="共享案台工具" hidden>
+      <button class="dock__version" id="dockVersionButton" type="button" aria-haspopup="dialog" aria-controls="versionPopover" aria-expanded="false" title="查看这份成果的版本">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.6-3.9"/><path d="M3.2 3.2v2.9h2.9"/><path d="M9 5.7v3.7l2.3 1.3"/></svg>
+        <span id="dockVersionLabel">版本</span>
+      </button>
+      <span class="dock__sep" role="separator" aria-orientation="vertical"></span>
+      <button class="dock__artifact" id="artifactTrigger" type="button" aria-haspopup="dialog" aria-expanded="false" title="切换成果">
+        <span class="dock__file-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.4h5l3 3v8.2H4V2.4Z"/><path d="M9 2.4v3h3"/></svg>
+        </span>
+        <span class="dock__artifact-copy">
+          <span class="dock__artifact-name" id="dockArtifactName">共享案台</span>
+          <span class="dock__artifact-meta" id="dockArtifactMeta">正在载入</span>
+        </span>
+        <svg class="dock__chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+      </button>
+      <span class="dock__sep" role="separator" aria-orientation="vertical"></span>
+      <div class="mode-group" role="group" aria-label="操作方式">
+        <button class="mode-btn" type="button" data-mode="browse" aria-pressed="true" title="浏览与操作成果">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 2.5 12 7.1l-3.2.9-.9 3.2-3.7-8.7Z"/></svg>
+          <span>浏览</span>
+        </button>
+        <button class="mode-btn" type="button" data-mode="element" aria-pressed="false" title="从成果中点选一个元素">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.8"/><path d="M8 1.4v3M8 11.6v3M1.4 8h3M11.6 8h3"/></svg>
+          <span>选元素</span>
+        </button>
+        <button class="mode-btn" type="button" data-mode="text" aria-pressed="false" title="在成果中拖选一段文字">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3.6 4h8.8M8 4v8.2M6.1 12.2h3.8"/></svg>
+          <span>选文字</span>
+        </button>
+      </div>
+      <span class="dock__sep" role="separator" aria-orientation="vertical"></span>
+      <button class="icon-btn" id="moreTrigger" type="button" aria-label="更多工作台操作" aria-haspopup="dialog" aria-expanded="false" title="自动更新与修订">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3.2" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.8" cy="8" r="1.2"/></svg>
+      </button>
     </div>
-  </div>
 
-  <section class="details" aria-label="已选概要" aria-live="polite">
-    <div class="details__head">
-      <span class="details__kicker" id="details-kicker">尚未选取</span>
-      <span class="details__badge" id="details-badge" data-empty="true">等待选取</span>
+    <div class="popover artifact-menu" id="artifactMenu" role="dialog" aria-label="切换成果" hidden>
+      <div class="popover-heading">成果<span id="artifactCount"></span></div>
+      <div class="artifact-rows" id="artifactRows"></div>
+      <p class="menu-note">只显示已经进入共享案台的成果。</p>
     </div>
-    <p class="details__recovery" id="recovery-note" role="status" hidden></p>
-    <dl class="details__list">
-      <div><dt>定位</dt><dd id="detail-selector">—</dd></div>
-      <div><dt>摘录</dt><dd id="detail-excerpt">—</dd></div>
-    </dl>
-  </section>
 
-  <p class="status" id="status" role="status" data-state="idle">正在连接成果…</p>
+    <div class="popover more-menu" id="moreMenu" role="dialog" aria-label="自动更新与修订" hidden>
+      <div class="popover-heading">成果状态</div>
+      <button class="switch-row" id="autoUpdateSwitch" type="button" role="switch" aria-checked="true">
+        <span class="switch-copy"><strong>自动更新</strong><small>新修订到达时自动应用</small></span>
+        <span class="switch-track" aria-hidden="true"><span></span></span>
+      </button>
+      <div class="menu-meta"><span>当前修订</span><code id="menuRevision">—</code></div>
+      <div class="menu-meta"><span>已查看修订</span><code id="menuViewedRevision">—</code></div>
+      <p class="menu-note" id="menuNote">只更新这份成果的画面，不会发送消息。</p>
+    </div>
 
-  <script>
-  (() => {
-    'use strict';
+    <div class="revision-notice" id="revisionNotice" role="status" hidden>
+      <span class="notice-dot" aria-hidden="true"></span>
+      <span class="notice-copy"><strong>有新修订可用</strong><small id="revisionDetail">当前指认暂不打断</small></span>
+      <span class="notice-actions">
+        <button class="btn btn--ghost" id="updateLater" type="button">稍后</button>
+        <button class="btn btn--accent" id="updateNow" type="button">立即更新</button>
+      </span>
+    </div>
 
-    var CHANNEL = 'dsh-workbench-m2';
-    var query = new URLSearchParams(window.location.search);
-    var REV = query.get('rev') || '';
-    var ENTRY = query.get('entry') || 'index.html';
+    <div class="selection-bar" id="selectionBar" role="region" aria-label="当前指认" hidden tabindex="-1">
+      <div class="selection-row">
+        <span class="selection-glyph" aria-hidden="true">
+          <svg id="selectionGlyphIcon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="3" y="3" width="10" height="10" rx="1.8"/><path d="M8 1.4v3M8 11.6v3M1.4 8h3M11.6 8h3"/></svg>
+        </span>
+        <div class="selection-copy">
+          <div class="selection-title-line">
+            <span class="selection-tag" id="selectionTag">h2</span>
+            <strong id="selectionTitle">已选元素</strong>
+            <span class="selection-status" id="selectionStatus" hidden></span>
+          </div>
+          <p class="selection-excerpt" id="selectionExcerpt"></p>
+        </div>
+        <div class="selection-actions">
+          <button class="btn btn--accent" id="selectionPrimary" type="button"><span id="selectionPrimaryLabel">带入下一句</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.7 8h10.1M8.6 4l4.2 4-4.2 4"/></svg></button>
+          <span class="inserted-confirm" id="insertedConfirm" hidden>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.2 8.3 3 3 6.6-6.8"/></svg>
+            已带入输入框 <small>未发送</small>
+          </span>
+          <button class="icon-btn" id="selectionDetailsToggle" type="button" aria-controls="selectionDetails" aria-expanded="false" aria-label="展开指认详情" title="查看定位与摘录">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+          </button>
+          <button class="icon-btn" id="selectionDismiss" type="button" aria-label="取消当前指认" title="取消当前指认（Esc）">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="selection-details" id="selectionDetails" hidden>
+        <dl>
+          <div><dt>定位</dt><dd><code id="selectionSelector">—</code></dd></div>
+          <div><dt>摘录</dt><dd id="selectionFullExcerpt"></dd></div>
+        </dl>
+        <p id="selectionFootnote">只会放入下一句输入框，不会自动发送。</p>
+      </div>
+    </div>
 
-    var frame = document.getElementById('artifact');
-    var overlay = document.getElementById('overlay');
-    var revChip = document.getElementById('rev-chip');
-    var revText = document.getElementById('rev-text');
-    var titleEl = document.getElementById('title');
-    var modeHint = document.getElementById('mode-hint');
-    var detailsKicker = document.getElementById('details-kicker');
-    var detailsBadge = document.getElementById('details-badge');
-    var recoveryNote = document.getElementById('recovery-note');
-    var detailSelector = document.getElementById('detail-selector');
-    var detailExcerpt = document.getElementById('detail-excerpt');
-    var statusEl = document.getElementById('status');
-    var modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+    <div class="connection-error" id="connectionError" role="alert" hidden>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.1 14 12.7H2L8 2.1Z"/><path d="M8 6.2v3.2M8 11.1v.2"/></svg>
+      <p><strong id="connectionTitle">暂时无法连接共享案台</strong><span id="connectionCopy">成果仍在本地，可继续浏览；选元素、选文字与带入暂不可用。</span></p>
+      <button class="btn btn--accent" id="errorRetry" type="button">重新连接</button>
+      <button class="btn btn--ghost" id="errorRepair" type="button" hidden>尝试修复</button>
+      <button class="btn btn--ghost" id="errorDismiss" type="button">关闭</button>
+    </div>
 
-    var state = { ready: false, mode: 'element', selection: null };
-    var childDoc = null;
-    var childWin = null;
-    var overlayRaf = 0;
-    var textRaf = 0;
-    var readySent = false;
-    // 外层恢复来的有效指认（仅提示，不伪造页内高亮）；state = reloaded | other-window。
-    var outerHint = null;
-    var hintKey = null;
+    <div class="toast" id="toast" role="status" hidden><span class="toast-dot" aria-hidden="true"></span><span id="toastText"></span></div>
+    <div class="sr-only" id="live" aria-live="polite"></div>
 
-    var HINTS = {
-      element: '点成果中的任一元素；外框只在成果上方描边，不改写成果。',
-      text: '在成果里拖选一段文字；松手后按行描边。',
-      interact: '已放行成果交互：链接、按钮、表单恢复原生行为，不拦截。',
-    };
-
-    function normalizeText(value) {
-      return String(value == null ? '' : value)
-        .replace(/\u00a0/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-    function truncate(value, max) {
-      var text = normalizeText(value);
-      if (!text) return '';
-      return text.length > max ? text.slice(0, max - 1) + '…' : text;
-    }
-
-    function setStatus(text, s) {
-      statusEl.textContent = text;
-      statusEl.dataset.state = s || 'idle';
-    }
-
-    function updateModeUi() {
-      modeButtons.forEach(function (b) {
-        b.setAttribute('aria-pressed', b.dataset.mode === state.mode ? 'true' : 'false');
-      });
-      modeHint.textContent = HINTS[state.mode];
-    }
-
-    function postToParent(payload) {
-      if (window.parent === window) return;
-      try { window.parent.postMessage({ channel: CHANNEL, type: payload.type, revision: payload.revision, selection: payload.selection }, '*'); } catch (e) { /* 忽略 */ }
-    }
-
-    // 元素点击：唯一稳定 CSS selector（id 优先，否则 nth-of-type）。
-    function cssPath(element) {
-      if (!element || element.nodeType !== 1) return '';
-      var doc = element.ownerDocument;
-      if (element === doc.documentElement) return 'html';
-      var parts = [];
-      var current = element;
-      while (current && current.nodeType === 1) {
-        if (current === doc.documentElement) { parts.unshift('html'); break; }
-        if (current.id) {
-          var idSelector = '#' + CSS.escape(current.id);
-          var unique = false;
-          try { unique = doc.querySelectorAll(idSelector).length === 1; } catch (e) { unique = false; }
-          if (unique) { parts.unshift(idSelector); break; }
-        }
-        if (current === doc.body) { parts.unshift('body'); break; }
-        var tag = current.localName;
-        var index = 1;
-        var sibling = current.previousElementSibling;
-        while (sibling) {
-          if (sibling.localName === tag) index += 1;
-          sibling = sibling.previousElementSibling;
-        }
-        parts.unshift(tag + ':nth-of-type(' + index + ')');
-        current = current.parentElement;
-      }
-      return parts.join(' > ');
-    }
-
-    function elementText(element) {
-      try {
-        return element.getAttribute('aria-label')
-          || element.getAttribute('alt')
-          || (element.innerText != null ? element.innerText : element.textContent)
-          || '';
-      } catch (e) { return ''; }
-    }
-
-    function nearestLocatable(node) {
-      var el = node && node.nodeType === 1 ? node : (node && node.parentElement);
-      while (el && el.nodeType === 1) {
-        var sel = cssPath(el);
-        if (sel) return el;
-        el = el.parentElement;
-      }
-      return null;
-    }
-
-    function rectOf(node) {
-      var r = node.getBoundingClientRect();
-      return { x: r.left, y: r.top, width: r.width, height: r.height };
-    }
-
-    function rangeRects(range) {
-      var rects;
-      try { rects = range.getClientRects(); } catch (e) { return []; }
-      return Array.prototype.slice.call(rects)
-        .filter(function (r) { return r.width > 0 && r.height > 0 && isFinite(r.left) && isFinite(r.top); })
-        .slice(0, 200)
-        .map(function (r) { return { x: r.left, y: r.top, width: r.width, height: r.height }; });
-    }
-
-    function drawBoxes(rects, kind) {
-      var boxes = rects.map(function (rect) {
-        var box = document.createElement('div');
-        box.className = kind === 'text' ? 'm1-box m1-box--text' : 'm1-box';
-        box.style.left = rect.x + 'px';
-        box.style.top = rect.y + 'px';
-        box.style.width = rect.width + 'px';
-        box.style.height = rect.height + 'px';
-        return box;
-      });
-      overlay.replaceChildren.apply(overlay, boxes);
-    }
-
-    function drawOverlay() {
-      if (!state.ready || !state.selection) { overlay.replaceChildren(); return; }
-      if (state.selection.kind === 'element') {
-        var node = state.selection.node;
-        if (!node.isConnected) { state.selection = null; overlay.replaceChildren(); renderDetails(); publishSelection(); return; }
-        drawBoxes([rectOf(node)], 'element');
-      } else {
-        drawBoxes(rangeRects(state.selection.range), 'text');
-      }
-    }
-
-    function scheduleOverlay() {
-      if (overlayRaf) return;
-      overlayRaf = window.requestAnimationFrame(function () { overlayRaf = 0; drawOverlay(); });
-    }
-
-    // 对外只暴露清洗后的 {kind, selector, tag, label, excerpt}。
-    function publicSelection() {
-      var s = state.selection;
-      if (!s) return null;
-      return {
-        kind: s.kind,
-        selector: truncate(s.selector, 300),
-        tag: s.kind === 'element' ? s.tag : null,
-        label: truncate(s.label || '', 120) || null,
-        excerpt: truncate(s.excerpt || '', 600) || null,
-      };
-    }
-
-    function publishSelection() {
-      var sel = publicSelection();
-      if (!sel) return; // 清空/无效不上报，避免父级误判
-      postToParent({ type: 'selection', selection: sel });
-    }
-
-    function renderDetails() {
-      if (!state.ready) return;
-      var s = state.selection;
-      if (!s) {
-        if (outerHint) {
-          detailsKicker.textContent = '页内高亮未恢复';
-          detailsBadge.textContent = (outerHint.state === 'reloaded' ? '外层已恢复' : '外层已同步')
-            + ' · ' + (outerHint.kind === 'element' ? '元素' : '文字');
-          detailsBadge.dataset.empty = 'false';
-          detailSelector.textContent = outerHint.selector;
-          detailExcerpt.textContent = outerHint.excerpt
-            ? '“' + truncate(outerHint.excerpt, 120) + '”'
-            : (outerHint.kind === 'element' ? '（此元素无文字）' : '—');
-          recoveryNote.hidden = false;
-          recoveryNote.dataset.m2ShellRecoveryNote = outerHint.state;
-          recoveryNote.textContent = outerHint.state === 'reloaded'
-            ? '页面已重新载入，页内高亮未恢复；外层已恢复上次有效指认，仍可继续引用。'
-            : '另一窗口已更新指认，本页高亮未恢复；外层已同步该指认，仍可继续引用。';
-          return;
-        }
-        detailsKicker.textContent = '尚未选取';
-        detailsBadge.textContent = '等待选取';
-        detailsBadge.dataset.empty = 'true';
-        detailSelector.textContent = '—';
-        detailExcerpt.textContent = '—';
-        recoveryNote.hidden = true;
-        recoveryNote.textContent = '';
-        delete recoveryNote.dataset.m2ShellRecoveryNote;
-        return;
-      }
-      recoveryNote.hidden = true;
-      recoveryNote.textContent = '';
-      delete recoveryNote.dataset.m2ShellRecoveryNote;
-      detailsBadge.dataset.empty = 'false';
-      if (s.kind === 'element') {
-        detailsKicker.textContent = '已选元素';
-        detailsBadge.textContent = '元素 · ' + (s.tag || '?');
-        detailSelector.textContent = s.selector;
-        detailExcerpt.textContent = s.excerpt ? '“' + truncate(s.excerpt, 120) + '”' : '（此元素无文字）';
-      } else {
-        detailsKicker.textContent = '已选文字';
-        detailsBadge.textContent = '文字 · ' + (s.excerpt ? s.excerpt.length : 0) + ' 字';
-        detailSelector.textContent = s.selector;
-        detailExcerpt.textContent = s.excerpt ? '“' + truncate(s.excerpt, 120) + '”' : '—';
-      }
-    }
-
-    function clearSelection(removeNative) {
-      state.selection = null;
-      overlay.replaceChildren();
-      if (removeNative && childWin) { try { childWin.getSelection().removeAllRanges(); } catch (e) {} }
-      renderDetails();
-      publishSelection();
-    }
-
-    function selectElement(element) {
-      if (!element || element.nodeType !== 1) return;
-      outerHint = null;
-      var rawText = elementText(element);
-      state.selection = {
-        kind: 'element',
-        node: element,
-        selector: cssPath(element),
-        tag: element.localName,
-        label: truncate(rawText, 120),
-        excerpt: truncate(rawText, 600),
-      };
-      drawOverlay();
-      renderDetails();
-      publishSelection();
-    }
-
-    function captureTextSelection() {
-      textRaf = 0;
-      if (!state.ready || state.mode !== 'text' || !childWin) return;
-      var selection = childWin.getSelection();
-      if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
-        if (state.selection && state.selection.kind === 'text') { clearSelection(false); }
-        return;
-      }
-      var range = selection.getRangeAt(0);
-      var text = normalizeText(selection.toString());
-      if (!text) return;
-      var rects = rangeRects(range);
-      if (rects.length === 0) return;
-      var anchor = nearestLocatable(range.startContainer);
-      var selector = anchor ? cssPath(anchor) : '';
-      outerHint = null;
-      state.selection = {
-        kind: 'text',
-        range: range.cloneRange(),
-        selector: selector,
-        tag: anchor ? anchor.localName : null,
-        label: truncate(text, 120),
-        excerpt: truncate(text, 600),
-      };
-      drawOverlay();
-      renderDetails();
-      publishSelection();
-    }
-
-    function scheduleTextCapture() {
-      if (textRaf) return;
-      textRaf = window.requestAnimationFrame(function () { textRaf = 0; captureTextSelection(); });
-    }
-
-    function onPointerDown(event) {
-      if (!state.ready || state.mode === 'interact') return;
-      if (state.mode === 'element') {
-        // 选取元素：不触发成果自己的控件。
-        event.preventDefault();
-        return;
-      }
-      // 文字模式保留原生选区。
-      if (state.selection) { state.selection = null; overlay.replaceChildren(); renderDetails(); publishSelection(); }
-    }
-
-    function onClickCapture(event) {
-      if (!state.ready || state.mode === 'interact') return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      if (state.mode === 'element' && event.target && event.target.nodeType === 1) {
-        selectElement(event.target);
-      }
-    }
-
-    function onMouseUp() {
-      if (state.ready && state.mode === 'text') scheduleTextCapture();
-    }
-    function onSelectionChange() {
-      if (state.ready && state.mode === 'text') scheduleTextCapture();
-    }
-    function onViewportChange() {
-      if (state.ready) scheduleOverlay();
-    }
-
-    function setMode(mode) {
-      if (!Object.prototype.hasOwnProperty.call(HINTS, mode) || mode === state.mode) return;
-      clearSelection(true);
-      state.mode = mode;
-      updateModeUi();
-      if (mode === 'interact') setStatus('已放行成果交互；点「选取元素」或「选择文字」回到指认。', 'ok');
-      else setStatus('', 'idle');
-    }
-
-    function failFrame(error) {
-      state.ready = false;
-      revChip.dataset.state = 'error';
-      revText.textContent = '未接通成果';
-      modeHint.textContent = '外框读不到成果文档；请检查同源服务。';
-      setStatus('同源访问失败：' + (error && error.name ? error.name : 'Error'), 'error');
-      overlay.replaceChildren();
-    }
-
-    function announceReady() {
-      if (!state.ready || readySent) return;
-      readySent = true;
-      postToParent({ type: 'ready', revision: REV });
-    }
-
-    function onFrameLoad() {
-      var doc, win;
-      try {
-        doc = frame.contentDocument;
-        win = frame.contentWindow;
-        if (!doc || !win) throw new Error('contentDocument unavailable');
-        if (win.location.origin !== window.location.origin) {
-          throw new DOMException('shell and artifact origins differ', 'SecurityError');
-        }
-      } catch (error) {
-        failFrame(error);
-        return;
-      }
-      childDoc = doc;
-      childWin = win;
-      state.ready = true;
-      state.selection = null;
-      outerHint = null;
-      hintKey = null;
-      readySent = false;
-      revChip.dataset.state = 'ready';
-      revText.textContent = REV ? REV : '已连接';
-      titleEl.textContent = '成果';
-      setStatus('已连接成果；可选取元素或文字。', 'ok');
-
-      doc.addEventListener('pointerdown', onPointerDown, true);
-      doc.addEventListener('click', onClickCapture, true);
-      doc.addEventListener('mouseup', onMouseUp, true);
-      doc.addEventListener('selectionchange', onSelectionChange, false);
-      win.addEventListener('scroll', onViewportChange, true);
-      win.addEventListener('resize', onViewportChange);
-
-      updateModeUi();
-      renderDetails();
-      announceReady();
-    }
-
-    function snapshot() {
-      var s = state.selection;
-      var selectedRects = [];
-      if (s) {
-        selectedRects = s.kind === 'element'
-          ? (s.node.isConnected ? [rectOf(s.node)] : [])
-          : rangeRects(s.range);
-      }
-      return {
-        ready: state.ready,
-        mode: state.mode,
-        revision: REV,
-        entry: safeEntry,
-        shellOrigin: window.location.origin,
-        artifactOrigin: childWin ? childWin.location.origin : null,
-        selection: s ? {
-          kind: s.kind,
-          selector: s.selector,
-          tag: s.tag || null,
-          label: s.label || null,
-          excerpt: s.excerpt || null,
-          rects: selectedRects,
-        } : null,
-        recovery: outerHint && !s ? {
-          state: outerHint.state,
-          kind: outerHint.kind,
-          selector: outerHint.selector,
-          tag: outerHint.tag,
-          excerpt: outerHint.excerpt,
-        } : null,
-        recoveryNote: recoveryNote.hidden ? null : recoveryNote.textContent,
-        overlayCount: overlay.children.length,
-        modeHint: modeHint.textContent,
-        status: statusEl.textContent,
-        buttons: modeButtons.map(function (b) { return { mode: b.dataset.mode, pressed: b.getAttribute('aria-pressed') === 'true' }; }),
-      };
-    }
-
-    window.__workbenchM2Shell = { snapshot };
-
-    modeButtons.forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
-    frame.addEventListener('load', onFrameLoad);
-    frame.addEventListener('error', function () { failFrame(new Error('iframe load error')); });
-    window.addEventListener('message', function (event) {
-      if (event.source !== window.parent) return;
-      var data = event.data;
-      if (!data || typeof data !== 'object' || data.channel !== CHANNEL || data.type !== 'outer-target') return;
-      if (data.revision !== REV) return;
-      var r = data.recovery && typeof data.recovery === 'object' ? data.recovery : null;
-      var next = r && (r.state === 'reloaded' || r.state === 'other-window') && typeof r.selector === 'string' && r.selector
-        ? {
-            state: r.state,
-            kind: r.kind === 'text' ? 'text' : 'element',
-            selector: truncate(r.selector, 300),
-            tag: typeof r.tag === 'string' ? r.tag : null,
-            excerpt: typeof r.excerpt === 'string' ? truncate(r.excerpt, 600) : null,
-          }
-        : null;
-      var key = next ? JSON.stringify(next) : '';
-      if (key === hintKey) return;
-      hintKey = key;
-      outerHint = next;
-      renderDetails();
-    });
-    updateModeUi();
-
-    // 内层 iframe 加载同一稳定 origin、同一 capability 路径前缀下的 <entry>。
-    // 入口允许 Unicode/空格与子目录，逐段 encodeURIComponent；
-    // 拒绝空/点段/dotfile/反斜杠/查询片段/绝对路径；不安全不发起请求（不猜测 index.html）。
-    function safeEntryPath(raw) {
-      if (typeof raw !== 'string' || raw === '') return null;
-      if (raw.charCodeAt(0) === 47 || raw.indexOf('\\') !== -1 || raw.indexOf('?') !== -1 || raw.indexOf('#') !== -1) return null;
-      var segments = raw.split('/');
-      for (var i = 0; i < segments.length; i++) {
-        var seg = segments[i];
-        if (seg === '' || seg.charCodeAt(0) === 46 || /[\u0000-\u001f\u007f]/.test(seg)) return null;
-      }
-      return segments.map(function (seg) { return encodeURIComponent(seg); }).join('/');
-    }
-    var safeEntry = safeEntryPath(ENTRY);
-    if (safeEntry) {
-      frame.src = '../' + safeEntry;
-    } else {
-      state.ready = false;
-      revChip.dataset.state = 'error';
-      revText.textContent = '入口名不安全';
-      modeHint.textContent = '成果入口名不安全或缺失；未发起成果请求。';
-      setStatus('成果入口名不安全或缺失', 'error');
-    }
-  })();
-  </script>
+    <div class="version-popover" id="versionPopover" popover="manual" role="dialog" aria-labelledby="versionPopoverTitle" aria-describedby="versionSaveNote">
+      <header class="version-popover__head">
+        <div class="version-popover__heading">
+          <p class="version-popover__eyebrow">这份成果的版本</p>
+          <h2 class="version-popover__title" id="versionPopoverTitle">版本</h2>
+        </div>
+        <button class="version-popover__close" id="versionClose" type="button" aria-label="关闭版本列表">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </button>
+      </header>
+      <p class="version-save-note" id="versionSaveNote">连续自动保存只留最后的内容，归并为一个版本；内容没有变化，不新增版本。</p>
+      <ol class="version-list" id="versionList" aria-label="这份成果的版本，由新到旧"></ol>
+      <footer class="version-popover__foot">
+        <span class="version-popover__local">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="6.6" rx="1.6"/><path d="M5.3 7V5.3a2.7 2.7 0 0 1 5.4 0V7"/></svg>
+          <span>本机保存 · 只读回看 · 不回写当前成果</span>
+        </span>
+        <span class="version-retention" id="versionRetention">最近 20 个版本 / 30 天</span>
+      </footer>
+    </div>
+  </main>
+  <script src="./m3-shell.js"></script>
 </body>
 </html>

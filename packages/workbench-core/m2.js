@@ -128,7 +128,66 @@ export function validateWorkbenchRecord(record) {
   if (!isObj(record)) throw new Error('workbench must be an object');
   createWorkbenchRecord(record);
   if (record.schemaVersion !== M2_SCHEMA_VERSION) throw new Error('workbench schemaVersion unsupported');
+  if (record.history !== undefined) validateHistoryMetadata(record.history);
+  if (record.versions !== undefined) validateVersionsMetadata(record.versions);
   return record;
+}
+
+// M4a：历史元数据随 workbench 记录持久化，快照本体在 side-workbench/history。
+// 这里是结构校验；不读文件系统，也不把损坏的历史当成当前画面来源。
+export function validateHistoryMetadata(history) {
+  if (!Array.isArray(history) || history.length > 100) throw new Error('history must be a bounded array');
+  const seen = new Set();
+  const states = new Set(['complete', 'incomplete', 'not-captured']);
+  for (const e of history) {
+    if (!isObj(e)) throw new Error('history entry must be an object');
+    if (typeof e.revision !== 'string' || !/^rv-[0-9a-f]{8,64}$/.test(e.revision) || seen.has(e.revision)) throw new Error('history revision invalid or duplicated');
+    seen.add(e.revision);
+    if (!states.has(e.state)) throw new Error('history state invalid');
+    if (!isNum(e.at) || e.at < 0 || e.at > 8640000000000000) throw new Error('history time invalid');
+    if (typeof e.entryName !== 'string' || e.entryName === '' || e.entryName.length > 600) throw new Error('history entryName invalid');
+    if (!Number.isInteger(e.fileCount) || e.fileCount < 0 || e.fileCount > 10000) throw new Error('history fileCount invalid');
+    if (!isNum(e.totalBytes) || e.totalBytes < 0) throw new Error('history bytes invalid');
+    if (e.reason !== null && (typeof e.reason !== 'string' || e.reason.length > 120)) throw new Error('history reason invalid');
+  }
+  return history;
+}
+
+// M4b：版本线元数据。可选；不存在时旧记录仍可打开。结构校验不读文件系统。
+export function validateVersionsMetadata(versions) {
+  if (!isObj(versions)) throw new Error('versions must be an object');
+  if (!Array.isArray(versions.items) || versions.items.length > 100) throw new Error('versions items must be a bounded array');
+  if (!Number.isInteger(versions.nextNumber) || versions.nextNumber < 1) throw new Error('versions nextNumber invalid');
+  let lastNumber = 0;
+  for (const v of versions.items) {
+    if (!isObj(v)) throw new Error('version entry must be an object');
+    if (!Number.isInteger(v.number) || v.number < 1 || v.number <= lastNumber) throw new Error('version number invalid or out of order');
+    if (v.id !== 'v' + v.number) throw new Error('version id must match number');
+    if (typeof v.revision !== 'string' || !/^rv-[0-9a-f]{8,64}$/.test(v.revision)) throw new Error('version revision invalid');
+    if (!isNum(v.committedAt) || v.committedAt < 0 || v.committedAt > 8640000000000000) throw new Error('version committedAt invalid');
+    if (v.state !== 'complete' && v.state !== 'unavailable') throw new Error('version state invalid');
+    if (typeof v.entryName !== 'string' || v.entryName === '' || v.entryName.length > 600) throw new Error('version entryName invalid');
+    if (typeof v.summary !== 'string' || v.summary === '' || v.summary.length > 200) throw new Error('version summary invalid');
+    if (v.reason !== null && (typeof v.reason !== 'string' || v.reason === '' || v.reason.length > 120)) throw new Error('version reason invalid');
+    if (v.state === 'complete' && v.reason !== null) throw new Error('complete version must not carry a reason');
+    if (v.state === 'unavailable' && (typeof v.reason !== 'string' || v.reason === '')) throw new Error('unavailable version needs a safe reason');
+    lastNumber = v.number;
+  }
+  if (versions.nextNumber <= lastNumber) throw new Error('versions nextNumber must be ahead of items');
+  if (versions.items.length === 0) {
+    if (versions.currentId !== null) throw new Error('empty versions currentId must be null');
+  } else if (versions.currentId !== versions.items[versions.items.length - 1].id) {
+    throw new Error('versions currentId must point at the last item');
+  }
+  if (versions.pending !== null && !isObj(versions.pending)) throw new Error('versions pending invalid');
+  if (isObj(versions.pending)) {
+    const p = versions.pending;
+    if (typeof p.revision !== 'string' || !/^rv-[0-9a-f]{8,64}$/.test(p.revision)) throw new Error('version pending revision invalid');
+    if (typeof p.entryName !== 'string' || p.entryName === '' || p.entryName.length > 600) throw new Error('version pending entryName invalid');
+    if (!isNum(p.since) || p.since < 0 || p.since > 8640000000000000) throw new Error('version pending since invalid');
+    if (!isNum(p.updatedAt) || p.updatedAt < 0 || p.updatedAt > 8640000000000000) throw new Error('version pending updatedAt invalid');
+  }
+  return versions;
 }
 
 /** 清洗并生成 Target。receipt 由调用方生成/传入；只保存成果类型语义，不写 viewer。 */

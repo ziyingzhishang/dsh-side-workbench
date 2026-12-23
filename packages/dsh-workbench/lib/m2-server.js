@@ -9,7 +9,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync, realpathSync } from 'node:fs';
 import { resolve, sep, basename, extname } from 'node:path';
 
-const SHELL_EXTS = new Set(['.html']);
+// 壳只允许这三个固定资源；不把产物目录当静态站点，也不读取调用方给的任意路径。
+const SHELL_ASSETS = new Set(['shell.html', 'm3-shell.js', 'm3-shell.css', 'm4-history.css']);
+const SHELL_EXTS = new Set(['.html', '.css', '.js']);
 const ARTIFACT_EXTS = new Set(['.html', '.htm', '.css', '.js', '.mjs', '.json', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.avif', '.woff', '.woff2', '.ttf', '.otf', '.mp4', '.webm', '.mp3', '.wav']);
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -26,9 +28,12 @@ const MIME = {
 const FRAME_ANCESTORS =
   "'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell";
 const ARTIFACT_CSP = `frame-ancestors ${FRAME_ANCESTORS}`;
+// 历史快照是只读的文本/图形：禁止脚本、表单、连接、子框架；样式与图片仍可加载本机依赖。
+const HISTORY_CSP = `default-src 'self' data: blob: https: http:; script-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; connect-src 'none'; worker-src 'none'; style-src 'self' 'unsafe-inline' data: https: http:; img-src 'self' data: blob: https: http:; font-src 'self' data: https: http:; media-src 'self' data: blob: https: http:; frame-ancestors ${FRAME_ANCESTORS};`;
 const MAX_BYTES = 8 * 1024 * 1024;
 const CAP_RE = /^[0-9a-f]{48}$/;
 const WORKBENCH_ID_RE = /^wb-[0-9a-f]{4,32}$/;
+const REVISION_RE = /^rv-[0-9a-f]{8,64}$/;
 
 function inlineHashes(html) {
   const scripts = [];
@@ -194,8 +199,39 @@ export class M2Server {
     const rest = segs.slice(1);
 
     if (rest[0] === '__wb_shell__') {
-      if (rest.length !== 2 || rest[1] !== 'shell.html') return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
-      return this._serveFile(res, resolve(this._shellRoot, 'shell.html'), this._shellRoot, SHELL_EXTS, 'shell', headOnly);
+      if (rest.length !== 2 || !SHELL_ASSETS.has(rest[1])) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
+      return this._serveFile(res, resolve(this._shellRoot, rest[1]), this._shellRoot, SHELL_EXTS, 'shell', headOnly);
+    }
+
+    // M4a：只读历史。只有仍在本机历史记录里的完整修订才可读；不接触成果源代码目录。
+    if (rest[0] === '__wb_history__') {
+      if (rest[1] === 'diff') {
+        if (rest.length !== 2) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
+        let params;
+        try { params = new URLSearchParams(q === -1 ? '' : rawUrl.slice(q + 1)); } catch { return this._send(res, 400, 'Bad Request', 'text/plain; charset=utf-8', {}, headOnly); }
+        const from = params.get('from') || '';
+        const to = params.get('to') || '';
+        if (!REVISION_RE.test(from) || !REVISION_RE.test(to)) {
+          return this._send(res, 400, JSON.stringify({ ok: false, error: { code: 'INVALID_ARGUMENT', message: '修订参数不正确' } }), 'application/json; charset=utf-8', {}, headOnly);
+        }
+        const result = this._manager.historyDiff(hostId, from, to);
+        if (!result.ok) return this._send(res, 404, JSON.stringify(result), 'application/json; charset=utf-8', {}, headOnly);
+        return this._send(res, 200, JSON.stringify(result), 'application/json; charset=utf-8', {}, headOnly);
+      }
+      if (rest[1] === 'snapshot' && rest.length >= 3) {
+        const revision = rest[2];
+        if (!REVISION_RE.test(revision)) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
+        let rel = rest.slice(3).join('/');
+        if (trailingSlash) rel = '';
+        const ext = extname(rel || info.entryName).toLowerCase();
+        if (!ARTIFACT_EXTS.has(ext)) return this._send(res, 403, 'Forbidden', 'text/plain; charset=utf-8', {}, headOnly);
+        const hit = this._manager.historySnapshotFile(hostId, revision, rel || undefined);
+        if (!hit) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
+        const contentType = MIME[ext] || 'application/octet-stream';
+        const extra = { 'content-security-policy': HISTORY_CSP, 'cross-origin-resource-policy': 'same-origin' };
+        return this._send(res, 200, hit.buffer, contentType, extra, headOnly);
+      }
+      return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
     }
 
     // 每次请求都重新做 realpath 边界校验，不信任登记时的旧路径。

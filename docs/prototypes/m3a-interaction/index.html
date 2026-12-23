@@ -1,0 +1,2146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共享案台 · M3 交互原型</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: dark;
+      --board: #090c11;
+      --surface: #121821;
+      --surface-2: #19212d;
+      --surface-3: #232c3a;
+      --line: rgba(255, 255, 255, 0.12);
+      --line-strong: rgba(255, 255, 255, 0.2);
+      --text: #f0f4fa;
+      --muted: #a5b0bf;
+      --faint: #798596;
+      --accent: #ff7a45;
+      --accent-soft: rgba(255, 122, 69, 0.14);
+      --ok: #7ddc9f;
+      --warn: #f0bf73;
+      --danger: #ff9992;
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --font-editorial: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background:
+        radial-gradient(1100px 620px at 18% 4%, rgba(51, 62, 82, 0.35), transparent 62%),
+        var(--board);
+      color: var(--text);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    button { font: inherit; color: inherit; }
+    button:not([disabled]) { cursor: pointer; }
+    button:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid #ffb38f;
+      outline-offset: 2px;
+    }
+    [hidden] { display: none !important; }
+    .sr-only {
+      position: absolute !important;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0);
+      white-space: nowrap; border: 0;
+    }
+
+    /* ── 原型导览：只在宽屏展示，不属于产品界面 ───────────────────────── */
+    .prototype {
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: 390px minmax(0, 640px);
+      justify-content: center;
+      gap: 52px;
+      padding: 24px 32px;
+    }
+    .review-rail {
+      align-self: center;
+      padding: 28px 0 30px;
+    }
+    .review-eyebrow {
+      display: flex; align-items: center; gap: 9px;
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 11.5px; font-weight: 650; letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+    .review-eyebrow::before {
+      content: ""; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+    .review-title {
+      margin: 0;
+      color: #f5f7fb;
+      font-size: 43px; line-height: 1.18; font-weight: 720;
+      letter-spacing: -0.045em;
+    }
+    .review-title em { color: #ff9c7a; font-style: normal; }
+    .review-lede {
+      max-width: 360px;
+      margin: 24px 0 0;
+      color: #bdc6d2;
+      font-size: 15px; line-height: 1.78;
+      letter-spacing: 0.005em;
+    }
+    .review-principles {
+      display: grid; gap: 14px;
+      margin: 28px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .review-principles li {
+      display: grid; grid-template-columns: 42px 1fr;
+      gap: 11px;
+      color: #9da9b9;
+      font-size: 12.5px; line-height: 1.65;
+    }
+    .review-principles span {
+      color: #e7ebf2; font-weight: 650; font-size: 12px; letter-spacing: 0.04em;
+    }
+    .review-divider {
+      height: 1px; margin: 26px 0 22px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.17), rgba(255,255,255,0.02));
+    }
+    .review-section-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .review-section-head h2 {
+      margin: 0; font-size: 12px; font-weight: 650; letter-spacing: 0.08em;
+      color: #e6ebf2; text-transform: uppercase;
+    }
+    .review-section-head span { color: var(--faint); font-size: 11px; }
+    .review-hint { margin: 0 0 12px; color: var(--faint); font-size: 11.5px; line-height: 1.6; }
+    .state-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .state-btn {
+      display: flex; align-items: center; gap: 8px;
+      min-height: 34px; padding: 7px 9px;
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 9px;
+      background: rgba(255,255,255,0.025);
+      color: #aeb9c7; text-align: left;
+      font-size: 11.5px;
+      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+    .state-btn b {
+      color: #6f7d90; font-size: 10px; font-weight: 650; font-variant-numeric: tabular-nums;
+    }
+    .state-btn[aria-pressed="true"] {
+      border-color: rgba(255, 138, 96, 0.58);
+      background: rgba(255, 122, 69, 0.12);
+      color: #ffe9de;
+    }
+    .state-btn[aria-pressed="true"] b { color: #ffad8b; }
+    .state-btn--wide { grid-column: span 2; }
+    @media (hover: hover) {
+      .state-btn:hover { border-color: rgba(255,255,255,0.24); color: #eef2f8; }
+    }
+    .review-note {
+      max-width: 365px;
+      margin: 22px 0 0;
+      color: #667386; font-size: 10.5px; line-height: 1.65;
+    }
+    .review-note code { font-family: var(--font-mono); font-size: 10px; color: #8795a8; }
+
+    /* ── 案台容器：宽屏是演示框，窄屏就是真正的整块区域 ───────────────── */
+    .stage-wrap { min-width: 0; align-self: center; }
+    .workbench {
+      position: relative;
+      width: 100%;
+      height: calc(100dvh - 48px);
+      max-height: 953px;
+      min-height: 560px;
+      overflow: hidden;
+      isolation: isolate;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 15px;
+      background: #11161e;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.04) inset;
+      container-type: inline-size;
+    }
+    @media (max-width: 1040px) {
+      body { background: #11161e; }
+      .prototype { display: block; padding: 0; min-height: 100dvh; }
+      .review-rail { display: none; }
+      .stage-wrap { display: block; }
+      .workbench {
+        width: 100%;
+        height: 100dvh;
+        max-height: none;
+        min-height: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* ── 成果 = 默认画布 ─────────────────────────────────────────────── */
+    .viewport {
+      position: absolute; inset: 0;
+      overflow-y: auto; overflow-x: hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(19, 52, 46, 0.32) transparent;
+      background: #f1f3ed;
+    }
+    .viewport:focus-visible { outline-offset: -3px; }
+    .artifact {
+      --paper: #f1f3ed;
+      --ink: #172e2c;
+      --ink-soft: #4f635e;
+      --pine: #173e38;
+      --lime: #dff08c;
+      min-height: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-ui);
+    }
+    /* 选区条浮在画布上，不挤压成果；只额外留出可滚过它的底部余量。 */
+    .workbench[data-selection="true"] .artifact { padding-bottom: var(--selection-space, 90px); }
+    .artifact ::selection { background: #dff08c; color: #16322d; }
+    .artifact button:focus-visible { outline-color: #7b451f; }
+    .trip-hero {
+      position: relative;
+      overflow: hidden;
+      padding: 30px 28px 52px;
+      background: #173e38;
+      color: #f8f9ef;
+    }
+    .trip-hero::before {
+      content: "";
+      position: absolute; width: 340px; height: 340px; border-radius: 50%;
+      right: -155px; top: -165px;
+      border: 1px solid rgba(223, 240, 140, 0.15);
+      box-shadow: 0 0 0 45px rgba(223, 240, 140, 0.035), 0 0 0 95px rgba(223, 240, 140, 0.025);
+      pointer-events: none;
+    }
+    .trip-hero::after {
+      content: "";
+      position: absolute; right: 25px; bottom: 0;
+      width: 1px; height: 72px;
+      background: linear-gradient(to bottom, rgba(223, 240, 140, 0.48), transparent);
+      transform: rotate(27deg); transform-origin: bottom;
+      pointer-events: none;
+    }
+    .trip-kicker {
+      position: relative;
+      margin: 0 0 15px;
+      color: var(--lime);
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+    .trip-hero h1 {
+      position: relative;
+      max-width: 430px;
+      margin: 0;
+      color: #fffdf3;
+      font-family: var(--font-editorial);
+      font-size: 34px; line-height: 1.21; font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .trip-lead {
+      position: relative;
+      max-width: 400px;
+      margin: 15px 0 0;
+      color: rgba(246, 249, 236, 0.72);
+      font-size: 13px; line-height: 1.72;
+    }
+    .trip-meta {
+      position: relative;
+      display: flex; flex-wrap: wrap; gap: 7px;
+      margin-top: 20px;
+    }
+    .trip-meta span {
+      padding: 5px 10px;
+      border: 1px solid rgba(233, 247, 190, 0.23);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.035);
+      color: #edf5cf;
+      font-size: 11px; line-height: 1.2;
+    }
+    .trip-route {
+      position: absolute; right: 43px; top: 93px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      width: 12px;
+      pointer-events: none;
+    }
+    .trip-route span {
+      width: 6px; height: 6px; border-radius: 50%;
+      border: 1px solid rgba(223, 240, 140, 0.85);
+      background: transparent;
+    }
+    .trip-route span:first-child { background: var(--lime); }
+    .trip-route i { display: block; width: 1px; height: 24px; background: rgba(223, 240, 140, 0.3); }
+
+    .trip-content { position: relative; z-index: 1; margin-top: -28px; padding: 0 22px 28px; }
+    .verdict {
+      padding: 18px 19px 16px;
+      border: 1px solid rgba(23, 62, 56, 0.09);
+      border-radius: 17px;
+      background: #fffdf8;
+      box-shadow: 0 16px 36px rgba(16, 45, 40, 0.13);
+    }
+    .verdict-kicker {
+      display: flex; align-items: center; gap: 8px;
+      margin: 0 0 10px;
+      color: #667c70;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+    }
+    .verdict-kicker::before { content: ""; width: 16px; height: 1px; background: currentColor; }
+    .verdict h2 {
+      margin: 0;
+      color: #173e38;
+      font-family: var(--font-editorial);
+      font-size: 21px; line-height: 1.55; font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .verdict-body { margin: 9px 0 0; color: #5a6b64; font-size: 12.5px; line-height: 1.75; }
+    .verdict-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
+      margin-top: 14px; padding-top: 12px;
+      border-top: 1px dashed rgba(23, 62, 56, 0.16);
+    }
+    .verdict-stats span { display: block; color: #8a998f; font-size: 10px; letter-spacing: 0.03em; }
+    .verdict-stats strong { display: block; margin-top: 3px; color: #254840; font-size: 12px; font-weight: 650; }
+
+    .filter-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin: 18px 2px 11px;
+    }
+    .filter-group {
+      display: inline-flex; padding: 3px; gap: 2px;
+      border-radius: 10px;
+      background: rgba(23, 62, 56, 0.075);
+    }
+    .filter-chip {
+      min-height: 29px; padding: 5px 11px;
+      border: 0; border-radius: 7px;
+      background: transparent;
+      color: #536861;
+      font-size: 11.5px; font-weight: 550;
+    }
+    .filter-chip[aria-pressed="true"] {
+      background: var(--pine);
+      color: #f7f8ef;
+      box-shadow: 0 2px 7px rgba(23, 62, 56, 0.22);
+    }
+    .filter-count { margin: 0; color: #7b8c82; font-size: 10.5px; }
+
+    .city-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .city-card {
+      min-width: 0;
+      padding: 14px 14px 12px;
+      border: 1px solid rgba(23, 62, 56, 0.1);
+      border-radius: 14px;
+      background: #fffdf8;
+    }
+    .city-card--first { background: #f9fbef; border-color: rgba(110, 140, 52, 0.22); }
+    .city-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .city-kicker { margin: 0 0 4px; color: #8a9a8e; font-size: 9.5px; font-weight: 650; letter-spacing: 0.08em; }
+    .city-card--first .city-kicker { color: #778d42; }
+    .city-name {
+      margin: 0;
+      color: #1e443d;
+      font-family: var(--font-editorial);
+      font-size: 24px; line-height: 1.15; font-weight: 700;
+    }
+    .city-tag {
+      flex: 0 0 auto; margin-top: 2px; padding: 4px 7px;
+      border: 1px solid rgba(23, 62, 56, 0.12); border-radius: 6px;
+      color: #70827a; font-size: 9.5px; white-space: nowrap;
+    }
+    .city-card--first .city-tag { border-color: rgba(103, 131, 50, 0.22); color: #6d8240; }
+    .city-facts {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px;
+      margin: 11px 0 9px;
+    }
+    .city-facts span { display: block; color: #8b9a91; font-size: 9.5px; letter-spacing: 0.02em; }
+    .city-facts strong { display: block; margin-top: 2px; color: #2f5149; font-size: 11.5px; font-weight: 600; }
+    .city-note { margin: 0 0 9px; color: #667871; font-size: 11.5px; line-height: 1.68; }
+    .city-save {
+      display: inline-flex; align-items: center; gap: 5px;
+      min-height: 26px; padding: 2px 0;
+      border: 0; background: transparent;
+      color: #73857d; font-size: 10.5px;
+    }
+    .city-save svg { width: 12px; height: 12px; }
+    .city-save[aria-pressed="true"] { color: #a6512d; font-weight: 650; }
+    .city-save[aria-pressed="true"] svg { fill: currentColor; }
+
+    .trip-footnote { margin: 17px 3px 0; padding-top: 13px; border-top: 1px solid rgba(23, 62, 56, 0.11); }
+    .trip-footnote strong { display: block; margin-bottom: 5px; color: #365850; font-size: 11.5px; font-weight: 650; }
+    .trip-footnote p { margin: 0; color: #76877e; font-size: 11.5px; line-height: 1.7; }
+    .trip-footnote .demo-note { margin-top: 8px; color: #9aa59b; font-size: 10px; }
+
+    /* 第二份示例成果：只用于演示切换后仍是整块画布 */
+    .artifact--checklist .trip-hero { padding-bottom: 44px; }
+    .artifact--checklist .trip-hero h1 { font-size: 31px; }
+    .checklist-card {
+      padding: 18px 18px 8px;
+      border: 1px solid rgba(23, 62, 56, 0.09);
+      border-radius: 17px;
+      background: #fffdf8;
+      box-shadow: 0 16px 36px rgba(16, 45, 40, 0.13);
+    }
+    .checklist-card h2 { margin: 0 0 5px; color: #173e38; font-family: var(--font-editorial); font-size: 20px; line-height: 1.5; }
+    .checklist-card > p { margin: 0 0 8px; color: #61736c; font-size: 12px; line-height: 1.7; }
+    .check-item { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-top: 1px solid rgba(23, 62, 56, 0.1); }
+    .check-bullet {
+      flex: 0 0 auto; display: grid; place-items: center;
+      width: 19px; height: 19px; border-radius: 6px;
+      background: #e8efd0; color: #57702e; font-size: 11px; font-weight: 700;
+    }
+    .check-item strong { display: block; color: #2c4a43; font-size: 12px; font-weight: 650; }
+    .check-item span { display: block; margin-top: 2px; color: #788981; font-size: 11px; line-height: 1.6; }
+    .artifact--checklist .trip-footnote { margin-top: 14px; }
+    @container (max-width: 480px) {
+      .trip-hero { padding: 26px 22px 48px; }
+      .trip-hero h1 { font-size: 29px; }
+      .trip-route { display: none; }
+      .trip-content { padding: 0 14px 24px; }
+      .verdict { padding: 16px 15px 14px; }
+      .verdict h2 { font-size: 19px; line-height: 1.52; }
+      .city-grid { grid-template-columns: 1fr; }
+      .city-name { font-size: 22px; }
+      .verdict-stats { gap: 6px; }
+    }
+    @container (max-width: 340px) {
+      .trip-hero { padding-left: 18px; padding-right: 18px; }
+      .trip-content { padding-left: 10px; padding-right: 10px; }
+      .verdict-stats { grid-template-columns: 1fr; }
+      .verdict-stats > div { display: flex; align-items: baseline; gap: 7px; }
+      .verdict-stats strong { margin-top: 0; }
+      .filter-row { flex-wrap: wrap; }
+    }
+
+    /* ── 覆盖层：只画选中/悬停框，绝不改变成果排版 ───────────────────── */
+    .overlays { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+    .hover-box {
+      position: absolute;
+      border: 2px solid #ff8a59;
+      border-radius: 5px;
+      background: rgba(255, 122, 69, 0.075);
+      box-shadow: 0 0 0 1px rgba(22, 17, 12, 0.15);
+    }
+    .hover-label {
+      position: absolute; left: -2px; bottom: calc(100% + 5px);
+      display: inline-flex; align-items: center; height: 23px; padding: 0 8px;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 6px;
+      background: #171c24; color: #fff2eb;
+      font-family: var(--font-ui); font-size: 10.5px; font-weight: 600; white-space: nowrap;
+      box-shadow: 0 5px 16px rgba(0,0,0,0.26);
+    }
+    .hover-box[data-placement="inside"] .hover-label { bottom: auto; top: 5px; left: 6px; }
+    .sel-box {
+      position: absolute;
+      border: 2px solid #ff7a45;
+      border-radius: 5px;
+      background: rgba(255, 122, 69, 0.085);
+      box-shadow: 0 0 0 1px rgba(26, 17, 10, 0.11), 0 8px 24px rgba(255, 111, 55, 0.12);
+    }
+    .sel-box[data-kind="text"] {
+      border-width: 0 0 2px 0;
+      border-radius: 2px;
+      background: rgba(255, 127, 73, 0.2);
+      box-shadow: none;
+    }
+    .sel-box[data-variant="inserted"] {
+      border-color: #51a77a;
+      background: rgba(98, 190, 139, 0.095);
+      box-shadow: 0 0 0 1px rgba(14, 42, 30, 0.08);
+    }
+    .sel-box[data-kind="text"][data-variant="inserted"] { background: rgba(93, 180, 131, 0.22); }
+
+    /* ── 工具坞：默认只有一个「案台」把手 ───────────────────────────── */
+    .dock-launcher {
+      position: absolute; top: 10px; right: 10px; z-index: 40;
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 34px; padding: 0 10px 0 8px;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 999px;
+      background: rgba(16, 21, 29, 0.86);
+      -webkit-backdrop-filter: blur(18px) saturate(1.35);
+      backdrop-filter: blur(18px) saturate(1.35);
+      color: #eaf0f8; font-size: 11.5px; font-weight: 650; letter-spacing: 0.02em;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+    .dock-launcher:hover { background: rgba(22, 29, 39, 0.96); border-color: rgba(255,255,255,0.27); }
+    .dock-launcher[data-active-mode="element"], .dock-launcher[data-active-mode="text"] { background: rgba(39, 28, 22, 0.94); border-color: rgba(255,176,142,0.58); color: #fff3ea; }
+    .dock-launcher__icon { width: 15px; height: 15px; color: #ffb08e; flex: 0 0 auto; }
+    .launcher-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--ok); box-shadow: 0 0 0 3px rgba(125, 220, 159, 0.1);
+    }
+    .launcher-dot[data-state="paused"], .launcher-dot[data-state="pending"] { background: var(--warn); box-shadow: 0 0 0 3px rgba(240,191,115,0.1); }
+
+    .dock {
+      position: absolute; top: 10px; right: 10px; z-index: 45;
+      display: flex; align-items: center; gap: 6px;
+      max-width: calc(100% - 20px);
+      padding: 5px;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 13px;
+      background: rgba(16, 21, 29, 0.9);
+      -webkit-backdrop-filter: blur(22px) saturate(1.4);
+      backdrop-filter: blur(22px) saturate(1.4);
+      box-shadow: 0 14px 40px rgba(0,0,0,0.32), 0 1px 0 rgba(255,255,255,0.05) inset;
+      animation: dock-in 170ms ease-out both;
+    }
+    @keyframes dock-in {
+      from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dock__artifact {
+      display: flex; align-items: center; gap: 8px;
+      min-width: 0; max-width: 208px; height: 36px;
+      padding: 0 7px 0 8px;
+      border: 0; border-radius: 9px;
+      background: transparent; text-align: left;
+    }
+    .dock__artifact:hover, .dock__artifact[aria-expanded="true"] { background: rgba(255,255,255,0.065); }
+    .dock__file-icon { flex: 0 0 auto; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: rgba(255,122,69,.14); color: #ffad8c; }
+    .dock__artifact-copy { min-width: 0; display: grid; gap: 1px; }
+    .dock__artifact-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #eff3f8; font-size: 11.5px; font-weight: 600; }
+    .dock__artifact-meta { color: #808da0; font-size: 9.5px; white-space: nowrap; }
+    .dock__chevron { flex: 0 0 auto; width: 12px; height: 12px; color: #8d9aab; }
+    .dock__sep { flex: 0 0 auto; width: 1px; height: 23px; background: rgba(255,255,255,0.12); }
+    .mode-group { display: flex; align-items: center; gap: 2px; }
+    .mode-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 34px; padding: 0 9px;
+      border: 1px solid transparent; border-radius: 8px;
+      background: transparent; color: #a9b5c5;
+      font-size: 11.5px; font-weight: 550; white-space: nowrap;
+      transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .mode-btn svg { width: 14px; height: 14px; flex: 0 0 auto; }
+    @media (hover: hover) { .mode-btn:hover { background: rgba(255,255,255,0.065); color: #eef3f9; } }
+    .mode-btn[aria-pressed="true"] {
+      border-color: rgba(255, 139, 101, 0.28);
+      background: var(--accent-soft);
+      color: #ffd9c8;
+    }
+    .mode-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .icon-btn {
+      display: inline-grid; place-items: center;
+      width: 32px; height: 32px; padding: 0;
+      border: 1px solid transparent; border-radius: 8px;
+      background: transparent; color: #9eabba;
+    }
+    .icon-btn svg { width: 15px; height: 15px; }
+    .icon-btn:hover, .icon-btn[aria-expanded="true"] { background: rgba(255,255,255,0.07); color: #eff3f9; }
+    .dock .icon-btn { width: 34px; height: 34px; }
+    .workbench[data-mode="element"] .viewport { cursor: crosshair; }
+    .workbench[data-mode="text"] .viewport { cursor: text; }
+
+    /* ── 按需浮层：成果菜单与更多 ───────────────────────────────────── */
+    .popover {
+      position: absolute; top: 60px; right: 10px; z-index: 55;
+      width: min(336px, calc(100% - 20px));
+      padding: 7px;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 13px;
+      background: rgba(20, 26, 36, 0.97);
+      -webkit-backdrop-filter: blur(22px) saturate(1.4);
+      backdrop-filter: blur(22px) saturate(1.4);
+      box-shadow: 0 22px 54px rgba(0,0,0,0.42);
+      color: #e8eef6;
+      animation: pop-in 140ms ease-out both;
+    }
+    @keyframes pop-in {
+      from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .popover-heading {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 9px 8px;
+      color: #7f8da0; font-size: 9.5px; font-weight: 650; letter-spacing: 0.12em;
+    }
+    .popover-heading span { letter-spacing: 0; font-weight: 500; color: #697789; }
+    .artifact-rows { display: grid; gap: 3px; }
+    .artifact-row { display: flex; align-items: stretch; gap: 2px; border-radius: 9px; }
+    .artifact-row[data-active="true"] { background: rgba(255,122,69,0.105); }
+    .artifact-pick {
+      flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 9px;
+      padding: 8px 7px; border: 0; border-radius: 9px; background: transparent; text-align: left;
+    }
+    .artifact-pick:hover { background: rgba(255,255,255,0.055); }
+    .artifact-row[data-active="true"] .artifact-pick:hover { background: transparent; }
+    .artifact-row .file-glyph { flex: 0 0 auto; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 7px; background: rgba(255,255,255,0.06); color: #aebccc; }
+    .artifact-row[data-active="true"] .file-glyph { background: rgba(255,122,69,0.17); color: #ffb18f; }
+    .artifact-copy { min-width: 0; display: grid; gap: 2px; }
+    .artifact-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e4eaf2; font-size: 11.5px; font-weight: 580; }
+    .artifact-copy small { color: #7c8a9e; font-size: 9.5px; }
+    .artifact-row[data-active="true"] .artifact-copy small { color: #ffae8c; }
+    .artifact-remove {
+      flex: 0 0 auto; align-self: center;
+      height: 27px; padding: 0 6px;
+      border: 0; border-radius: 6px; background: transparent;
+      color: #728094; font-size: 9.5px;
+    }
+    .artifact-remove:hover { background: rgba(255,255,255,0.07); color: #dbe3ee; }
+    .menu-note { margin: 8px 9px 6px; color: #67768a; font-size: 9.5px; line-height: 1.6; }
+
+    .more-menu { width: min(286px, calc(100% - 20px)); }
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      width: 100%; padding: 9px 8px;
+      border: 0; border-radius: 9px; background: transparent; text-align: left;
+    }
+    .switch-row:hover { background: rgba(255,255,255,0.055); }
+    .switch-copy { display: grid; gap: 3px; }
+    .switch-copy strong { color: #edf2f8; font-size: 11.5px; font-weight: 600; }
+    .switch-copy small { color: #8392a5; font-size: 9.5px; line-height: 1.5; }
+    .switch-track { flex: 0 0 auto; display: flex; align-items: center; width: 30px; height: 18px; padding: 2px; border-radius: 999px; background: #394555; transition: background 140ms ease; }
+    .switch-track span { display: block; width: 14px; height: 14px; border-radius: 50%; background: #c6d0dc; transition: transform 140ms ease; }
+    .switch-row[aria-checked="true"] .switch-track { background: rgba(255,122,69,0.83); }
+    .switch-row[aria-checked="true"] .switch-track span { background: #1c120a; transform: translateX(12px); }
+    .menu-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 8px 0; padding: 9px 0 3px; border-top: 1px solid rgba(255,255,255,0.09); color: #8996a8; font-size: 10px; }
+    .menu-meta code { color: #b1bdcc; font-family: var(--font-mono); font-size: 9.5px; }
+
+    /* ── 选区条：只在这个指认仍然可用时出现 ─────────────────────────── */
+    .selection-bar {
+      position: absolute; z-index: 30; left: 50%; bottom: 13px;
+      width: min(592px, calc(100% - 20px));
+      transform: translateX(-50%);
+      border: 1px solid rgba(255,255,255,0.17);
+      border-radius: 14px;
+      background: rgba(17, 22, 30, 0.95);
+      -webkit-backdrop-filter: blur(22px) saturate(1.35);
+      backdrop-filter: blur(22px) saturate(1.35);
+      box-shadow: 0 18px 46px rgba(0,0,0,0.36), 0 1px 0 rgba(255,255,255,0.055) inset;
+      color: #eef3f9;
+      animation: selection-in 190ms cubic-bezier(.2,.8,.2,1) both;
+      outline: none;
+    }
+    @keyframes selection-in {
+      from { opacity: 0; transform: translate(-50%, 7px) scale(0.985); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .selection-row { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 11px; }
+    .selection-glyph { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--accent-soft); color: #ffb291; }
+    .selection-glyph svg { width: 15px; height: 15px; }
+    .selection-copy { flex: 1 1 auto; min-width: 0; }
+    .selection-title-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .selection-tag {
+      flex: 0 0 auto; padding: 2px 6px; border-radius: 5px;
+      background: rgba(255,255,255,0.08); color: #b3bfce;
+      font-family: var(--font-mono); font-size: 9.5px; line-height: 1.35;
+    }
+    .selection-title-line strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f3f6fb; font-size: 12px; font-weight: 650; }
+    .selection-excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 4px 0 0; color: #a7b3c3; font-size: 11.5px; line-height: 1.45; }
+    .selection-actions { display: flex; align-items: center; gap: 3px; flex: 0 0 auto; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 34px; padding: 0 11px;
+      border: 1px solid transparent; border-radius: 8px;
+      font-size: 11.5px; font-weight: 650; white-space: nowrap;
+    }
+    .btn svg { width: 14px; height: 14px; }
+    .btn--accent { border-color: rgba(255, 176, 143, 0.25); background: var(--accent); color: #211007; box-shadow: 0 4px 12px rgba(255, 122, 69, 0.19); }
+    .btn--accent:hover { background: #ff8e63; }
+    .btn--ghost { border-color: rgba(255,255,255,0.12); background: transparent; color: #b7c3d1; }
+    .btn--ghost:hover { background: rgba(255,255,255,0.065); color: #f0f4f9; }
+    .booking-actions { display: flex; align-items: center; gap: 3px; }
+    .selection-bar .icon-btn { width: 32px; height: 34px; }
+    .selection-bar[data-status="inserted"] .selection-glyph { background: rgba(95,190,134,.14); color: var(--ok); }
+    .selection-bar[data-status="inserted"] .sel-box { border-color: #51a77a; }
+    .selection-bar[data-status="recovered"] .selection-glyph { background: rgba(240,191,115,.13); color: var(--warn); }
+    .selection-bar[data-status="stale"] .selection-glyph { background: rgba(240,191,115,.13); color: var(--warn); }
+    .inserted-confirm {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 34px; padding: 0 8px;
+      color: #a5e7ba; font-size: 11.5px; font-weight: 650; white-space: nowrap;
+    }
+    .inserted-confirm svg { width: 14px; height: 14px; }
+    .inserted-confirm small { color: #7fbba0; font-size: 9.5px; font-weight: 500; }
+    .selection-details {
+      padding: 0 13px 12px 49px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      animation: details-in 140ms ease-out both;
+    }
+    @keyframes details-in { from { opacity: 0; } to { opacity: 1; } }
+    .selection-details dl { display: grid; gap: 5px; margin: 10px 0 8px; }
+    .selection-details dl > div { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 7px; align-items: baseline; }
+    .selection-details dt { color: #7e8b9d; font-size: 10px; }
+    .selection-details dd { min-width: 0; margin: 0; color: #bdc8d6; font-size: 10.5px; line-height: 1.55; }
+    .selection-details code { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; font-family: var(--font-mono); font-size: 10px; color: #c6d0dc; white-space: nowrap; }
+    .selection-details p { margin: 0; color: #7d8c9f; font-size: 10px; line-height: 1.55; }
+    .selection-bar[data-status="inserted"] .selection-excerpt { color: #a4d3b2; }
+    .selection-bar[data-status="recovered"] .selection-excerpt,
+    .selection-bar[data-status="stale"] .selection-excerpt { color: #d7bc8e; }
+
+    /* ── 新修订提示、临时确认与错误：只在需要时浮出 ─────────────────── */
+    .revision-notice {
+      position: absolute; z-index: 32; top: 12px; left: 12px;
+      display: flex; align-items: center; gap: 10px;
+      max-width: min(440px, calc(100% - 112px));
+      padding: 8px 8px 8px 11px;
+      border: 1px solid rgba(240,191,115,0.25);
+      border-radius: 11px;
+      background: rgba(38, 31, 21, 0.95);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+      color: #f2e7d2;
+      animation: notice-in 180ms ease-out both;
+    }
+    @keyframes notice-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .notice-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 3px rgba(240,191,115,0.11); }
+    .notice-copy { display: grid; gap: 2px; min-width: 0; }
+    .notice-copy strong { font-size: 11px; font-weight: 650; white-space: nowrap; }
+    .notice-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #bca98c; font-size: 9.5px; }
+    .notice-actions { display: flex; flex: 0 0 auto; gap: 4px; margin-left: auto; }
+    .notice-actions .btn { height: 28px; padding: 0 8px; font-size: 10.5px; }
+    .workbench[data-dock-open="true"] .revision-notice { top: 62px; }
+    .toast {
+      position: absolute; left: 50%; top: 12px; z-index: 60;
+      transform: translateX(-50%);
+      display: inline-flex; align-items: center; gap: 7px;
+      max-width: calc(100% - 24px);
+      padding: 8px 11px;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 999px;
+      background: rgba(19, 25, 34, 0.96);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      color: #e9f0f7;
+      font-size: 11px; white-space: nowrap;
+      animation: toast-in 170ms ease-out both;
+    }
+    @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -4px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    .toast .toast-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
+    .toast[data-tone="warn"] .toast-dot { background: var(--warn); }
+    .workbench[data-dock-open="true"] .toast { top: 62px; }
+    .connection-error {
+      position: absolute; z-index: 65; left: 12px; top: 12px;
+      width: auto; max-width: min(560px, calc(100% - 104px));
+      display: flex; align-items: center; gap: 9px;
+      padding: 9px 10px 9px 12px;
+      border: 1px solid rgba(255,153,146,0.3); border-radius: 11px;
+      background: rgba(46, 24, 24, 0.96); color: #ffe0dc;
+      box-shadow: 0 12px 34px rgba(0,0,0,0.35);
+    }
+    .connection-error > svg { flex: 0 0 auto; width: 16px; height: 16px; color: #ffb7a9; }
+    .connection-error p { flex: 1; min-width: 0; margin: 0; font-size: 11px; line-height: 1.5; }
+    .connection-error p strong { display: block; color: #ffe9e4; font-size: 11.5px; font-weight: 650; }
+    .connection-error p span { display: block; margin-top: 2px; color: #d6b1ac; font-size: 10px; }
+    .connection-error .btn { flex: 0 0 auto; height: 28px; padding: 0 8px; font-size: 10.5px; }
+
+    /* ── 窄栏与触屏：同一套结构收窄，不凭空少掉可操作项 ─────────────── */
+    @container (max-width: 570px) {
+      .dock { gap: 4px; }
+      .dock__artifact { max-width: 170px; }
+      .mode-btn { padding: 0 7px; gap: 4px; }
+    }
+    @container (max-width: 500px) {
+      .dock { left: 8px; right: 8px; max-width: none; flex-wrap: wrap; justify-content: flex-start; }
+      .dock__artifact { flex: 1 1 180px; max-width: none; }
+      .dock__sep { display: none; }
+      .mode-group { flex: 1 1 auto; justify-content: flex-start; }
+      .mode-btn { flex: 1 1 auto; justify-content: center; }
+      .popover { top: 102px; right: 8px; }
+      .notice-copy small { display: none; }
+      .revision-notice { max-width: calc(100% - 96px); }
+    }
+    @container (max-width: 430px) {
+      .dock-launcher { top: 8px; right: 8px; }
+      .dock { top: 8px; }
+      .selection-bar { bottom: 8px; width: calc(100% - 16px); }
+      .selection-row { flex-wrap: wrap; align-items: flex-start; gap: 7px 8px; padding: 9px 9px 9px 10px; }
+      .selection-glyph { width: 26px; height: 26px; }
+      .selection-copy { flex: 1 1 calc(100% - 38px); padding-top: 1px; }
+      .selection-actions { width: 100%; justify-content: flex-end; padding-top: 0; }
+      .selection-details { padding-left: 13px; }
+      .revision-notice { flex-wrap: wrap; row-gap: 7px; max-width: calc(100% - 88px); }
+      .notice-copy { flex: 1 1 calc(100% - 230px); }
+      .notice-actions { margin-left: 0; padding-left: 17px; }
+      .selection-bar[data-status="recovered"] .selection-actions,
+      .selection-bar[data-status="stale"] .selection-actions { justify-content: flex-start; }
+    }
+    @container (max-width: 360px) {
+      .dock-launcher span { display: none; }
+      .dock__artifact { flex-basis: 100%; }
+    }
+    @media (pointer: coarse) {
+      .mode-btn, .icon-btn, .dock__artifact, .selection-bar .icon-btn, .btn { min-height: 40px; }
+      .selection-bar .icon-btn, .dock .icon-btn { width: 40px; }
+      .filter-chip, .city-save { min-height: 36px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body data-review="default">
+  <div class="prototype">
+    <aside class="review-rail" aria-label="原型说明与状态导览">
+      <p class="review-eyebrow">共享案台 · M3 交互原型</p>
+      <h1 class="review-title">成果铺满画布，<br><em>案台按需出现。</em></h1>
+      <p class="review-lede">不是把 HTML 再放大一点：先把整块右栏还给成果。工具、提示与状态只在需要时浮出，用完就收起。</p>
+      <ul class="review-principles">
+        <li><span>画布</span>成果默认占满右栏，不再用标题、按钮和状态行把页面挤到中间。</li>
+        <li><span>按需</span>阅读时没有选择工具；悬停或点按右上角“案台”才展开工具坞（键盘焦点停到把手后按 Enter 亦可）。</li>
+        <li><span>续选</span>选定后工具坞收起，但留在当前选择模式；再点选一次会替换指认，选区条始终只留一份。</li>
+      </ul>
+      <div class="review-divider"></div>
+      <div class="review-section-head"><h2>导览状态</h2><span>也可直接操作右侧</span></div>
+      <p class="review-hint">先选一个状态看界面，再按真实方式点一遍。右上角的“案台”是唯一常驻把手。</p>
+      <div class="state-grid" role="group" aria-label="原型状态导览">
+        <button class="state-btn" type="button" data-review="default" aria-pressed="true"><b>01</b>默认</button>
+        <button class="state-btn" type="button" data-review="tools" aria-pressed="false"><b>02</b>工具坞</button>
+        <button class="state-btn" type="button" data-review="arm" aria-pressed="false"><b>03</b>选元素</button>
+        <button class="state-btn" type="button" data-review="selected" aria-pressed="false"><b>04</b>已选</button>
+        <button class="state-btn" type="button" data-review="inserted" aria-pressed="false"><b>05</b>已带入</button>
+        <button class="state-btn" type="button" data-review="recovered" aria-pressed="false"><b>06</b>恢复指认</button>
+        <button class="state-btn" type="button" data-review="revision" aria-pressed="false"><b>07</b>新修订</button>
+        <button class="state-btn" type="button" data-review="stale" aria-pressed="false"><b>08</b>旧指认失效</button>
+        <button class="state-btn state-btn--wide" type="button" data-review="error" aria-pressed="false"><b>09</b>连接失败（错误只在异常时浮出）</button>
+      </div>
+      <p class="review-note">右侧按实际右栏比例展示。原型只演示界面与状态，不写入真实成果、修订或输入框。<code>M3 · v1</code></p>
+    </aside>
+
+    <main class="stage-wrap">
+      <section class="workbench" id="workbench" aria-label="共享案台交互原型">
+        <div class="viewport" id="viewport" tabindex="0" aria-label="示例成果，可滚动浏览">
+          <!-- 示例成果一 -->
+          <article class="artifact" id="artifact" aria-label="示例成果：周末双人高铁游四城比选">
+            <header class="trip-hero">
+              <div class="trip-route" aria-hidden="true"><span></span><i></i><span></span><i></i><span></span><i></i><span></span></div>
+              <p class="trip-kicker">周末双人 · 高铁 2 天 1 夜</p>
+              <h1 id="trip-title" data-cite-label="页面标题">四城比选，<br>周末只选一座</h1>
+              <p class="trip-lead">从上海出发，把路程、预算和想怎么过这个周末，放在同一张桌上。</p>
+              <div class="trip-meta" aria-label="行程概览">
+                <span>2 人</span><span>预算 ¥2,400</span><span>车程 ≤ 1.5 小时</span>
+              </div>
+            </header>
+            <div class="trip-content">
+              <section class="verdict" id="verdict" aria-labelledby="verdict-title">
+                <p class="verdict-kicker">先看结论</p>
+                <h2 id="verdict-title" data-cite-label="结论">湖州：路程最短，住得松，预算还能剩一顿下午茶。</h2>
+                <p class="verdict-body">如果这次只想要一个不用赶的周末，选湖州。把省下的路费和体力，留给一顿慢慢吃的晚饭。</p>
+                <div class="verdict-stats">
+                  <div><span>往返车程</span><strong>约 2 小时</strong></div>
+                  <div><span>双人住宿</span><strong>约 ¥680</strong></div>
+                  <div><span>余下预算</span><strong>约 ¥720</strong></div>
+                </div>
+              </section>
+              <div class="filter-row">
+                <div class="filter-group" role="group" aria-label="筛选城市">
+                  <button class="filter-chip" type="button" data-filter="all" aria-pressed="true">全部</button>
+                  <button class="filter-chip" type="button" data-filter="near" aria-pressed="false">1.5 小时内</button>
+                </div>
+                <p class="filter-count" id="filter-count" aria-live="polite">4 个方案</p>
+              </div>
+              <div class="city-grid" id="city-grid" aria-label="城市方案">
+                <article class="city-card city-card--first" data-city="湖州" data-duration="65">
+                  <div class="city-top">
+                    <div><p class="city-kicker">首选 · 松弛</p><h3 class="city-name" data-cite-label="湖州方案">湖州</h3></div>
+                    <span class="city-tag">最松弛</span>
+                  </div>
+                  <div class="city-facts">
+                    <div><span>高铁单程</span><strong>约 1 小时</strong></div>
+                    <div><span>双人住宿</span><strong>¥680 左右</strong></div>
+                  </div>
+                  <p class="city-note">人少、路短，适合把周末过慢一点。太湖边散步，再去吃一顿不赶时间的晚饭。</p>
+                  <button class="city-save" type="button" aria-pressed="false" aria-label="收藏湖州方案">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 2.5h8v11l-4-2.7-4 2.7v-11Z" stroke-linejoin="round"/></svg>
+                    <span>收藏</span>
+                  </button>
+                </article>
+                <article class="city-card" data-city="苏州" data-duration="35">
+                  <div class="city-top">
+                    <div><p class="city-kicker">近 · 好安排</p><h3 class="city-name" data-cite-label="苏州方案">苏州</h3></div>
+                    <span class="city-tag">最短车程</span>
+                  </div>
+                  <div class="city-facts">
+                    <div><span>高铁单程</span><strong>约 35 分钟</strong></div>
+                    <div><span>双人住宿</span><strong>¥760 左右</strong></div>
+                  </div>
+                  <p class="city-note">出发最轻松，下午还能逛一座园子。想要“到了就开始玩”，苏州最省心。</p>
+                  <button class="city-save" type="button" aria-pressed="false" aria-label="收藏苏州方案">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 2.5h8v11l-4-2.7-4 2.7v-11Z" stroke-linejoin="round"/></svg>
+                    <span>收藏</span>
+                  </button>
+                </article>
+                <article class="city-card" data-city="杭州" data-duration="60">
+                  <div class="city-top">
+                    <div><p class="city-kicker">熟 · 选择多</p><h3 class="city-name" data-cite-label="杭州方案">杭州</h3></div>
+                    <span class="city-tag">选择最多</span>
+                  </div>
+                  <div class="city-facts">
+                    <div><span>高铁单程</span><strong>约 1 小时</strong></div>
+                    <div><span>双人住宿</span><strong>¥820 左右</strong></div>
+                  </div>
+                  <p class="city-note">吃住选择最多，但周末西湖边人也多。适合愿意多做一点取舍的行程。</p>
+                  <button class="city-save" type="button" aria-pressed="false" aria-label="收藏杭州方案">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 2.5h8v11l-4-2.7-4 2.7v-11Z" stroke-linejoin="round"/></svg>
+                    <span>收藏</span>
+                  </button>
+                </article>
+                <article class="city-card" data-city="南京" data-duration="95">
+                  <div class="city-top">
+                    <div><p class="city-kicker">远 · 内容足</p><h3 class="city-name" data-cite-label="南京方案">南京</h3></div>
+                    <span class="city-tag">内容最满</span>
+                  </div>
+                  <div class="city-facts">
+                    <div><span>高铁单程</span><strong>约 1.5 小时</strong></div>
+                    <div><span>双人住宿</span><strong>¥780 左右</strong></div>
+                  </div>
+                  <p class="city-note">历史与小吃都值得留时间，只是两天一夜会赶一些。适合下次多留一天。</p>
+                  <button class="city-save" type="button" aria-pressed="false" aria-label="收藏南京方案">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 2.5h8v11l-4-2.7-4 2.7v-11Z" stroke-linejoin="round"/></svg>
+                    <span>收藏</span>
+                  </button>
+                </article>
+              </div>
+              <section class="trip-footnote">
+                <strong>这份比选怎么用</strong>
+                <p>先看结论，再按你在意的维度比较。点任何一个标题、卡片或按钮，都能作为“下一句”的指认。</p>
+                <p class="demo-note">示例数据 · 仅用于界面原型演示，不作为旅行建议</p>
+              </section>
+            </div>
+          </article>
+
+          <!-- 示例成果二 -->
+          <article class="artifact artifact--checklist" id="artifactAlt" aria-label="示例成果：出发前检查" hidden>
+            <header class="trip-hero">
+              <p class="trip-kicker">另一份成果 · 出发前检查</p>
+              <h1 data-cite-label="页面标题">出发前，<br>只确认这几件事</h1>
+              <p class="trip-lead">把会忘的事放在一页里。确认完就出发，不再翻聊天记录。</p>
+            </header>
+            <div class="trip-content">
+              <section class="checklist-card">
+                <h2>双人周末 · 出门前</h2>
+                <p>默认就能操作这份成果。把右上角“案台”里切到“选元素”，才会开始指认。</p>
+                <div class="check-item"><span class="check-bullet">1</span><div><strong>证件与车票</strong><span>身份证、乘车人是否一致，截一张行程单。</span></div></div>
+                <div class="check-item"><span class="check-bullet">2</span><div><strong>住宿与到店时间</strong><span>确认最晚入住，是否需要提前留房。</span></div></div>
+                <div class="check-item"><span class="check-bullet">3</span><div><strong>天气与一双好走的鞋</strong><span>只带一件备用外套，行李越轻越好。</span></div></div>
+                <div class="check-item"><span class="check-bullet">4</span><div><strong>留一段什么都不安排的时间</strong><span>这趟周末是休息，不是打卡比赛。</span></div></div>
+              </section>
+              <section class="trip-footnote">
+                <strong>页面本身也可以直接工作</strong>
+                <p>这一页没有额外控件，也仍然铺满整块右栏。工具坞浮在上面，不占用文档高度。</p>
+                <p class="demo-note">示例内容 · 仅用于界面原型演示</p>
+              </section>
+            </div>
+          </article>
+        </div>
+
+        <div class="overlays" aria-hidden="true">
+          <div class="hover-box" id="hoverBox" data-placement="above" hidden><span class="hover-label" id="hoverLabel"></span></div>
+          <div id="selLayer"></div>
+        </div>
+
+        <button class="dock-launcher" id="dockLauncher" type="button" aria-expanded="false" aria-controls="dock" aria-label="打开案台工具" title="打开案台工具">
+          <svg class="dock-launcher__icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 6.4V4.2A1.2 1.2 0 0 1 4.2 3h2.2M11.6 3h2.2A1.2 1.2 0 0 1 15 4.2v2.2M15 11.6v2.2a1.2 1.2 0 0 1-1.2 1.2h-2.2M6.4 15H4.2A1.2 1.2 0 0 1 3 13.8v-2.2"/>
+            <path d="M9 6.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2Z" fill="currentColor" stroke="none"/>
+          </svg>
+          <span id="launcherLabel">案台</span>
+          <span class="launcher-dot" id="launcherDot" data-state="live" aria-hidden="true"></span>
+        </button>
+
+        <div class="dock" id="dock" role="toolbar" aria-label="共享案台工具" hidden>
+          <button class="dock__artifact" id="artifactTrigger" type="button" aria-haspopup="dialog" aria-expanded="false" title="切换成果">
+            <span class="dock__file-icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.4h5l3 3v8.2H4V2.4Z"/><path d="M9 2.4v3h3"/></svg>
+            </span>
+            <span class="dock__artifact-copy">
+              <span class="dock__artifact-name" id="dockArtifactName">周末双人高铁游_四城比选.html</span>
+              <span class="dock__artifact-meta" id="dockArtifactMeta">2 份成果 · 自动更新中</span>
+            </span>
+            <svg class="dock__chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+          </button>
+          <span class="dock__sep" role="separator" aria-orientation="vertical"></span>
+          <div class="mode-group" role="group" aria-label="操作方式">
+            <button class="mode-btn" type="button" data-mode="browse" aria-pressed="true" title="浏览与操作成果">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 2.5 12 7.1l-3.2.9-.9 3.2-3.7-8.7Z"/></svg>
+              <span>浏览</span>
+            </button>
+            <button class="mode-btn" type="button" data-mode="element" aria-pressed="false" title="从成果中点选一个元素">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.8"/><path d="M8 1.4v3M8 11.6v3M1.4 8h3M11.6 8h3"/></svg>
+              <span>选元素</span>
+            </button>
+            <button class="mode-btn" type="button" data-mode="text" aria-pressed="false" title="在成果中拖选一段文字">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3.6 4h8.8M8 4v8.2M6.1 12.2h3.8"/></svg>
+              <span>选文字</span>
+            </button>
+          </div>
+          <span class="dock__sep" role="separator" aria-orientation="vertical"></span>
+          <button class="icon-btn" id="moreTrigger" type="button" aria-label="更多工作台操作" aria-haspopup="dialog" aria-expanded="false" title="自动更新与修订">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3.2" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.8" cy="8" r="1.2"/></svg>
+          </button>
+        </div>
+
+        <div class="popover artifact-menu" id="artifactMenu" role="dialog" aria-label="切换成果" hidden>
+          <div class="popover-heading">成果<span id="artifactCount"></span></div>
+          <div class="artifact-rows" id="artifactRows"></div>
+          <p class="menu-note">只显示已经进入共享案台的成果。</p>
+        </div>
+
+        <div class="popover more-menu" id="moreMenu" role="dialog" aria-label="自动更新与修订" hidden>
+          <div class="popover-heading">成果状态</div>
+          <button class="switch-row" id="autoUpdateSwitch" type="button" role="switch" aria-checked="true">
+            <span class="switch-copy"><strong>自动更新</strong><small>新修订到达时自动应用</small></span>
+            <span class="switch-track" aria-hidden="true"><span></span></span>
+          </button>
+          <div class="menu-meta"><span>当前修订</span><code>rv-demo-7f3a</code></div>
+          <p class="menu-note">原型不会连接真实修订；自动更新只在这里演示状态。</p>
+        </div>
+
+        <div class="revision-notice" id="revisionNotice" role="status" hidden>
+          <span class="notice-dot" aria-hidden="true"></span>
+          <span class="notice-copy"><strong>有新修订可用</strong><small id="revisionDetail">当前指认暂不打断</small></span>
+          <span class="notice-actions">
+            <button class="btn btn--ghost" id="updateLater" type="button">稍后</button>
+            <button class="btn btn--accent" id="updateNow" type="button">立即更新</button>
+          </span>
+        </div>
+
+        <div class="selection-bar" id="selectionBar" role="region" aria-label="当前指认" hidden tabindex="-1">
+          <div class="selection-row">
+            <span class="selection-glyph" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="3" y="3" width="10" height="10" rx="1.8"/><path d="M8 1.4v3M8 11.6v3M1.4 8h3M11.6 8h3"/></svg>
+            </span>
+            <div class="selection-copy">
+              <div class="selection-title-line"><span class="selection-tag" id="selectionTag">h2</span><strong id="selectionTitle">结论</strong></div>
+              <p class="selection-excerpt" id="selectionExcerpt"></p>
+            </div>
+            <div class="selection-actions">
+              <button class="btn btn--accent" id="selectionPrimary" type="button"><span id="selectionPrimaryLabel">带入下一句</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.7 8h10.1M8.6 4l4.2 4-4.2 4"/></svg></button>
+              <span class="inserted-confirm" id="insertedConfirm" hidden>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.2 8.3 3 3 6.6-6.8"/></svg>
+                已带入输入框 <small>未发送</small>
+              </span>
+              <button class="icon-btn" id="selectionDetailsToggle" type="button" aria-controls="selectionDetails" aria-expanded="false" aria-label="展开指认详情" title="查看定位与摘录">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+              </button>
+              <button class="icon-btn" id="selectionDismiss" type="button" aria-label="取消当前指认" title="取消当前指认（Esc）">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="selection-details" id="selectionDetails" hidden>
+            <dl>
+              <div><dt>定位</dt><dd><code id="selectionSelector">#verdict-title</code></dd></div>
+              <div><dt>摘录</dt><dd id="selectionFullExcerpt"></dd></div>
+            </dl>
+            <p id="selectionFootnote">只会放入下一句输入框，不会自动发送。</p>
+          </div>
+        </div>
+
+        <div class="connection-error" id="connectionError" role="alert" hidden>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.1 14 12.7H2L8 2.1Z"/><path d="M8 6.2v3.2M8 11.1v.2"/></svg>
+          <p><strong>暂时无法连接共享案台</strong><span>成果仍在本地，可继续浏览；选元素、选文字与带入暂不可用。</span></p>
+          <button class="btn btn--accent" id="errorRetry" type="button">重新连接</button>
+          <button class="btn btn--ghost" id="errorDismiss" type="button">关闭</button>
+        </div>
+
+        <div class="toast" id="toast" role="status" hidden><span class="toast-dot" aria-hidden="true"></span><span id="toastText"></span></div>
+        <div class="sr-only" id="live" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+  <script>
+(() => {
+  'use strict';
+
+  const INITIAL_ARTIFACTS = [
+    { id: 'trip', name: '周末双人高铁游_四城比选.html', description: '当前 · 修订 rv-demo-7f3a' },
+    { id: 'checklist', name: '出发前检查.html', description: '可切换 · 示例成果' },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const normalizeText = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+  const truncate = (value, length) => {
+    const text = normalizeText(value);
+    return text.length > length ? text.slice(0, length - 1) + '…' : text;
+  };
+
+  const workbench = $('workbench');
+  const viewport = $('viewport');
+  const artifact = $('artifact');
+  const artifactAlt = $('artifactAlt');
+  const artifactEls = { trip: artifact, checklist: artifactAlt };
+  const hoverBox = $('hoverBox');
+  const hoverLabel = $('hoverLabel');
+  const selLayer = $('selLayer');
+  const dockLauncher = $('dockLauncher');
+  const launcherLabel = $('launcherLabel');
+  const launcherDot = $('launcherDot');
+  const dock = $('dock');
+  const artifactTrigger = $('artifactTrigger');
+  const artifactMenu = $('artifactMenu');
+  const artifactRows = $('artifactRows');
+  const artifactCount = $('artifactCount');
+  const moreTrigger = $('moreTrigger');
+  const moreMenu = $('moreMenu');
+  const autoUpdateSwitch = $('autoUpdateSwitch');
+  const dockArtifactName = $('dockArtifactName');
+  const dockArtifactMeta = $('dockArtifactMeta');
+  const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+  modeButtons.forEach((button) => { button.dataset.defaultTitle = button.title; });
+  const stateButtons = Array.from(document.querySelectorAll('.state-btn'));
+  const selectionBar = $('selectionBar');
+  const selectionTag = $('selectionTag');
+  const selectionTitle = $('selectionTitle');
+  const selectionExcerpt = $('selectionExcerpt');
+  const selectionPrimary = $('selectionPrimary');
+  const selectionPrimaryLabel = $('selectionPrimaryLabel');
+  const insertedConfirm = $('insertedConfirm');
+  const selectionDetailsToggle = $('selectionDetailsToggle');
+  const selectionDismiss = $('selectionDismiss');
+  const selectionDetails = $('selectionDetails');
+  const selectionSelector = $('selectionSelector');
+  const selectionFullExcerpt = $('selectionFullExcerpt');
+  const selectionFootnote = $('selectionFootnote');
+  const revisionNotice = $('revisionNotice');
+  const revisionDetail = $('revisionDetail');
+  const updateLater = $('updateLater');
+  const updateNow = $('updateNow');
+  const toast = $('toast');
+  const toastText = $('toastText');
+  const connectionError = $('connectionError');
+  const errorRetry = $('errorRetry');
+  const errorDismiss = $('errorDismiss');
+  const live = $('live');
+  const filterChips = Array.from(artifact.querySelectorAll('.filter-chip'));
+  const cityCards = Array.from(artifact.querySelectorAll('.city-card'));
+  const citySaves = Array.from(artifact.querySelectorAll('.city-save'));
+
+  const state = {
+    artifacts: INITIAL_ARTIFACTS.map((item) => ({ ...item })),
+    artifactId: 'trip',
+    reviewKey: 'default',
+    dockOpen: false,
+    dockPinned: false,
+    dockOpenTimer: null,
+    dockCloseTimer: null,
+    mode: 'browse',
+    menu: null,
+    selection: null,
+    hoverTarget: null,
+    detailsOpen: false,
+    autoUpdate: true,
+    pendingRevision: false,
+    noticeDismissed: false,
+    connectionError: false,
+    toastTimer: null,
+    overlayRaf: null,
+  };
+
+  function setLive(message) {
+    live.textContent = '';
+    window.setTimeout(() => { live.textContent = message; }, 20);
+  }
+
+  function setReviewMark(key) {
+    state.reviewKey = key;
+    document.body.dataset.review = key || '';
+    stateButtons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.review === key));
+    });
+  }
+
+  function clearNativeTextSelection() {
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed) selection.removeAllRanges();
+  }
+
+  function friendlyKind(view) {
+    if (!view) return '元素';
+    const tag = (view.tagName || '').toLowerCase();
+    const labels = {
+      h1: '标题', h2: '标题', h3: '标题', h4: '标题', h5: '标题', h6: '标题',
+      p: '段落', a: '链接', button: '按钮', li: '列表项', img: '图片',
+      section: '区块', article: '区块', div: '区块', ul: '列表', ol: '列表',
+      table: '表格', code: '代码', span: '文本', strong: '强调', em: '强调',
+      blockquote: '引文', label: '标签', input: '输入框', textarea: '文本框', select: '下拉框', nav: '导航',
+    };
+    return labels[tag] || '元素';
+  }
+
+  function selectorFor(view) {
+    if (!view || view.nodeType !== 1) return 'artifact';
+    if (view.id) return '#' + view.id;
+    const root = view.closest('#artifact, #artifactAlt');
+    const parts = [];
+    let current = view;
+    let prefix = root ? '#' + root.id : 'artifact';
+    while (current && current !== root) {
+      if (current.id) {
+        parts.unshift('#' + current.id);
+        prefix = '';
+        break;
+      }
+      let part = current.tagName.toLowerCase();
+      if (current.classList && current.classList.length) {
+        const classes = Array.from(current.classList).slice(0, 2);
+        if (classes.length) part += '.' + classes.join('.');
+      }
+      const parent = current.parentElement;
+      if (parent) {
+        const sameTag = Array.from(parent.children).filter((child) => child.tagName === current.tagName);
+        if (sameTag.length > 1) part += ':nth-of-type(' + (sameTag.indexOf(current) + 1) + ')';
+      }
+      parts.unshift(part);
+      current = parent;
+    }
+    return [prefix].concat(parts).filter(Boolean).join(' > ');
+  }
+
+  function pickTarget(target) {
+    if (!(target instanceof Element)) return null;
+    const found = target.closest('#artifact *, #artifactAlt *');
+    if (!found) return null;
+    const container = found.closest('#artifact, #artifactAlt');
+    if (!container || container.hidden) return null;
+    if (found === artifact || found === artifactAlt) return null;
+    return found;
+  }
+
+  function originOfWorkbench() {
+    const rect = workbench.getBoundingClientRect();
+    return { x: rect.left + workbench.clientLeft, y: rect.top + workbench.clientTop };
+  }
+
+  function renderOverlay() {
+    let hoverVisible = false;
+    if (state.mode === 'element' && state.hoverTarget && state.hoverTarget.isConnected) {
+      const rect = state.hoverTarget.getBoundingClientRect();
+      const vr = viewport.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0 && rect.bottom > vr.top && rect.top < vr.bottom && rect.right > vr.left && rect.left < vr.right) {
+        const origin = originOfWorkbench();
+        hoverBox.hidden = false;
+        hoverBox.style.left = Math.max(0, rect.left - origin.x - 2) + 'px';
+        hoverBox.style.top = (rect.top - origin.y - 2) + 'px';
+        hoverBox.style.width = Math.max(1, rect.width + 4) + 'px';
+        hoverBox.style.height = Math.max(1, rect.height + 4) + 'px';
+        const placeInside = rect.top - vr.top < 30;
+        hoverBox.dataset.placement = placeInside ? 'inside' : 'above';
+        hoverLabel.textContent = '点击选取 · ' + (state.hoverTarget.tagName || '元素').toLowerCase();
+        hoverVisible = true;
+      }
+    }
+    if (!hoverVisible) hoverBox.hidden = true;
+
+    selLayer.replaceChildren();
+    const selected = state.selection;
+    if (!selected || (selected.status !== 'current' && selected.status !== 'inserted')) return;
+
+    const origin = originOfWorkbench();
+    const vr = viewport.getBoundingClientRect();
+    const addBox = (rect, kind) => {
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      if (rect.bottom <= vr.top || rect.top >= vr.bottom) return;
+      const box = document.createElement('div');
+      box.className = 'sel-box';
+      box.dataset.kind = kind;
+      box.dataset.variant = selected.status;
+      box.style.left = (rect.left - origin.x - (kind === 'text' ? 0 : 2)) + 'px';
+      box.style.top = (rect.top - origin.y - (kind === 'text' ? 0 : 2)) + 'px';
+      box.style.width = (rect.width + (kind === 'text' ? 0 : 4)) + 'px';
+      box.style.height = (rect.height + (kind === 'text' ? 0 : 4)) + 'px';
+      selLayer.append(box);
+    };
+
+    if (selected.kind === 'element') {
+      if (selected.target && selected.target.isConnected && selected.target.getClientRects().length) {
+        addBox(selected.target.getBoundingClientRect(), 'element');
+      }
+      return;
+    }
+    if (selected.kind === 'text' && selected.range) {
+      for (const rect of Array.from(selected.range.getClientRects())) addBox(rect, 'text');
+    }
+  }
+
+  function scheduleOverlay() {
+    if (state.overlayRaf) return;
+    state.overlayRaf = window.requestAnimationFrame(() => {
+      state.overlayRaf = null;
+      renderOverlay();
+    });
+  }
+
+  function renderArtifactMenu() {
+    artifactRows.replaceChildren();
+    artifactCount.textContent = state.artifacts.length + ' 份';
+    state.artifacts.forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'artifact-row';
+      row.dataset.active = String(item.id === state.artifactId);
+
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'artifact-pick';
+      pick.dataset.artifactId = item.id;
+      if (item.id === state.artifactId) pick.setAttribute('aria-current', 'true');
+
+      const glyph = document.createElement('span');
+      glyph.className = 'file-glyph';
+      glyph.setAttribute('aria-hidden', 'true');
+      glyph.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.4h5l3 3v8.2H4V2.4Z"/><path d="M9 2.4v3h3"/></svg>';
+
+      const copy = document.createElement('span');
+      copy.className = 'artifact-copy';
+      const name = document.createElement('strong');
+      name.textContent = item.name;
+      const description = document.createElement('small');
+      description.textContent = item.id === state.artifactId ? item.description : '点击切换 · 示例成果';
+      copy.append(name, description);
+
+      pick.append(glyph, copy);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'artifact-remove';
+      remove.dataset.removeArtifact = item.id;
+      remove.textContent = '移除';
+      remove.setAttribute('aria-label', '移除 ' + item.name);
+      if (state.artifacts.length <= 1) {
+        remove.disabled = true;
+        remove.title = '至少保留一份成果';
+      }
+
+      row.append(pick, remove);
+      artifactRows.append(row);
+    });
+  }
+
+  function renderDock() {
+    workbench.dataset.mode = state.mode;
+    workbench.dataset.dockOpen = String(state.dockOpen);
+    dock.hidden = !state.dockOpen;
+    dockLauncher.hidden = state.dockOpen;
+    dockLauncher.setAttribute('aria-expanded', String(state.dockOpen));
+    modeButtons.forEach((button) => {
+      const disabled = state.connectionError && button.dataset.mode !== 'browse';
+      button.disabled = disabled;
+      button.title = disabled ? '连接中断：请先重新连接' : button.dataset.defaultTitle;
+      button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode));
+    });
+    const current = state.artifacts.find((item) => item.id === state.artifactId);
+    dockArtifactName.textContent = current ? current.name : '没有成果';
+    const health = state.connectionError ? '连接中断' : state.pendingRevision ? '有新修订' : state.autoUpdate ? '自动更新中' : '自动更新已暂停';
+    dockArtifactMeta.textContent = state.artifacts.length + ' 份成果 · ' + health;
+    const activeModeLabel = state.mode === 'element' ? '选元素中' : state.mode === 'text' ? '选文字中' : '案台';
+    const modeHelp = state.mode === 'element' ? '，仍在选元素模式' : state.mode === 'text' ? '，仍在选文字模式' : '';
+    dockLauncher.dataset.activeMode = state.mode;
+    launcherLabel.textContent = activeModeLabel;
+    dockLauncher.setAttribute('aria-label', '打开案台工具，当前' + health + modeHelp);
+    dockLauncher.title = '打开案台工具 · ' + health + modeHelp;
+    launcherDot.dataset.state = state.connectionError ? 'paused' : state.pendingRevision ? 'pending' : state.autoUpdate ? 'live' : 'paused';
+    autoUpdateSwitch.setAttribute('aria-checked', String(state.autoUpdate));
+    artifactTrigger.setAttribute('aria-expanded', String(state.menu === 'artifact'));
+    moreTrigger.setAttribute('aria-expanded', String(state.menu === 'more'));
+  }
+
+  function renderMenus() {
+    artifactMenu.hidden = state.menu !== 'artifact';
+    moreMenu.hidden = state.menu !== 'more';
+    artifactTrigger.setAttribute('aria-expanded', String(state.menu === 'artifact'));
+    moreTrigger.setAttribute('aria-expanded', String(state.menu === 'more'));
+  }
+
+  function renderNotice() {
+    revisionNotice.hidden = !state.pendingRevision || state.noticeDismissed;
+    revisionDetail.textContent = state.selection ? '当前指认暂不打断' : '当前没有待处理选区';
+  }
+
+  function renderError() {
+    connectionError.hidden = !state.connectionError;
+  }
+
+  function renderSelection() {
+    const selected = state.selection;
+    if (!selected) {
+      selectionBar.hidden = true;
+      selectionBar.removeAttribute('data-status');
+      workbench.dataset.selection = 'false';
+      workbench.style.removeProperty('--selection-space');
+      selLayer.replaceChildren();
+      renderOverlay();
+      return;
+    }
+
+    const isText = selected.kind === 'text';
+    selectionBar.hidden = false;
+    selectionBar.dataset.status = selected.status;
+    workbench.dataset.selection = 'true';
+    selectionBar.setAttribute('aria-label', '当前指认：' + (selected.label || '元素'));
+
+    selectionTag.textContent = isText ? '文字' : (selected.tag || '元素');
+    selectionTitle.textContent = selected.label || (isText ? '文本选区' : friendlyKind(selected.target));
+
+    let summary;
+    if (selected.status === 'recovered') summary = '页内高亮未恢复；仍可继续引用。';
+    else if (selected.status === 'inserted') summary = '已放入下一句输入框，可以在里面继续编辑。';
+    else if (selected.status === 'stale') summary = '页面已经更新，旧位置不能再引用。';
+    else summary = selected.excerpt ? '“' + selected.excerpt + '”' : '此元素没有文字。';
+    selectionExcerpt.textContent = summary;
+
+    const canInsert = selected.status === 'current' || selected.status === 'recovered';
+    const canRearm = selected.status === 'stale';
+    selectionPrimary.hidden = !(canInsert || canRearm);
+    insertedConfirm.hidden = selected.status !== 'inserted';
+    selectionPrimary.dataset.action = canRearm ? 'rearm' : 'insert';
+    selectionPrimaryLabel.textContent = canRearm ? '重新选取' : '带入下一句';
+    selectionPrimary.classList.toggle('btn--accent', !canRearm);
+    selectionPrimary.classList.toggle('btn--ghost', canRearm);
+
+    selectionDetailsToggle.hidden = canRearm;
+    const showDetails = state.detailsOpen && !canRearm;
+    selectionDetailsToggle.setAttribute('aria-expanded', String(showDetails));
+    selectionDetailsToggle.setAttribute('aria-label', showDetails ? '收起点选详情' : '展开指认详情');
+    selectionDetails.hidden = !showDetails;
+    selectionSelector.textContent = selected.selector || '（页内位置未恢复）';
+    selectionFullExcerpt.textContent = selected.rawExcerpt || selected.excerpt || '（此元素没有文字）';
+    selectionFootnote.textContent = selected.status === 'inserted'
+      ? '已带入，但仍未发送；请在输入框里编辑后自行发送。'
+      : canRearm
+        ? '重新选取后，才能再次带入。'
+        : '只会放入下一句输入框，不会自动发送。';
+    selectionDismiss.setAttribute('aria-label', selected.status === 'inserted' ? '关闭带入确认' : '取消当前指认');
+    selectionDismiss.title = selected.status === 'inserted' ? '关闭确认' : '取消当前指认（Esc）';
+
+    syncSelectionSpace();
+    renderOverlay();
+  }
+
+  function syncSelectionSpace() {
+    if (state.selection && !selectionBar.hidden) {
+      workbench.style.setProperty('--selection-space', Math.ceil(selectionBar.offsetHeight + 26) + 'px');
+    } else {
+      workbench.style.removeProperty('--selection-space');
+    }
+  }
+
+  function renderAll() {
+    renderArtifactMenu();
+    renderDock();
+    renderMenus();
+    renderNotice();
+    renderError();
+    renderSelection();
+  }
+
+  function clearSelection({ focus = true, silent = false } = {}) {
+    const had = Boolean(state.selection);
+    state.selection = null;
+    state.detailsOpen = false;
+    renderSelection();
+    if (had && !silent) setLive('已取消指认。');
+    if (focus && had) viewport.focus({ preventScroll: true });
+    if (state.pendingRevision && state.autoUpdate) applyPendingRevision();
+  }
+
+  function chooseElement(element) {
+    if (!element) return;
+    const tag = (element.tagName || '').toLowerCase();
+    const excerpt = truncate(element.innerText || element.textContent || element.getAttribute('aria-label') || '', 92);
+    const label = element.getAttribute('data-cite-label') || friendlyKind(element);
+    state.selection = {
+      kind: 'element',
+      target: element,
+      status: 'current',
+      tag,
+      label,
+      excerpt,
+      rawExcerpt: normalizeText(element.innerText || element.textContent || ''),
+      selector: selectorFor(element),
+    };
+    state.detailsOpen = false;
+    // 审阅裁定：选完留在对应选择模式，只收起工具坞；再点选会替换当前指认。
+    state.mode = 'element';
+    state.hoverTarget = null;
+    state.dockOpen = false;
+    state.dockPinned = false;
+    state.menu = null;
+    clearNativeTextSelection();
+    renderDock();
+    renderMenus();
+    renderSelection();
+    selectionBar.focus({ preventScroll: true });
+    setLive('已选元素：' + label + (excerpt ? '，' + excerpt : '。') + ' 仍在选元素模式，可继续点选；按 Esc 退出。');
+  }
+
+  function chooseText(range, text) {
+    const startNode = range.startContainer;
+    const startElement = startNode.nodeType === 1 ? startNode : startNode.parentElement;
+    const clean = normalizeText(text);
+    if (!startElement || !clean) return;
+    state.selection = {
+      kind: 'text',
+      range,
+      status: 'current',
+      tag: '文字',
+      label: '文本选区',
+      excerpt: truncate(clean, 92),
+      rawExcerpt: clean,
+      selector: selectorFor(startElement),
+    };
+    state.detailsOpen = false;
+    // 审阅裁定：拖选后仍是选文字模式，只收起工具坞；再拖选会替换当前指认。
+    state.mode = 'text';
+    state.hoverTarget = null;
+    state.dockOpen = false;
+    state.dockPinned = false;
+    state.menu = null;
+    renderDock();
+    renderMenus();
+    renderSelection();
+    selectionBar.focus({ preventScroll: true });
+    setLive('已选文字：' + truncate(clean, 92) + '。仍在选文字模式，可继续拖选；按 Esc 退出。');
+  }
+
+  function setMode(mode) {
+    if (!['browse', 'element', 'text'].includes(mode) || mode === state.mode) return;
+    if (state.connectionError && mode !== 'browse') {
+      showToast('连接中断：先重新连接共享案台', { tone: 'warn' });
+      return;
+    }
+    state.mode = mode;
+    state.hoverTarget = null;
+    if (mode !== 'browse' && state.selection) {
+      state.selection = null;
+      state.detailsOpen = false;
+      renderSelection();
+    }
+    if (mode !== 'text') clearNativeTextSelection();
+    renderDock();
+    renderOverlay();
+    if (mode === 'element') setLive('已进入选元素模式。点选成果中的一个元素；按 Esc 退出。');
+    else if (mode === 'text') setLive('已进入选文字模式。在成果中拖选一段文字；按 Esc 退出。');
+    else setLive('已回到浏览，成果页面可以操作。');
+  }
+
+  function openDock({ pin = false, focus = false } = {}) {
+    if (state.connectionError) return;
+    window.clearTimeout(state.dockCloseTimer);
+    window.clearTimeout(state.dockOpenTimer);
+    state.dockOpen = true;
+    if (pin) state.dockPinned = true;
+    renderDock();
+    if (focus) {
+      const active = dock.querySelector('.mode-btn[aria-pressed="true"]') || artifactTrigger;
+      if (active) active.focus({ preventScroll: true });
+    }
+  }
+
+  function closeDock({ focusLauncher = false } = {}) {
+    if (!state.dockOpen) return;
+    if (state.menu) closeMenu({ restoreFocus: false });
+    state.dockOpen = false;
+    state.dockPinned = false;
+    renderDock();
+    renderOverlay();
+    if (focusLauncher) dockLauncher.focus({ preventScroll: true });
+  }
+
+  function scheduleDockClose(delay = 500) {
+    window.clearTimeout(state.dockCloseTimer);
+    state.dockCloseTimer = window.setTimeout(() => {
+      if (!state.dockOpen || state.dockPinned || state.mode !== 'browse' || state.menu) return;
+      if (dock.contains(document.activeElement)) return;
+      closeDock();
+    }, delay);
+  }
+
+  function openMenu(kind) {
+    if (!state.dockOpen) openDock({ pin: true });
+    state.menu = kind;
+    renderDock();
+    renderMenus();
+    const menu = kind === 'artifact' ? artifactMenu : moreMenu;
+    const first = menu.querySelector('button:not([disabled])');
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function closeMenu({ restoreFocus = true } = {}) {
+    if (!state.menu) return;
+    const previous = state.menu;
+    state.menu = null;
+    renderDock();
+    renderMenus();
+    if (restoreFocus) {
+      const trigger = previous === 'artifact' ? artifactTrigger : moreTrigger;
+      if (trigger) trigger.focus({ preventScroll: true });
+    }
+  }
+
+  function showToast(message, { tone = 'ok', duration = 2600 } = {}) {
+    window.clearTimeout(state.toastTimer);
+    toastText.textContent = message;
+    toast.dataset.tone = tone;
+    toast.hidden = false;
+    state.toastTimer = window.setTimeout(() => { toast.hidden = true; }, duration);
+  }
+
+  function hideToast() {
+    window.clearTimeout(state.toastTimer);
+    toast.hidden = true;
+  }
+
+  function switchArtifact(id) {
+    if (!state.artifacts.some((item) => item.id === id)) return;
+    const changed = state.artifactId !== id;
+    state.artifactId = id;
+    Object.entries(artifactEls).forEach(([key, element]) => {
+      element.hidden = key !== id;
+    });
+    state.selection = null;
+    state.detailsOpen = false;
+    state.hoverTarget = null;
+    state.mode = 'browse';
+    state.menu = null;
+    viewport.scrollTop = 0;
+    clearNativeTextSelection();
+    renderAll();
+    if (changed) {
+      const current = state.artifacts.find((item) => item.id === id);
+      showToast('已切换到 ' + current.name);
+      setLive('已切换到 ' + current.name);
+    }
+    closeDock();
+    viewport.focus({ preventScroll: true });
+  }
+
+  function removeArtifact(id) {
+    if (state.artifacts.length <= 1) {
+      showToast('至少保留一份成果。', { tone: 'warn' });
+      return;
+    }
+    const target = state.artifacts.find((item) => item.id === id);
+    if (!target) return;
+    const wasActive = state.artifactId === id;
+    state.artifacts = state.artifacts.filter((item) => item.id !== id);
+    if (wasActive) {
+      const next = state.artifacts[0];
+      state.artifactId = next.id;
+      Object.entries(artifactEls).forEach(([key, element]) => {
+        element.hidden = key !== next.id;
+      });
+      state.selection = null;
+      state.detailsOpen = false;
+      state.hoverTarget = null;
+      state.mode = 'browse';
+      state.menu = null;
+      viewport.scrollTop = 0;
+      renderAll();
+      closeDock();
+      showToast('已移除 ' + target.name + '，切换到 ' + next.name);
+      setLive('已移除 ' + target.name + '，当前为 ' + next.name);
+      viewport.focus({ preventScroll: true });
+      return;
+    }
+    renderArtifactMenu();
+    renderDock();
+    const nextPick = artifactRows.querySelector('.artifact-pick');
+    if (nextPick) nextPick.focus({ preventScroll: true });
+    showToast('已移除 ' + target.name);
+  }
+
+  function performInsert() {
+    if (state.connectionError) {
+      showToast('连接中断：暂时不能带入，请先重新连接', { tone: 'warn' });
+      return;
+    }
+    const selected = state.selection;
+    if (!selected || (selected.status !== 'current' && selected.status !== 'recovered')) return;
+    selected.status = 'inserted';
+    state.detailsOpen = false;
+    renderSelection();
+    selectionBar.focus({ preventScroll: true });
+    setLive('已带入下一句输入框，未发送。');
+  }
+
+  function rearmFromStale() {
+    state.selection = null;
+    state.detailsOpen = false;
+    state.mode = 'element';
+    state.hoverTarget = null;
+    state.dockOpen = true;
+    state.dockPinned = true;
+    renderDock();
+    renderSelection();
+    const button = dock.querySelector('.mode-btn[data-mode="element"]');
+    if (button) button.focus({ preventScroll: true });
+    setLive('旧指认已失效。请重新点选一个元素。');
+  }
+
+  function applyPendingRevision() {
+    const hadValid = state.selection && (state.selection.status === 'current' || state.selection.status === 'recovered');
+    state.pendingRevision = false;
+    state.noticeDismissed = false;
+    if (hadValid) {
+      state.selection.status = 'stale';
+      state.detailsOpen = false;
+    }
+    renderDock();
+    renderNotice();
+    renderSelection();
+    if (hadValid) {
+      selectionBar.focus({ preventScroll: true });
+      showToast('已更新到最新修订 · 旧指认已失效', { tone: 'warn', duration: 3400 });
+      setLive('成果已更新。旧指认已失效，请重新选取。');
+    } else {
+      showToast('已更新到最新修订');
+      setLive('成果已更新到最新修订。');
+    }
+  }
+
+  function dismissConnectionError({ focusLauncher = false, silent = false } = {}) {
+    if (!state.connectionError) return;
+    state.connectionError = false;
+    setReviewMark(null);
+    renderDock();
+    renderError();
+    if (!silent) showToast('已关闭连接提示。', { tone: 'warn' });
+    if (focusLauncher) dockLauncher.focus({ preventScroll: true });
+  }
+
+  function retryConnection() {
+    if (!state.connectionError) return;
+    state.connectionError = false;
+    state.autoUpdate = true;
+    setReviewMark(null);
+    renderDock();
+    renderNotice();
+    renderError();
+    showToast('已重新连接共享案台');
+    dockLauncher.focus({ preventScroll: true });
+  }
+
+  function resetSampleInteractions() {
+    filterChips.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === 'all'));
+    });
+    cityCards.forEach((card) => { card.hidden = false; });
+    $('filter-count').textContent = '4 个方案';
+    citySaves.forEach((button) => {
+      button.setAttribute('aria-pressed', 'false');
+      const label = button.querySelector('span');
+      if (label) label.textContent = '收藏';
+    });
+  }
+
+  function applyFilter(filter) {
+    let visible = 0;
+    cityCards.forEach((card) => {
+      const duration = Number(card.dataset.duration || 0);
+      const show = filter === 'all' || duration <= 90;
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+    filterChips.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+    });
+    $('filter-count').textContent = visible + ' 个方案';
+    setLive('显示 ' + visible + ' 个方案。');
+  }
+
+  function resetPrototype({ keepReview = false } = {}) {
+    window.clearTimeout(state.dockOpenTimer);
+    window.clearTimeout(state.dockCloseTimer);
+    hideToast();
+    clearNativeTextSelection();
+    state.artifacts = INITIAL_ARTIFACTS.map((item) => ({ ...item }));
+    state.artifactId = 'trip';
+    Object.entries(artifactEls).forEach(([key, element]) => {
+      element.hidden = key !== 'trip';
+    });
+    state.menu = null;
+    state.dockOpen = false;
+    state.dockPinned = false;
+    state.mode = 'browse';
+    state.hoverTarget = null;
+    state.selection = null;
+    state.detailsOpen = false;
+    state.autoUpdate = true;
+    state.pendingRevision = false;
+    state.noticeDismissed = false;
+    state.connectionError = false;
+    viewport.scrollTop = 0;
+    resetSampleInteractions();
+    renderAll();
+    if (!keepReview) setReviewMark('default');
+  }
+
+  function setReview(key) {
+    resetPrototype({ keepReview: true });
+    state.reviewKey = key;
+    if (key === 'tools') {
+      state.dockOpen = true;
+      state.dockPinned = true;
+      renderDock();
+    } else if (key === 'arm') {
+      state.dockOpen = true;
+      state.dockPinned = true;
+      state.mode = 'element';
+      state.hoverTarget = $('verdict-title');
+      renderDock();
+      renderOverlay();
+    } else if (key === 'selected') {
+      chooseElement($('verdict-title'));
+    } else if (key === 'inserted') {
+      chooseElement($('verdict-title'));
+      performInsert();
+    } else if (key === 'recovered') {
+      chooseElement($('verdict-title'));
+      state.selection.status = 'recovered';
+      state.detailsOpen = false;
+      renderSelection();
+      selectionBar.focus({ preventScroll: true });
+    } else if (key === 'revision') {
+      chooseElement($('verdict-title'));
+      state.pendingRevision = true;
+      state.noticeDismissed = false;
+      renderDock();
+      renderNotice();
+    } else if (key === 'stale') {
+      chooseElement($('verdict-title'));
+      state.selection.status = 'stale';
+      state.detailsOpen = false;
+      renderDock();
+      renderNotice();
+      renderSelection();
+      selectionBar.focus({ preventScroll: true });
+    } else if (key === 'error') {
+      state.connectionError = true;
+      renderDock();
+      renderError();
+      dockLauncher.focus({ preventScroll: true });
+    }
+    state.reviewKey = key;
+    document.body.dataset.review = key;
+    stateButtons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.review === key));
+    });
+  }
+
+  // ── 工具栏：悬停时临时出现，点按或键盘 Enter 打开后保持 ─────────────────
+  dockLauncher.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    window.clearTimeout(state.dockOpenTimer);
+    state.dockOpenTimer = window.setTimeout(() => {
+      if (!state.dockOpen && !state.menu) openDock({ pin: false });
+    }, 80);
+  });
+  dockLauncher.addEventListener('pointerleave', () => {
+    window.clearTimeout(state.dockOpenTimer);
+  });
+  dockLauncher.addEventListener('click', () => {
+    if (state.connectionError) {
+      showToast('连接中断：请先重新连接共享案台', { tone: 'warn' });
+      return;
+    }
+    setReviewMark(null);
+    openDock({ pin: true, focus: true });
+  });
+  dock.addEventListener('pointerenter', () => {
+    window.clearTimeout(state.dockCloseTimer);
+  });
+  dock.addEventListener('pointerleave', (event) => {
+    if (event.pointerType === 'mouse') scheduleDockClose(520);
+  });
+  document.addEventListener('pointermove', (event) => {
+    if (!state.dockOpen || state.dockPinned || state.mode !== 'browse' || state.menu) return;
+    if (dock.contains(event.target) || dockLauncher.contains(event.target)) {
+      window.clearTimeout(state.dockCloseTimer);
+      return;
+    }
+    scheduleDockClose(520);
+  });
+  dock.addEventListener('focusin', (event) => {
+    const button = event.target.closest && event.target.closest('button');
+    if (!button || !dock.contains(button)) return;
+    const buttons = Array.from(dock.querySelectorAll('button:not([disabled])'));
+    buttons.forEach((item) => { item.tabIndex = item === button ? 0 : -1; });
+  });
+  dock.addEventListener('focusout', () => {
+    window.setTimeout(() => {
+      if (!state.dockOpen || state.mode !== 'browse' || state.menu || state.dockPinned) return;
+      if (!dock.contains(document.activeElement)) scheduleDockClose(450);
+    }, 0);
+  });
+  dock.addEventListener('keydown', (event) => {
+    const buttons = Array.from(dock.querySelectorAll('button:not([disabled])'));
+    const current = document.activeElement;
+    const index = buttons.indexOf(current);
+    if (index < 0) return;
+    let next = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % buttons.length;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + buttons.length) % buttons.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = buttons.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    buttons.forEach((button, i) => { button.tabIndex = i === next ? 0 : -1; });
+    buttons[next].focus({ preventScroll: true });
+  });
+  Array.from(dock.querySelectorAll('button')).forEach((button, index) => {
+    button.tabIndex = index === 0 ? 0 : -1;
+  });
+
+  modeButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      setReviewMark(null);
+      const mode = button.dataset.mode;
+      if (state.mode === mode) {
+        if (mode === 'browse') scheduleDockClose(10);
+        return;
+      }
+      setMode(mode);
+      if (mode === 'browse') scheduleDockClose(600);
+    });
+  });
+
+  artifactTrigger.addEventListener('click', () => {
+    setReviewMark(null);
+    if (state.menu === 'artifact') closeMenu();
+    else openMenu('artifact');
+  });
+  moreTrigger.addEventListener('click', () => {
+    setReviewMark(null);
+    if (state.menu === 'more') closeMenu();
+    else openMenu('more');
+  });
+
+  artifactRows.addEventListener('click', (event) => {
+    const remove = event.target.closest && event.target.closest('.artifact-remove');
+    if (remove) {
+      setReviewMark(null);
+      removeArtifact(remove.dataset.removeArtifact);
+      return;
+    }
+    const pick = event.target.closest && event.target.closest('.artifact-pick');
+    if (!pick) return;
+    setReviewMark(null);
+    closeMenu({ restoreFocus: false });
+    switchArtifact(pick.dataset.artifactId);
+  });
+
+  autoUpdateSwitch.addEventListener('click', () => {
+    setReviewMark(null);
+    state.autoUpdate = !state.autoUpdate;
+    renderDock();
+    renderNotice();
+    showToast(state.autoUpdate ? '已恢复自动更新' : '已暂停自动更新', { tone: state.autoUpdate ? 'ok' : 'warn' });
+    if (state.autoUpdate && state.pendingRevision && !state.selection) applyPendingRevision();
+  });
+
+  // ── 成果里的示例交互：默认就在浏览态可用 ────────────────────────────
+  filterChips.forEach((button) => {
+    button.addEventListener('click', () => {
+      if (state.mode !== 'browse') return;
+      setReviewMark(null);
+      applyFilter(button.dataset.filter);
+    });
+  });
+  citySaves.forEach((button) => {
+    button.addEventListener('click', () => {
+      if (state.mode !== 'browse') return;
+      setReviewMark(null);
+      const next = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(next));
+      const label = button.querySelector('span');
+      if (label) label.textContent = next ? '已收藏' : '收藏';
+      setLive(next ? '已收藏这个方案。' : '已取消收藏。');
+    });
+  });
+
+  // ── 选元素 / 选文字：选完保留模式并收起工具坞，再选会替换指认 ────────
+  viewport.addEventListener('click', (event) => {
+    if (state.mode === 'element') {
+      const target = pickTarget(event.target);
+      if (target) {
+        event.preventDefault();
+        event.stopPropagation();
+        setReviewMark(null);
+        chooseElement(target);
+      }
+      return;
+    }
+    if (state.mode === 'text') {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+
+  viewport.addEventListener('click', (event) => {
+    if (state.mode !== 'browse' || !state.selection || event.defaultPrevented) return;
+    // 这是页面点击之后的清理：若选区仍然存在，不阻止页面动作，只撤掉旧指认。
+    setReviewMark(null);
+    state.selection = null;
+    state.detailsOpen = false;
+    renderSelection();
+  }, false);
+
+  viewport.addEventListener('pointermove', (event) => {
+    if (state.mode !== 'element') return;
+    const target = pickTarget(event.target);
+    if (target === state.hoverTarget) return;
+    state.hoverTarget = target;
+    renderOverlay();
+  });
+  viewport.addEventListener('pointerleave', () => {
+    if (state.mode !== 'element' || !state.hoverTarget) return;
+    state.hoverTarget = null;
+    renderOverlay();
+  });
+  viewport.addEventListener('keydown', (event) => {
+    if (state.mode !== 'element' || (event.key !== 'Enter' && event.key !== ' ')) return;
+    const target = pickTarget(event.target);
+    if (!target) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setReviewMark(null);
+    chooseElement(target);
+  }, true);
+
+  window.addEventListener('mouseup', () => {
+    if (state.mode !== 'text') return;
+    window.setTimeout(() => {
+      if (state.mode !== 'text') return;
+      const textSelection = window.getSelection();
+      if (!textSelection || textSelection.rangeCount === 0 || textSelection.isCollapsed) return;
+      const range = textSelection.getRangeAt(0);
+      const node = range.commonAncestorContainer;
+      const element = node.nodeType === 1 ? node : node.parentElement;
+      if (!element || !viewport.contains(element)) return;
+      const text = normalizeText(textSelection.toString());
+      if (!text) return;
+      const copy = range.cloneRange();
+      setReviewMark(null);
+      textSelection.removeAllRanges();
+      chooseText(copy, text);
+    }, 0);
+  });
+
+  viewport.addEventListener('scroll', scheduleOverlay, { passive: true });
+  window.addEventListener('resize', scheduleOverlay);
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => { syncSelectionSpace(); scheduleOverlay(); }).observe(workbench);
+  }
+
+  // ── 选区条：唯一一份选区反馈 ────────────────────────────────────────
+  selectionPrimary.addEventListener('click', () => {
+    if (!state.selection) return;
+    if (selectionPrimary.dataset.action === 'rearm') {
+      setReviewMark(null);
+      rearmFromStale();
+      return;
+    }
+    setReviewMark(null);
+    performInsert();
+  });
+  selectionDetailsToggle.addEventListener('click', () => {
+    if (!state.selection) return;
+    state.detailsOpen = !state.detailsOpen;
+    renderSelection();
+    selectionDetailsToggle.focus({ preventScroll: true });
+  });
+  selectionDismiss.addEventListener('click', () => {
+    if (!state.selection) return;
+    setReviewMark(null);
+    clearSelection();
+  });
+
+  updateLater.addEventListener('click', () => {
+    setReviewMark(null);
+    state.noticeDismissed = true;
+    renderDock();
+    renderNotice();
+    showToast('稍后提醒。当前指认仍然有效。', { tone: 'warn' });
+  });
+  updateNow.addEventListener('click', () => {
+    setReviewMark(null);
+    applyPendingRevision();
+  });
+  errorRetry.addEventListener('click', retryConnection);
+  errorDismiss.addEventListener('click', () => dismissConnectionError({ focusLauncher: true }));
+
+  // ── 全局 Esc、点击外部与状态导览 ─────────────────────────────────────
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (state.menu) {
+      event.preventDefault();
+      closeMenu();
+      return;
+    }
+    if (state.mode !== 'browse') {
+      event.preventDefault();
+      setMode('browse');
+      return;
+    }
+    if (state.selection) {
+      event.preventDefault();
+      setReviewMark(null);
+      clearSelection();
+      return;
+    }
+    if (state.dockOpen) {
+      event.preventDefault();
+      setReviewMark(null);
+      closeDock({ focusLauncher: true });
+      return;
+    }
+    if (state.connectionError) {
+      event.preventDefault();
+      dismissConnectionError({ focusLauncher: true, silent: true });
+    }
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!state.dockOpen && !state.menu) return;
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    if (dock.contains(target) || dockLauncher.contains(target) || artifactMenu.contains(target) || moreMenu.contains(target) || selectionBar.contains(target)) return;
+    if (state.menu) closeMenu({ restoreFocus: false });
+    if (state.mode === 'browse') {
+      if (viewport.contains(target)) scheduleDockClose(100);
+      else {
+        setReviewMark(null);
+        closeDock();
+      }
+    }
+  }, true);
+
+  document.addEventListener('focusin', (event) => {
+    if (!state.menu) return;
+    const target = event.target;
+    if (artifactMenu.contains(target) || moreMenu.contains(target) || dock.contains(target)) return;
+    closeMenu({ restoreFocus: false });
+  });
+
+  stateButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      setReview(button.dataset.review);
+    });
+  });
+
+  renderAll();
+  setReviewMark('default');
+})();
+  </script>
+</body>
+</html>

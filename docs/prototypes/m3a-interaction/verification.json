@@ -1,0 +1,276 @@
+{
+  "at": "2026-12-23T01:09:10.789Z",
+  "url": "file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench-m2a/docs/prototypes/m3a-interaction/index.html",
+  "checks": [
+    {
+      "name": "板式在 1440×1000 下排布（导览 + 640 宽案台）",
+      "pass": true
+    },
+    {
+      "name": "默认态：成果占满 640×953 案台",
+      "pass": true,
+      "detail": [
+        0,
+        0,
+        640,
+        953
+      ]
+    },
+    {
+      "name": "默认态：常驻操作只剩一个“案台”把手",
+      "pass": true,
+      "detail": [
+        "dockLauncher"
+      ]
+    },
+    {
+      "name": "默认态：工具坞、选区条、修订提示均不占有布局",
+      "pass": true
+    },
+    {
+      "name": "鼠标悬停“案台”会展开工具坞",
+      "pass": true
+    },
+    {
+      "name": "鼠标离开工具坞后自动收起（未固定时）",
+      "pass": true
+    },
+    {
+      "name": "打开工具坞后焦点落在当前模式",
+      "pass": true
+    },
+    {
+      "name": "工具坞支持左右方向键切换按钮",
+      "pass": true
+    },
+    {
+      "name": "Escape 关闭工具坞并把焦点还给把手",
+      "pass": true
+    },
+    {
+      "name": "工具坞状态展示当前成果、三种模式与更多菜单",
+      "pass": true
+    },
+    {
+      "name": "默认浏览时，成果自己的按钮可以直接操作",
+      "pass": true
+    },
+    {
+      "name": "成果自身的收藏按钮无需进入选元素模式",
+      "pass": true
+    },
+    {
+      "name": "再次点击可取消收藏",
+      "pass": true
+    },
+    {
+      "name": "成果选择器由工具坞按需展开",
+      "pass": true
+    },
+    {
+      "name": "可切换到另一份成果并收起工具坞",
+      "pass": true
+    },
+    {
+      "name": "可切回原成果",
+      "pass": true
+    },
+    {
+      "name": "移除一份成果后仍保留当前可读成果",
+      "pass": true
+    },
+    {
+      "name": "切换导览状态会把示例数据恢复到干净起点",
+      "pass": true
+    },
+    {
+      "name": "选元素状态：工具坞保持可见且激活“选元素”",
+      "pass": true
+    },
+    {
+      "name": "点选后：选区条才出现且只保留一份",
+      "pass": true,
+      "detail": {
+        "title": "结论",
+        "tag": "h2"
+      }
+    },
+    {
+      "name": "点选后留在选元素模式并收起工具坞",
+      "pass": true
+    },
+    {
+      "name": "工具坞收起后，把手明确标出仍在选元素模式",
+      "pass": true,
+      "detail": {
+        "visible": true,
+        "label": "选元素中",
+        "activeMode": "element",
+        "aria": "打开案台工具，当前自动更新中，仍在选元素模式"
+      }
+    },
+    {
+      "name": "选区条不改变成果尺寸，也不遮住所选标题",
+      "pass": true
+    },
+    {
+      "name": "选区条出现后，成果末尾仍可滚动到条上方而不被永久遮住",
+      "pass": true,
+      "detail": {
+        "footBottom": 839,
+        "barTop": 880,
+        "clear": true
+      }
+    },
+    {
+      "name": "“定位/摘录”与不发送提示默认收起、按需展开",
+      "pass": true
+    },
+    {
+      "name": "展开详情后，选区条变高仍会补足底部留白",
+      "pass": true,
+      "detail": {
+        "footBottom": 755,
+        "barTop": 796,
+        "clear": true
+      }
+    },
+    {
+      "name": "带入后：主按钮变为成功确认，未声称自动发送",
+      "pass": true
+    },
+    {
+      "name": "关闭确认后选区与覆盖层一起收起",
+      "pass": true
+    },
+    {
+      "name": "保持选元素模式，可直接再点选另一个元素",
+      "pass": true
+    },
+    {
+      "name": "连续再选会替换当前唯一指认",
+      "pass": true,
+      "detail": {
+        "title": "苏州方案",
+        "boxes": 1,
+        "summaries": 1,
+        "mode": "element",
+        "dockHidden": true
+      }
+    },
+    {
+      "name": "Esc 先退出选择模式并保留当前指认",
+      "pass": true,
+      "detail": {
+        "mode": "browse",
+        "barVisible": true,
+        "title": "苏州方案",
+        "boxes": 1,
+        "launcherLabel": "案台",
+        "activeMode": "browse"
+      }
+    },
+    {
+      "name": "再按 Esc 才取消指认",
+      "pass": true
+    },
+    {
+      "name": "文字拖选后出现同一份选区条，并画多段文字高亮",
+      "pass": true,
+      "detail": {
+        "visible": true,
+        "tag": "文字",
+        "title": "文本选区",
+        "boxes": 1,
+        "status": "current",
+        "mode": "text",
+        "dockHidden": true,
+        "launcherLabel": "选文字中",
+        "activeMode": "text"
+      }
+    },
+    {
+      "name": "文字拖选后留在选文字模式、收起工具坞并标在把手上",
+      "pass": true
+    },
+    {
+      "name": "恢复指认不伪造页内高亮，但仍可带入",
+      "pass": true
+    },
+    {
+      "name": "新修订提示浮在内容上，不推开成果也不拿走选区",
+      "pass": true,
+      "detail": {
+        "noticeVisible": true,
+        "barVisible": true,
+        "noticeOverlays": true,
+        "viewportFillHeight": 953
+      }
+    },
+    {
+      "name": "更新后旧指认失效：不高亮、不提供“带入”",
+      "pass": true,
+      "detail": {
+        "status": "stale",
+        "text": "页面已经更新，旧位置不能再引用。",
+        "boxes": 0,
+        "primary": "重新选取",
+        "primaryAction": "rearm"
+      }
+    },
+    {
+      "name": "失效后“重新选取”回到选元素状态",
+      "pass": true
+    },
+    {
+      "name": "连接失败只在异常时浮出，不占布局",
+      "pass": true,
+      "detail": {
+        "errorVisible": true,
+        "barHidden": true,
+        "selectionState": "error",
+        "errorText": "暂时无法连接共享案台成果仍在本地，可继续浏览；选元素、选文字与带入暂不可用。\n          重新连接\n          关闭",
+        "clearOfLauncher": true
+      }
+    },
+    {
+      "name": "连接失败提示不盖住“案台”把手",
+      "pass": true
+    },
+    {
+      "name": "重新连接后错误提示收起",
+      "pass": true
+    },
+    {
+      "name": "390 宽默认态：成果仍占满且无横向溢出",
+      "pass": true
+    },
+    {
+      "name": "390 宽工具坞不溢出案台",
+      "pass": true
+    },
+    {
+      "name": "390 宽选后同样保持模式：把手标注模式且不出界",
+      "pass": true,
+      "detail": {
+        "label": "选元素中",
+        "activeMode": "element",
+        "left": 280,
+        "right": 382,
+        "workbenchRight": 390,
+        "overflow": false,
+        "mode": "element",
+        "dockHidden": true
+      }
+    },
+    {
+      "name": "减少动效偏好会关闭浮层过渡",
+      "pass": true
+    },
+    {
+      "name": "运行中无页面脚本异常",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}
