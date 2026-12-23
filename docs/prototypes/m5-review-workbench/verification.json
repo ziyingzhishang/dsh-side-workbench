@@ -1,0 +1,823 @@
+{
+  "at": "2026-12-23T08:12:42.753Z",
+  "url": "file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench-m2a/docs/prototypes/m5-review-workbench/index.html",
+  "browser": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "viewport": [
+    1440,
+    1000
+  ],
+  "summary": {
+    "passed": 48,
+    "total": 48
+  },
+  "checks": [
+    {
+      "name": "1440×1000：导览 + 双窗并排，无横向或页面纵向溢出",
+      "pass": true,
+      "detail": {
+        "guide": {
+          "left": 24,
+          "top": 22,
+          "right": 298,
+          "bottom": 978,
+          "width": 274,
+          "height": 956
+        },
+        "review": {
+          "left": 324,
+          "top": 22,
+          "right": 1002,
+          "bottom": 978,
+          "width": 678,
+          "height": 956
+        },
+        "chat": {
+          "left": 1018,
+          "top": 22,
+          "right": 1416,
+          "bottom": 978,
+          "width": 398,
+          "height": 956
+        },
+        "overflowX": false,
+        "overflowY": false
+      }
+    },
+    {
+      "name": "标题栏分清职责：案台是独立审阅窗，DSH 主窗继续承载会话，两边都有同步提示",
+      "pass": true
+    },
+    {
+      "name": "默认连续标记态：4 条待发送批注同时出现在画布、批注栏与会话批次",
+      "pass": true,
+      "detail": {
+        "counts": {
+          "pins": 4,
+          "notes": 4,
+          "batch": 4
+        },
+        "summary": "待发送 4",
+        "countText": "4 条将提交",
+        "submit": {
+          "exists": true,
+          "text": "提交给 AI · 4",
+          "disabled": false
+        }
+      }
+    },
+    {
+      "name": "三处编号与锚点一一对应：1 标题、2 导语、3 按钮、4 数据",
+      "pass": true,
+      "detail": {
+        "notes": [
+          "1:首屏主标题",
+          "2:首屏导语",
+          "3:主行动按钮",
+          "4:数据指标"
+        ],
+        "batch": [
+          "主标题没有拉开层级，和副标题几乎一样重。",
+          "首段三行太长，手机首屏看不到活动时间。",
+          "「立即报名」和背景对比不够，第一眼找不到入口。",
+          "写的是 24 组，但报名说明里是 20 组，先核对口径。"
+        ]
+      }
+    },
+    {
+      "name": "画布编号贴在各自元素右上角，不在页面上飘移或叠到别的元素",
+      "pass": true,
+      "detail": [
+        {
+          "n": "1",
+          "target": "headline",
+          "cx": 707,
+          "cy": 235,
+          "right": 710,
+          "top": 234
+        },
+        {
+          "n": "2",
+          "target": "lead",
+          "cx": 687,
+          "cy": 328,
+          "right": 690,
+          "top": 327
+        },
+        {
+          "n": "3",
+          "target": "cta",
+          "cx": 432,
+          "cy": 387,
+          "right": 435,
+          "top": 386
+        },
+        {
+          "n": "4",
+          "target": "metric",
+          "cx": 492,
+          "cy": 444,
+          "right": 495,
+          "top": 443
+        }
+      ]
+    },
+    {
+      "name": "成果的 5 个可批注元素都在 Tab/Enter 可达范围，按钮用真实 button，其他块有 button 语义",
+      "pass": true,
+      "detail": [
+        {
+          "id": "headline",
+          "tag": "H1",
+          "tabIndex": 0,
+          "role": "button",
+          "label": "首屏主标题，点击添加批注",
+          "text": "把一小块空地，种成大家的四季花园。"
+        },
+        {
+          "id": "lead",
+          "tag": "P",
+          "tabIndex": 0,
+          "role": "button",
+          "label": "首屏导语，点击添加批注",
+          "text": "这个秋天，来和邻居们一起翻土、育苗、做一张属于社区的"
+        },
+        {
+          "id": "cta",
+          "tag": "BUTTON",
+          "tabIndex": 0,
+          "role": null,
+          "label": "主行动按钮：立即报名，点击添加批注",
+          "text": "立即报名"
+        },
+        {
+          "id": "metric",
+          "tag": "DIV",
+          "tabIndex": 0,
+          "role": "button",
+          "label": "首个数据指标：24 组家庭种植位，点击添加批注",
+          "text": "24 组家庭种植位"
+        },
+        {
+          "id": "schedule",
+          "tag": "DIV",
+          "tabIndex": 0,
+          "role": "button",
+          "label": "开放日安排，点击添加批注",
+          "text": "10:30一起搭香草架把旧木条变成阳台上的小菜园。 "
+        }
+      ]
+    },
+    {
+      "name": "首轮会话正文、批次文字与批注栏正文达到可读字号（≥11px），批次帮助与发送提示不抢主文",
+      "pass": true,
+      "detail": {
+        "message": 12.2,
+        "note": 11,
+        "batch": 11.3
+      }
+    },
+    {
+      "name": "原位批注：点 01 后批注气泡就地展开在标题旁，提示“Esc 取消”，不弹模态层",
+      "pass": true,
+      "detail": {
+        "composer": {
+          "hidden": false,
+          "visible": true,
+          "rect": {
+            "left": 360,
+            "top": 322,
+            "right": 672,
+            "bottom": 524,
+            "width": 312,
+            "height": 202
+          },
+          "title": "批注 · 首屏主标题",
+          "value": "主标题没有拉开层级，和副标题几乎一样重。",
+          "placeholder": "例如：主标题和副标题层级太接近，手机上分不出重点。",
+          "error": "",
+          "chips": [
+            "层级不够清楚",
+            "手机上换行太散",
+            "主标题太抽象"
+          ],
+          "placement": "below",
+          "active": true,
+          "insideDoc": true
+        },
+        "summary": "",
+        "empty": "＋ 批注会在这里汇成一批 在左侧点选元素、写下问题；每条批注都会自动进入这里。你决定改到满意，再一次提交。"
+      }
+    },
+    {
+      "name": "空画布时批注栏明确引导下一点击，而不是留一片空白",
+      "pass": true
+    },
+    {
+      "name": "Esc 只关闭原位气泡，不留下空批注，并把焦点还给首屏标题",
+      "pass": true,
+      "detail": {
+        "tag": "H1",
+        "id": "heroTitle",
+        "markTarget": "headline",
+        "noteId": null,
+        "action": null,
+        "isPin": false,
+        "isSceneButton": false
+      }
+    },
+    {
+      "name": "键盘 Enter 可在已聚焦的元素上重新打开批注气泡",
+      "pass": true,
+      "detail": {
+        "active": {
+          "tag": "TEXTAREA",
+          "id": "composerText",
+          "markTarget": null,
+          "noteId": null,
+          "action": null,
+          "isPin": false,
+          "isSceneButton": false
+        },
+        "composer": "批注 · 首屏主标题"
+      }
+    },
+    {
+      "name": "可改的批次：4 条草稿里 1 条未纳入；第 1 条正在会话批次区就地改字，提交暂缓",
+      "pass": true,
+      "detail": {
+        "notes": [
+          "draft",
+          "excluded",
+          "draft",
+          "draft"
+        ],
+        "batch": [
+          {
+            "included": true,
+            "state": "纳入本次"
+          },
+          {
+            "included": false,
+            "state": "不提交"
+          },
+          {
+            "included": true,
+            "state": "纳入本次"
+          },
+          {
+            "included": true,
+            "state": "纳入本次"
+          }
+        ],
+        "count": "3 条将提交 · 1 条未纳入",
+        "submit": {
+          "exists": true,
+          "text": "提交给 AI · 3",
+          "disabled": true
+        }
+      }
+    },
+    {
+      "name": "AI 逐条回复：发送批次锁定原文，4 条回应按同一编号回指各自元素与问题",
+      "pass": true,
+      "detail": {
+        "sent": [
+          "1:首屏主标题",
+          "2:首屏导语",
+          "3:主行动按钮",
+          "4:数据指标"
+        ],
+        "replies": [
+          "首屏主标题:待你确认",
+          "首屏导语:待你确认",
+          "主行动按钮:待你确认",
+          "数据指标:待你确认"
+        ],
+        "summary": "已逐条回应 4 条批注。请对照画布上的修改，确认是否解决。"
+      }
+    },
+    {
+      "name": "回复完成后，批注栏仍显示原问题并附一句 AI 回应；没有“可直接编辑已发送内容”的入口",
+      "pass": true,
+      "detail": {
+        "notes": [
+          "waiting",
+          "waiting",
+          "waiting",
+          "waiting"
+        ],
+        "reply": "AI 已把主标题的字号和字重再提一档，副标题降为说明文字；层级现在一眼可分。",
+        "summary": "待你确认 4"
+      }
+    },
+    {
+      "name": "会话正文保持可读：回复正文 11.5px、已发送原文 11.5px、基础气泡 12.2px",
+      "pass": true,
+      "detail": {
+        "sent": 11.5,
+        "reply": 11.5,
+        "message": 12.2,
+        "summary": 11
+      }
+    },
+    {
+      "name": "会话滚到最新回复时底部仍可见最后一条及其“确认解决 / 定位画布”动作，滚动容器可继续滚动",
+      "pass": true,
+      "detail": {
+        "top": 245,
+        "max": 245
+      }
+    },
+    {
+      "name": "确认闭环：1、2、3 号已解决，4 号仍待确认；画布与会话同步显示，不替用户自动勾选",
+      "pass": true,
+      "detail": {
+        "summary": "待你确认 1 已解决 3",
+        "pins": [
+          "resolved",
+          "resolved",
+          "resolved",
+          "waiting"
+        ],
+        "reply": "已逐条回应 4 条批注：3 条已确认，1 条还待你确认。"
+      }
+    },
+    {
+      "name": "解决状态不只靠颜色：编号页签有勾选形状，批注栏和回复卡都写明“已解决 / 已确认解决”",
+      "pass": true
+    },
+    {
+      "name": "1024×900：导览让位，两窗仍并排；内容不横向溢出，两个窗口都在屏内",
+      "pass": true,
+      "detail": {
+        "review": {
+          "left": 14,
+          "top": 14,
+          "right": 588,
+          "bottom": 886,
+          "width": 574,
+          "height": 872
+        },
+        "chat": {
+          "left": 601,
+          "top": 14,
+          "right": 1010,
+          "bottom": 886,
+          "width": 409,
+          "height": 872
+        },
+        "stageColumns": "574.469px 408.531px",
+        "overflowX": false
+      }
+    },
+    {
+      "name": "640×1000：窗口上下堆叠，审阅窗与批注栏仍不横向溢出，会话在下方可滚动到达",
+      "pass": true,
+      "detail": {
+        "review": {
+          "left": 14,
+          "top": 14,
+          "right": 611,
+          "bottom": 1026,
+          "width": 597,
+          "height": 1012
+        },
+        "chat": {
+          "left": 14,
+          "top": 1039,
+          "right": 611,
+          "bottom": 1819,
+          "width": 597,
+          "height": 780
+        },
+        "scrollH": 1833,
+        "inner": [
+          640,
+          1000
+        ],
+        "overflowX": false
+      }
+    },
+    {
+      "name": "恢复桌面：01 的原位气泡重新出现并自动聚焦 textarea",
+      "pass": true,
+      "detail": {
+        "tag": "TEXTAREA",
+        "id": "composerText",
+        "markTarget": null,
+        "noteId": null,
+        "action": null,
+        "isPin": false,
+        "isSceneButton": false
+      }
+    },
+    {
+      "name": "空批注被拦住：气泡不关闭、出现就地错误提示、不污染批注篮",
+      "pass": true,
+      "detail": {
+        "error": "先写一句具体的问题，再标记。",
+        "counts": {
+          "pins": 0,
+          "notes": 0,
+          "batch": 0
+        }
+      }
+    },
+    {
+      "name": "快捷短语会填入当前批注气泡，而不是直接发送",
+      "pass": true,
+      "detail": "层级不够清楚"
+    },
+    {
+      "name": "“标记并继续”：第 1 条草稿立即进画布、批注栏和会话批次，原气泡关闭",
+      "pass": true,
+      "detail": {
+        "counts": {
+          "pins": 1,
+          "notes": 1,
+          "batch": 1
+        },
+        "active": {
+          "tag": "BUTTON",
+          "id": null,
+          "markTarget": null,
+          "noteId": "n-9-1",
+          "action": "select-note",
+          "isPin": true,
+          "isSceneButton": false
+        },
+        "live": "批注 1 已加入待发送批次，共 1 条草稿",
+        "comment": "主标题层级不够清楚，和副标题拉不开。"
+      }
+    },
+    {
+      "name": "真实鼠标点“首屏导语”会重新锚定原位气泡，而不是退回单一输入框",
+      "pass": true,
+      "detail": "批注 · 首屏导语"
+    },
+    {
+      "name": "连续标记不打断：快捷短语 + Ctrl+Enter 立刻生成第 2 条，编号 2 自动汇入同一批",
+      "pass": true,
+      "detail": {
+        "counts": {
+          "pins": 2,
+          "notes": 2,
+          "batch": 2
+        },
+        "note": {
+          "id": "n-9-2",
+          "status": "draft",
+          "number": "2",
+          "label": "首屏导语",
+          "comment": "导语太长",
+          "selected": true,
+          "buttons": [
+            "定位",
+            "编辑",
+            "删除"
+          ],
+          "reply": ""
+        },
+        "submit": {
+          "exists": true,
+          "text": "提交给 AI · 2",
+          "disabled": false
+        }
+      }
+    },
+    {
+      "name": "真实鼠标点主行动按钮：气泡改锚到 CTA，不触发页面跳转",
+      "pass": true,
+      "detail": "批注 · 主行动按钮"
+    },
+    {
+      "name": "Esc 放弃半写：不产生第 3 条，焦点回到按钮，已写 2 条不受影响",
+      "pass": true,
+      "detail": {
+        "counts": {
+          "pins": 2,
+          "notes": 2,
+          "batch": 2
+        },
+        "active": {
+          "tag": "BUTTON",
+          "id": null,
+          "markTarget": "cta",
+          "noteId": null,
+          "action": null,
+          "isPin": false,
+          "isSceneButton": false
+        }
+      }
+    },
+    {
+      "name": "重新打开并用 Ctrl+Enter 提交第 3 条；三处同步与焦点回到新编号页签",
+      "pass": true,
+      "detail": {
+        "counts": {
+          "pins": 3,
+          "notes": 3,
+          "batch": 3
+        },
+        "active": {
+          "tag": "BUTTON",
+          "id": null,
+          "markTarget": null,
+          "noteId": "n-9-3",
+          "action": "select-note",
+          "isPin": true,
+          "isSceneButton": false
+        },
+        "third": {
+          "id": "n-9-3",
+          "status": "draft",
+          "number": "3",
+          "label": "主行动按钮",
+          "comment": "主行动按钮和背景太接近，第一眼找不到报名入口。",
+          "selected": true,
+          "buttons": [
+            "定位",
+            "编辑",
+            "删除"
+          ],
+          "reply": ""
+        }
+      }
+    },
+    {
+      "name": "删除草稿只移除该条：第 1、2、3 条编号保持不变，不重排编号也不改别的锚点",
+      "pass": true,
+      "detail": {
+        "notes": [
+          "1:首屏主标题",
+          "2:首屏导语",
+          "3:主行动按钮"
+        ]
+      }
+    },
+    {
+      "name": "点画布编号即可回指：第 2 条被选中、导语元素高亮、批注栏同步选卡",
+      "pass": true,
+      "detail": {
+        "active": {
+          "tag": "P",
+          "id": null,
+          "markTarget": "lead",
+          "noteId": null,
+          "action": null,
+          "isPin": false,
+          "isSceneButton": false
+        },
+        "targeted": [
+          "lead"
+        ]
+      }
+    },
+    {
+      "name": "会话区“编辑”：第 1 条原地展开 textarea，未保存前不能提交；批注栏的卡片仍可读",
+      "pass": true,
+      "detail": {
+        "edit": {
+          "value": "主标题层级不够清楚，和副标题拉不开。",
+          "active": true,
+          "error": ""
+        },
+        "submit": {
+          "exists": true,
+          "text": "提交给 AI · 3",
+          "disabled": true
+        }
+      }
+    },
+    {
+      "name": "取消编辑：会话与批注栏都回到原句，提交恢复可用",
+      "pass": true,
+      "detail": {
+        "cancel": "主标题层级不够清楚，和副标题拉不开。",
+        "submit": {
+          "exists": true,
+          "text": "提交给 AI · 3",
+          "disabled": false
+        }
+      }
+    },
+    {
+      "name": "保存编辑：同一条批注的问题描述同步到批注栏和会话批次，只有一个事实来源",
+      "pass": true,
+      "detail": {
+        "note": "主标题层级不够清楚，应该和副标题明显拉开。",
+        "batch": "主标题层级不够清楚，应该和副标题明显拉开。"
+      }
+    },
+    {
+      "name": "空修改被拦住：保留编辑态，不把批注清空",
+      "pass": true,
+      "detail": {
+        "value": "   ",
+        "active": true,
+        "error": "批注不能为空，写一句具体的问题。"
+      }
+    },
+    {
+      "name": "取消勾选第 2 条：它还在批注栏和画布上（未纳入），只是不跟这一批发送",
+      "pass": true,
+      "detail": {
+        "notes": [
+          "draft",
+          "excluded",
+          "draft"
+        ],
+        "count": "2 条将提交 · 1 条未纳入",
+        "submit": {
+          "exists": true,
+          "text": "提交给 AI · 2",
+          "disabled": false
+        },
+        "activeCheckbox": "include-n-9-2"
+      }
+    },
+    {
+      "name": "集中提交后立即出现已锁定的发送批次：按编号保留 1、3 两条原文，排除的 2 号没有混进去",
+      "pass": true,
+      "detail": {
+        "sent": [
+          {
+            "id": "n-9-1",
+            "number": "1",
+            "label": "首屏主标题",
+            "text": "主标题层级不够清楚，应该和副标题明显拉开。"
+          },
+          {
+            "id": "n-9-3",
+            "number": "3",
+            "label": "主行动按钮",
+            "text": "主行动按钮和背景太接近，第一眼找不到报名入口。"
+          }
+        ],
+        "thinking": true,
+        "notes": [
+          "1:sent",
+          "2:excluded",
+          "3:sent"
+        ]
+      }
+    },
+    {
+      "name": "发送后冻结：已发送批注没有“编辑 / 删除”入口，批次里也没有输入框；排除的第 2 条仍留在草稿区",
+      "pass": true,
+      "detail": {
+        "sentButtons": [
+          [
+            "定位"
+          ],
+          [
+            "定位"
+          ]
+        ],
+        "batch": [
+          {
+            "id": "n-9-2",
+            "included": false
+          }
+        ],
+        "submit": {
+          "exists": true,
+          "text": "AI 正在处理…",
+          "disabled": true
+        }
+      }
+    },
+    {
+      "name": "AI 回应按发送批次逐条对应：只剩 1、3 两条回复，编号、标签、原文注释关系正确",
+      "pass": true,
+      "detail": {
+        "replyItems": [
+          "n-9-1:首屏主标题:waiting",
+          "n-9-3:主行动按钮:waiting"
+        ],
+        "summary": "未纳入 1 待你确认 2"
+      }
+    },
+    {
+      "name": "AI 已回复不等于已解决：先停在“待你确认”，不自动替用户确认",
+      "pass": true,
+      "detail": [
+        "1:waiting",
+        "2:excluded",
+        "3:waiting"
+      ]
+    },
+    {
+      "name": "点 AI 回复的“定位画布”：焦点与高亮回到 CTA，对应第 3 条编号被选中",
+      "pass": true,
+      "detail": {
+        "active": {
+          "tag": "BUTTON",
+          "id": null,
+          "markTarget": "cta",
+          "noteId": null,
+          "action": null,
+          "isPin": false,
+          "isSceneButton": false
+        },
+        "targeted": [
+          "cta"
+        ]
+      }
+    },
+    {
+      "name": "在会话回复卡点“确认解决”：第 1 条在画布、批注栏、回复卡三处同时变为已解决，摘要实时更新",
+      "pass": true,
+      "detail": {
+        "note": "resolved",
+        "summary": "已逐条回应 2 条批注：1 条已确认，1 条还待你确认。"
+      }
+    },
+    {
+      "name": "误点确认可“重新打开”：回到待你确认，画布页签由勾选恢复为待确认形状，ID 与编号不变",
+      "pass": true,
+      "detail": {
+        "status": "waiting"
+      }
+    },
+    {
+      "name": "批注栏的“确认解决”走同一条状态迁移；两条都确认后，回复卡显示“全部确认”且两个页签都带勾",
+      "pass": true,
+      "detail": {
+        "summary": "未纳入 1 已解决 2",
+        "replySummary": "这 2 条批注都已由你确认解决。",
+        "replyPill": "全部确认"
+      }
+    },
+    {
+      "name": "上一批处理完后，之前排除的 2 号仍可重新纳入，并带着原编号进入下一批",
+      "pass": true,
+      "detail": {
+        "submit": {
+          "exists": true,
+          "text": "提交给 AI · 1",
+          "disabled": false
+        },
+        "item": {
+          "id": "n-9-2",
+          "number": "2",
+          "label": "首屏导语",
+          "text": "导语太长",
+          "included": true,
+          "excluded": false,
+          "state": "纳入本次",
+          "actions": [
+            "编辑",
+            "删除"
+          ],
+          "hasEdit": false
+        }
+      }
+    },
+    {
+      "name": "追加下一批：发送批次累计 2 个、回复累计 3 条，新回复仍是 2 号而不是重新编号成 1 号",
+      "pass": true,
+      "detail": {
+        "sentBatches": [
+          [
+            "1",
+            "3"
+          ],
+          [
+            "2"
+          ]
+        ],
+        "replyItems": [
+          "n-9-1:resolved",
+          "n-9-3:resolved",
+          "n-9-2:waiting"
+        ],
+        "pins": [
+          "resolved",
+          "waiting",
+          "resolved"
+        ]
+      }
+    },
+    {
+      "name": "无障碍底座：按钮与输入都有可访问名称、没有重复 ID、live region 与跳转链接存在",
+      "pass": true,
+      "detail": {
+        "unnamedButtons": 0,
+        "unnamedFields": 0,
+        "duplicateIds": [],
+        "live": true,
+        "landmarks": {
+          "main": 1,
+          "labelledAsides": 2
+        },
+        "skipLink": "跳到审阅窗"
+      }
+    },
+    {
+      "name": "全程没有页面脚本异常、资源加载错误或未处理的 Promise 拒绝",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}
