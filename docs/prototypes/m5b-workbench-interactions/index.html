@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共享案台 · M5b 仅案台单窗交互原型</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-scene="annotate">
+  <a class="skip-link" href="#docScroll">跳到成果阅读区</a>
+
+  <div class="prototype">
+    <!-- 原型导览板：不属于产品界面。 -->
+    <aside class="guide" aria-label="原型导览">
+      <p class="guide__eyebrow"><span class="glow-dot" aria-hidden="true"></span>共享案台 · M5b · 仅案台</p>
+      <h1 class="guide__title">把问题标在<br><em>画面上，</em><br>再在案台里<br>逐条处理。</h1>
+      <p class="guide__lede">这一轮只看案台。原位写、栏内改、编号和元素互相找到；主窗与提交先留白。</p>
+
+      <div class="guide__points">
+        <div class="guide-point">
+          <span class="guide-point__num">01</span>
+          <div><strong>原位写</strong><p>点选元素，气泡贴着元素展开。</p></div>
+        </div>
+        <div class="guide-point">
+          <span class="guide-point__num">02</span>
+          <div><strong>栏内改</strong><p>草稿留在批注栏，不跳走，也不换窗。</p></div>
+        </div>
+        <div class="guide-point">
+          <span class="guide-point__num">03</span>
+          <div><strong>双向找</strong><p>点编号看批注卡，点定位回到元素。</p></div>
+        </div>
+      </div>
+
+      <section class="tour" aria-label="导览状态">
+        <div class="tour__head"><span>导览状态</span><small>点击切换</small></div>
+        <div class="tour__grid">
+          <button type="button" class="tour-button" data-scene-btn="mark" aria-pressed="false"><span>01</span>原位批注</button>
+          <button type="button" class="tour-button" data-scene-btn="annotate" aria-pressed="false"><span>02</span>连续标记</button>
+          <button type="button" class="tour-button" data-scene-btn="edit" aria-pressed="false"><span>03</span>栏内编辑</button>
+          <button type="button" class="tour-button" data-scene-btn="stack" aria-pressed="false"><span>04</span>同处多条</button>
+          <button type="button" class="tour-button tour-button--wide" data-scene-btn="review" aria-pressed="false"><span>05</span>待确认与重开</button>
+        </div>
+      </section>
+
+      <p class="guide__note">演示数据 · 仅案台单窗原型<br>不含主窗批次、提交、AI 会话与真实文件。</p>
+    </aside>
+
+    <main class="stage" id="stage">
+      <!-- 仅案台：本轮只验证成果、批注与案台内的处理动作。 -->
+      <section class="window review-window" id="reviewWindow" aria-label="案台单窗">
+        <header class="chrome">
+          <span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="chrome__title">案台 <span>/</span> M5b 单窗原型</span>
+          <span class="chrome__tag">仅案台</span>
+        </header>
+
+        <div class="review-toolbar">
+          <div class="doc-identity">
+            <span class="doc-monogram" aria-hidden="true">青</span>
+            <div class="doc-identity__text">
+              <strong>青禾社区花园 · 秋季开放日</strong>
+              <span>qinghe-garden.html</span>
+            </div>
+          </div>
+          <div class="review-toolbar__right">
+            <span class="version-pill">第 4 版 · 当前</span>
+            <span class="mode-pill"><i aria-hidden="true"></i>选元素</span>
+          </div>
+        </div>
+
+        <div class="review-body">
+          <div class="doc-pane" id="docPane">
+            <div class="doc-scroll" id="docScroll" tabindex="0" role="region" aria-label="成果阅读区，点击高亮元素可添加批注">
+              <div class="doc-content" id="docContent">
+                <article class="artifact" id="artifact" aria-label="青禾社区花园秋季开放日页面">
+                  <header class="site-head">
+                    <div class="site-brand">
+                      <span class="site-mark" aria-hidden="true">青</span>
+                      <span><strong>青禾社区花园</strong><small>QINGHE GARDEN</small></span>
+                    </div>
+                    <span class="site-season">2026 · 秋</span>
+                  </header>
+
+                  <section class="hero" aria-labelledby="heroTitle">
+                    <p class="hero-kicker"><span>10 月 18 日</span>周六 · 10:00—16:00</p>
+                    <h1 class="hero-title" id="heroTitle"><button type="button" class="hero-title__button mark-target" data-mark-target="headline" aria-label="首屏主标题：把一小块空地，种成大家的四季花园。点击添加批注">把一小块空地，<br>种成大家的四季花园。</button></h1>
+                    <p class="hero-lede mark-target" data-mark-target="lead" tabindex="0" role="button" aria-label="首屏导语，点击添加批注">这个秋天，来和邻居们一起翻土、育苗、做一张属于社区的长椅。带上孩子，也带上你想种下的第一颗种子。</p>
+                    <div class="hero-actions">
+                      <button type="button" class="primary-cta mark-target" data-mark-target="cta" aria-label="主行动按钮：立即报名，点击添加批注">立即报名</button>
+                      <span class="text-link">看看当天安排 <span aria-hidden="true">→</span></span>
+                    </div>
+                    <div class="hero-leaf hero-leaf--one" aria-hidden="true"></div>
+                    <div class="hero-leaf hero-leaf--two" aria-hidden="true"></div>
+                  </section>
+
+                  <section class="stats" aria-label="关键信息">
+                    <div class="stat mark-target" data-mark-target="metric" tabindex="0" role="button" aria-label="首个数据指标：24 组家庭种植位，点击添加批注">
+                      <strong>24 组</strong><span>家庭种植位</span>
+                    </div>
+                    <div class="stat"><strong>6 场</strong><span>周末工作坊</span></div>
+                    <div class="stat"><strong>3 个</strong><span>共享工具柜</span></div>
+                  </section>
+
+                  <section class="agenda-section" aria-labelledby="agendaTitle">
+                    <div class="section-head"><h2 id="agendaTitle">当天的安排</h2><span>10 月 18 日 · 周六</span></div>
+                    <div class="agenda mark-target" data-mark-target="schedule" tabindex="0" role="button" aria-label="开放日安排，点击添加批注">
+                      <div class="agenda-row"><time>10:30</time><div><strong>一起搭香草架</strong><span>把旧木条变成阳台上的小菜园。</span></div></div>
+                      <div class="agenda-row"><time>13:30</time><div><strong>长椅彩绘与合影</strong><span>把名字写在椅背上，留给下一个秋天。</span></div></div>
+                      <div class="agenda-row"><time>15:30</time><div><strong>交换种子与下午茶</strong><span>带一包你想分享的种子来。</span></div></div>
+                    </div>
+                  </section>
+
+                  <blockquote class="neighbor-quote">
+                    <p>“以前这块空地总是堆着东西。现在每天下楼，都想去看看我种的那一排薄荷。”</p>
+                    <footer>林阿姨 · 3 号楼</footer>
+                  </blockquote>
+
+                  <footer class="site-foot"><span>青禾社区花园 · 把四季种在家门口</span><span>报名截止 10 月 15 日</span></footer>
+                </article>
+
+                <div class="pins-layer" id="pinsLayer" role="group" aria-label="成果上的批注编号"></div>
+
+                <div class="inline-composer" id="composer" role="group" aria-label="原位批注编辑器" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="notes-rail" aria-label="批注栏">
+            <header class="rail-head">
+              <div><span class="rail-kicker">REVIEW NOTES</span><h2>这版上的批注</h2></div>
+              <span class="rail-total" id="railTotal">0 条</span>
+            </header>
+            <div class="rail-summary" id="railSummary"></div>
+            <ol class="rail-list" id="notesList" role="list" aria-label="批注列表"></ol>
+            <p class="rail-footer">点成果上的编号，批注会来到本栏；点「定位」回到元素。</p>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="sr-only" id="liveRegion" aria-live="polite" aria-atomic="true"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1087 @@
+{
+  "at": "2026-12-23T13:19:41.306Z",
+  "url": "file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/prototypes/m5b-workbench-interactions/index.html",
+  "browser": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "viewport": [
+    1440,
+    1000
+  ],
+  "summary": {
+    "passed": 38,
+    "total": 38
+  },
+  "checks": [
+    {
+      "name": "初始为「连续标记」导览：4 条待发送草稿，编号 1–4、4 个编号页签，卡与编号一一对应",
+      "pass": true,
+      "detail": {
+        "scene": "annotate",
+        "labels": [
+          "首屏主标题",
+          "首屏导语",
+          "主行动按钮",
+          "数据指标"
+        ],
+        "numbers": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      }
+    },
+    {
+      "name": "仅案台单窗：页面只有 reviewWindow 一个窗；不存在主窗会话、批次编辑器、提交或排除相关 DOM",
+      "pass": true,
+      "detail": {
+        "chat": false,
+        "batch": false,
+        "windowCount": 1
+      }
+    },
+    {
+      "name": "1440×1000：导览与案台并排；案台内「成果 + 批注栏」两列；页面无横向或纵向溢出",
+      "pass": true,
+      "detail": {
+        "guide": {
+          "left": 24,
+          "top": 22,
+          "right": 298,
+          "bottom": 978,
+          "width": 274,
+          "height": 956
+        },
+        "review": {
+          "left": 324,
+          "top": 22,
+          "right": 1416,
+          "bottom": 978,
+          "width": 1092,
+          "height": 956
+        },
+        "doc": {
+          "left": 325,
+          "top": 115,
+          "right": 1088,
+          "bottom": 977,
+          "width": 763,
+          "height": 862
+        },
+        "rail": {
+          "left": 1089,
+          "top": 115,
+          "right": 1415,
+          "bottom": 977,
+          "width": 326,
+          "height": 862
+        },
+        "columns": "764px 326px"
+      }
+    },
+    {
+      "name": "批注栏汇总与总数：显示「4 条」「待发送 4」，没有空态提示",
+      "pass": true,
+      "detail": {
+        "total": "4 条",
+        "summary": [
+          "待发送 4"
+        ]
+      }
+    },
+    {
+      "name": "初始 4 个编号都在成果阅读区内可见、互不重叠",
+      "pass": true,
+      "detail": {
+        "boxes": [
+          {
+            "n": "1",
+            "box": {
+              "left": 693,
+              "top": 221,
+              "right": 721,
+              "bottom": 249,
+              "width": 28,
+              "height": 28
+            }
+          },
+          {
+            "n": "2",
+            "box": {
+              "left": 673,
+              "top": 314,
+              "right": 701,
+              "bottom": 342,
+              "width": 28,
+              "height": 28
+            }
+          },
+          {
+            "n": "3",
+            "box": {
+              "left": 418,
+              "top": 373,
+              "right": 446,
+              "bottom": 401,
+              "width": 28,
+              "height": 28
+            }
+          },
+          {
+            "n": "4",
+            "box": {
+              "left": 597,
+              "top": 430,
+              "right": 625,
+              "bottom": 458,
+              "width": 28,
+              "height": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "静态无障碍底座：按钮与字段都有可访问名称、无重复 ID、live region、跳转链接和有说明的 aside 齐全",
+      "pass": true,
+      "detail": {
+        "lang": "zh-CN",
+        "unnamedButtons": 0,
+        "unnamedFields": 0,
+        "fieldCount": 0,
+        "duplicateIds": [],
+        "live": true,
+        "main": 1,
+        "namedAsides": 2,
+        "skipLink": "跳到成果阅读区",
+        "skipHref": "#docScroll",
+        "markCount": 5,
+        "markInTabOrder": 5,
+        "heroHeadingTag": "H1",
+        "heroHeadingRole": null,
+        "heroHeadingText": "把一小块空地， 种成大家的四季花园。",
+        "heroButtonTag": "BUTTON",
+        "heroButtonName": "首屏主标题：把一小块空地，种成大家的四季花园。点击添加批注"
+      }
+    },
+    {
+      "name": "主标题仍保留 h1 标题语义：批注按钮由标题内的原生 button 承载，按钮名包含可见标题文字",
+      "pass": true,
+      "detail": {
+        "heading": "H1",
+        "role": null,
+        "button": "BUTTON",
+        "name": "首屏主标题：把一小块空地，种成大家的四季花园。点击添加批注"
+      }
+    },
+    {
+      "name": "点编号 4：编号页签进入按下态，对应批注卡选中并接住焦点，元素 4 被高亮，未新建或删除批注",
+      "pass": true,
+      "detail": {
+        "focus": {
+          "tag": "LI",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": "n-1-4",
+          "activeCardId": "n-1-4",
+          "isCard": true,
+          "activePinId": null,
+          "targetId": null
+        },
+        "selected": "n-1-4",
+        "targeted": [
+          "metric"
+        ]
+      }
+    },
+    {
+      "name": "导览 01：切到原位批注后左栏清空，气泡贴着首屏主标题打开并自动聚焦；0 条时空态出现",
+      "pass": true,
+      "detail": {
+        "scene": "mark",
+        "composer": {
+          "visible": true,
+          "title": "批注 · 首屏主标题",
+          "value": "主标题没有拉开层级，和副标题几乎一样重。",
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "describedBy": "composerHint",
+          "focused": true,
+          "placement": "below",
+          "box": {
+            "left": 360,
+            "top": 322,
+            "right": 672,
+            "bottom": 524,
+            "width": 312,
+            "height": 202
+          },
+          "textBox": {
+            "left": 374,
+            "top": 377,
+            "right": 658,
+            "bottom": 444,
+            "width": 284,
+            "height": 67
+          }
+        },
+        "targeted": [
+          "headline"
+        ],
+        "total": "0 条"
+      }
+    },
+    {
+      "name": "原位气泡完整落在成果内容内，紧贴首屏主标题下方，不被阅读区裁切",
+      "pass": true,
+      "detail": {
+        "placement": "below",
+        "composer": {
+          "left": 360,
+          "top": 322,
+          "right": 672,
+          "bottom": 524,
+          "width": 312,
+          "height": 202
+        },
+        "target": {
+          "left": 360,
+          "top": 234,
+          "right": 710,
+          "bottom": 312,
+          "width": 350,
+          "height": 78
+        },
+        "content": {
+          "left": 325,
+          "top": 115,
+          "right": 1088,
+          "bottom": 873,
+          "width": 763,
+          "height": 758
+        }
+      }
+    },
+    {
+      "name": "空白提交被拦下：出现 role=alert 的就地错误并被 aria-describedby 关联，批注仍为 0，焦点回到输入框",
+      "pass": true,
+      "detail": {
+        "composer": {
+          "visible": true,
+          "title": "批注 · 首屏主标题",
+          "value": "",
+          "error": "先写一句具体的问题，再标记。",
+          "errorRole": "alert",
+          "ariaInvalid": "true",
+          "describedBy": "composerHint composerError",
+          "focused": true,
+          "placement": "below",
+          "box": {
+            "left": 360,
+            "top": 322,
+            "right": 672,
+            "bottom": 545,
+            "width": 312,
+            "height": 223
+          },
+          "textBox": {
+            "left": 374,
+            "top": 377,
+            "right": 658,
+            "bottom": 444,
+            "width": 284,
+            "height": 67
+          }
+        }
+      }
+    },
+    {
+      "name": "快捷短语只填入、不提交：错误提示与 aria-invalid 清除，气泡仍在且焦点留在输入框，仍为 0 条",
+      "pass": true,
+      "detail": {
+        "composer": {
+          "visible": true,
+          "title": "批注 · 首屏主标题",
+          "value": "层级不够清楚",
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "describedBy": "composerHint",
+          "focused": true,
+          "placement": "below",
+          "box": {
+            "left": 360,
+            "top": 322,
+            "right": 672,
+            "bottom": 524,
+            "width": 312,
+            "height": 202
+          },
+          "textBox": {
+            "left": 374,
+            "top": 377,
+            "right": 658,
+            "bottom": 444,
+            "width": 284,
+            "height": 67
+          }
+        }
+      }
+    },
+    {
+      "name": "⌘Enter 提交原位批注：生成 1 号待发送卡，气泡关闭，焦点落到新编号，右侧滚动到新卡可见",
+      "pass": true,
+      "detail": {
+        "note": {
+          "id": "n-2-1",
+          "number": "1",
+          "label": "首屏主标题",
+          "status": "draft",
+          "statusText": "待发送",
+          "comment": "层级不够清楚",
+          "reply": null,
+          "actions": [
+            "locate",
+            "edit-note",
+            "delete-note"
+          ],
+          "selected": true,
+          "editing": false,
+          "ariaCurrent": "true",
+          "box": {
+            "left": 1099,
+            "top": 192,
+            "right": 1405,
+            "bottom": 286,
+            "width": 306,
+            "height": 94
+          }
+        },
+        "focus": {
+          "tag": "BUTTON",
+          "id": null,
+          "action": "select-note",
+          "activeActionNoteId": null,
+          "activeCardId": null,
+          "isCard": false,
+          "activePinId": "n-2-1",
+          "targetId": null
+        },
+        "list": {
+          "box": {
+            "left": 1089,
+            "top": 192,
+            "right": 1415,
+            "bottom": 944,
+            "width": 326,
+            "height": 752
+          },
+          "scrollTop": 0,
+          "scrollHeight": 752,
+          "clientHeight": 752
+        }
+      }
+    },
+    {
+      "name": "接着点另一个元素：新气泡改锚到首屏导语并自动聚焦，上一条 1 号仍在；新输入为空不影响旧批注",
+      "pass": true,
+      "detail": {
+        "composer": {
+          "visible": true,
+          "title": "批注 · 首屏导语",
+          "value": "",
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "describedBy": "composerHint",
+          "focused": true,
+          "placement": "below",
+          "box": {
+            "left": 360,
+            "top": 379,
+            "right": 672,
+            "bottom": 581,
+            "width": 312,
+            "height": 202
+          },
+          "textBox": {
+            "left": 374,
+            "top": 434,
+            "right": 658,
+            "bottom": 501,
+            "width": 284,
+            "height": 67
+          }
+        },
+        "targeted": [
+          "lead"
+        ],
+        "selected": null
+      }
+    },
+    {
+      "name": "再标一条：编号递增为 2、与 1 号共存（独立原文），新编号接住焦点，汇总变为「2 条 / 待发送 2」",
+      "pass": true,
+      "detail": {
+        "notes": [
+          {
+            "id": "n-2-1",
+            "n": "1",
+            "l": "首屏主标题",
+            "c": "层级不够清楚"
+          },
+          {
+            "id": "n-2-2",
+            "n": "2",
+            "l": "首屏导语",
+            "c": "活动时间看不清，请把时间放到第一句。"
+          }
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "id": null,
+          "action": "select-note",
+          "activeActionNoteId": null,
+          "activeCardId": null,
+          "isCard": false,
+          "activePinId": "n-2-2",
+          "targetId": null
+        },
+        "pins": 2,
+        "total": "2 条",
+        "summary": [
+          "待发送 2"
+        ],
+        "composerVisible": false,
+        "secondId": "n-2-2"
+      }
+    },
+    {
+      "name": "Esc 放弃未保存的原位批注：不新增第 3 条，气泡关闭，焦点归还主行动按钮",
+      "pass": true,
+      "detail": {
+        "cards": 2,
+        "focus": {
+          "tag": "BUTTON",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": null,
+          "activeCardId": null,
+          "isCard": false,
+          "activePinId": null,
+          "targetId": "cta"
+        },
+        "targeted": []
+      }
+    },
+    {
+      "name": "导览 03：4 条草稿不变；2 号卡在同一窗的批注栏内展开编辑框，textarea 自动聚焦，锚点元素保持高亮",
+      "pass": true,
+      "detail": {
+        "editor": {
+          "visible": true,
+          "cardId": "n-3-2",
+          "inRail": true,
+          "value": "首段三行太长，手机首屏看不到活动时间。",
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "describedBy": "noteEditHint",
+          "labelled": true,
+          "focused": true,
+          "box": {
+            "left": 1110,
+            "top": 350,
+            "right": 1394,
+            "bottom": 428,
+            "width": 284,
+            "height": 78
+          },
+          "cardBox": {
+            "left": 1099,
+            "top": 294,
+            "right": 1405,
+            "bottom": 493,
+            "width": 306,
+            "height": 199
+          }
+        },
+        "focus": {
+          "tag": "TEXTAREA",
+          "id": "noteEditText",
+          "action": null,
+          "activeActionNoteId": "n-3-2",
+          "activeCardId": "n-3-2",
+          "isCard": false,
+          "activePinId": null,
+          "targetId": null
+        },
+        "editing": "n-3-2"
+      }
+    },
+    {
+      "name": "编辑表单也有可访问名称且没有重复 ID（label 关联 textarea；同一时间只有一个编辑框）",
+      "pass": true,
+      "detail": {
+        "lang": "zh-CN",
+        "unnamedButtons": 0,
+        "unnamedFields": 0,
+        "fieldCount": 1,
+        "duplicateIds": [],
+        "live": true,
+        "main": 1,
+        "namedAsides": 2,
+        "skipLink": "跳到成果阅读区",
+        "skipHref": "#docScroll",
+        "markCount": 5,
+        "markInTabOrder": 5,
+        "heroHeadingTag": "H1",
+        "heroHeadingRole": null,
+        "heroHeadingText": "把一小块空地， 种成大家的四季花园。",
+        "heroButtonTag": "BUTTON",
+        "heroButtonName": "首屏主标题：把一小块空地，种成大家的四季花园。点击添加批注"
+      }
+    },
+    {
+      "name": "正在编辑 2 号时点别的元素不会丢稿：不打开新气泡、不改变编辑对象，焦点回到 2 号编辑框",
+      "pass": true,
+      "detail": {
+        "composer": false,
+        "editor": {
+          "visible": true,
+          "cardId": "n-3-2",
+          "inRail": true,
+          "value": "首段三行太长，手机首屏看不到活动时间。",
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "describedBy": "noteEditHint",
+          "labelled": true,
+          "focused": true,
+          "box": {
+            "left": 1110,
+            "top": 350,
+            "right": 1394,
+            "bottom": 428,
+            "width": 284,
+            "height": 78
+          },
+          "cardBox": {
+            "left": 1099,
+            "top": 294,
+            "right": 1405,
+            "bottom": 493,
+            "width": 306,
+            "height": 199
+          }
+        },
+        "focus": {
+          "tag": "TEXTAREA",
+          "id": "noteEditText",
+          "action": null,
+          "activeActionNoteId": "n-3-2",
+          "activeCardId": "n-3-2",
+          "isCard": false,
+          "activePinId": null,
+          "targetId": null
+        }
+      }
+    },
+    {
+      "name": "空白保存被拦下：不退出编辑、不改原文，error 为 role=alert 且 textarea 标记 aria-invalid",
+      "pass": true,
+      "detail": {
+        "editor": {
+          "visible": true,
+          "cardId": "n-3-2",
+          "inRail": true,
+          "value": "   ",
+          "error": "批注不能为空，写一句具体的问题。",
+          "errorRole": "alert",
+          "ariaInvalid": "true",
+          "describedBy": "noteEditHint noteEditError",
+          "labelled": true,
+          "focused": true,
+          "box": {
+            "left": 1110,
+            "top": 350,
+            "right": 1394,
+            "bottom": 428,
+            "width": 284,
+            "height": 78
+          },
+          "cardBox": {
+            "left": 1099,
+            "top": 294,
+            "right": 1405,
+            "bottom": 514,
+            "width": 306,
+            "height": 220
+          }
+        }
+      }
+    },
+    {
+      "name": "从校验失败状态按 Esc：取消修改回到原句（源批注未被改坏），编辑框关闭，焦点落回 2 号卡",
+      "pass": true,
+      "detail": {
+        "comment": "首段三行太长，手机首屏看不到活动时间。",
+        "focus": {
+          "tag": "LI",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": "n-3-2",
+          "activeCardId": "n-3-2",
+          "isCard": true,
+          "activePinId": null,
+          "targetId": null
+        },
+        "editorVisible": false,
+        "composerVisible": false,
+        "targetNoteId": "n-3-2",
+        "comments": [
+          "1:主标题没有拉开层级，和副标题几乎一样重。",
+          "2:首段三行太长，手机首屏看不到活动时间。",
+          "3:「立即报名」和背景对比不够，第一眼找不到入口。",
+          "4:写的是 24 组，但报名说明里是 20 组，先核对口径。"
+        ]
+      }
+    },
+    {
+      "name": "重新编辑并输入后：错误与 aria-invalid 原地清除，describedby 恢复为仅提示，值已更新在输入框中",
+      "pass": true,
+      "detail": {
+        "editor": {
+          "visible": true,
+          "cardId": "n-3-2",
+          "inRail": true,
+          "value": "首段太长，把活动时间挪到第一句。",
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "describedBy": "noteEditHint",
+          "labelled": true,
+          "focused": true,
+          "box": {
+            "left": 1110,
+            "top": 350,
+            "right": 1394,
+            "bottom": 428,
+            "width": 284,
+            "height": 78
+          },
+          "cardBox": {
+            "left": 1099,
+            "top": 294,
+            "right": 1405,
+            "bottom": 493,
+            "width": 306,
+            "height": 199
+          }
+        }
+      }
+    },
+    {
+      "name": "⌘Enter 保存修改：2 号卡原文更新；编辑框关闭、焦点回到卡片；4 条数量与锚点、编号未变",
+      "pass": true,
+      "detail": {
+        "comment": "首段太长，把活动时间挪到第一句。",
+        "focus": {
+          "tag": "LI",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": "n-3-2",
+          "activeCardId": "n-3-2",
+          "isCard": true,
+          "activePinId": null,
+          "targetId": null
+        },
+        "pins": [
+          "1:headline",
+          "2:lead",
+          "3:cta",
+          "4:metric"
+        ]
+      }
+    },
+    {
+      "name": "再次编辑后按 Esc：草稿保留刚保存的句子，编辑框关闭，焦点落回 2 号卡",
+      "pass": true,
+      "detail": {
+        "comment": "首段太长，把活动时间挪到第一句。",
+        "focus": {
+          "tag": "LI",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": "n-3-2",
+          "activeCardId": "n-3-2",
+          "isCard": true,
+          "activePinId": null,
+          "targetId": null
+        }
+      }
+    },
+    {
+      "name": "点「取消」：同样不保存，草稿保留已保存句子，焦点落回 2 号卡",
+      "pass": true,
+      "detail": {
+        "comment": "首段太长，把活动时间挪到第一句。",
+        "focus": {
+          "tag": "LI",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": "n-3-2",
+          "activeCardId": "n-3-2",
+          "isCard": true,
+          "activePinId": null,
+          "targetId": null
+        }
+      }
+    },
+    {
+      "name": "删除选中的 3 号草稿：剩 3 条，编号保留 1/2/4 不重排；选中与焦点落到相邻的 4 号卡，背景元素改为数据指标",
+      "pass": true,
+      "detail": {
+        "numbers": [
+          "1",
+          "2",
+          "4"
+        ],
+        "focus": {
+          "tag": "LI",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": "n-4-4",
+          "activeCardId": "n-4-4",
+          "isCard": true,
+          "activePinId": null,
+          "targetId": null
+        },
+        "selected": "n-4-4",
+        "targeted": [
+          "metric"
+        ]
+      }
+    },
+    {
+      "name": "导览 04：首屏导语同一个锚点挂 4 条不同原文，编号 1–4，全部待发送；另有主行动按钮与安排各 1 条",
+      "pass": true,
+      "detail": {
+        "notes": [
+          "1:首屏导语",
+          "2:首屏导语",
+          "3:首屏导语",
+          "4:首屏导语",
+          "5:主行动按钮",
+          "6:开放日安排"
+        ],
+        "leadPins": [
+          "1@0",
+          "2@1",
+          "3@2",
+          "4@3"
+        ]
+      }
+    },
+    {
+      "name": "同锚 4 个编号错位排布（3 列换行），矩形互不相交；同元素的 3 个编号同一行、第 4 个落在第二行",
+      "pass": true,
+      "detail": {
+        "boxes": [
+          {
+            "n": "1",
+            "i": "0",
+            "x": 673,
+            "y": 314
+          },
+          {
+            "n": "2",
+            "i": "1",
+            "x": 643,
+            "y": 314
+          },
+          {
+            "n": "3",
+            "i": "2",
+            "x": 613,
+            "y": 314
+          },
+          {
+            "n": "4",
+            "i": "3",
+            "x": 673,
+            "y": 344
+          }
+        ]
+      }
+    },
+    {
+      "name": "短视口点第 6 个编号：批注栏自动滚动到 6 号卡（scrollTop > 0），卡片落在列表可见区并接住焦点，成果区仍在顶部",
+      "pass": true,
+      "detail": {
+        "list": {
+          "box": {
+            "left": 1089,
+            "top": 192,
+            "right": 1415,
+            "bottom": 564,
+            "width": 326,
+            "height": 372
+          },
+          "scrollTop": 256,
+          "scrollHeight": 636,
+          "clientHeight": 372
+        },
+        "cardBox": {
+          "left": 1099,
+          "top": 447,
+          "right": 1394,
+          "bottom": 560,
+          "width": 295,
+          "height": 113
+        },
+        "focus": {
+          "tag": "LI",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": "n-5-6",
+          "activeCardId": "n-5-6",
+          "isCard": true,
+          "activePinId": null,
+          "targetId": null
+        },
+        "docScrollTop": 0
+      }
+    },
+    {
+      "name": "再点 6 号卡的「定位」：成果阅读区真的滚动（scrollTop > 0），开放日安排元素接住焦点并完整进入阅读区；编号仍选中",
+      "pass": true,
+      "detail": {
+        "docScrollTop": 265,
+        "schedule": {
+          "left": 364,
+          "top": 294,
+          "right": 1042,
+          "bottom": 418,
+          "width": 678,
+          "height": 124
+        },
+        "docScroll": {
+          "left": 325,
+          "top": 115,
+          "right": 1088,
+          "bottom": 597,
+          "width": 763,
+          "height": 482
+        },
+        "focus": {
+          "tag": "DIV",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": null,
+          "activeCardId": null,
+          "isCard": false,
+          "activePinId": null,
+          "targetId": "schedule"
+        }
+      }
+    },
+    {
+      "name": "导览 05：4 条都带着演示回应；待确认 2、已解决 2，摘要、卡片与编号状态一致；已解决/待确认都没有编辑、删除入口",
+      "pass": true,
+      "detail": {
+        "statuses": [
+          "1:resolved",
+          "2:waiting",
+          "3:waiting",
+          "4:resolved"
+        ],
+        "summary": [
+          "待确认 2",
+          "已解决 2"
+        ],
+        "pins": [
+          "resolved",
+          "waiting",
+          "waiting",
+          "resolved"
+        ],
+        "actions": [
+          [
+            "locate",
+            "reopen-note"
+          ],
+          [
+            "locate",
+            "resolve-note"
+          ],
+          [
+            "locate",
+            "resolve-note"
+          ],
+          [
+            "locate",
+            "reopen-note"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "确认解决：2 号卡与编号立即从待确认变已解决，摘要由「待确认 2 / 已解决 2」变「待确认 1 / 已解决 3」，焦点落到可逆的「重新打开」",
+      "pass": true,
+      "detail": {
+        "status": "resolved",
+        "summary": [
+          "待确认 1",
+          "已解决 3"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "id": null,
+          "action": "reopen-note",
+          "activeActionNoteId": "n-6-2",
+          "activeCardId": "n-6-2",
+          "isCard": false,
+          "activePinId": null,
+          "targetId": null
+        }
+      }
+    },
+    {
+      "name": "重新打开：2 号回到待确认，摘要恢复 2/2；编号、原文与演示回应不变，焦点落到「确认解决」",
+      "pass": true,
+      "detail": {
+        "status": "waiting",
+        "summary": [
+          "待确认 2",
+          "已解决 2"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "id": null,
+          "action": "resolve-note",
+          "activeActionNoteId": "n-6-2",
+          "activeCardId": "n-6-2",
+          "isCard": false,
+          "activePinId": null,
+          "targetId": null
+        }
+      }
+    },
+    {
+      "name": "1024×900：导览让位，仍是单窗内「成果 + 批注栏」两列（批注栏 310px），不横向溢出",
+      "pass": true,
+      "detail": {
+        "columns": "684px 310px",
+        "doc": {
+          "left": 15,
+          "top": 107,
+          "right": 698,
+          "bottom": 885,
+          "width": 683,
+          "height": 778
+        },
+        "rail": {
+          "left": 699,
+          "top": 107,
+          "right": 1009,
+          "bottom": 885,
+          "width": 310,
+          "height": 778
+        },
+        "scrollW": 1024,
+        "inner": [
+          1024,
+          900
+        ]
+      }
+    },
+    {
+      "name": "640×1000：导览隐藏，成果在上、批注栏在下上下堆叠（成果高 560），整页可纵向滚动、不横向溢出",
+      "pass": true,
+      "detail": {
+        "columns": "595px",
+        "doc": {
+          "left": 15,
+          "top": 134,
+          "right": 610,
+          "bottom": 694,
+          "width": 595,
+          "height": 560
+        },
+        "rail": {
+          "left": 15,
+          "top": 695,
+          "right": 610,
+          "bottom": 1025,
+          "width": 595,
+          "height": 330
+        },
+        "scrollH": 1040,
+        "scrollW": 625,
+        "inner": [
+          640,
+          1000
+        ]
+      }
+    },
+    {
+      "name": "640×700 短视口点编号 4：页面滚动到下方批注栏，4 号卡进入视口并接住焦点；选中态与元素高亮同步",
+      "pass": true,
+      "detail": {
+        "pageScrollTop": 287,
+        "cardBox": {
+          "left": 25,
+          "top": 606,
+          "right": 589,
+          "bottom": 700,
+          "width": 564,
+          "height": 94
+        },
+        "focus": {
+          "tag": "LI",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": "n-7-4",
+          "activeCardId": "n-7-4",
+          "isCard": true,
+          "activePinId": null,
+          "targetId": null
+        },
+        "targeted": [
+          "metric"
+        ]
+      }
+    },
+    {
+      "name": "640×700 再点「定位」：页面回到成果，数据指标元素完整进入视口并接住焦点；4 号编号仍选中",
+      "pass": true,
+      "detail": {
+        "pageScrollTop": 287,
+        "target": {
+          "left": 50,
+          "top": 162,
+          "right": 239,
+          "bottom": 225,
+          "width": 189,
+          "height": 63
+        },
+        "focus": {
+          "tag": "DIV",
+          "id": null,
+          "action": null,
+          "activeActionNoteId": null,
+          "activeCardId": null,
+          "isCard": false,
+          "activePinId": null,
+          "targetId": "metric"
+        }
+      }
+    },
+    {
+      "name": "全程没有页面脚本异常、console.error、资源加载失败或未处理的 Promise 拒绝",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}
