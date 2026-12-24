@@ -1,0 +1,20 @@
+{
+  "name": "@local/m5d-workbench",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "M5d isolated prototype: single-window right-side review workbench with real batch submit and per-note replies",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

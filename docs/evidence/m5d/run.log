@@ -1,0 +1,36 @@
+DSH started at isolated origin http://127.0.0.1:57187
+  waiting for main UI...
+  main UI ready, creating session...
+  workspace=/Users/xudong/Documents/deepseek-harness/default-workspace sessions=1
+  dialog: {"state":"closed"}
+session session-5fa1baf4-06f0-4a86-bc6a-e92df2c652e8
+  PASS A1 主窗 conversation.input.dock 出现 M5d 批次条 — {"width":806,"height":44,"top":462,"bottom":506}
+  PASS A2 dock 绑定当前 session 且拿到真实 inputActions — {"session":"session-5fa1baf4-06f0-4a86-bc6a-e92df2c652e8","hasActions":true,"text":"共享案台 · 批注\n0 条批注\n成果与批注在右栏同页处理\n打开评审工作台\n↗"}
+  PASS A3 真实点击「打开评审工作台」打开右栏页签，无新页面目标 — {"pageTargets":1,"empty":"＋\n这版还没有批注\n\n点上方成果里带虚线的元素，写下第一条；再回本栏提交本批。"}
+  PASS A4 1440 右栏常规宽度下工作台填满面板（成果/批注两区可见，已完全滑入视口） — {"host":{"x":793,"y":38,"w":647,"h":962,"right":1440,"bottom":1000},"doc":{"x":793,"y":88,"w":647,"h":392.15625,"right":1440,"bottom":480.15625},"rail":{"x":793,"y":480.15625,"w":647,"h":519.84375,"right":1440,"bottom":1000},"grid":"647px","overflow":{"scrollW":647,"clientW":647,"scrollH":962,"clientH":962}}
+  PASS A5 工作台 Shadow DOM 内 id 全部唯一（无重复 DOM id） — {"idCount":13,"duplicateIds":[]}
+  PASS B1 真实点击首屏主标题后原位气泡出现并聚焦输入 — {"present":true,"id":"composerText","key":"","tag":"TEXTAREA","text":""}
+  PASS B2 空批注点保存被拦截并显示内联错误，不新增批注 — {"error":"先写一句具体的问题，再标记。","notes":0}
+  PASS B3 快捷短语写入气泡并保持焦点，可继续补写 — {"focus":{"present":true,"id":"composerText","key":"","tag":"TEXTAREA","text":"层级不够清楚"},"text":"层级不够清楚，手机上两行几乎一样大。"}
+  PASS B4 Ctrl+Enter 从原位气泡保存第一条批注，编号回到成果 — {"note":"层级不够清楚，手机上两行几乎一样大。","focus":{"present":true,"id":"","key":"pin-n-1-1","tag":"BUTTON","text":""}}
+  PASS B5 栏内编辑保存后只更新批注文字 — {"comment":"主标题层级不够清楚，手机上两行几乎一样大。"}
+  PASS B6 第二条批注从真实输入+保存按钮加入，自动编号为 2 — {"note":"按钮和背景太接近，第一眼找不到报名入口。"}
+  PASS B7 第三条批注用键盘提交，编号为 3 — {"note":"这个数字和报名说明里的口径不一致。"}
+  PASS B7a 同一目标可再添一条批注，两条编号在成果上错开显示 — {"pins":[{"id":"n-1-1","selected":false,"stackIndex":"0","left":"380px","top":"120px"},{"id":"n-1-4","selected":true,"stackIndex":"1","left":"350px","top":"120px"}]}
+  PASS B8 删除草稿批注后列表与编号不留下幽灵条目 — {"railTotal":"3 条","pins":[{"id":"n-1-1","selected":false,"stackIndex":"0","left":"380px","top":"120px"},{"id":"n-1-2","selected":false,"stackIndex":"0","left":"117px","top":"272px"},{"id":"n-1-3","selected":true,"stackIndex":"0","left":"239px","top":"334px"}]}
+  PASS B9 真实点击「纳入本批」复选框排除第 3 条，批次条只计 2 条 — {"bar":"待发送 3 条 · 本批纳入 2 条\n未提交\n\n点「提交本批」会写入主窗输入框并真实发送；未勾选的批注留在草稿里。\n\n已勾选 2 / 3\n提交本批","click":{"ok":true,"x":1064,"y":935.828125,"w":12,"h":12,"host":{"x":793,"y":38,"w":647,"h":962}}}
+  PASS B10 点成果编号 → 批注栏对应卡片选中并获得焦点（同页双向定位） — {"focus":{"present":true,"id":"","key":"note-n-1-1","tag":"LI","text":"0"},"selected":true}
+  PASS B11 点批注卡「定位」→ 成果对应元素高亮并回到视区 — [{"id":"headline","targeted":false},{"id":"lead","targeted":false},{"id":"cta","targeted":true},{"id":"metric","targeted":false},{"id":"schedule","targeted":false}]
+  PASS B12 「提交本批」经真实 DSH 输入区发送，聊天记录出现本批用户消息 — {"userFound":true,"hasN1":true,"hasN2":true,"hasN3":false}
+  PASS B13 提交后可见状态机不把部分勾选/已删批注写成 sent，用户消息回显后 1/2 为待回应、3 仍待发送 — [{"id":"n-1-1","status":"sent"},{"id":"n-1-2","status":"sent"},{"id":"n-1-3","status":"draft"}]
+  PASS B14 真实 AI 轮失败时，批次条显示未收到回应的错误态，待回应批注及选择不被破坏 — {"bar":"第 1 批未收到 AI 回应\n出错\n\nAI 本轮未回复：本轮运行失败llm-deepseek: no API key for provider route \"deepseek-official\"; store DEEPSEEK_API_KEY through the credentials service (the web Models page writes it), or export DEEPSEEK_AP","notes":[{"id":"n-1-1","status":"sent","reply":""},{"id":"n-1-2","status":"sent","reply":""},{"id":"n-1-3","status":"draft","reply":""}]}
+  PASS C1 隔离助手回执按 batchId/noteId 映射到对应批注，无关 noteId 被忽略 — [{"id":"n-1-1","status":"waiting","reply":"已把主标题的字号与行距拉开，手机端一行只保留核心短语，并降低了副标题的视觉权重。"},{"id":"n-1-2","status":"waiting","reply":"已把按钮改成暖橙色实底并加大点击区，与背景的对比度也提高了。"},{"id":"n-1-3","status":"draft","reply":null}]
+  PASS C2 回执原地出现在各自批注卡，批次条进入已收到回执态 — {"bar":"第 1 批已收到 AI 回执 · 2 条待确认或已解决\n待你确认\n\n回执已按 noteId 回到对应批注卡；逐条确认解决，或随时重新打开。 还有 1 条草稿未纳入下一批。","reply1":"已把主标题的字号与行距拉开，手机端一行只保留核心短语，并降低了副标题的视觉权重。"}
+  PASS C3 点「确认解决」后条第 1 条进入已解决，仍保留 AI 回执 — {"statuses":["n-1-1:resolved","n-1-2:waiting","n-1-3:draft"]}
+  PASS C4 「重新打开」回到待确认且不丢回执，可再次确认解决 — {"reply":"已把主标题的字号与行距拉开，手机端一行只保留核心短语，并降低了副标题的视觉权重。"}
+  PASS D1 点击 DSH 原生「全屏」后右栏铺满 1440 视口，工作台跟随扩展且双栏并排 — {"host":{"x":0,"y":38,"w":1440,"h":962,"right":1440,"bottom":1000},"grid":"1050px 390px","doc":{"x":0,"y":88,"w":1050,"h":912,"right":1050,"bottom":1000},"rail":{"x":1050,"y":88,"w":390,"h":912,"right":1440,"bottom":1000}}
+  PASS D2 1024 视口：成果/批注重排为并排，栏内无横向溢出 — {"host":{"x":0,"y":38,"w":1024,"h":962,"right":1024,"bottom":1000},"grid":"634px 390px","overflow":{"scrollW":1024,"clientW":1024,"scrollH":962,"clientH":962},"viewport":{"w":1024,"h":1000}}
+  PASS D3 640 视口：右栏页签改为上成果/下批注的纵向布局，两区不重叠、无横向滚动，批注多时仅在清单内部纵向滚动 — {"host":{"x":0,"y":38,"w":640,"h":962,"right":640,"bottom":1000},"grid":"640px","overflow":{"scrollW":640,"clientW":640,"scrollH":962,"clientH":962},"cardsScroll":{"scrollH":427,"clientH":344},"doc":{"x":0,"y":119.390625,"w":640,"h":378.65625,"right":640,"bottom":498.046875},"rail":{"x":0,"y":498.046875,"w":640,"h":501.953125,"right":640,"bottom":1000},"viewport":{"w":640,"h":1000}}
+  PASS E1 运行期间没有未捕获页面异常 — []
+
+M5D RESULT OK — 28/28 checks pass

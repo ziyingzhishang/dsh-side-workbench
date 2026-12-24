@@ -1,0 +1,3 @@
+- insert:
+    - id: m5d-workbench
+      name: '@local/m5d-workbench'
