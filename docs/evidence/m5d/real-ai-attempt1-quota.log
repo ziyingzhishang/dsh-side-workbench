@@ -1,0 +1,30 @@
+DSH started at isolated origin http://127.0.0.1:50640
+  waiting for main UI...
+  main UI ready, creating session...
+  workspace=/Users/xudong/Documents/deepseek-harness/default-workspace sessions=1
+  dialog: {"state":"none"}
+session session-e1ea4dc0-330f-4052-8d4a-89a6a229855f
+  PASS A1 主窗 conversation.input.dock 出现 M5d 批次条 — {"width":806,"height":44,"top":462,"bottom":506}
+  PASS A2 dock 绑定当前 session 且拿到真实 inputActions — {"session":"session-e1ea4dc0-330f-4052-8d4a-89a6a229855f","hasActions":true,"text":"共享案台 · 批注\n0 条批注\n成果与批注在右栏同页处理\n打开评审工作台\n↗"}
+  PASS A3 真实点击「打开评审工作台」打开右栏页签，无新页面目标 — {"pageTargets":1,"empty":"＋\n这版还没有批注\n\n点上方成果里带虚线的元素，写下第一条；再回本栏提交本批。"}
+  PASS A4 1440 右栏常规宽度下工作台填满面板（成果/批注两区可见，已完全滑入视口） — {"host":{"x":793,"y":38,"w":647,"h":962,"right":1440,"bottom":1000},"doc":{"x":793,"y":88,"w":647,"h":392.15625,"right":1440,"bottom":480.15625},"rail":{"x":793,"y":480.15625,"w":647,"h":519.84375,"right":1440,"bottom":1000},"grid":"647px","overflow":{"scrollW":647,"clientW":647,"scrollH":962,"clientH":962}}
+  PASS A5 工作台 Shadow DOM 内 id 全部唯一（无重复 DOM id） — {"idCount":13,"duplicateIds":[]}
+  PASS B1 真实点击首屏主标题后原位气泡出现并聚焦输入 — {"present":true,"id":"composerText","key":"","tag":"TEXTAREA","text":""}
+  PASS B2 空批注点保存被拦截并显示内联错误，不新增批注 — {"error":"先写一句具体的问题，再标记。","notes":0}
+  PASS B3 快捷短语写入气泡并保持焦点，可继续补写 — {"focus":{"present":true,"id":"composerText","key":"","tag":"TEXTAREA","text":"层级不够清楚"},"text":"层级不够清楚，手机上两行几乎一样大。"}
+  PASS B4 Ctrl+Enter 从原位气泡保存第一条批注，编号回到成果 — {"note":"层级不够清楚，手机上两行几乎一样大。","focus":{"present":true,"id":"","key":"pin-n-1-1","tag":"BUTTON","text":""}}
+  PASS B5 栏内编辑保存后只更新批注文字 — {"comment":"主标题层级不够清楚，手机上两行几乎一样大。"}
+  PASS B6 第二条批注从真实输入+保存按钮加入，自动编号为 2 — {"note":"按钮和背景太接近，第一眼找不到报名入口。"}
+  PASS B7 第三条批注用键盘提交，编号为 3 — {"note":"这个数字和报名说明里的口径不一致。"}
+  PASS B7a 同一目标可再添一条批注，两条编号在成果上错开显示 — {"pins":[{"id":"n-1-1","selected":false,"stackIndex":"0","left":"380px","top":"120px"},{"id":"n-1-4","selected":true,"stackIndex":"1","left":"350px","top":"120px"}]}
+  PASS B8 删除草稿批注后列表与编号不留下幽灵条目 — {"railTotal":"3 条","pins":[{"id":"n-1-1","selected":false,"stackIndex":"0","left":"380px","top":"120px"},{"id":"n-1-2","selected":false,"stackIndex":"0","left":"117px","top":"272px"},{"id":"n-1-3","selected":true,"stackIndex":"0","left":"239px","top":"334px"}]}
+  PASS B9 真实点击「纳入本批」复选框排除第 3 条，批次条只计 2 条 — {"bar":"待发送 3 条 · 本批纳入 2 条\n未提交\n\n点「提交本批」会写入主窗输入框并真实发送；未勾选的批注留在草稿里。\n\n已勾选 2 / 3\n提交本批","click":{"ok":true,"x":1064,"y":935.828125,"w":12,"h":12,"host":{"x":793,"y":38,"w":647,"h":962}}}
+  PASS B10 点成果编号 → 批注栏对应卡片选中并获得焦点（同页双向定位） — {"focus":{"present":true,"id":"","key":"note-n-1-1","tag":"LI","text":"0"},"selected":true}
+  PASS B11 点批注卡「定位」→ 成果对应元素高亮并回到视区 — [{"id":"headline","targeted":false},{"id":"lead","targeted":false},{"id":"cta","targeted":true},{"id":"metric","targeted":false},{"id":"schedule","targeted":false}]
+  PASS B12 「提交本批」经真实 DSH 输入区发送，聊天记录出现本批用户消息 — {"userFound":true,"hasN1":true,"hasN2":true,"hasN3":false}
+  PASS B13 提交后可见状态机不把部分勾选/已删批注写成 sent，用户消息回显后 1/2 为待回应、3 仍待发送 — [{"id":"n-1-1","status":"sent"},{"id":"n-1-2","status":"sent"},{"id":"n-1-3","status":"draft"}]
+  FAIL B14 真实模型在本轮返回回执并完成同页映射（未注入任何夹具） — {"status":"error-ai","error":"AI 本轮未回复：本轮运行失败当前请求的额度已用尽 QUOTA","replyCount":0,"repliedAt":""}
+M5D RUN ERROR: Error: M5D_REAL_AI: real model did not produce mapped replies; outcome={"status":"error-ai","error":"AI 本轮未回复：本轮运行失败当前请求的额度已用尽 QUOTA","replyCount":0,"repliedAt":""}
+    at main (file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m5d/run.mjs:514:33)
+
+M5D RESULT NOT OK — 19/20 checks pass

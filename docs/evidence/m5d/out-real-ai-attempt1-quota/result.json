@@ -1,0 +1,426 @@
+{
+  "startedAt": "2026-12-24T15:38:24.580Z",
+  "suite": "dsh-workbench M5d single-window right-side review workbench",
+  "mode": "real-ai-no-fixture",
+  "ok": false,
+  "origin": "http://127.0.0.1:50640",
+  "port": 50640,
+  "sessionId": "session-e1ea4dc0-330f-4052-8d4a-89a6a229855f",
+  "dock": {
+    "inBody": true,
+    "width": 806.390625,
+    "height": 44,
+    "top": 462,
+    "bottom": 506,
+    "text": "共享案台 · 批注\n0 条批注\n成果与批注在右栏同页处理\n打开评审工作台\n↗",
+    "session": "session-e1ea4dc0-330f-4052-8d4a-89a6a229855f",
+    "status": "0 条批注",
+    "hasActions": true,
+    "debug": {
+      "tabKind": "m5d-workbench-review",
+      "sessions": [
+        "session-e1ea4dc0-330f-4052-8d4a-89a6a229855f"
+      ]
+    }
+  },
+  "pageTargetCount": 1,
+  "initial": {
+    "mounted": true,
+    "host": {
+      "x": 793,
+      "y": 38,
+      "w": 647,
+      "h": 962,
+      "right": 1440,
+      "bottom": 1000
+    },
+    "viewport": {
+      "w": 1440,
+      "h": 1000
+    },
+    "notes": [],
+    "batchBar": {
+      "hidden": true,
+      "state": "draft",
+      "text": ""
+    },
+    "railTotal": "0 条",
+    "railSummary": "",
+    "doc": {
+      "x": 793,
+      "y": 88,
+      "w": 647,
+      "h": 392.15625,
+      "right": 1440,
+      "bottom": 480.15625
+    },
+    "rail": {
+      "x": 793,
+      "y": 480.15625,
+      "w": 647,
+      "h": 519.84375,
+      "right": 1440,
+      "bottom": 1000
+    },
+    "gridColumns": "647px",
+    "shellOverflow": {
+      "scrollW": 647,
+      "clientW": 647,
+      "scrollH": 962,
+      "clientH": 962
+    },
+    "cardsScroll": {
+      "scrollH": 435,
+      "clientH": 435
+    },
+    "composer": null,
+    "empty": "＋\n这版还没有批注\n\n点上方成果里带虚线的元素，写下第一条；再回本栏提交本批。",
+    "live": "",
+    "idCount": 13,
+    "duplicateIds": [],
+    "pins": [],
+    "targets": [
+      {
+        "id": "headline",
+        "targeted": false
+      },
+      {
+        "id": "lead",
+        "targeted": false
+      },
+      {
+        "id": "cta",
+        "targeted": false
+      },
+      {
+        "id": "metric",
+        "targeted": false
+      },
+      {
+        "id": "schedule",
+        "targeted": false
+      }
+    ]
+  },
+  "batchAfterSubmit": {
+    "id": "b-1",
+    "number": 1,
+    "noteIds": [
+      "n-1-1",
+      "n-1-2"
+    ],
+    "message": "[[M5D_BATCH b-1]]\n共享案台 · 第 1 批成果评审，共 2 条批注。请逐条处理，不要遗漏 noteId。\n成果：青禾社区花园 · 秋季开放日（qinghe-garden.html）\n\n批注清单：\n- noteId=n-1-1 | anchor=headline（首屏主标题）\n  批注：主标题层级不够清楚，手机上两行几乎一样大。\n- noteId=n-1-2 | anchor=cta（主行动按钮）\n  批注：按钮和背景太接近，第一眼找不到报名入口。\n[[/M5D_BATCH]]\n\n请仅输出一个 JSON 代码块，不要输出其他文字。格式：\n```json\n{\"batchId\":\"b-1\",\"items\":[{\"noteId\":\"n-1-1\",\"reply\":\"对这条批注的回应或改动说明\",\"needsConfirmation\":true}]}\n```\n要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。",
+    "status": "submitted",
+    "error": "",
+    "replyCount": 0,
+    "createdAt": "2026-12-24T15:38:38.141Z",
+    "submittedAt": "2026-12-24T15:38:38.418Z"
+  },
+  "notesAfterSubmit": [
+    {
+      "id": "n-1-1",
+      "status": "sent"
+    },
+    {
+      "id": "n-1-2",
+      "status": "sent"
+    },
+    {
+      "id": "n-1-3",
+      "status": "draft"
+    }
+  ],
+  "chatAfterSubmit": {
+    "userFound": true,
+    "userText": "[[M5D_BATCH b-1]]\n共享案台 · 第 1 批成果评审，共 2 条批注。请逐条处理，不要遗漏 noteId。\n成果：青禾社区花园 · 秋季开放日（qinghe-garden.html）\n\n批注清单：\n- noteId=n-1-1 | anchor=headline（首屏主标题）\n  批注：主标题层级不够清楚，手机上两行几乎一样大。\n- noteId=n-1-2 | anchor=cta（主行动按钮）\n  批注：按钮和背景太接近，第一眼找不到报名入口。\n[[/M5D_BATCH]]\n\n请仅输出一个 JSON 代码块，不要输出其他文字。格式：\n```json\n{\"batchId\":\"b-1\",\"items\":[{\"noteId\":\"n-1-1\",\"reply\":\"对这条批注的回应或改动说明\",\"needsConfirmation\":true}]}\n```\n要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。\n23:38",
+    "kinds": [
+      "user",
+      "turn-process",
+      "context",
+      "context",
+      "context",
+      "context"
+    ],
+    "errors": [],
+    "composerValues": [
+      ""
+    ]
+  },
+  "realAiOutcome": {
+    "status": "error-ai",
+    "error": "AI 本轮未回复：本轮运行失败当前请求的额度已用尽 QUOTA",
+    "replyCount": 0,
+    "repliedAt": ""
+  },
+  "error": "Error: M5D_REAL_AI: real model did not produce mapped replies; outcome={\"status\":\"error-ai\",\"error\":\"AI 本轮未回复：本轮运行失败当前请求的额度已用尽 QUOTA\",\"replyCount\":0,\"repliedAt\":\"\"}\n    at main (file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m5d/run.mjs:514:33)",
+  "failureState": {
+    "href": "http://127.0.0.1:50640/",
+    "bodyText": "新会话\n⌥\n⌘\nN\n插件\n自动化任务\n更多\n工作区\n默认工作区\n[[M5D_BATCH b-1]] 共享案台 · 第\n刚刚\n更多\n[[M5D_BATCH b-1]] 共享案台 · 第\n会话面板\n对话\n轨迹\n[[M5D_BATCH b-1]]\n共享案台 · 第 1 批成果评审，共 2 条批注。请逐条处理，不要遗漏 noteId。\n成果：青禾社区花园 · 秋季开放日（qinghe-garden.html）\n\n批注清单：\n- noteId=n-1-1 | anchor=headline（首屏主标题）\n  批注：主标题层级不够清楚，手机上两行几乎一样大。\n- noteId=n-1-2 | anchor=cta（主行动按钮）\n  批注：按钮和背景太接近，第一眼找不到报名入口。\n[[/M5D_BATCH]]\n\n请仅输出一个 JSON 代码块，不要输出其他文字。格式：\n```json\n{\"batchId\":\"b-1\",\"items\":[{\"noteId\":\"n-1-1\",\"reply\":\"对这条批注的回应或改动说明\",\"needsConfirmation\":true}]}\n```\n要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。\n23:38\n处理失败\n处理失败\n已注入上下文\n本轮运行失败当前请求的额度已用尽\nQUOTA\n共享案台 · 批注\nAI 本轮未回复 · 待发送 1\n成果与批注在右栏同页处理\n打开评审工作台\n↗\n发消息或创建任务, / 调用指令, @ 文件或对话\n1214\nDeepSeek-V4.1-Flash\nHigh\n1 轮 1 步\n共享案台评审\n当前请求的额度已用尽",
+    "exists": {
+      "dock": true,
+      "tab": true,
+      "shadow": true
+    },
+    "buttons": [
+      {
+        "label": "新建会话",
+        "text": ""
+      },
+      {
+        "label": "收起侧边栏",
+        "text": ""
+      },
+      {
+        "label": "新建会话",
+        "text": "新会话\n⌥\n⌘\nN"
+      },
+      {
+        "label": "插件",
+        "text": "插件"
+      },
+      {
+        "label": "自动化任务",
+        "text": "自动化任务"
+      },
+      {
+        "label": "从侧边栏取消固定自动化任务",
+        "text": ""
+      },
+      {
+        "label": "更多",
+        "text": "更多"
+      },
+      {
+        "label": "搜索会话",
+        "text": ""
+      },
+      {
+        "label": "视图选项",
+        "text": ""
+      },
+      {
+        "label": "添加工作区",
+        "text": ""
+      },
+      {
+        "label": "工作区“默认工作区”的操作",
+        "text": ""
+      },
+      {
+        "label": "在“默认工作区”中新建会话",
+        "text": ""
+      },
+      {
+        "label": "会话“[[M5D_BATCH b-1]] 共享案台 · 第”的操作",
+        "text": ""
+      },
+      {
+        "label": "归档会话",
+        "text": ""
+      },
+      {
+        "label": "置顶会话",
+        "text": ""
+      },
+      {
+        "label": "账号菜单",
+        "text": "更多"
+      },
+      {
+        "label": null,
+        "text": "会话面板"
+      },
+      {
+        "label": "更多操作",
+        "text": ""
+      },
+      {
+        "label": null,
+        "text": "对话"
+      },
+      {
+        "label": null,
+        "text": "轨迹"
+      },
+      {
+        "label": "更多会话视图",
+        "text": ""
+      },
+      {
+        "label": "复制",
+        "text": ""
+      },
+      {
+        "label": null,
+        "text": "处理失败"
+      },
+      {
+        "label": null,
+        "text": "已注入上下文"
+      },
+      {
+        "label": null,
+        "text": "打开评审工作台\n↗"
+      },
+      {
+        "label": "添加文件或调用指令",
+        "text": ""
+      },
+      {
+        "label": "访问模式，当前：工作区内修改",
+        "text": ""
+      },
+      {
+        "label": "选择模型，当前 DeepSeek-V4.1-Flash，推理等级 High",
+        "text": "1214\nDeepSeek-V4.1-Flash\nHigh"
+      },
+      {
+        "label": "发送消息",
+        "text": ""
+      },
+      {
+        "label": "关闭",
+        "text": ""
+      },
+      {
+        "label": "新标签页",
+        "text": ""
+      },
+      {
+        "label": "分栏",
+        "text": ""
+      },
+      {
+        "label": "全屏",
+        "text": ""
+      },
+      {
+        "label": "收起右侧边栏",
+        "text": ""
+      }
+    ]
+  },
+  "finishedAt": "2026-12-24T15:38:39.561Z",
+  "checks": [
+    {
+      "id": "A1",
+      "label": "主窗 conversation.input.dock 出现 M5d 批次条",
+      "pass": true,
+      "detail": "{\"width\":806,\"height\":44,\"top\":462,\"bottom\":506}"
+    },
+    {
+      "id": "A2",
+      "label": "dock 绑定当前 session 且拿到真实 inputActions",
+      "pass": true,
+      "detail": "{\"session\":\"session-e1ea4dc0-330f-4052-8d4a-89a6a229855f\",\"hasActions\":true,\"text\":\"共享案台 · 批注\\n0 条批注\\n成果与批注在右栏同页处理\\n打开评审工作台\\n↗\"}"
+    },
+    {
+      "id": "A3",
+      "label": "真实点击「打开评审工作台」打开右栏页签，无新页面目标",
+      "pass": true,
+      "detail": "{\"pageTargets\":1,\"empty\":\"＋\\n这版还没有批注\\n\\n点上方成果里带虚线的元素，写下第一条；再回本栏提交本批。\"}"
+    },
+    {
+      "id": "A4",
+      "label": "1440 右栏常规宽度下工作台填满面板（成果/批注两区可见，已完全滑入视口）",
+      "pass": true,
+      "detail": "{\"host\":{\"x\":793,\"y\":38,\"w\":647,\"h\":962,\"right\":1440,\"bottom\":1000},\"doc\":{\"x\":793,\"y\":88,\"w\":647,\"h\":392.15625,\"right\":1440,\"bottom\":480.15625},\"rail\":{\"x\":793,\"y\":480.15625,\"w\":647,\"h\":519.84375,\"right\":1440,\"bottom\":1000},\"grid\":\"647px\",\"overflow\":{\"scrollW\":647,\"clientW\":647,\"scrollH\":962,\"clientH\":962}}"
+    },
+    {
+      "id": "A5",
+      "label": "工作台 Shadow DOM 内 id 全部唯一（无重复 DOM id）",
+      "pass": true,
+      "detail": "{\"idCount\":13,\"duplicateIds\":[]}"
+    },
+    {
+      "id": "B1",
+      "label": "真实点击首屏主标题后原位气泡出现并聚焦输入",
+      "pass": true,
+      "detail": "{\"present\":true,\"id\":\"composerText\",\"key\":\"\",\"tag\":\"TEXTAREA\",\"text\":\"\"}"
+    },
+    {
+      "id": "B2",
+      "label": "空批注点保存被拦截并显示内联错误，不新增批注",
+      "pass": true,
+      "detail": "{\"error\":\"先写一句具体的问题，再标记。\",\"notes\":0}"
+    },
+    {
+      "id": "B3",
+      "label": "快捷短语写入气泡并保持焦点，可继续补写",
+      "pass": true,
+      "detail": "{\"focus\":{\"present\":true,\"id\":\"composerText\",\"key\":\"\",\"tag\":\"TEXTAREA\",\"text\":\"层级不够清楚\"},\"text\":\"层级不够清楚，手机上两行几乎一样大。\"}"
+    },
+    {
+      "id": "B4",
+      "label": "Ctrl+Enter 从原位气泡保存第一条批注，编号回到成果",
+      "pass": true,
+      "detail": "{\"note\":\"层级不够清楚，手机上两行几乎一样大。\",\"focus\":{\"present\":true,\"id\":\"\",\"key\":\"pin-n-1-1\",\"tag\":\"BUTTON\",\"text\":\"\"}}"
+    },
+    {
+      "id": "B5",
+      "label": "栏内编辑保存后只更新批注文字",
+      "pass": true,
+      "detail": "{\"comment\":\"主标题层级不够清楚，手机上两行几乎一样大。\"}"
+    },
+    {
+      "id": "B6",
+      "label": "第二条批注从真实输入+保存按钮加入，自动编号为 2",
+      "pass": true,
+      "detail": "{\"note\":\"按钮和背景太接近，第一眼找不到报名入口。\"}"
+    },
+    {
+      "id": "B7",
+      "label": "第三条批注用键盘提交，编号为 3",
+      "pass": true,
+      "detail": "{\"note\":\"这个数字和报名说明里的口径不一致。\"}"
+    },
+    {
+      "id": "B7a",
+      "label": "同一目标可再添一条批注，两条编号在成果上错开显示",
+      "pass": true,
+      "detail": "{\"pins\":[{\"id\":\"n-1-1\",\"selected\":false,\"stackIndex\":\"0\",\"left\":\"380px\",\"top\":\"120px\"},{\"id\":\"n-1-4\",\"selected\":true,\"stackIndex\":\"1\",\"left\":\"350px\",\"top\":\"120px\"}]}"
+    },
+    {
+      "id": "B8",
+      "label": "删除草稿批注后列表与编号不留下幽灵条目",
+      "pass": true,
+      "detail": "{\"railTotal\":\"3 条\",\"pins\":[{\"id\":\"n-1-1\",\"selected\":false,\"stackIndex\":\"0\",\"left\":\"380px\",\"top\":\"120px\"},{\"id\":\"n-1-2\",\"selected\":false,\"stackIndex\":\"0\",\"left\":\"117px\",\"top\":\"272px\"},{\"id\":\"n-1-3\",\"selected\":true,\"stackIndex\":\"0\",\"left\":\"239px\",\"top\":\"334px\"}]}"
+    },
+    {
+      "id": "B9",
+      "label": "真实点击「纳入本批」复选框排除第 3 条，批次条只计 2 条",
+      "pass": true,
+      "detail": "{\"bar\":\"待发送 3 条 · 本批纳入 2 条\\n未提交\\n\\n点「提交本批」会写入主窗输入框并真实发送；未勾选的批注留在草稿里。\\n\\n已勾选 2 / 3\\n提交本批\",\"click\":{\"ok\":true,\"x\":1064,\"y\":935.828125,\"w\":12,\"h\":12,\"host\":{\"x\":793,\"y\":38,\"w\":647,\"h\":962}}}"
+    },
+    {
+      "id": "B10",
+      "label": "点成果编号 → 批注栏对应卡片选中并获得焦点（同页双向定位）",
+      "pass": true,
+      "detail": "{\"focus\":{\"present\":true,\"id\":\"\",\"key\":\"note-n-1-1\",\"tag\":\"LI\",\"text\":\"0\"},\"selected\":true}"
+    },
+    {
+      "id": "B11",
+      "label": "点批注卡「定位」→ 成果对应元素高亮并回到视区",
+      "pass": true,
+      "detail": "[{\"id\":\"headline\",\"targeted\":false},{\"id\":\"lead\",\"targeted\":false},{\"id\":\"cta\",\"targeted\":true},{\"id\":\"metric\",\"targeted\":false},{\"id\":\"schedule\",\"targeted\":false}]"
+    },
+    {
+      "id": "B12",
+      "label": "「提交本批」经真实 DSH 输入区发送，聊天记录出现本批用户消息",
+      "pass": true,
+      "detail": "{\"userFound\":true,\"hasN1\":true,\"hasN2\":true,\"hasN3\":false}"
+    },
+    {
+      "id": "B13",
+      "label": "提交后可见状态机不把部分勾选/已删批注写成 sent，用户消息回显后 1/2 为待回应、3 仍待发送",
+      "pass": true,
+      "detail": "[{\"id\":\"n-1-1\",\"status\":\"sent\"},{\"id\":\"n-1-2\",\"status\":\"sent\"},{\"id\":\"n-1-3\",\"status\":\"draft\"}]"
+    },
+    {
+      "id": "B14",
+      "label": "真实模型在本轮返回回执并完成同页映射（未注入任何夹具）",
+      "pass": false,
+      "detail": "{\"status\":\"error-ai\",\"error\":\"AI 本轮未回复：本轮运行失败当前请求的额度已用尽 QUOTA\",\"replyCount\":0,\"repliedAt\":\"\"}"
+    }
+  ]
+}
