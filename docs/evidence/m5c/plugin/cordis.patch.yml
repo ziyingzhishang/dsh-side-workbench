@@ -1,0 +1,3 @@
+- insert:
+    - id: m5c-probe
+      name: '@local/m5c-probe'

@@ -1,0 +1,20 @@
+{
+  "name": "@local/m5c-probe",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "M5c read-only feasibility probe: main-window slot, composer insertion, floating pane",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

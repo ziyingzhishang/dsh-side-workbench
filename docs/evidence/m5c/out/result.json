@@ -1,0 +1,256 @@
+{
+  "startedAt": "2026-12-24T14:25:10.347Z",
+  "suite": "dsh-workbench M5c main-window feasibility probe",
+  "ok": true,
+  "origin": "http://127.0.0.1:54263",
+  "port": 54263,
+  "sessionId": "session-6a5795be-1607-4c0f-bd38-98a0f1592351",
+  "dock": {
+    "inBody": true,
+    "width": 806.390625,
+    "height": 70,
+    "top": 449,
+    "bottom": 519,
+    "display": "flex",
+    "visibility": "visible",
+    "opacity": "1",
+    "sessionAttr": "session-6a5795be-1607-4c0f-bd38-98a0f1592351",
+    "text": "M5c 主窗插槽探针\nsession session-6a57\ninputActions 可用\n插入探针草稿\n打开并停靠探针页签\n把探针页签浮动出来\n未点击",
+    "parentTag": "DIV",
+    "parentClass": "",
+    "composerFound": true,
+    "composerRect": {
+      "top": 535,
+      "bottom": 651,
+      "height": 116
+    },
+    "contentEditables": [
+      {
+        "tag": "DIV",
+        "cls": "JZLxKW_input",
+        "text": ""
+      }
+    ],
+    "textareas": [],
+    "debug": {
+      "keys": [
+        "children",
+        "input",
+        "inputActions",
+        "renderFactorySlot",
+        "session",
+        "sessionId",
+        "useAccess",
+        "useChat",
+        "useContextMenu",
+        "useConversation",
+        "useDocumentPortal",
+        "useDocumentViewport",
+        "useInput",
+        "useMediaQuery",
+        "useMobile",
+        "usePanelInfo",
+        "useProjection",
+        "useRemoteAccess",
+        "useResource",
+        "useSession",
+        "useSessionAccess",
+        "useSessionRetainInfo",
+        "useSessionStatus",
+        "useSessions",
+        "useTheme",
+        "useTrajectory",
+        "useWorkspaceAccess",
+        "useWorkspaces"
+      ],
+      "actionMethods": [
+        "addAttachments",
+        "captureInsertion",
+        "insertQuote",
+        "insertText",
+        "persistDraft",
+        "pruneAttachments",
+        "removeAttachment",
+        "setDraft",
+        "submit"
+      ],
+      "sessionId": "session-6a5795be-1607-4c0f-bd38-98a0f1592351"
+    }
+  },
+  "insert": {
+    "marker": "m5c-probe-draft-tyut96",
+    "inserted": true,
+    "error": ""
+  },
+  "draft": {
+    "found": true,
+    "tag": "DIV",
+    "cls": "JZLxKW_input",
+    "value": "m5c-probe-draft-tyut96",
+    "candidateCount": 3,
+    "lastCandidates": [
+      {
+        "tag": "INPUT",
+        "cls": "Kjh-qa_searchInput",
+        "text": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "JZLxKW_input",
+        "text": "m5c-probe-draft-tyut96"
+      },
+      {
+        "tag": "INPUT",
+        "cls": "",
+        "text": ""
+      }
+    ]
+  },
+  "dockTabAction": {
+    "active": {
+      "id": "tab2",
+      "kind": "m5c-probe-float",
+      "title": "M5c 浮动探针"
+    },
+    "floated": false
+  },
+  "dockedTab": {
+    "kind": "docked",
+    "text": "M5c 探针：当前在停靠的右侧栏内（isFloating=false）",
+    "rect": {
+      "x": 1441,
+      "y": 38,
+      "w": 647,
+      "h": 50
+    }
+  },
+  "dockedTabSettled": {
+    "kind": "docked",
+    "text": "M5c 探针：当前在停靠的右侧栏内（isFloating=false）",
+    "insideViewport": true,
+    "rect": {
+      "x": 793,
+      "y": 38,
+      "w": 647,
+      "h": 50
+    },
+    "innerWidth": 1440
+  },
+  "pageTargetCountAfterDocked": 1,
+  "floatAction": {
+    "active": {
+      "id": "tab2",
+      "kind": "m5c-probe-float",
+      "title": "M5c 浮动探针"
+    },
+    "floated": true
+  },
+  "floatTab": {
+    "kind": "float",
+    "text": "M5c 探针：当前是同窗浮动面板（isFloating=true）",
+    "rect": {
+      "x": 160,
+      "y": 158,
+      "w": 380,
+      "h": 50
+    }
+  },
+  "targets": [
+    {
+      "type": "page",
+      "url": "http://127.0.0.1:54263/",
+      "title": "DeepSeek Harness"
+    },
+    {
+      "type": "browser_ui",
+      "url": "chrome://omnibox-popup.top-chrome/",
+      "title": "Omnibox Popup"
+    },
+    {
+      "type": "service_worker",
+      "url": "chrome-extension://nkeimhogjdpnpccoofpliimaahmaaome/thunk.js",
+      "title": "Service Worker chrome-extension://nkeimhogjdpnpccoofpliimaahmaaome/thunk.js"
+    },
+    {
+      "type": "service_worker",
+      "url": "chrome-extension://admccjkmockfdflocgggjfgdacdodkdf/background.js",
+      "title": "Service Worker chrome-extension://admccjkmockfdflocgggjfgdacdodkdf/background.js"
+    },
+    {
+      "type": "service_worker",
+      "url": "chrome-extension://fignfifoniblkonapihmkfakmlgkbkcf/service_worker.js",
+      "title": "Service Worker chrome-extension://fignfifoniblkonapihmkfakmlgkbkcf/service_worker.js"
+    }
+  ],
+  "pageTargetCount": 1,
+  "sessionPanelObservation": {
+    "runtimeAvailableOnBlankSession": false,
+    "toggleCandidates": [],
+    "note": "空白新会话处于 Hero 态：未挂载会话标题栏工具区与 Chat aside，因此本轮没有运行时验证 conversation.session.panel.section；该候选仅基于 0.4.0-alpha.1 源码与 README 核对。"
+  },
+  "consoleTail": [],
+  "exceptions": [],
+  "finishedAt": "2026-12-24T14:25:16.927Z",
+  "checks": [
+    {
+      "id": "P1",
+      "label": "conversation.input.dock 自定义组件出现在真实主窗",
+      "pass": true,
+      "detail": "{\"width\":806,\"height\":70,\"parent\":\"DIV\",\"parentClass\":\"\"}"
+    },
+    {
+      "id": "P2",
+      "label": "广告槽的 props 带有正确 sessionId",
+      "pass": true,
+      "detail": "{\"prop\":\"session-6a5795be-1607-4c0f-bd38-98a0f1592351\",\"expected\":\"session-6a5795be-1607-4c0f-bd38-98a0f1592351\"}"
+    },
+    {
+      "id": "P3",
+      "label": "广告槽的 props 带有 inputActions",
+      "pass": true,
+      "detail": "{\"methods\":[\"addAttachments\",\"captureInsertion\",\"insertQuote\",\"insertText\",\"persistDraft\",\"pruneAttachments\",\"removeAttachment\",\"setDraft\",\"submit\"],\"keys\":[\"children\",\"input\",\"inputActions\",\"renderFactorySlot\",\"session\",\"sessionId\",\"useAccess\",\"useChat\",\"useContextMenu\",\"useConversation\",\"useDocumentPortal\",\"useDocumentViewport\",\"useInput\",\"useMediaQuery\",\"useMobile\",\"usePanelInfo\",\"useProjection\",\"useRemoteAccess\",\"useResource\",\"useSession\",\"useSessionAccess\",\"useSessionRetainInfo\",\"useSessionStatus\",\"useSessions\",\"useTheme\",\"useTrajectory\",\"useWorkspaceAccess\",\"useWorkspaces\"]}"
+    },
+    {
+      "id": "P4",
+      "label": "探针位于主窗常规 DOM（非 iframe），并在输入区上方可见",
+      "pass": true,
+      "detail": "{\"top\":449,\"bottom\":519}"
+    },
+    {
+      "id": "P5",
+      "label": "点击探针按钮后 inputActions.insertText(marker, captureInsertion()) 返回 true",
+      "pass": true,
+      "detail": "{\"marker\":\"m5c-probe-draft-tyut96\",\"inserted\":true,\"error\":\"\"}"
+    },
+    {
+      "id": "P6",
+      "label": "标记确实写入主窗输入框草稿（不只在探针自报状态里）",
+      "pass": true,
+      "detail": "{\"tag\":\"DIV\",\"cls\":\"JZLxKW_input\",\"candidateCount\":3}"
+    },
+    {
+      "id": "P7",
+      "label": "sidebarRight.openTab 把自定义页签放进主窗停靠右侧栏（isFloating=false）",
+      "pass": true,
+      "detail": "{\"action\":{\"active\":{\"id\":\"tab2\",\"kind\":\"m5c-probe-float\",\"title\":\"M5c 浮动探针\"},\"floated\":false},\"tab\":{\"kind\":\"docked\",\"text\":\"M5c 探针：当前在停靠的右侧栏内（isFloating=false）\",\"rect\":{\"x\":1441,\"y\":38,\"w\":647,\"h\":50}}}"
+    },
+    {
+      "id": "P8",
+      "label": "停靠页签出现后仍然只有一个页面目标",
+      "pass": true,
+      "detail": "{\"pageTargetCount\":1}"
+    },
+    {
+      "id": "P9",
+      "label": "sidebarRight.float 未抛错，探针页签以同窗浮动呈现（isFloating=true）",
+      "pass": true,
+      "detail": "{\"action\":{\"active\":{\"id\":\"tab2\",\"kind\":\"m5c-probe-float\",\"title\":\"M5c 浮动探针\"},\"floated\":true},\"tab\":{\"kind\":\"float\",\"text\":\"M5c 探针：当前是同窗浮动面板（isFloating=true）\",\"rect\":{\"x\":160,\"y\":158,\"w\":380,\"h\":50}}}"
+    },
+    {
+      "id": "P10",
+      "label": "打开页签、再浮动后，仍然只有一个页面目标（没有创建新的 OS 窗口）",
+      "pass": true,
+      "detail": "{\"pageTargetCount\":1}"
+    }
+  ]
+}
