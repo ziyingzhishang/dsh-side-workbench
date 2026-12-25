@@ -31,7 +31,7 @@
     }
   },
   "scripts": {
-    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs",
+    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs",
     "verify:m4a": "node verify-m3.mjs",
     "verify:m4b": "node verify-m4b-core.mjs && node verify-m3.mjs",
     "verify:m2b-live": "node verify-m2b-live.mjs",

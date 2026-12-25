@@ -826,6 +826,35 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible, textarea:focus-
 .m5d-shell .note-card__reply .reply-text { white-space: pre-wrap; }
 .m5d-shell .m5d-debug-stamp { flex: 0 0 auto; color: #61778a; font-family: var(--mono); font-size: 8px; letter-spacing: .03em; }
 
+/* ── 改稿建议卡与写回状态 ─────────────────────────────── */
+.m5d-shell .change-card {
+  margin: 0 0 7px;
+  padding: 6px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 135, 87, 0.24);
+  background: rgba(255, 135, 87, 0.06);
+}
+.m5d-shell .change-card__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+.m5d-shell .change-card__title { color: #ffb592; font-family: var(--mono); font-size: 8px; letter-spacing: .08em; }
+.m5d-shell .change-status { padding: 2px 6px; border-radius: 4px; font-size: 8.5px; white-space: nowrap; }
+.m5d-shell .change-status--ready { background: rgba(255, 135, 87, 0.16); color: #ffc4a4; }
+.m5d-shell .change-status--applying { background: rgba(125, 158, 186, 0.18); color: #b8d0e5; }
+.m5d-shell .change-status--applied { background: rgba(109, 211, 170, 0.14); color: #a6ecd0; }
+.m5d-shell .change-status--conflict { background: rgba(240, 197, 114, 0.16); color: #f2d28e; }
+.m5d-shell .change-status--error { background: rgba(255, 146, 127, 0.16); color: #ffb6a7; }
+.m5d-shell .change-card__message { margin: 0 0 5px; color: #a9bccb; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.m5d-shell .change-card--stale { border-color: rgba(240, 197, 114, 0.28); background: rgba(240, 197, 114, 0.045); }
+.m5d-shell .change-card__stale { margin: 0 0 5px; padding: 4px 6px; border-radius: 4px; background: rgba(240, 197, 114, 0.09); color: #ecd399; font-size: 9.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.m5d-shell .change-card__rev { display: block; margin-top: 4px; color: #7f9789; font-family: var(--mono); font-size: 8.5px; }
+.m5d-shell .change-edit-list { list-style: none; margin: 0 0 5px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.m5d-shell .change-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 5px; align-items: center; }
+.m5d-shell .change-edit__old, .m5d-shell .change-edit__new { padding: 3px 5px; border-radius: 4px; font-size: 9.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.m5d-shell .change-edit__old { background: rgba(255, 146, 127, 0.09); color: #c9a79c; text-decoration: line-through; }
+.m5d-shell .change-edit__new { background: rgba(109, 211, 170, 0.10); color: #b9d7c8; }
+.m5d-shell .change-edit__arrow { color: #728597; font-size: 9px; }
+.m5d-shell .change-card__actions { display: flex; justify-content: flex-end; }
+.m5d-shell .change-card__actions .btn { min-height: 24px; }
+
 /* ── 生产评审壳：真实成果 iframe + 覆盖层 ─────────────── */
 html, body { height: 100%; min-height: 0; overflow: hidden; }
 #reviewRoot { width: 100%; height: 100%; min-height: 0; }

@@ -76,6 +76,32 @@ function reviewVersionLabel(artifact) {
 function acceptReviewSnapshot(sessionId, artifactId, raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.notes) || !Array.isArray(raw.batches)) return;
   const snapshot = cloneReviewValue(raw);
+  // 父窗在写回成功后是 changeStatus/appliedRevision/writeback 的权威来源；旧 iframe 的
+  // 状态回传不能把已应用状态覆盖回 ready（防旧修订覆盖竞态）。
+  const existing = reviewCache.get(reviewKey(sessionId, artifactId));
+  if (existing && Array.isArray(existing.notes)) {
+    const prevById = new Map(existing.notes.filter((n) => n && n.id).map((n) => [n.id, n]));
+    snapshot.notes = snapshot.notes.map((incoming) => {
+      if (!incoming || typeof incoming !== 'object') return incoming;
+      const prev = prevById.get(incoming.id);
+      if (prev && prev.changeStatus === 'applied' && prev.appliedRevision && incoming.changeStatus !== 'applied') {
+        return {
+          ...incoming,
+          change: prev.change,
+          changeStatus: prev.changeStatus,
+          changeMessage: prev.changeMessage,
+          appliedRevision: prev.appliedRevision,
+          appliedAt: prev.appliedAt,
+          writebackId: prev.writebackId,
+        };
+      }
+      return incoming;
+    });
+    if (existing.writeback && existing.writeback.last && existing.writeback.last.id
+      && (!snapshot.writeback || !snapshot.writeback.last || !snapshot.writeback.last.id)) {
+      snapshot.writeback = existing.writeback;
+    }
+  }
   snapshot.sessionId = sessionId;
   snapshot.artifactId = artifactId;
   reviewCache.set(reviewKey(sessionId, artifactId), snapshot);
@@ -125,6 +151,134 @@ function markReviewSubmitFailed(sessionId, artifactId, batchId, error) {
     if (batch.noteIds.includes(note.id) && ['sending', 'sent'].includes(note.status)) note.status = 'draft';
   }
   reviewNotify();
+}
+
+async function reviewWritebackPost(url, body) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  let data = null;
+  try { data = await response.json(); } catch { data = null; }
+  if (!response.ok || !data || data.ok !== true) {
+    const error = data && data.error ? data.error : null;
+    const code = error && error.code ? error.code : '';
+    const message = error && error.message ? error.message : ('写回失败（HTTP ' + response.status + '）');
+    return { ok: false, error: message, errorCode: code };
+  }
+  return { ok: true, data };
+}
+
+function reviewM2Refresh() {
+  if (typeof window !== 'undefined') {
+    try { window.dispatchEvent(new CustomEvent('dsh-review-workbench:refresh-m2')); } catch { /* ignore */ }
+  }
+}
+
+async function handleReviewWritebackApply(data, source, origin, current) {
+  const requestId = typeof data.requestId === 'string' ? data.requestId : '';
+  const noteId = typeof data.noteId === 'string' ? data.noteId : '';
+  const reply = (payload) => {
+    try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'writeback-result', requestId, ...payload }, origin); }
+    catch (error) { console.error('[dsh-review-workbench] writeback-result post failed', error); }
+  };
+  if (!requestId || !noteId) { reply({ operation: 'apply', ok: false, noteId, error: '写回请求内容不完整' }); return; }
+  const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
+  const note = snapshot && snapshot.notes.find((item) => item.id === noteId);
+  if (!snapshot || !note || !note.change || !Array.isArray(note.change.edits) || !note.change.edits.length) {
+    reply({ operation: 'apply', ok: false, noteId, error: '该批注没有可应用的改稿建议，请重新载入' }); return;
+  }
+  const baseRevision = note.change.baseRevision;
+  const edits = note.change.edits;
+  try {
+    const result = await reviewWritebackPost('/api/dsh-workbench/m2/writeback/apply', {
+      sessionId: current.sessionId, artifactId: current.artifactId, noteId, baseRevision, edits,
+    });
+    if (!result.ok) {
+      const code = result.errorCode || '';
+      const changeStatus = (code === 'WRITEBACK_BASE_STALE' || code === 'WRITEBACK_CONFLICT') ? 'conflict' : 'error';
+      note.changeStatus = changeStatus;
+      note.changeMessage = result.error;
+      reviewNotify();
+      const patch = { noteId, changeStatus, changeMessage: note.changeMessage };
+      reply({ operation: 'apply', ok: false, noteId, error: result.error, errorCode: result.errorCode });
+      postReviewSync(current.sessionId, current.artifactId, { notes: [patch], writeback: snapshot.writeback });
+      return;
+    }
+    const revision = result.data && result.data.revision;
+    const writeback = result.data && result.data.writeback;
+    note.changeStatus = 'applied';
+    if (typeof revision === 'string') note.appliedRevision = revision;
+    note.appliedAt = new Date().toISOString();
+    note.writebackId = writeback && writeback.last ? writeback.last.id : null;
+    note.changeMessage = '已写回入口 HTML。';
+    if (writeback && typeof writeback === 'object') snapshot.writeback = writeback;
+    reviewNotify();
+    const patch = {
+      changeStatus: note.changeStatus,
+      changeMessage: note.changeMessage,
+      appliedRevision: note.appliedRevision,
+      appliedAt: note.appliedAt,
+      writebackId: note.writebackId,
+    };
+    reply({ operation: 'apply', ok: true, noteId, writeback, patch });
+    postReviewSync(current.sessionId, current.artifactId, { notes: [{ noteId, ...patch }], writeback: snapshot.writeback });
+    reviewM2Refresh();
+  } catch (error) {
+    const reason = String(error && error.message || error || '写回网络异常');
+    reply({ operation: 'apply', ok: false, noteId, error: reason, errorCode: '' });
+  }
+}
+
+async function handleReviewWritebackUndo(data, source, origin, current) {
+  const requestId = typeof data.requestId === 'string' ? data.requestId : '';
+  const writebackId = typeof data.writebackId === 'string' ? data.writebackId : '';
+  const reply = (payload) => {
+    try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'writeback-result', requestId, ...payload }, origin); }
+    catch (error) { console.error('[dsh-review-workbench] writeback-result post failed', error); }
+  };
+  if (!requestId || !writebackId) { reply({ operation: 'undo', ok: false, writebackId, error: '撤销请求内容不完整' }); return; }
+  const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
+  const wb = snapshot && snapshot.writeback;
+  if (!wb || !wb.last || wb.last.id !== writebackId) {
+    reply({ operation: 'undo', ok: false, writebackId, error: '没有可撤销的写回，可能已过期' }); return;
+  }
+  try {
+    const result = await reviewWritebackPost('/api/dsh-workbench/m2/writeback/undo', {
+      sessionId: current.sessionId, artifactId: current.artifactId, writebackId,
+    });
+    if (!result.ok) {
+      reply({ operation: 'undo', ok: false, writebackId, error: result.error, errorCode: result.errorCode });
+      return;
+    }
+    const writeback = result.data && result.data.writeback;
+    const noteId = wb.last.noteId;
+    const note = snapshot.notes.find((item) => item.id === noteId);
+    if (note) {
+      note.changeStatus = 'ready';
+      note.changeMessage = '已撤销上次写回，可重新应用。';
+      note.appliedRevision = null;
+      note.appliedAt = null;
+      note.writebackId = null;
+    }
+    if (writeback && typeof writeback === 'object') snapshot.writeback = writeback;
+    reviewNotify();
+    const patch = note ? {
+      noteId,
+      changeStatus: 'ready',
+      changeMessage: note.changeMessage,
+      appliedRevision: null,
+      appliedAt: null,
+      writebackId: null,
+    } : null;
+    reply({ operation: 'undo', ok: true, writebackId, writeback, patch });
+    if (patch) postReviewSync(current.sessionId, current.artifactId, { notes: [patch], writeback: snapshot.writeback });
+    reviewM2Refresh();
+  } catch (error) {
+    const reason = String(error && error.message || error || '撤销网络异常');
+    reply({ operation: 'undo', ok: false, writebackId, error: reason, errorCode: '' });
+  }
 }
 
 function isVisibleReviewNode(element) {
@@ -206,7 +360,25 @@ function syncReviewFrameFromDom(entry) {
       note.reply = item.reply || 'AI 已回应这条批注，但没有附带文字说明。';
       note.status = nextStatus;
       note.replyReceivedAt = new Date().toISOString();
-      patches.push({ noteId: note.id, status: 'waiting', reply: note.reply, replyReceivedAt: note.replyReceivedAt });
+      const patch = { noteId: note.id, status: 'waiting', reply: note.reply, replyReceivedAt: note.replyReceivedAt };
+      if (item.change) {
+        note.change = item.change;
+        note.changeStatus = 'ready';
+        note.changeMessage = '';
+        note.appliedRevision = null;
+        note.appliedAt = null;
+        note.writebackId = null;
+        patch.change = note.change;
+        patch.changeStatus = 'ready';
+        patch.changeMessage = '';
+        patch.appliedRevision = null;
+        patch.appliedAt = null;
+        patch.writebackId = null;
+      } else if (!note.change) {
+        note.changeStatus = 'none';
+        patch.changeStatus = 'none';
+      }
+      patches.push(patch);
     }
     latest.replyCount = found.size;
     const allReplied = latest.noteIds.every((noteId) => {
@@ -279,17 +451,25 @@ function useReviewM2State(sessionId) {
         const state = data && data.ok && data.state ? data.state : null;
         if (!state) return;
         const artifact = state.artifact || null;
-        const key = [artifact && artifact.id, artifact && artifact.revision, state.artifactUrl || '', state.currentId || ''].join('\u0000');
+        const wb = state.writeback || null;
+        const wbKey = wb && wb.last ? [wb.last.id, wb.last.status, wb.canUndo].join('\u0000') : '';
+        const key = [artifact && artifact.id, artifact && artifact.revision, state.artifactUrl || '', state.currentId || '', wbKey].join('\u0000');
         if (!alive || key === latestKey) return;
         latestKey = key;
-        setM2({ artifact, artifactUrl: typeof state.artifactUrl === 'string' ? state.artifactUrl : null });
+        setM2({ artifact, artifactUrl: typeof state.artifactUrl === 'string' ? state.artifactUrl : null, writeback: wb });
       } catch { /* 下一轮再试；无成果时保持空态 */ }
     };
     void load();
     timer = setInterval(load, 700);
     const onFocus = () => { void load(); };
+    const onRefresh = () => { void load(); };
     window.addEventListener('focus', onFocus);
-    return () => { alive = false; clearInterval(timer); window.removeEventListener('focus', onFocus); };
+    window.addEventListener('dsh-review-workbench:refresh-m2', onRefresh);
+    return () => {
+      alive = false; clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('dsh-review-workbench:refresh-m2', onRefresh);
+    };
   }, [sessionId]);
   return m2;
 }
@@ -300,12 +480,13 @@ function ReviewWorkbenchTab(props) {
   const m2 = useReviewM2State(props.sessionId);
   const artifact = (m2 && m2.artifact) || props.artifact || null;
   const artifactUrl = (m2 && m2.artifactUrl) || (typeof props.artifactUrl === 'string' ? props.artifactUrl : null);
+  const writeback = (m2 && m2.writeback) || null;
   const reviewSrc = React.useMemo(() => reviewUrlFor(artifactUrl), [artifactUrl]);
   const artifactId = artifact && typeof artifact.id === 'string' ? artifact.id : '';
   const frameRef = React.useRef(null);
   const [loadCount, setLoadCount] = React.useState(0);
-  const activeRef = React.useRef({ sessionId, artifact, artifactUrl, reviewSrc, artifactId });
-  activeRef.current = { sessionId, artifact, artifactUrl, reviewSrc, artifactId, inputActions: props.inputActions };
+  const activeRef = React.useRef({ sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback });
+  activeRef.current = { sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, inputActions: props.inputActions };
   useReviewVersion();
 
   React.useEffect(() => {
@@ -343,6 +524,8 @@ function ReviewWorkbenchTab(props) {
         return;
       }
       if (data.type === 'submit') { handleReviewSubmitRequest(data, event.source, origin, current); return; }
+      if (data.type === 'writeback-apply') { handleReviewWritebackApply(data, event.source, origin, current); return; }
+      if (data.type === 'writeback-undo') { handleReviewWritebackUndo(data, event.source, origin, current); return; }
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
@@ -351,19 +534,38 @@ function ReviewWorkbenchTab(props) {
   function sendReviewInit() {
     const current = activeRef.current;
     const frame = frameRef.current;
-    if (!current.reviewSrc || !frame || !frame.contentWindow) return;
+    if (!current.reviewSrc || !frame || !frame.contentWindow) return false;
     let origin;
-    try { origin = new URL(current.reviewSrc).origin; } catch { return; }
+    try { origin = new URL(current.reviewSrc).origin; } catch { return false; }
     const { sessionId: sid, artifact: art, artifactUrl: aurl, artifactId: aid } = current;
-    if (!art || !aurl) return;
+    if (!art || !aurl) return false;
     const contentUrl = artifactContentUrlFor(aurl, art);
-    if (!contentUrl) return;
+    if (!contentUrl) return false;
     const snapshot = getReviewSnapshot(sid, aid);
-    frame.contentWindow.postMessage({
+    const payload = {
       channel: REVIEW_CHANNEL, type: 'init', sessionId: sid,
       artifact: { id: art.id, title: art.title, entryName: art.entryName, revision: art.revision, type: art.type },
       artifactUrl: contentUrl, versionLabel: reviewVersionLabel(art), snapshot,
-    }, origin);
+    };
+    if (current.writeback && typeof current.writeback === 'object') payload.writeback = current.writeback;
+    frame.contentWindow.postMessage(payload, origin);
+    return true;
+  }
+
+  function reportReviewApplied() {
+    // 仅当 iframe 真正加载完成并成功收到 init 后回报已应用修订；
+    // 从 activeRef 同步取当前 revision/artifactId，避免旧异步回报覆盖当前状态。
+    const current = activeRef.current;
+    const { sessionId: sid, artifact: art, artifactId: aid } = current;
+    const revision = art && typeof art.revision === 'string' ? art.revision : '';
+    if (!sid || !aid || !revision) return;
+    fetch('/api/dsh-workbench/m2/applied', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: sid, artifactId: aid, revision }),
+    }).catch((error) => {
+      console.warn('[dsh-review-workbench] applied 回报失败（静默，不阻断查看）', error);
+    });
   }
 
   function handleReviewSubmitRequest(data, source, origin, current) {
@@ -408,7 +610,7 @@ function ReviewWorkbenchTab(props) {
       ? h('iframe', {
           ref: frameRef, key: reviewSrc + ':' + loadCount, src: reviewSrc, title: '评审工作台',
           'data-dsh-review-frame': 'true', 'data-dsh-review-artifact-id': artifactId,
-          onLoad: () => sendReviewInit(),
+          onLoad: () => { if (sendReviewInit()) reportReviewApplied(); },
           style: frameStyle,
         })
       : h('div', { 'data-dsh-review-empty': 'true', style: { display: 'flex', flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', padding: '20px', color: '#a8b1be', fontSize: '12px', textAlign: 'center' } },

@@ -1,5 +1,104 @@
 /* 评审壳页面控制器：与 DSH 宿主页面做跨帧握手，保存同一成果的批注快照，
    并把「提交本批」作为请求交给宿主，由宿主写入主窗输入区并显式提交。 */
+function normalizeChangeField(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const baseRevision = typeof raw.baseRevision === 'string' ? raw.baseRevision : '';
+  if (!Array.isArray(raw.edits)) return null;
+  const edits = [];
+  for (const edit of raw.edits.slice(0, 8)) {
+    if (!edit || typeof edit !== 'object') continue;
+    if (typeof edit.oldText !== 'string' || typeof edit.newText !== 'string') continue;
+    edits.push({ oldText: edit.oldText.slice(0, 64000), newText: edit.newText.slice(0, 64000) });
+  }
+  if (!edits.length) return null;
+  return { baseRevision, edits };
+}
+
+function normalizeWriteback(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.last || typeof raw.last !== 'object') return { canUndo: false, last: null };
+  const last = {
+    id: typeof raw.last.id === 'string' ? raw.last.id : '',
+    noteId: typeof raw.last.noteId === 'string' ? raw.last.noteId : '',
+    createdAt: typeof raw.last.createdAt === 'string' ? raw.last.createdAt : null,
+    fromRevision: typeof raw.last.fromRevision === 'string' ? raw.last.fromRevision : null,
+    toRevision: typeof raw.last.toRevision === 'string' ? raw.last.toRevision : null,
+    status: typeof raw.last.status === 'string' ? raw.last.status : '',
+    undoneAt: typeof raw.last.undoneAt === 'string' ? raw.last.undoneAt : null,
+  };
+  if (!last.id) return { canUndo: false, last: null };
+  return { canUndo: raw.canUndo === true, last };
+}
+
+// 空 wrapper（无 last 或无 id）视为时间戳 0，永不覆盖非空 wrapper；有 last 时取 undoneAt/createdAt 较大者。
+function writebackTimestamp(wb) {
+  if (!wb || !wb.last || !wb.last.id) return 0;
+  if (typeof wb.last.undoneAt === 'string') {
+    const undone = Date.parse(wb.last.undoneAt);
+    if (Number.isFinite(undone) && undone > 0) return undone;
+  }
+  if (typeof wb.last.createdAt === 'string') {
+    const created = Date.parse(wb.last.createdAt);
+    if (Number.isFinite(created) && created > 0) return created;
+  }
+  return 1;
+}
+
+function pickNewerWriteback(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  const ta = writebackTimestamp(a);
+  const tb = writebackTimestamp(b);
+  if (ta <= 0) return b;
+  if (tb <= 0) return a;
+  return tb > ta ? b : a;
+}
+
+// 依据持久化 writeback.last 与服务端当前修订，把 note 的 applied/ready/conflict 收敛到一致状态。
+function reconcileWritebackNotes(state, artifactRevision) {
+  const wb = state.writeback;
+  const last = wb && wb.last && wb.last.id ? wb.last : null;
+  const lastNoteId = last ? last.noteId : '';
+  for (const note of state.notes) {
+    if (!note.change) {
+      if (note.changeStatus === 'applied' || note.changeStatus === 'applying') note.changeStatus = 'none';
+      note.appliedRevision = null;
+      note.appliedAt = null;
+      note.writebackId = null;
+      continue;
+    }
+    const isTarget = note.id === lastNoteId;
+    if (last && isTarget && last.status === 'applied'
+      && artifactRevision === last.toRevision
+      && note.change.baseRevision === last.fromRevision) {
+      note.changeStatus = 'applied';
+      note.appliedRevision = last.toRevision;
+      if (!note.appliedAt) note.appliedAt = last.createdAt;
+      note.writebackId = last.id;
+      note.changeMessage = '已写回入口 HTML。';
+      continue;
+    }
+    if (last && isTarget && last.status === 'undone' && artifactRevision === last.fromRevision) {
+      note.changeStatus = 'ready';
+      note.changeMessage = '已撤销上次写回，可重新应用。';
+      note.appliedRevision = null;
+      note.appliedAt = null;
+      note.writebackId = null;
+      continue;
+    }
+    // 过期 applied/applying：写回记录与当前修订对不上，不能当成功。
+    if (note.changeStatus === 'applied' || note.changeStatus === 'applying') {
+      note.changeStatus = 'conflict';
+      note.changeMessage = '写回记录与当前修订不一致，请重新载入。';
+      note.appliedRevision = null;
+      note.appliedAt = null;
+      note.writebackId = null;
+      continue;
+    }
+    // 非目标的 ready/error 建议原样保留（其 baseRevision 可能已落后，但由用户实际点击后
+    // Host 返回 WRITEBACK_BASE_STALE 时才落 conflict，不在 boot 对账里提前降级）。
+  }
+}
+
 (function bootReviewShell() {
   const CHANNEL = 'dsh-review-bridge';
   const root = document.getElementById('reviewRoot');
@@ -17,6 +116,7 @@
   let version = 0;
   let postTimer = 0;
   let pending = null;
+  const writebackPending = new Map();
   let requestSeq = 0;
   const listeners = new Set();
 
@@ -69,6 +169,7 @@
       submitting: false,
       notice: '',
       noticeSeq: 0,
+      writeback: { canUndo: false, last: null },
     };
   }
 
@@ -97,6 +198,12 @@
       if (!id || seen.has(id) || !Number.isFinite(number) || number < 1 || !comment || !anchor) continue;
       seen.add(id);
       const status = ['draft', 'sending', 'sent', 'waiting', 'resolved'].includes(item.status) ? item.status : 'draft';
+      const change = normalizeChangeField(item.change);
+      let changeStatus = ['none', 'ready', 'applying', 'applied', 'conflict', 'error'].includes(item.changeStatus) ? item.changeStatus : 'none';
+      if (!change) changeStatus = 'none';
+      else if (changeStatus === 'none' || changeStatus === 'applying') changeStatus = 'ready';
+      // applying 是瞬态：重载/重进后不保留「正在应用…」文案，交由对账或用户重试决定。
+      const changeMessage = item.changeStatus === 'applying' ? '' : (typeof item.changeMessage === 'string' ? item.changeMessage.slice(0, 2000) : '');
       notes.push({
         id,
         number: Math.floor(number),
@@ -109,6 +216,12 @@
         reply: typeof item.reply === 'string' ? item.reply.slice(0, 20000) : null,
         replyReceivedAt: typeof item.replyReceivedAt === 'string' ? item.replyReceivedAt : null,
         resolvedAt: typeof item.resolvedAt === 'string' ? item.resolvedAt : null,
+        change,
+        changeStatus,
+        changeMessage,
+        appliedRevision: typeof item.appliedRevision === 'string' ? item.appliedRevision : null,
+        appliedAt: typeof item.appliedAt === 'string' ? item.appliedAt : null,
+        writebackId: typeof item.writebackId === 'string' ? item.writebackId : null,
       });
     }
     const noteIds = new Set(notes.map((note) => note.id));
@@ -129,6 +242,7 @@
         createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
         submittedAt: typeof item.submittedAt === 'string' ? item.submittedAt : null,
         repliedAt: typeof item.repliedAt === 'string' ? item.repliedAt : null,
+        baseRevision: isValidBaseRevision(item.baseRevision) ? item.baseRevision : '',
       });
     }
     const latest = batches.length ? batches[batches.length - 1] : null;
@@ -173,6 +287,7 @@
       submitting: false,
       notice: typeof raw.notice === 'string' ? raw.notice.slice(0, 1000) : '',
       noticeSeq: Number.isFinite(Number(raw.noticeSeq)) ? Number(raw.noticeSeq) : 0,
+      writeback: normalizeWriteback(raw.writeback),
     };
   }
 
@@ -211,6 +326,7 @@
       artifact,
       title: artifact && artifact.title,
       entryName: artifact && artifact.entryName,
+      baseRevision: artifact && artifact.revision,
     });
     const noteIds = selected.map((note) => note.id);
     const requestId = `req-${Date.now()}-${++requestSeq}`;
@@ -225,6 +341,7 @@
       createdAt: new Date().toISOString(),
       submittedAt: null,
       repliedAt: null,
+      baseRevision: isValidBaseRevision(artifact && artifact.revision) ? artifact.revision : '',
     };
     state.submitting = true;
     state.batchSeq = nextNumber;
@@ -262,6 +379,92 @@
     }
   }
 
+  function requestApply(noteId) {
+    if (!state) return;
+    const note = state.notes.find((item) => item.id === noteId);
+    if (!note || !note.change || note.changeStatus === 'applying') return;
+    const requestId = `wb-apply-${Date.now()}-${++requestSeq}`;
+    note.changeStatus = 'applying';
+    note.changeMessage = '正在应用改稿建议，将只改入口 HTML，可撤销。';
+    notify();
+    scheduleStatePost(0);
+    writebackPending.set(requestId, {
+      operation: 'apply',
+      noteId,
+      timer: window.setTimeout(() => {
+        if (!writebackPending.has(requestId)) return;
+        writebackPending.delete(requestId);
+        const current = state.notes.find((item) => item.id === noteId);
+        if (current) { current.changeStatus = 'error'; current.changeMessage = '写回请求超时，请重试。'; }
+        notify();
+        scheduleStatePost(0);
+      }, 15000),
+    });
+    postToParent({ type: 'writeback-apply', requestId, sessionId, artifactId, noteId });
+  }
+
+  function requestUndo() {
+    if (!state || !state.writeback || !state.writeback.canUndo || !state.writeback.last) return;
+    const writebackId = state.writeback.last.id;
+    const noteId = state.writeback.last.noteId;
+    const requestId = `wb-undo-${Date.now()}-${++requestSeq}`;
+    writebackPending.set(requestId, {
+      operation: 'undo',
+      noteId,
+      timer: window.setTimeout(() => {
+        if (!writebackPending.has(requestId)) return;
+        writebackPending.delete(requestId);
+        state.notice = '撤销请求超时，请重试。';
+        state.noticeSeq += 1;
+        notify();
+        scheduleStatePost(0);
+      }, 15000),
+    });
+    postToParent({ type: 'writeback-undo', requestId, sessionId, artifactId, writebackId });
+  }
+
+  function onWritebackResult(message) {
+    const requestId = typeof message.requestId === 'string' ? message.requestId : '';
+    const pendingReq = writebackPending.get(requestId);
+    if (!pendingReq) return;
+    window.clearTimeout(pendingReq.timer);
+    writebackPending.delete(requestId);
+    const noteId = (message.patch && message.patch.noteId) || message.noteId || (pendingReq && pendingReq.noteId) || '';
+    const note = noteId ? state.notes.find((item) => item.id === noteId) : null;
+    if (message.patch && typeof message.patch === 'object' && note) {
+      if (['none', 'ready', 'applying', 'applied', 'conflict', 'error'].includes(message.patch.changeStatus)) note.changeStatus = message.patch.changeStatus;
+      if (typeof message.patch.changeMessage === 'string') note.changeMessage = message.patch.changeMessage.slice(0, 2000);
+      if (Object.prototype.hasOwnProperty.call(message.patch, 'appliedRevision')) note.appliedRevision = typeof message.patch.appliedRevision === 'string' ? message.patch.appliedRevision : null;
+      if (Object.prototype.hasOwnProperty.call(message.patch, 'appliedAt')) note.appliedAt = typeof message.patch.appliedAt === 'string' ? message.patch.appliedAt : null;
+      if (Object.prototype.hasOwnProperty.call(message.patch, 'writebackId')) note.writebackId = typeof message.patch.writebackId === 'string' ? message.patch.writebackId : null;
+      if (message.patch.change) note.change = normalizeChangeField(message.patch.change);
+    } else if (!message.ok && note && pendingReq.operation === 'apply') {
+      const code = message.errorCode || '';
+      note.changeStatus = (code === 'WRITEBACK_BASE_STALE' || code === 'WRITEBACK_CONFLICT') ? 'conflict' : 'error';
+      note.changeMessage = (message.error || '写回失败，请重试。').slice(0, 2000);
+    }
+    if (message.writeback && typeof message.writeback === 'object') {
+      state.writeback = normalizeWriteback(message.writeback);
+    }
+    if (message.ok) {
+      // 记录评审端已知的当前成果修订，供展示层区分「待应用」与「基于旧修订」。
+      const last = state.writeback && state.writeback.last;
+      if (pendingReq.operation === 'apply') {
+        const applied = message.patch && typeof message.patch.appliedRevision === 'string'
+          ? message.patch.appliedRevision : (last && last.toRevision);
+        if (typeof applied === 'string' && applied) state.currentRevision = applied;
+      } else if (pendingReq.operation === 'undo') {
+        if (last && typeof last.fromRevision === 'string' && last.fromRevision) state.currentRevision = last.fromRevision;
+      }
+    }
+    if (!message.ok && pendingReq.operation === 'undo') {
+      state.notice = (message.error || '撤销失败，未改写回状态。').slice(0, 1000);
+      state.noticeSeq += 1;
+    }
+    notify();
+    scheduleStatePost(0);
+  }
+
   function boot(message) {
     if (initialized) return;
     if (!message || !message.artifact || typeof message.artifactUrl !== 'string' || typeof message.artifactUrl !== 'string') return;
@@ -271,6 +474,16 @@
     artifactUrl = message.artifactUrl;
     versionLabel = typeof message.versionLabel === 'string' ? message.versionLabel : '';
     state = normalizeSnapshot(message.snapshot);
+    const artifactRevision = message.artifact && typeof message.artifact.revision === 'string' ? message.artifact.revision : '';
+    state.currentRevision = artifactRevision;
+    // 对账：父缓存(snapshot) 与 m2 轮询(message.writeback) 任一已更新都不回退；空 wrapper 不覆盖非空。
+    const m2Writeback = message.writeback && typeof message.writeback === 'object' ? normalizeWriteback(message.writeback) : null;
+    const artifactWriteback = message.artifact && message.artifact.writeback && typeof message.artifact.writeback === 'object' ? normalizeWriteback(message.artifact.writeback) : null;
+    let mergedWriteback = state.writeback;
+    if (m2Writeback) mergedWriteback = pickNewerWriteback(mergedWriteback, m2Writeback);
+    if (artifactWriteback) mergedWriteback = pickNewerWriteback(mergedWriteback, artifactWriteback);
+    state.writeback = mergedWriteback;
+    reconcileWritebackNotes(state, artifactRevision);
     bridge = {
       artifact,
       artifactUrl,
@@ -291,6 +504,8 @@
         return () => listeners.delete(callback);
       },
       submitBatch,
+      requestApply,
+      requestUndo,
     };
     try {
       app = createReviewApp(root, bridge);
@@ -317,6 +532,7 @@
     if (message.type === 'init') { boot(message); return; }
     if (!initialized) return;
     if (message.type === 'submit-result') { onSubmitResult(message); return; }
+    if (message.type === 'writeback-result') { onWritebackResult(message); return; }
     if (message.type === 'sync' && app && message.artifactId === artifactId && message.sessionId === sessionId) {
       app.applyParentSync(message.payload || message);
     }

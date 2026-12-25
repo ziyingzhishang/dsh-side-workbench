@@ -1,6 +1,6 @@
 # @local/dsh-review-workbench · 共享案台评审工作台
 
-在 DSH 的单窗界面里，对当前共享成果逐条批注、按批提交、接收 AI 回执并确认或重新打开批注。它是 M5d 隔离原型的生产包：右栏承载评审页，主窗仍承载会话与真实输入区；不另起窗口、不另起服务，也不改写成果源文件。
+在 DSH 的单窗界面里，对当前共享成果逐条批注、按批提交、接收 AI 回执并确认或重新打开批注。它是 M5d 隔离原型的生产包：右栏承载评审页，主窗仍承载会话与真实输入区；不另起窗口、不另起服务。写回只针对用户逐条确认的入口 HTML 精确改动，不自动改稿、不修改引用资源。
 
 当前版本 `0.1.0`，依赖同一 DSH 进程内已加载的 `@local/dsh-workbench`。已验证环境为 macOS、DSH Desktop `0.4.0-alpha.1`、Node.js 24。
 
@@ -17,8 +17,8 @@
 
   只接受当前批次与当前批注的 `noteId`；省略 `batchId` 时，`noteId` 必须全部属于本批。没有 JSON 时兼容逐行 `[NOTE:n-1-1] 回应`。普通回答、其他批次或未知编号不会生成回执卡；真实模型请求失败会显示错误态，不伪造回执。
 - **确认与重新打开**：「确认解决」把批注切到 `resolved` 并同步批次条；「重新打开」回到待确认并保留 AI 回应。只有仍为草稿的批注会进入待发送集合。
-- **只读保护**：插件不注册文件写工具、不修改成果 HTML。自动改稿和文件写回尚不在本包范围。
-- **状态边界**：批注与回执保存在当前页面的会话内存和父端缓存中；评审壳整帧重载后可由父端缓存恢复。完整退出 DSH 后不会恢复评审草稿、批次或回执；跨版本/跨会话持久化尚未实现。
+- **精确写回与撤销（M6a）**：插件不注册任意文件写工具，只经 `@local/dsh-workbench` 的 `writeback/apply` / `writeback/undo` 路由写回当前成果的入口 HTML。写回按 `oldText→newText` 精确替换，逐条由用户点「应用此建议」触发，不自动应用、不调用 AI；撤销只针对最近一次成功写回，凭据跨完整重启持久化。成果已变化时服务端拒绝写回，UI 显示冲突但不提供自动重试。同批仍 `ready` 但 `baseRevision` 落后于当前修订的建议会提示「此建议基于旧修订」；提示不改状态、不替代服务端 CAS，撤销使修订回退后自动消失。
+- **状态边界**：批注与回执保存在当前页面的会话内存和父端缓存中；评审壳整帧重载后可由父端缓存恢复，完整退出 DSH 后不会恢复评审草稿、批次或回执。写回凭据（最近一次 applied/undone 状态与修订）由 `@local/dsh-workbench` 的 Host 持久化，跨完整重启保留；跨会话/多成果的写回历史与批注持久化不在本包范围。
 
 ## 同源资源契约
 
@@ -87,7 +87,7 @@ npm test                                           # 根门禁：既有预览/�
 - Host：固定资源登记/卸载、`ctx.on('dispose')` 兼容、经 `M2Server` 同源提供资源时的 MIME/CSP/HEAD、错误 Host、未登记名称、路径穿越及 realpath 逃逸拒绝；
 - 构建：`client.js` 与 `review-assets/` 全部与当前源文件一致。
 
-真实桌面接线及跨帧验证见 [M5e 生产接线报告](../../docs/m5e-production-wiring-report.md)；当前桌面 GUI 的真实模型回执、确认与重开见 [M5e 真机复验](../../docs/m5e-real-gui-verification.md)。真机验收脚本和截图在 [`docs/evidence/m5e`](../../docs/evidence/m5e) 与 [`docs/evidence/m5e-real-gui`](../../docs/evidence/m5e-real-gui)，脚本不是包级测试的依赖。
+真实桌面接线及跨帧验证见 [M5e 生产接线报告](../../docs/m5e-production-wiring-report.md)；当前桌面 GUI 的真实模型回执、确认与重开见 [M5e 真机复验](../../docs/m5e-real-gui-verification.md)。M6a 的隔离真实模型复验（真实回执 → 写回 → 冲突 → 撤销 → 重启，35/35）见 [M6a 验收记录](../../docs/m6a-acceptance-report.md)。真机验收脚本和截图在 [`docs/evidence/m5e`](../../docs/evidence/m5e) 与 [`docs/evidence/m5e-real-gui`](../../docs/evidence/m5e-real-gui)，脚本不是包级测试的依赖。
 
 ## 故障排查
 

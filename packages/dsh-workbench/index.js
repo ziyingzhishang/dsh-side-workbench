@@ -6,7 +6,7 @@
  *  - 无 storageDomain（旧离线集成/vitest 假上下文）：回退 M1 原实现，不静默丢持久性
  *
  * 路由：/api/dsh-workbench/m2/{state,entry,select,activate,remove,target/inserted,
- *       target/clear,open/ack,applied,retry,repair}
+ *       target/clear,open/ack,applied,retry,repair,writeback/apply,writeback/undo}
  * 工具：workbench_present / workbench_context
  * ========================================================================== */
 
@@ -17,6 +17,7 @@ import { M2Manager, M2_HOST_CODES } from './lib/m2-manager.js';
 import { M2Server } from './lib/m2-server.js';
 import { defineTool, textContent } from './lib/define-tool.js';
 import { ERROR_CODES, WorkbenchError } from '../workbench-core/index.js';
+import { WRITEBACK_CODES } from './lib/m6-writeback.js';
 import * as m1 from './index-m1.js';
 
 export const name = 'dsh-workbench';
@@ -24,6 +25,8 @@ export const inject = ['tools', 'connection', 'systemPrompt', 'storageDomain', '
 
 const API = '/api/dsh-workbench/m2';
 const BODY_LIMIT = 16 * 1024;
+// 写回 edits 上限 192k 字符（UTF-8 下可能 3 字节/字符），单独放宽到 1MiB 且只对 writeback/apply 生效。
+const WRITEBACK_BODY_LIMIT = 1024 * 1024;
 const DEFAULT_PORT = 45831;
 export const M2_ENTRY_SESSION_UNAVAILABLE = 'SESSION_UNAVAILABLE';
 
@@ -41,6 +44,13 @@ const HTTP_BY_CODE = {
   [M2_HOST_CODES.STORAGE_UNAVAILABLE]: 503,
   [M2_HOST_CODES.STORAGE_WRITE]: 500,
   [M2_HOST_CODES.HOST_UNAVAILABLE]: 503,
+  [WRITEBACK_CODES.INVALID_EDITS]: 400,
+  [WRITEBACK_CODES.BASE_STALE]: 409,
+  [WRITEBACK_CODES.UNSUPPORTED_ENCODING]: 415,
+  [WRITEBACK_CODES.BASE_SNAPSHOT_MISSING]: 409,
+  [WRITEBACK_CODES.NO_UNDO]: 409,
+  [WRITEBACK_CODES.CONFLICT]: 409,
+  [WRITEBACK_CODES.IO]: 500,
   [M2_ENTRY_SESSION_UNAVAILABLE]: 404,
   PAYLOAD_TOO_LARGE: 413,
   INVALID_JSON: 400,
@@ -96,10 +106,10 @@ export function apply(ctx) {
     const code = err && err.code ? err.code : 'INTERNAL';
     return json({ ok: false, error: { code, message: err && err.message ? err.message : String(err) } }, HTTP_BY_CODE[code] || 500);
   };
-  const parseBody = async (request) => {
+  const parseBody = async (request, limit = BODY_LIMIT) => {
     let text;
     try { text = await request.text(); } catch { return { error: { code: 'INVALID_JSON', message: '请求体必须是 JSON' } }; }
-    if (Buffer.byteLength(text, 'utf8') > BODY_LIMIT) return { error: { code: 'PAYLOAD_TOO_LARGE', message: '请求体超过 16KiB' } };
+    if (Buffer.byteLength(text, 'utf8') > limit) return { error: { code: 'PAYLOAD_TOO_LARGE', message: `请求体超过 ${Math.floor(limit / 1024)}KiB` } };
     try { return { body: JSON.parse(text) }; } catch { return { error: { code: 'INVALID_JSON', message: '请求体必须是 JSON' } }; }
   };
   const needSession = (b) => typeof b.sessionId === 'string' && b.sessionId.length > 0;
@@ -111,8 +121,8 @@ export function apply(ctx) {
     return json({ ok: true, state: manager.state(sessionId) }, 200);
   };
 
-  const post = (handler) => async (request) => {
-    const parsed = await parseBody(request);
+  const post = (handler, limit = BODY_LIMIT) => async (request) => {
+    const parsed = await parseBody(request, limit);
     if (parsed.error) return json({ ok: false, error: parsed.error }, HTTP_BY_CODE[parsed.error.code] || 400);
     const b = parsed.body && typeof parsed.body === 'object' ? parsed.body : {};
     if (!needSession(b)) return json({ ok: false, error: { code: ERROR_CODES.INVALID_ARGUMENT, message: '缺少 sessionId' } }, 400);
@@ -174,6 +184,16 @@ export function apply(ctx) {
   const repairHandler = post(async (b) => {
     await manager.repairStorage();
     return json({ ok: true, state: manager.state(b.sessionId) }, 200);
+  });
+  const applyWritebackHandler = post(async (b) => {
+    if (typeof b.artifactId !== 'string' || !b.artifactId) return json({ ok: false, error: { code: ERROR_CODES.INVALID_ARGUMENT, message: '缺少 artifactId' } }, 400);
+    const r = await manager.applyWriteback(b.sessionId, b.artifactId, { baseRevision: b.baseRevision, edits: b.edits, noteId: b.noteId });
+    return json({ ok: true, ...r }, 200);
+  }, WRITEBACK_BODY_LIMIT);
+  const undoWritebackHandler = post(async (b) => {
+    if (typeof b.artifactId !== 'string' || !b.artifactId) return json({ ok: false, error: { code: ERROR_CODES.INVALID_ARGUMENT, message: '缺少 artifactId' } }, 400);
+    const r = await manager.undoWriteback(b.sessionId, b.artifactId, { writebackId: b.writebackId });
+    return json({ ok: true, ...r }, 200);
   });
 
   ctx.tools.register(defineTool({
@@ -258,6 +278,8 @@ export function apply(ctx) {
     reg('remove', ['POST'], removeHandler);
     reg('retry', ['POST'], retryHandler);
     reg('repair', ['POST'], repairHandler);
+    reg('writeback/apply', ['POST'], applyWritebackHandler);
+    reg('writeback/undo', ['POST'], undoWritebackHandler);
 
     void (async () => {
       try {

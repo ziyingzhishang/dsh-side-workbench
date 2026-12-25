@@ -26,9 +26,11 @@ test('批次消息包含准确标记、成果身份、锚点和每条批注', ()
   assert.ok(message.includes('- noteId=n-1-1 | anchor=body > header > h1（h1 · 标题）'));
   assert.ok(message.includes('- noteId=n-1-2 | anchor=#cta（button · 主按钮）'));
   assert.ok(message.includes('  批注：不够醒目。\n  请提高对比。'));
-  assert.ok(message.endsWith('[[/M5D_BATCH]]\n\n请仅输出一个 JSON 代码块，不要输出其他文字。格式：\n```json\n'
-    + '{"batchId":"b-7","items":[{"noteId":"n-1-1","reply":"对这条批注的回应或改动说明","needsConfirmation":true}]}'
-    + '\n```\n要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。'));
+  assert.ok(message.includes('```json\n{"batchId":"b-7","items":[{"noteId":"n-1-1","reply":"对这条批注的回应或改动说明","needsConfirmation":true,"change":'));
+  assert.ok(message.includes('"oldText":"入口 HTML 中需改写的原文（必须精确唯一匹配）"'));
+  assert.ok(message.includes('"newText":"改写后的文字"'));
+  assert.ok(message.includes('要求：每个 noteId 必须原样返回'));
+  assert.ok(message.includes('needsConfirmation 固定为 true'));
 });
 
 test('批次标记按完整批次号匹配，不把 b-1 命中到 b-10', () => {

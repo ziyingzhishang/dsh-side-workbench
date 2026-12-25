@@ -18,6 +18,7 @@ function createReviewApp(root, bridge) {
 
   const STATUS_LABEL = { draft: '待发送', sending: '提交中', sent: '待回应', waiting: '待确认', resolved: '已解决' };
   const SUMMARY_LABEL = { draft: '待发送', sending: '提交中', sent: '待回应', waiting: '待确认', resolved: '已解决' };
+  const CHANGE_STATUS_LABEL = { ready: '待应用', applying: '应用中', applied: '已应用', conflict: '有冲突', error: '应用失败' };
 
   let announceTimer = 0;
   let state = bridge.getState();
@@ -192,6 +193,7 @@ function createReviewApp(root, bridge) {
           </div>
           <div class="review-toolbar__right">
             <span class="version-pill" id="versionPill">当前修订</span>
+            <button type="button" class="mode-pill" id="undoWritebackBtn" data-action="undo-writeback" hidden title="撤销最近一次写回，恢复原入口 HTML"><i aria-hidden="true"></i><span>撤销最近一次写回</span></button>
             <button type="button" class="mode-pill" id="markModeToggle" data-action="toggle-mark-mode" aria-pressed="true" title="开启时点击成果元素会创建批注；关闭后可正常操作成果"><i aria-hidden="true"></i><span id="markModeLabel">批注模式</span></button>
           </div>
         </div>
@@ -489,6 +491,49 @@ function createReviewApp(root, bridge) {
     return '';
   }
 
+  function changeHtml(note) {
+    if (!note.change) return '';
+    const edits = Array.isArray(note.change.edits) ? note.change.edits : [];
+    if (!edits.length) return '';
+    const status = note.changeStatus || 'ready';
+    const label = CHANGE_STATUS_LABEL[status] || CHANGE_STATUS_LABEL.ready;
+    // 仅作展示层的「基于旧修订」提示，不改写权威 changeStatus，也不放宽服务端 CAS。
+    // 应用成功后，其它同批 suggestion 的 baseRevision 已落后；撤销后 currentRevision 回到旧值，提示自动消失。
+    const staleBase = isChangeBasedOnOldRevision(note, getState().currentRevision);
+    const staleNote = staleBase
+      ? '<p class="change-card__stale" role="status">此建议基于旧修订：成果已更新，应用可能因版本冲突被拒绝。可撤销最近一次写回后重试，或重新提交批注获取新建议。</p>'
+      : '';
+    const items = edits.map((edit) => {
+      const oldText = escapeHtml(typeof edit.oldText === 'string' ? edit.oldText : '');
+      const newText = escapeHtml(typeof edit.newText === 'string' ? edit.newText : '');
+      return `<li class="change-edit"><span class="change-edit__old">${oldText}</span><span class="change-edit__arrow" aria-hidden="true">→</span><span class="change-edit__new">${newText}</span></li>`;
+    }).join('');
+    const message = note.changeMessage ? `<p class="change-card__message" role="status">${escapeHtml(note.changeMessage)}</p>` : '';
+    const revShort = note.appliedRevision ? note.appliedRevision.replace(/^rv-/, '').slice(0, 8) : '';
+    const meta = status === 'applied'
+      ? `<span class="change-card__rev">已写回 新修订 ${revShort} · 可撤销最近一次</span>`
+      : (note.appliedRevision ? `<span class="change-card__rev">已写回 ${escapeHtml(note.appliedRevision)}</span>` : '');
+    let actions = '';
+    if (status === 'ready') {
+      actions = `<button type="button" class="btn btn--primary btn--small" data-action="apply-change" data-note-id="${note.id}" aria-label="应用批注 ${note.number} 的改稿建议">应用此建议</button>`;
+    } else if (status === 'applying') {
+      actions = `<button type="button" class="btn btn--primary btn--small" disabled aria-label="正在应用改稿建议">应用中…</button>`;
+    } else if (status === 'error') {
+      actions = `<button type="button" class="btn btn--primary btn--small" data-action="apply-change" data-note-id="${note.id}" aria-label="重试应用批注 ${note.number} 的改稿建议">重试应用此建议</button>`;
+    }
+    return `<div class="change-card${staleBase ? ' change-card--stale' : ''}" data-status="${status}" data-revision-stale="${staleBase ? 'true' : 'false'}">
+      <div class="change-card__head">
+        <span class="change-card__title" aria-hidden="true">改稿建议</span>
+        <span class="change-status change-status--${status}">${escapeHtml(label)}</span>
+      </div>
+      ${message}
+      ${staleNote}
+      <ul class="change-edit-list">${items}</ul>
+      ${meta}
+      ${actions ? `<div class="change-card__actions">${actions}</div>` : ''}
+    </div>`;
+  }
+
   function renderNotes(previousListScroll = 0) {
     const s = getState();
     const notes = sortedNotes();
@@ -509,7 +554,7 @@ function createReviewApp(root, bridge) {
       const selected = note.id === s.selectedId;
       const editing = note.id === s.editingId;
       const body = editing ? editorHtml(note)
-        : `<p class="note-card__comment">${textHtml(note.comment)}</p>${replyHtml(note)}${actionsHtml(note)}`;
+        : `<p class="note-card__comment">${textHtml(note.comment)}</p>${replyHtml(note)}${changeHtml(note)}${actionsHtml(note)}`;
       return `<li class="note-card${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}" data-note-id="${note.id}" data-focus-key="note-${note.id}" data-status="${note.status}" data-number="${note.number}" data-target-id="${note.targetId}" ${selected ? ' aria-current="true"' : ''} tabindex="-1">
         <div class="note-card__head">
           <span class="note-number">${note.number}</span>
@@ -629,6 +674,16 @@ function createReviewApp(root, bridge) {
     } catch { /* ignore */ }
   }
 
+  function renderUndo() {
+    const btn = byId('undoWritebackBtn');
+    if (!btn) return;
+    const wb = getState().writeback;
+    const can = Boolean(wb && wb.canUndo && wb.last && wb.last.id);
+    btn.hidden = !can;
+    btn.disabled = !can;
+    if (can) btn.setAttribute('aria-label', '撤销最近一次写回，恢复原入口 HTML');
+  }
+
   function renderAll() {
     if (destroyed) return;
     const snapshot = captureFocus();
@@ -637,6 +692,7 @@ function createReviewApp(root, bridge) {
     renderNotes(railScroll);
     renderComposer();
     renderBatchBar();
+    renderUndo();
     restoreFocus(snapshot);
   }
 
@@ -763,6 +819,20 @@ function createReviewApp(root, bridge) {
     announce(`批注 ${note.number} 已重新打开，回到待你确认`);
   }
 
+  function applyChange(noteId) {
+    const note = getNote(noteId);
+    if (!note || !note.change || note.changeStatus === 'applying') return;
+    bridge.requestApply(noteId);
+    announce(`批注 ${note.number} 的改稿建议已提交，将只改入口 HTML，可撤销`);
+  }
+
+  function undoWriteback() {
+    const wb = getState().writeback;
+    if (!wb || !wb.canUndo || !wb.last || !wb.last.id) return;
+    bridge.requestUndo();
+    announce('已请求撤销最近一次写回，将恢复原入口 HTML');
+  }
+
   function handleAction(action, element) {
     const noteId = element.dataset.noteId;
     switch (action) {
@@ -776,6 +846,8 @@ function createReviewApp(root, bridge) {
       case 'delete-note': if (noteId) deleteNote(noteId); break;
       case 'resolve-note': if (noteId) resolveNote(noteId); break;
       case 'reopen-note': if (noteId) reopenNote(noteId); break;
+      case 'apply-change': if (noteId) applyChange(noteId); break;
+      case 'undo-writeback': undoWriteback(); break;
       case 'submit-batch': bridge.submitBatch(); break;
       case 'toggle-mark-mode': toggleMarkMode(); break;
       default: break;
@@ -1013,7 +1085,17 @@ function createReviewApp(root, bridge) {
           if (typeof patch.reply === 'string' && note.status !== 'draft') {
             note.reply = patch.reply; note.replyReceivedAt = new Date().toISOString(); changed = true;
           }
+          if (patch.change) { const ch = normalizeChangeField(patch.change); if (ch) { note.change = ch; changed = true; } }
+          if (['none', 'ready', 'applying', 'applied', 'conflict', 'error'].includes(patch.changeStatus)) { note.changeStatus = patch.changeStatus; changed = true; }
+          if (typeof patch.changeMessage === 'string') { note.changeMessage = patch.changeMessage.slice(0, 2000); changed = true; }
+          if (Object.prototype.hasOwnProperty.call(patch, 'appliedRevision')) { note.appliedRevision = typeof patch.appliedRevision === 'string' ? patch.appliedRevision : null; changed = true; }
+          if (Object.prototype.hasOwnProperty.call(patch, 'appliedAt')) { note.appliedAt = typeof patch.appliedAt === 'string' ? patch.appliedAt : null; changed = true; }
+          if (Object.prototype.hasOwnProperty.call(patch, 'writebackId')) { note.writebackId = typeof patch.writebackId === 'string' ? patch.writebackId : null; changed = true; }
         }
+      }
+      if (payload && payload.writeback && typeof payload.writeback === 'object') {
+        s.writeback = normalizeWriteback(payload.writeback);
+        changed = true;
       }
       if (changed) { s.submitting = false; bridge.touch(); }
     },

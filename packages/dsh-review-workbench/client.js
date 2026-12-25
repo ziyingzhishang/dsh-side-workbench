@@ -6,10 +6,59 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
 // M5d 批次消息协议：与 DOM/React 无关的纯函数，可单独在 Node 中做单测。
 // 用户消息包含 [[M5D_BATCH b-1]] … [[/M5D_BATCH]]，回复约定为一个带 batchId/items 的 JSON 对象。
+// M6a：回执可附加 change（改稿建议），逐条经用户确认后写回入口 HTML；见 normalizeChange。
 
 const BATCH_OPEN_PREFIX = '[[M5D_BATCH ';
 const BATCH_CLOSE = '[[/M5D_BATCH]]';
-const REPLY_SCHEMA_HINT = '{"batchId":"b-1","items":[{"noteId":"n-1-1","reply":"对这条批注的回应或改动说明","needsConfirmation":true}]}';
+const REPLY_SCHEMA_HINT = '{"batchId":"b-1","items":[{"noteId":"n-1-1","reply":"对这条批注的回应或改动说明","needsConfirmation":true,"change":{"baseRevision":"rv-<64位hex>","edits":[{"oldText":"入口 HTML 中需改写的原文（必须精确唯一匹配）","newText":"改写后的文字"}]}}]}';
+
+/** 改稿建议的硬上限：防止单条回执携带超大或多到失控的改写。 */
+const CHANGE_LIMITS = { maxEdits: 8, maxOldChars: 64000, maxNewChars: 64000, maxTotalChars: 192000 };
+
+/** 当前修订号必须是 sha256 摘要的 rv-<64位hex>；与 Host 的 makeRevisionId 一致。 */
+function isValidBaseRevision(value) {
+  return typeof value === 'string' && /^rv-[0-9a-f]{64}$/.test(value);
+}
+
+/**
+ * 展示层判定：一条「待应用」建议是否基于旧修订。
+ * 只影响提示，不改写 changeStatus；服务端 CAS 仍然是最终裁决。
+ */
+function isChangeBasedOnOldRevision(note, currentRevision) {
+  if (!note || note.changeStatus !== 'ready' || !note.change || typeof note.change !== 'object') return false;
+  return isValidBaseRevision(note.change.baseRevision)
+    && isValidBaseRevision(currentRevision)
+    && note.change.baseRevision !== currentRevision;
+}
+
+/**
+ * 规范化一条改稿建议。返回 { baseRevision, edits:[{oldText,newText}] }，任一不合法则返回 null。
+ * 严格校验：对象/数组/字符串形状、单条与总长度、baseRevision 格式、至少一项实际有变化。
+ * 原始 baseRevision 缺失或非法时用 fallbackBaseRevision 补；fallback 也非法则拒绝。
+ */
+function normalizeChange(raw, fallbackBaseRevision) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!Array.isArray(raw.edits)) return null;
+  if (raw.edits.length === 0 || raw.edits.length > CHANGE_LIMITS.maxEdits) return null;
+  const baseRevision = isValidBaseRevision(raw.baseRevision)
+    ? raw.baseRevision
+    : isValidBaseRevision(fallbackBaseRevision) ? fallbackBaseRevision : null;
+  if (!baseRevision) return null;
+  const edits = [];
+  let total = 0;
+  for (const edit of raw.edits) {
+    if (!edit || typeof edit !== 'object' || Array.isArray(edit)) return null;
+    if (typeof edit.oldText !== 'string' || edit.oldText.length === 0) return null;
+    if (edit.oldText.length > CHANGE_LIMITS.maxOldChars) return null;
+    if (typeof edit.newText !== 'string') return null;
+    if (edit.newText.length > CHANGE_LIMITS.maxNewChars) return null;
+    total += edit.oldText.length + edit.newText.length;
+    if (total > CHANGE_LIMITS.maxTotalChars) return null;
+    edits.push({ oldText: edit.oldText, newText: edit.newText });
+  }
+  if (!edits.some((edit) => edit.oldText !== edit.newText)) return null;
+  return { baseRevision, edits };
+}
 
 function batchOpen(batchId) {
   return BATCH_OPEN_PREFIX + batchId + ']]';
@@ -20,10 +69,12 @@ function buildBatchMessage(batchId, notes, options = {}) {
   const artifact = options.artifact && typeof options.artifact === 'object' ? options.artifact : {};
   const title = options.title || artifact.title || '当前成果';
   const entryName = options.entryName || artifact.entryName || '';
+  const baseRevision = isValidBaseRevision(options.baseRevision) ? options.baseRevision : null;
   const lines = [];
   lines.push(batchOpen(batchId));
   lines.push(`共享案台 · 第 ${batchNumber} 批成果评审，共 ${notes.length} 条批注。请逐条处理，不要遗漏 noteId。`);
   lines.push(`成果：${title}${entryName ? `（${entryName}）` : ''}`);
+  if (baseRevision) lines.push(`当前修订：${baseRevision}（改写建议仅针对此修订的入口 HTML）`);
   lines.push('');
   lines.push('批注清单：');
   for (const note of notes) {
@@ -36,9 +87,11 @@ function buildBatchMessage(batchId, notes, options = {}) {
   lines.push('');
   lines.push('请仅输出一个 JSON 代码块，不要输出其他文字。格式：');
   lines.push('```json');
-  lines.push(REPLY_SCHEMA_HINT.replace('b-1', batchId).replace('n-1-1', notes[0] ? notes[0].id : 'n-1-1'));
+  let schemaHint = REPLY_SCHEMA_HINT.replace('b-1', batchId).replace('n-1-1', notes[0] ? notes[0].id : 'n-1-1');
+  if (baseRevision) schemaHint = schemaHint.replace('rv-<64位hex>', baseRevision);
+  lines.push(schemaHint);
   lines.push('```');
-  lines.push('要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。');
+  lines.push('要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。若某条批注确实需要改稿，才在对应 item 里加 change：baseRevision 固定为上面的当前修订；edits 中的 oldText 必须与入口 HTML 中的原文精确且唯一匹配，newText 为改写后的文字；仅建议必要改稿，不得直接修改任何文件，只支持改写入口 HTML（不支持 CSS/JS/资源），无改稿则省略 change 字段，应用前由用户逐条确认。');
   return lines.join('\n');
 }
 
@@ -75,7 +128,7 @@ function balancedJsonCandidates(text) {
   return out;
 }
 
-function normalizeItems(items, batchId, allowedNoteIds) {
+function normalizeItems(items, batchId, allowedNoteIds, fallbackBaseRevision) {
   const result = [];
   if (!Array.isArray(items)) return result;
   const allowed = new Set(allowedNoteIds || []);
@@ -85,18 +138,23 @@ function normalizeItems(items, batchId, allowedNoteIds) {
     if (!noteId) continue;
     if (allowed.size && !allowed.has(noteId)) continue;
     const reply = typeof item.reply === 'string' ? item.reply.trim() : '';
-    result.push({ noteId, reply, needsConfirmation: item.needsConfirmation !== false });
+    const entry = { noteId, reply, needsConfirmation: item.needsConfirmation !== false };
+    const change = normalizeChange(item.change, fallbackBaseRevision);
+    if (change) entry.change = change;
+    result.push(entry);
   }
   return result;
 }
 
 /**
  * 从一段助手文本中解析属于 batch 的回执。
- * 主格式：{"batchId":"b-1","items":[{"noteId":"n-1-1","reply":"..."}]}
+ * 主格式：{"batchId":"b-1","items":[{"noteId":"n-1-1","reply":"...","change":{...}}]}
  * 容错：模型省略 batchId，但 items 中 noteId 全属于本批；或模型把 JSON 放进 Markdown code fence。
+ * 第 4 参 opts.baseRevision 作为 change 缺失 baseRevision 时的兜底修订。
  */
-function parseReplyItems(text, batchId, allowedNoteIds = []) {
+function parseReplyItems(text, batchId, allowedNoteIds = [], opts = {}) {
   const source = String(text || '');
+  const fallbackBaseRevision = opts && typeof opts.baseRevision === 'string' ? opts.baseRevision : null;
   const merged = new Map();
   for (const candidate of balancedJsonCandidates(source)) {
     let parsed;
@@ -104,7 +162,7 @@ function parseReplyItems(text, batchId, allowedNoteIds = []) {
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.items)) continue;
     const hasBatch = typeof parsed.batchId === 'string' && parsed.batchId.trim().length > 0;
     if (hasBatch && parsed.batchId.trim() !== batchId) continue;
-    const normalized = normalizeItems(parsed.items, batchId, allowedNoteIds);
+    const normalized = normalizeItems(parsed.items, batchId, allowedNoteIds, fallbackBaseRevision);
     if (!normalized.length) continue;
     if (!hasBatch && allowedNoteIds && allowedNoteIds.length) {
       const allowed = new Set(allowedNoteIds);
@@ -208,6 +266,32 @@ function reviewVersionLabel(artifact) {
 function acceptReviewSnapshot(sessionId, artifactId, raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.notes) || !Array.isArray(raw.batches)) return;
   const snapshot = cloneReviewValue(raw);
+  // 父窗在写回成功后是 changeStatus/appliedRevision/writeback 的权威来源；旧 iframe 的
+  // 状态回传不能把已应用状态覆盖回 ready（防旧修订覆盖竞态）。
+  const existing = reviewCache.get(reviewKey(sessionId, artifactId));
+  if (existing && Array.isArray(existing.notes)) {
+    const prevById = new Map(existing.notes.filter((n) => n && n.id).map((n) => [n.id, n]));
+    snapshot.notes = snapshot.notes.map((incoming) => {
+      if (!incoming || typeof incoming !== 'object') return incoming;
+      const prev = prevById.get(incoming.id);
+      if (prev && prev.changeStatus === 'applied' && prev.appliedRevision && incoming.changeStatus !== 'applied') {
+        return {
+          ...incoming,
+          change: prev.change,
+          changeStatus: prev.changeStatus,
+          changeMessage: prev.changeMessage,
+          appliedRevision: prev.appliedRevision,
+          appliedAt: prev.appliedAt,
+          writebackId: prev.writebackId,
+        };
+      }
+      return incoming;
+    });
+    if (existing.writeback && existing.writeback.last && existing.writeback.last.id
+      && (!snapshot.writeback || !snapshot.writeback.last || !snapshot.writeback.last.id)) {
+      snapshot.writeback = existing.writeback;
+    }
+  }
   snapshot.sessionId = sessionId;
   snapshot.artifactId = artifactId;
   reviewCache.set(reviewKey(sessionId, artifactId), snapshot);
@@ -257,6 +341,134 @@ function markReviewSubmitFailed(sessionId, artifactId, batchId, error) {
     if (batch.noteIds.includes(note.id) && ['sending', 'sent'].includes(note.status)) note.status = 'draft';
   }
   reviewNotify();
+}
+
+async function reviewWritebackPost(url, body) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  let data = null;
+  try { data = await response.json(); } catch { data = null; }
+  if (!response.ok || !data || data.ok !== true) {
+    const error = data && data.error ? data.error : null;
+    const code = error && error.code ? error.code : '';
+    const message = error && error.message ? error.message : ('写回失败（HTTP ' + response.status + '）');
+    return { ok: false, error: message, errorCode: code };
+  }
+  return { ok: true, data };
+}
+
+function reviewM2Refresh() {
+  if (typeof window !== 'undefined') {
+    try { window.dispatchEvent(new CustomEvent('dsh-review-workbench:refresh-m2')); } catch { /* ignore */ }
+  }
+}
+
+async function handleReviewWritebackApply(data, source, origin, current) {
+  const requestId = typeof data.requestId === 'string' ? data.requestId : '';
+  const noteId = typeof data.noteId === 'string' ? data.noteId : '';
+  const reply = (payload) => {
+    try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'writeback-result', requestId, ...payload }, origin); }
+    catch (error) { console.error('[dsh-review-workbench] writeback-result post failed', error); }
+  };
+  if (!requestId || !noteId) { reply({ operation: 'apply', ok: false, noteId, error: '写回请求内容不完整' }); return; }
+  const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
+  const note = snapshot && snapshot.notes.find((item) => item.id === noteId);
+  if (!snapshot || !note || !note.change || !Array.isArray(note.change.edits) || !note.change.edits.length) {
+    reply({ operation: 'apply', ok: false, noteId, error: '该批注没有可应用的改稿建议，请重新载入' }); return;
+  }
+  const baseRevision = note.change.baseRevision;
+  const edits = note.change.edits;
+  try {
+    const result = await reviewWritebackPost('/api/dsh-workbench/m2/writeback/apply', {
+      sessionId: current.sessionId, artifactId: current.artifactId, noteId, baseRevision, edits,
+    });
+    if (!result.ok) {
+      const code = result.errorCode || '';
+      const changeStatus = (code === 'WRITEBACK_BASE_STALE' || code === 'WRITEBACK_CONFLICT') ? 'conflict' : 'error';
+      note.changeStatus = changeStatus;
+      note.changeMessage = result.error;
+      reviewNotify();
+      const patch = { noteId, changeStatus, changeMessage: note.changeMessage };
+      reply({ operation: 'apply', ok: false, noteId, error: result.error, errorCode: result.errorCode });
+      postReviewSync(current.sessionId, current.artifactId, { notes: [patch], writeback: snapshot.writeback });
+      return;
+    }
+    const revision = result.data && result.data.revision;
+    const writeback = result.data && result.data.writeback;
+    note.changeStatus = 'applied';
+    if (typeof revision === 'string') note.appliedRevision = revision;
+    note.appliedAt = new Date().toISOString();
+    note.writebackId = writeback && writeback.last ? writeback.last.id : null;
+    note.changeMessage = '已写回入口 HTML。';
+    if (writeback && typeof writeback === 'object') snapshot.writeback = writeback;
+    reviewNotify();
+    const patch = {
+      changeStatus: note.changeStatus,
+      changeMessage: note.changeMessage,
+      appliedRevision: note.appliedRevision,
+      appliedAt: note.appliedAt,
+      writebackId: note.writebackId,
+    };
+    reply({ operation: 'apply', ok: true, noteId, writeback, patch });
+    postReviewSync(current.sessionId, current.artifactId, { notes: [{ noteId, ...patch }], writeback: snapshot.writeback });
+    reviewM2Refresh();
+  } catch (error) {
+    const reason = String(error && error.message || error || '写回网络异常');
+    reply({ operation: 'apply', ok: false, noteId, error: reason, errorCode: '' });
+  }
+}
+
+async function handleReviewWritebackUndo(data, source, origin, current) {
+  const requestId = typeof data.requestId === 'string' ? data.requestId : '';
+  const writebackId = typeof data.writebackId === 'string' ? data.writebackId : '';
+  const reply = (payload) => {
+    try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'writeback-result', requestId, ...payload }, origin); }
+    catch (error) { console.error('[dsh-review-workbench] writeback-result post failed', error); }
+  };
+  if (!requestId || !writebackId) { reply({ operation: 'undo', ok: false, writebackId, error: '撤销请求内容不完整' }); return; }
+  const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
+  const wb = snapshot && snapshot.writeback;
+  if (!wb || !wb.last || wb.last.id !== writebackId) {
+    reply({ operation: 'undo', ok: false, writebackId, error: '没有可撤销的写回，可能已过期' }); return;
+  }
+  try {
+    const result = await reviewWritebackPost('/api/dsh-workbench/m2/writeback/undo', {
+      sessionId: current.sessionId, artifactId: current.artifactId, writebackId,
+    });
+    if (!result.ok) {
+      reply({ operation: 'undo', ok: false, writebackId, error: result.error, errorCode: result.errorCode });
+      return;
+    }
+    const writeback = result.data && result.data.writeback;
+    const noteId = wb.last.noteId;
+    const note = snapshot.notes.find((item) => item.id === noteId);
+    if (note) {
+      note.changeStatus = 'ready';
+      note.changeMessage = '已撤销上次写回，可重新应用。';
+      note.appliedRevision = null;
+      note.appliedAt = null;
+      note.writebackId = null;
+    }
+    if (writeback && typeof writeback === 'object') snapshot.writeback = writeback;
+    reviewNotify();
+    const patch = note ? {
+      noteId,
+      changeStatus: 'ready',
+      changeMessage: note.changeMessage,
+      appliedRevision: null,
+      appliedAt: null,
+      writebackId: null,
+    } : null;
+    reply({ operation: 'undo', ok: true, writebackId, writeback, patch });
+    if (patch) postReviewSync(current.sessionId, current.artifactId, { notes: [patch], writeback: snapshot.writeback });
+    reviewM2Refresh();
+  } catch (error) {
+    const reason = String(error && error.message || error || '撤销网络异常');
+    reply({ operation: 'undo', ok: false, writebackId, error: reason, errorCode: '' });
+  }
 }
 
 function isVisibleReviewNode(element) {
@@ -338,7 +550,25 @@ function syncReviewFrameFromDom(entry) {
       note.reply = item.reply || 'AI 已回应这条批注，但没有附带文字说明。';
       note.status = nextStatus;
       note.replyReceivedAt = new Date().toISOString();
-      patches.push({ noteId: note.id, status: 'waiting', reply: note.reply, replyReceivedAt: note.replyReceivedAt });
+      const patch = { noteId: note.id, status: 'waiting', reply: note.reply, replyReceivedAt: note.replyReceivedAt };
+      if (item.change) {
+        note.change = item.change;
+        note.changeStatus = 'ready';
+        note.changeMessage = '';
+        note.appliedRevision = null;
+        note.appliedAt = null;
+        note.writebackId = null;
+        patch.change = note.change;
+        patch.changeStatus = 'ready';
+        patch.changeMessage = '';
+        patch.appliedRevision = null;
+        patch.appliedAt = null;
+        patch.writebackId = null;
+      } else if (!note.change) {
+        note.changeStatus = 'none';
+        patch.changeStatus = 'none';
+      }
+      patches.push(patch);
     }
     latest.replyCount = found.size;
     const allReplied = latest.noteIds.every((noteId) => {
@@ -411,17 +641,25 @@ function useReviewM2State(sessionId) {
         const state = data && data.ok && data.state ? data.state : null;
         if (!state) return;
         const artifact = state.artifact || null;
-        const key = [artifact && artifact.id, artifact && artifact.revision, state.artifactUrl || '', state.currentId || ''].join('\u0000');
+        const wb = state.writeback || null;
+        const wbKey = wb && wb.last ? [wb.last.id, wb.last.status, wb.canUndo].join('\u0000') : '';
+        const key = [artifact && artifact.id, artifact && artifact.revision, state.artifactUrl || '', state.currentId || '', wbKey].join('\u0000');
         if (!alive || key === latestKey) return;
         latestKey = key;
-        setM2({ artifact, artifactUrl: typeof state.artifactUrl === 'string' ? state.artifactUrl : null });
+        setM2({ artifact, artifactUrl: typeof state.artifactUrl === 'string' ? state.artifactUrl : null, writeback: wb });
       } catch { /* 下一轮再试；无成果时保持空态 */ }
     };
     void load();
     timer = setInterval(load, 700);
     const onFocus = () => { void load(); };
+    const onRefresh = () => { void load(); };
     window.addEventListener('focus', onFocus);
-    return () => { alive = false; clearInterval(timer); window.removeEventListener('focus', onFocus); };
+    window.addEventListener('dsh-review-workbench:refresh-m2', onRefresh);
+    return () => {
+      alive = false; clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('dsh-review-workbench:refresh-m2', onRefresh);
+    };
   }, [sessionId]);
   return m2;
 }
@@ -432,12 +670,13 @@ function ReviewWorkbenchTab(props) {
   const m2 = useReviewM2State(props.sessionId);
   const artifact = (m2 && m2.artifact) || props.artifact || null;
   const artifactUrl = (m2 && m2.artifactUrl) || (typeof props.artifactUrl === 'string' ? props.artifactUrl : null);
+  const writeback = (m2 && m2.writeback) || null;
   const reviewSrc = React.useMemo(() => reviewUrlFor(artifactUrl), [artifactUrl]);
   const artifactId = artifact && typeof artifact.id === 'string' ? artifact.id : '';
   const frameRef = React.useRef(null);
   const [loadCount, setLoadCount] = React.useState(0);
-  const activeRef = React.useRef({ sessionId, artifact, artifactUrl, reviewSrc, artifactId });
-  activeRef.current = { sessionId, artifact, artifactUrl, reviewSrc, artifactId, inputActions: props.inputActions };
+  const activeRef = React.useRef({ sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback });
+  activeRef.current = { sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, inputActions: props.inputActions };
   useReviewVersion();
 
   React.useEffect(() => {
@@ -475,6 +714,8 @@ function ReviewWorkbenchTab(props) {
         return;
       }
       if (data.type === 'submit') { handleReviewSubmitRequest(data, event.source, origin, current); return; }
+      if (data.type === 'writeback-apply') { handleReviewWritebackApply(data, event.source, origin, current); return; }
+      if (data.type === 'writeback-undo') { handleReviewWritebackUndo(data, event.source, origin, current); return; }
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
@@ -483,19 +724,38 @@ function ReviewWorkbenchTab(props) {
   function sendReviewInit() {
     const current = activeRef.current;
     const frame = frameRef.current;
-    if (!current.reviewSrc || !frame || !frame.contentWindow) return;
+    if (!current.reviewSrc || !frame || !frame.contentWindow) return false;
     let origin;
-    try { origin = new URL(current.reviewSrc).origin; } catch { return; }
+    try { origin = new URL(current.reviewSrc).origin; } catch { return false; }
     const { sessionId: sid, artifact: art, artifactUrl: aurl, artifactId: aid } = current;
-    if (!art || !aurl) return;
+    if (!art || !aurl) return false;
     const contentUrl = artifactContentUrlFor(aurl, art);
-    if (!contentUrl) return;
+    if (!contentUrl) return false;
     const snapshot = getReviewSnapshot(sid, aid);
-    frame.contentWindow.postMessage({
+    const payload = {
       channel: REVIEW_CHANNEL, type: 'init', sessionId: sid,
       artifact: { id: art.id, title: art.title, entryName: art.entryName, revision: art.revision, type: art.type },
       artifactUrl: contentUrl, versionLabel: reviewVersionLabel(art), snapshot,
-    }, origin);
+    };
+    if (current.writeback && typeof current.writeback === 'object') payload.writeback = current.writeback;
+    frame.contentWindow.postMessage(payload, origin);
+    return true;
+  }
+
+  function reportReviewApplied() {
+    // 仅当 iframe 真正加载完成并成功收到 init 后回报已应用修订；
+    // 从 activeRef 同步取当前 revision/artifactId，避免旧异步回报覆盖当前状态。
+    const current = activeRef.current;
+    const { sessionId: sid, artifact: art, artifactId: aid } = current;
+    const revision = art && typeof art.revision === 'string' ? art.revision : '';
+    if (!sid || !aid || !revision) return;
+    fetch('/api/dsh-workbench/m2/applied', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: sid, artifactId: aid, revision }),
+    }).catch((error) => {
+      console.warn('[dsh-review-workbench] applied 回报失败（静默，不阻断查看）', error);
+    });
   }
 
   function handleReviewSubmitRequest(data, source, origin, current) {
@@ -540,7 +800,7 @@ function ReviewWorkbenchTab(props) {
       ? h('iframe', {
           ref: frameRef, key: reviewSrc + ':' + loadCount, src: reviewSrc, title: '评审工作台',
           'data-dsh-review-frame': 'true', 'data-dsh-review-artifact-id': artifactId,
-          onLoad: () => sendReviewInit(),
+          onLoad: () => { if (sendReviewInit()) reportReviewApplied(); },
           style: frameStyle,
         })
       : h('div', { 'data-dsh-review-empty': 'true', style: { display: 'flex', flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', padding: '20px', color: '#a8b1be', fontSize: '12px', textAlign: 'center' } },

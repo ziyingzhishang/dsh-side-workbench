@@ -1,0 +1,423 @@
+{
+  "startedAt": "2026-12-25T02:32:01.090Z",
+  "suite": "dsh-review-workbench M6a 当前模型验收（真实回执/写回/撤销/持久化）",
+  "ok": false,
+  "environment": {
+    "dshPort": 53833,
+    "wbPort": 53835,
+    "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6a-NfrADF/workspace",
+    "fixture": "review-fixture.html",
+    "style": "m6a-style.css",
+    "script": "m6a-app.js",
+    "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6a-NfrADF/home"
+  },
+  "origin": "http://127.0.0.1:53833",
+  "entry": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "presented": true,
+      "replaced": false,
+      "refocused": false,
+      "created": true,
+      "artifactId": "wb-defd74a4",
+      "title": "review-fixture.html",
+      "entry": "review-fixture.html",
+      "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+      "type": "html",
+      "adapterId": "html-direct",
+      "viewerId": "html-iframe",
+      "layout": "sidebar-right",
+      "revisionChanged": true
+    }
+  },
+  "sameOrigin": {
+    "href": "http://wb-defd74a4.localhost:53835/02dad8405532fbb0c28a38872cbce23141d611d7780d93e0/review-fixture.html?wb-shell=1",
+    "title": "M6a 真实成果夹具",
+    "headline": "季度增长复盘：把有效的方法留下来"
+  },
+  "chatAfterReply": {
+    "nodes": [
+      {
+        "kind": "user",
+        "text": "[[M5D_BATCH b-1]]\n共享案台 · 第 1 批成果评审，共 3 条批注。请逐条处理，不要遗漏 noteId。\n成果：review-fixture.html（review-fixture.html）\n当前修订：rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711（改写建议仅针对此修订的入口 HTML）\n\n批注清单：\n- noteId=n-1-1 | anchor=#headline（h1 · 季度增长复盘：把有效的方法留下来）\n  批注：主标题把结论藏在后半句，建议把行动主张提前。\n- noteId=n-1-2 | anchor=#cta（button · 查看下季度行动）\n  批注：行动按钮文案不够明确，第一眼不知道点下去发生什么。\n- noteId=n-1-3 | anchor=#metric（section · +37% 来自现有客户的复购增长，交付周期缩短是）\n  批注：增长口径需要说明，避免被误读为整体营收增长。\n[[/M5D_BATCH]]\n\n请仅输出一个 JSON 代码块，不要输出其他文字。格式：\n```json\n{\"batchId\":\"b-1\",\"items\":[{\"noteId\":\"n-1-1\",\"reply\":\"对这条批注的回应或改动说明\",\"needsConfirmation\":true,\"change\":{\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"edits\":[{\"oldText\":\"入口 HTML 中需改写的原文（必须精确唯一匹配）\",\"newText\":\"改写后的文字\"}]}}]}\n```\n要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。若某条批注确实需要改稿，才在对应 item 里加 change：baseRevision 固定为上面的当前修订；edits 中的 oldText 必须与入口 HTML 中的原文精确且唯一匹配，newText 为改写后的文字；仅建议必要改稿，不得直接修改任何文件，只支持改写入口 HTML（不支持 CSS/JS/资源），无改稿则省略 change 字段，应用前由用户逐条确认。\n10:32"
+      },
+      {
+        "kind": "turn-process",
+        "text": "已完成\n已完成，用时 10秒"
+      },
+      {
+        "kind": "context",
+        "text": ""
+      },
+      {
+        "kind": "context",
+        "text": ""
+      },
+      {
+        "kind": "context",
+        "text": ""
+      },
+      {
+        "kind": "assistant-step",
+        "text": ""
+      },
+      {
+        "kind": "tool-call",
+        "text": ""
+      },
+      {
+        "kind": "tool-call",
+        "text": ""
+      },
+      {
+        "kind": "assistant-step",
+        "text": ""
+      },
+      {
+        "kind": "tool-call",
+        "text": ""
+      },
+      {
+        "kind": "assistant-step",
+        "text": ""
+      },
+      {
+        "kind": "tool-call",
+        "text": ""
+      },
+      {
+        "kind": "assistant-step",
+        "text": ""
+      },
+      {
+        "kind": "assistant-step",
+        "text": "json\n{\"batchId\":\"b-1\",\"items\":[{\"noteId\":\"n-1-1\",\"reply\":\"已将行动主张“把有效的方法留下来”移到主标题最前面，使结论和行动方向抬头即可看到，原日期范围保持不变。\",\"needsConfirmation\":true,\"change\":{\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"edits\":[{\"oldText\":\"季度增长复盘：把有效的方法留下来\",\"newText\":\"把有效的方法留下来：季度增长复盘\"}]}},{\"noteId\":\"n-1-2\",\"reply\":\"已把按钮文案改为点明具体去向的“查看下季度行动计划”，让用户第一眼知道点击后查看的是什么内容。\",\"needsConfirmation\":true,\"change\":{\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"edits\":[{\"oldText\":\"查看下季度行动\",\"newText\":\"查看下季度行动计划\"}]}},{\"noteId\":\"n-1-3\",\"reply\":\"已在指标说明中补充口径：+37% 仅指现有客户复购金额的同比增长，并非整体营收增长，避免读者误读为整体营收增速。\",\"needsConfirmation\":true,\"change\":{\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"edits\":[{\"oldText\":\"来自现有客户的复购增长，交付周期缩短是主要驱动力。\",\"newText\":\"此处 +37% 仅指现有客户复购金额的同比增长，并非整体营收增长；交付周期缩短是主要驱动力。\"}]}}]}"
+      },
+      {
+        "kind": "turn-tail",
+        "text": "用量 99.1K tok\n10:32"
+      }
+    ],
+    "fixtureNodes": 0
+  },
+  "modelAfterReply": {
+    "sessionFiles": 1,
+    "requestConfigs": [],
+    "assistantTexts": []
+  },
+  "batchAfterReply": {
+    "id": "b-1",
+    "number": 1,
+    "noteIds": [
+      "n-1-1",
+      "n-1-2",
+      "n-1-3"
+    ],
+    "message": "[[M5D_BATCH b-1]]\n共享案台 · 第 1 批成果评审，共 3 条批注。请逐条处理，不要遗漏 noteId。\n成果：review-fixture.html（review-fixture.html）\n当前修订：rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711（改写建议仅针对此修订的入口 HTML）\n\n批注清单：\n- noteId=n-1-1 | anchor=#headline（h1 · 季度增长复盘：把有效的方法留下来）\n  批注：主标题把结论藏在后半句，建议把行动主张提前。\n- noteId=n-1-2 | anchor=#cta（button · 查看下季度行动）\n  批注：行动按钮文案不够明确，第一眼不知道点下去发生什么。\n- noteId=n-1-3 | anchor=#metric（section · +37% 来自现有客户的复购增长，交付周期缩短是）\n  批注：增长口径需要说明，避免被误读为整体营收增长。\n[[/M5D_BATCH]]\n\n请仅输出一个 JSON 代码块，不要输出其他文字。格式：\n```json\n{\"batchId\":\"b-1\",\"items\":[{\"noteId\":\"n-1-1\",\"reply\":\"对这条批注的回应或改动说明\",\"needsConfirmation\":true,\"change\":{\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"edits\":[{\"oldText\":\"入口 HTML 中需改写的原文（必须精确唯一匹配）\",\"newText\":\"改写后的文字\"}]}}]}\n```\n要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。若某条批注确实需要改稿，才在对应 item 里加 change：baseRevision 固定为上面的当前修订；edits 中的 oldText 必须与入口 HTML 中的原文精确且唯一匹配，newText 为改写后的文字；仅建议必要改稿，不得直接修改任何文件，只支持改写入口 HTML（不支持 CSS/JS/资源），无改稿则省略 change 字段，应用前由用户逐条确认。",
+    "status": "replied",
+    "error": "",
+    "replyCount": 0,
+    "createdAt": "2026-12-25T02:32:11.378Z",
+    "submittedAt": "2026-12-25T02:32:11.628Z",
+    "repliedAt": "2026-12-25T02:32:21.863Z",
+    "baseRevision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711"
+  },
+  "realReplies": [
+    {
+      "id": "n-1-1",
+      "status": "waiting",
+      "reply": "已将行动主张“把有效的方法留下来”移到主标题最前面，使结论和行动方向抬头即可看到，原日期范围保持不变。",
+      "changeStatus": "ready",
+      "change": {
+        "baseRevision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+        "edits": [
+          {
+            "oldText": "季度增长复盘：把有效的方法留下来",
+            "newText": "把有效的方法留下来：季度增长复盘"
+          }
+        ]
+      }
+    },
+    {
+      "id": "n-1-2",
+      "status": "waiting",
+      "reply": "已把按钮文案改为点明具体去向的“查看下季度行动计划”，让用户第一眼知道点击后查看的是什么内容。",
+      "changeStatus": "ready",
+      "change": {
+        "baseRevision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+        "edits": [
+          {
+            "oldText": "查看下季度行动",
+            "newText": "查看下季度行动计划"
+          }
+        ]
+      }
+    },
+    {
+      "id": "n-1-3",
+      "status": "waiting",
+      "reply": "已在指标说明中补充口径：+37% 仅指现有客户复购金额的同比增长，并非整体营收增长，避免读者误读为整体营收增速。",
+      "changeStatus": "ready",
+      "change": {
+        "baseRevision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+        "edits": [
+          {
+            "oldText": "来自现有客户的复购增长，交付周期缩短是主要驱动力。",
+            "newText": "此处 +37% 仅指现有客户复购金额的同比增长，并非整体营收增长；交付周期缩短是主要驱动力。"
+          }
+        ]
+      }
+    }
+  ],
+  "actionable": [
+    {
+      "id": "n-1-1",
+      "edits": [
+        {
+          "oldText": "季度增长复盘：把有效的方法留下来",
+          "newText": "把有效的方法留下来：季度增长复盘"
+        }
+      ]
+    },
+    {
+      "id": "n-1-2",
+      "edits": [
+        {
+          "oldText": "查看下季度行动",
+          "newText": "查看下季度行动计划"
+        }
+      ]
+    },
+    {
+      "id": "n-1-3",
+      "edits": [
+        {
+          "oldText": "来自现有客户的复购增长，交付周期缩短是主要驱动力。",
+          "newText": "此处 +37% 仅指现有客户复购金额的同比增长，并非整体营收增长；交付周期缩短是主要驱动力。"
+        }
+      ]
+    }
+  ],
+  "primary": {
+    "noteId": "n-1-1",
+    "edits": [
+      {
+        "oldText": "季度增长复盘：把有效的方法留下来",
+        "newText": "把有效的方法留下来：季度增长复盘"
+      }
+    ]
+  },
+  "secondary": {
+    "noteId": "n-1-2",
+    "edits": [
+      {
+        "oldText": "查看下季度行动",
+        "newText": "查看下季度行动计划"
+      }
+    ]
+  },
+  "expectedAfterPrimary": "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>M6a 真实成果夹具</title><link rel=\"stylesheet\" href=\"./m6a-style.css\"></head><body><main>\n<span class=\"kicker\">QUARTERLY REVIEW</span>\n<h1 id=\"headline\">把有效的方法留下来：季度增长复盘</h1>\n<p id=\"lede\">这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。</p>\n<button id=\"cta\" type=\"button\">查看下季度行动</button>\n<section id=\"metric\"><strong id=\"metric-number\">+37%</strong><p id=\"metric-note\">来自现有客户的复购增长，交付周期缩短是主要驱动力。</p></section>\n</main><script src=\"./m6a-app.js\"></script></body></html>",
+  "model": {
+    "sessionFiles": 2,
+    "requestConfigs": [],
+    "assistantTexts": []
+  },
+  "exceptions": [],
+  "consoleErrors": [],
+  "checks": [
+    {
+      "id": "A1",
+      "label": "真实 DSH 输入区 dock 挂载并绑定当前会话",
+      "pass": true,
+      "detail": "{\"session\":\"session-7cd18feb-32cb-4f7f-92bd-08d8f3ac15ad\",\"hasActions\":true,\"w\":505,\"h\":44}"
+    },
+    {
+      "id": "B1",
+      "label": "评审壳与真实成果同源并加载了带引用资源的 HTML",
+      "pass": true,
+      "detail": "{\"href\":\"http://wb-defd74a4.localhost:53835/02dad8405532fbb0c28a38872cbce23141d611d7780d93e0/review-fixture.html?wb-shell=1\",\"title\":\"M6a 真实成果夹具\",\"headline\":\"季度增长复盘：把有效的方法留下来\"}"
+    },
+    {
+      "id": "C1",
+      "label": "三条批注已创建并全部纳入本批",
+      "pass": true,
+      "detail": "{\"notes\":[{\"id\":\"n-1-1\",\"status\":\"draft\"},{\"id\":\"n-1-2\",\"status\":\"draft\"},{\"id\":\"n-1-3\",\"status\":\"draft\"}]}"
+    },
+    {
+      "id": "F1",
+      "label": "提交本批并捕获当前真实 baseRevision",
+      "pass": true,
+      "detail": "{\"batchId\":\"b-1\",\"status\":\"submitted\",\"noteIds\":[\"n-1-1\",\"n-1-2\",\"n-1-3\"],\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\"}"
+    },
+    {
+      "id": "R1",
+      "label": "当前桌面模型 foohoo/deepseek-v4-flash 实际发起并返回真实回复（非夹具）",
+      "pass": false,
+      "detail": "{\"requestConfigs\":[],\"fixtureNodes\":0,\"status\":\"replied\",\"error\":\"\"}"
+    },
+    {
+      "id": "R2",
+      "label": "真实回执按 noteId 映射到全部三条批注且不丢回执",
+      "pass": true,
+      "detail": "[{\"id\":\"n-1-1\",\"status\":\"waiting\",\"reply\":\"已将行动主张“把有效的方法留下来”移到主标题最前面，使结论和行动方向抬头即可看到，原日期范围保持不变。\",\"changeStatus\":\"ready\",\"hasChange\":true,\"edits\":[{\"oldText\":\"季度增长复盘：把有效的方法留下来\",\"newText\":\"把有效的方法留下来：季度增长复盘\"}]},{\"id\":\"n-1-2\",\"status\":\"waiting\",\"reply\":\"已把按钮文案改为点明具体去向的“查看下季度行动计划”，让用户第一眼知道点击后查看的是什么内容。\",\"changeStatus\":\"ready\",\"hasChange\":true,\"edits\":[{\"oldText\":\"查看下季度行动\",\"newText\":\"查看下季度行动计划\"}]},{\"id\":\"n-1-3\",\"status\":\"waiting\",\"reply\":\"已在指标说明中补充口径：+37% 仅指现有客户复购金额的同比增长，并非整体营收增长，避免读者误读为整体营收增速。\",\"changeStatus\":\"ready\",\"hasChange\":true,\"edits\":[{\"oldText\":\"来自现有客户的复购增长，交付周期缩短是主要驱动力。\",\"newText\":\"此处 +37% 仅指现有客户复购金额的同比增长，并非整体营收增长；交付周期缩短是主要驱动力。\"}]}]"
+    },
+    {
+      "id": "R3",
+      "label": "真实模型产出至少两条可用的精确改稿建议（供应用、冲突与撤销验证）",
+      "pass": true,
+      "detail": "{\"actionable\":[{\"id\":\"n-1-1\",\"edits\":[{\"oldText\":\"季度增长复盘：把有效的方法留下来\",\"newText\":\"把有效的方法留下来：季度增长复盘\"}]},{\"id\":\"n-1-2\",\"edits\":[{\"oldText\":\"查看下季度行动\",\"newText\":\"查看下季度行动计划\"}]},{\"id\":\"n-1-3\",\"edits\":[{\"oldText\":\"来自现有客户的复购增长，交付周期缩短是主要驱动力。\",\"newText\":\"此处 +37% 仅指现有客户复购金额的同比增长，并非整体营收增长；交付周期缩短是主要驱动力。\"}]}],\"count\":3}"
+    },
+    {
+      "id": "S2-1",
+      "label": "真实回执到达后不自动写文件（入口 HTML 字节未变）",
+      "pass": true,
+      "detail": "{\"unchanged\":true}"
+    },
+    {
+      "id": "S2-2",
+      "label": "仅带合法 change 的批注显示「应用此建议」按钮，无可应用建议的不显示",
+      "pass": true,
+      "detail": "{\"applyButtons\":[\"n-1-1\",\"n-1-2\",\"n-1-3\"],\"actionable\":[\"n-1-1\",\"n-1-2\",\"n-1-3\"],\"noChange\":[]}"
+    },
+    {
+      "id": "S2-3",
+      "label": "可应用建议的 changeStatus=ready；未带合法建议的为 none",
+      "pass": true,
+      "detail": "[{\"id\":\"n-1-1\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"\"},{\"id\":\"n-1-2\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"\"},{\"id\":\"n-1-3\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"\"}]"
+    },
+    {
+      "id": "S3-1",
+      "label": "真实点击应用后仅入口 HTML 按模型提供的精确 edits 变更（oldText→newText）",
+      "pass": true,
+      "detail": "{\"revision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"edits\":[{\"oldText\":\"季度增长复盘：把有效的方法留下来\",\"newText\":\"把有效的方法留下来：季度增长复盘\"}]}"
+    },
+    {
+      "id": "S3-2",
+      "label": "引用资源 style.css / app.js 字节保持不变",
+      "pass": true,
+      "detail": "{\"styleSame\":true,\"scriptSame\":true}"
+    },
+    {
+      "id": "S3-3",
+      "label": "写回后 revision 已更新且版本线立即出现新版本（无 pending：末版本修订=当前修订）",
+      "pass": true,
+      "detail": "{\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"newRevision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"versions\":[\"1:rv-b7286\",\"2:rv-67a0b\"]}"
+    },
+    {
+      "id": "S3-4",
+      "label": "UI 中该 note changeStatus=applied，另一条真实建议仍 ready",
+      "pass": true,
+      "detail": "[{\"id\":\"n-1-1\",\"status\":\"waiting\",\"changeStatus\":\"applied\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"changeMessage\":\"已写回入口 HTML。\"},{\"id\":\"n-1-2\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"\"},{\"id\":\"n-1-3\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"\"}]"
+    },
+    {
+      "id": "S3-5",
+      "label": "顶部出现「撤销最近一次写回」按钮（可见且可点）",
+      "pass": true,
+      "detail": "{\"undoBtn\":{\"hidden\":false,\"disabled\":false},\"writeback\":{\"canUndo\":true,\"last\":{\"id\":\"wbk-1579caec5c76a0a3b11e7b3c\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T02:32:22.437Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"status\":\"applied\",\"undoneAt\":null}}}"
+    },
+    {
+      "id": "S3-6",
+      "label": "已应用按钮消失，不可重复写回",
+      "pass": true,
+      "detail": "{\"applyButtons\":[\"n-1-2\",\"n-1-3\"]}"
+    },
+    {
+      "id": "S3-7",
+      "label": "旧 baseRevision 直接重放 apply 被服务拒绝（WRITEBACK_BASE_STALE）",
+      "pass": true,
+      "detail": "{\"status\":409,\"error\":{\"code\":\"WRITEBACK_BASE_STALE\",\"message\":\"baseRevision 与当前成果修订不符\"}}"
+    },
+    {
+      "id": "S3-8",
+      "label": "iframe 自动重载后父端 reviewCache 仍保留 applied 与 writeback",
+      "pass": true,
+      "detail": "{\"note\":\"applied\",\"writeback\":{\"canUndo\":true,\"last\":{\"id\":\"wbk-1579caec5c76a0a3b11e7b3c\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T02:32:22.437Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"status\":\"applied\",\"undoneAt\":null}}}"
+    },
+    {
+      "id": "S4-1",
+      "label": "外部写入被 watcher 观测，revision 已变化",
+      "pass": true,
+      "detail": "{\"externalRevision\":\"rv-5cb96d6a72d365c15c32dbd4d7ced963687793d4b72d6de3a633ddde93785e10\"}"
+    },
+    {
+      "id": "S4-2",
+      "label": "旧 baseRevision 应用被服务拒绝，UI 显示冲突且不丢批注/真实回执",
+      "pass": true,
+      "detail": "{\"id\":\"n-1-2\",\"status\":\"waiting\",\"changeStatus\":\"conflict\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"baseRevision 与当前成果修订不符\"}"
+    },
+    {
+      "id": "S4-3",
+      "label": "磁盘保持外部内容，不产生错误写回",
+      "pass": true,
+      "detail": "{\"diskKeepsExternal\":true}"
+    },
+    {
+      "id": "S5-1",
+      "label": "撤销后入口恢复为第一次写回前字节",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "id": "S5-2",
+      "label": "state.writeback.last.status===\"undone\" 且 canUndo=false",
+      "pass": true,
+      "detail": "{\"canUndo\":false,\"last\":{\"id\":\"wbk-1579caec5c76a0a3b11e7b3c\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T02:32:22.437Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"status\":\"undone\",\"undoneAt\":\"2026-12-25T02:32:26.142Z\"}}"
+    },
+    {
+      "id": "S5-3",
+      "label": "UI applied 状态回到 ready 且可重新应用（撤销按钮消失/禁用）",
+      "pass": true,
+      "detail": "{\"stateNotes\":[{\"id\":\"n-1-1\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"已撤销上次写回，可重新应用。\"},{\"id\":\"n-1-2\",\"status\":\"waiting\",\"changeStatus\":\"conflict\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"baseRevision 与当前成果修订不符\"},{\"id\":\"n-1-3\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"\"}],\"undoBtn\":{\"hidden\":true,\"disabled\":true},\"applyButtons\":[\"n-1-1\",\"n-1-3\"]}"
+    },
+    {
+      "id": "S5-4",
+      "label": "第二次直接 POST undo 返回 WRITEBACK_NO_UNDO",
+      "pass": true,
+      "detail": "{\"status\":409,\"error\":{\"code\":\"WRITEBACK_NO_UNDO\",\"message\":\"没有可撤销的写回\"}}"
+    },
+    {
+      "id": "S5-5",
+      "label": "撤销后文件权限保持不变",
+      "pass": true,
+      "detail": "{\"mode\":\"644\",\"baseMode\":\"644\"}"
+    },
+    {
+      "id": "S6-1",
+      "label": "重启前完成一次成功写回（canUndo=true，status=applied）",
+      "pass": true,
+      "detail": "{\"canUndo\":true,\"last\":{\"id\":\"wbk-a0cc7981a5a97b5d4ab95263\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T02:32:27.069Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"status\":\"applied\",\"undoneAt\":null}}"
+    },
+    {
+      "id": "S6-1b",
+      "label": "重启后 re-present 复用同一 artifactId",
+      "pass": true,
+      "detail": "{\"artifactId\":\"wb-defd74a4\",\"body\":{\"ok\":true,\"presented\":true,\"replaced\":false,\"refocused\":true,\"created\":false,\"artifactId\":\"wb-defd74a4\",\"title\":\"review-fixture.html\",\"entry\":\"review-fixture.html\",\"revision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"type\":\"html\",\"adapterId\":\"html-direct\",\"viewerId\":\"html-iframe\",\"layout\":\"sidebar-right\",\"revisionChanged\":false}}"
+    },
+    {
+      "id": "S6-2",
+      "label": "重启后 state.writeback 持久化（canUndo=true，last.status=applied，noteId/修订保留）",
+      "pass": true,
+      "detail": "{\"canUndo\":true,\"last\":{\"id\":\"wbk-a0cc7981a5a97b5d4ab95263\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T02:32:27.069Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"status\":\"applied\",\"undoneAt\":null}}"
+    },
+    {
+      "id": "S6-3",
+      "label": "重启后历史/版本线保留",
+      "pass": true,
+      "detail": "{\"versions\":6,\"history\":3,\"revision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\"}"
+    },
+    {
+      "id": "S6-4",
+      "label": "重启后评审工作台呈现可撤销态（canUndo=true + 撤销按钮可见）",
+      "pass": true,
+      "detail": "{\"undoBtn\":{\"hidden\":false,\"disabled\":false},\"writeback\":{\"canUndo\":true,\"last\":{\"id\":\"wbk-a0cc7981a5a97b5d4ab95263\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T02:32:27.069Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"status\":\"applied\",\"undoneAt\":null}}}"
+    },
+    {
+      "id": "S6-5",
+      "label": "重启后撤销成功：字节恢复、status=undone、canUndo=false",
+      "pass": true,
+      "detail": "{\"canUndo\":false,\"last\":{\"id\":\"wbk-a0cc7981a5a97b5d4ab95263\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T02:32:27.069Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-67a0b35ff02fb34feaf602074e9ee181637aafc7519da771010ca3743aac54a2\",\"status\":\"undone\",\"undoneAt\":\"2026-12-25T02:32:32.951Z\"}}"
+    }
+  ],
+  "finishedAt": "2026-12-25T02:32:33.477Z"
+}

@@ -5,7 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, statSync, lstatSync, realpathSync, watch } from 'node:fs';
 import { basename, dirname, extname, join, resolve, sep, relative } from 'node:path';
 import {
-  ERROR_CODES, WorkbenchError, makeRevisionId, isValidReceipt, cleanText, LIMITS,
+  ERROR_CODES, WorkbenchError, makeRevisionId, isValidRevisionId, isValidReceipt, cleanText, LIMITS,
   createSessionRecord, createWorkbenchRecord, createArtifactRecord, validateSessionRecord,
   validateWorkbenchRecord, makeTarget, newReceipt, buildM2Citation, publicTarget,
   M2_SCHEMA_VERSION, M2_MAX_WATCHERS, HTML_TYPE, HTML_ADAPTER_ID, HTML_VIEWER_ID, HTML_LAYOUT,
@@ -15,6 +15,10 @@ import {
   VERSION_POLICY, publicVersions, publicVersionPolicy, migrateHistoryToVersions,
   normalizeUnavailableReason, summarizeVersionChange,
 } from './m4-versions.js';
+import {
+  WRITEBACK_CODES, WRITEBACK_LIMITS, normalizeWritebackEdits, applyTextEdits,
+  encodeUtf8Strict, atomicReplaceEntry, publicWriteback, isValidWritebackId,
+} from './m6-writeback.js';
 
 const HTML_EXT = new Set(['.html', '.htm']);
 const MAX_WALK_DEPTH = 8;
@@ -1289,6 +1293,264 @@ export class M2Manager {
     });
   }
 
+  // ———————————————————— M6a 写回 / 撤销 ————————————————————
+
+  /** 读一次入口（bytes + mode），供写回前后复检与凭据捕获复用。 */
+  _readEntryForWriteback(pathReal, entryName) {
+    let st;
+    try { st = statSync(pathReal); } catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取入口权限失败：' + this._sanitizeFsError(err)); }
+    if (!st.isFile() || st.size === 0) throw new WorkbenchError(M2_HOST_CODES.INVALID_PATH, '入口不是非空普通文件');
+    let bytes;
+    try { bytes = readFileSync(pathReal); } catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取入口失败：' + this._sanitizeFsError(err)); }
+    return { bytes, mode: st.mode & 0o7777, entryName };
+  }
+
+  /**
+   * best-effort 回滚：把入口恢复为指定字节，并校验入口字节与目录修订是否回到 expectedRevision。
+   * 任一步失败都返回 false（不抛错），由调用方决定是否标记为「补偿失败」。
+   */
+  _restoreEntryBestEffort(pathReal, entryName, bytes, mode, expectedRevision) {
+    try { atomicReplaceEntry(pathReal, bytes, mode); }
+    catch { return false; }
+    try {
+      const entry = this._readEntryForWriteback(pathReal, entryName);
+      if (!entry.bytes.equals(bytes)) return false;
+      return this._measureRevision(pathReal).revision === expectedRevision;
+    } catch { return false; }
+  }
+
+  /**
+   * 精确写回当前成果入口：只改入口字节，不修改引用资源。
+   * 拒绝路径不改文件、不落凭据、不动共享 workbench（版本线/凭据）；
+   * 所有 workbench 变更都在写成功之后、在 structuredClone 上暂存，持久化成功后才注入内存。
+   */
+  async applyWriteback(sessionId, artifactId, input) {
+    this._requireDomain();
+    return this._run(async () => {
+      this._requireDomain();
+      const old = this._sessions.get(sessionId);
+      if (!old || !old.currentId) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '当前会话没有已呈报的成果');
+      if (artifactId !== old.currentId) throw new WorkbenchError(ERROR_CODES.TARGET_NOT_CURRENT, '只能对当前成果写回');
+      const session = structuredClone(old);
+      const artifact = session.artifacts[artifactId];
+      if (!artifact) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '未知成果');
+      const baseRevision = input && input.baseRevision;
+      if (typeof baseRevision !== 'string' || !isValidRevisionId(baseRevision)) {
+        throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '缺少或非法的 baseRevision');
+      }
+      const noteId = input && input.noteId;
+      if (typeof noteId !== 'string' || noteId.length === 0 || noteId.length > 128) {
+        throw new WorkbenchError(ERROR_CODES.INVALID_ARGUMENT, '缺少或非法的 noteId（1..128 字符）');
+      }
+      let edits;
+      try { edits = normalizeWritebackEdits(input && input.edits).edits; }
+      catch (err) { throw new WorkbenchError(err.code || WRITEBACK_CODES.INVALID_EDITS, err.message || 'edits 非法'); }
+      if (artifact.revision !== baseRevision) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, 'baseRevision 与当前成果修订不符');
+      const { pathReal } = this._checkArtifact(session, artifact);
+      let measured;
+      try { measured = this._measureRevision(pathReal); }
+      catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取成果目录失败：' + this._sanitizeFsError(err)); }
+      if (measured.revision !== baseRevision) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '成果文件已变化，baseRevision 过期');
+      const entryName = artifact.entryName;
+      const entry = measured.files.find((f) => f.rel === entryName) || null;
+      if (!entry) throw new WorkbenchError(WRITEBACK_CODES.IO, '未找到入口文件');
+      const beforeBytes = entry.content;
+      if (!Buffer.isBuffer(beforeBytes) || beforeBytes.length === 0 || beforeBytes.length > WRITEBACK_LIMITS.maxEntryBytes) {
+        throw new WorkbenchError(WRITEBACK_CODES.INVALID_EDITS, '入口文件超过写回上限');
+      }
+      try { encodeUtf8Strict(beforeBytes); }
+      catch (err) { throw new WorkbenchError(err.code || WRITEBACK_CODES.UNSUPPORTED_ENCODING, err.message || '入口内容不是合法 UTF-8'); }
+      let newText;
+      try { newText = applyTextEdits(beforeBytes.toString('utf8'), edits); }
+      catch (err) { throw new WorkbenchError(err.code || WRITEBACK_CODES.INVALID_EDITS, err.message || '编辑应用失败'); }
+      const newBytes = Buffer.from(newText, 'utf8');
+
+      const now = this._now();
+      const previousRevision = artifact.revision;
+      const previousEntryName = artifact.entryName;
+      const previousAt = artifact.revisionChangedAt;
+
+      // 写前二次复检：base 仍未变才允许写。
+      let recheck;
+      try { recheck = this._measureRevision(pathReal); }
+      catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '写回前复检失败：' + this._sanitizeFsError(err)); }
+      if (recheck.revision !== baseRevision) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '写回前成果文件再次变化，拒绝写入');
+
+      // 复检后、写入前再读一次入口，逐字节比对 beforeBytes，缩小 TOCTOU 窗口。
+      const entryRead = this._readEntryForWriteback(pathReal, entryName);
+      if (!entryRead.bytes.equals(beforeBytes)) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '写回前入口字节与快照不符，拒绝写入');
+      try { atomicReplaceEntry(pathReal, newBytes, entryRead.mode); }
+      catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '写回失败：' + this._sanitizeFsError(err)); }
+
+      let newMeasured;
+      try { newMeasured = this._measureRevision(pathReal); }
+      catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '写回后读取失败：' + this._sanitizeFsError(err)); }
+      const newRevision = newMeasured.revision;
+      const newEntry = newMeasured.files.find((f) => f.rel === entryName) || null;
+      if (!newEntry || !newEntry.content.equals(newBytes)) throw new WorkbenchError(WRITEBACK_CODES.IO, '写回后入口字节与预期不符');
+      if (newRevision === baseRevision) throw new WorkbenchError(WRITEBACK_CODES.INVALID_EDITS, '写回未产生修订变化');
+
+      artifact.revision = newRevision;
+      artifact.revisionChangedAt = now;
+
+      // 写成功之后才改 workbench：在克隆上暂存，持久化成功后再注入内存；失败不改共享 wb。
+      const wbOriginal = this._workbenches.get(artifactId);
+      const wb = wbOriginal ? structuredClone(wbOriginal) : null;
+      if (wb && this._updateHistoryAndVersions(wb, {
+        previousRevision, previousEntryName, previousAt, revision: newRevision, entryName, files: newMeasured.files, now,
+      })) { /* 版本线变更在克隆上暂存 */ }
+      if (wb && this._commitWorkbenchPending(wb, now)) { /* pending 立即提交 */ }
+
+      const writeback = {
+        id: 'wbk-' + randomBytes(12).toString('hex'),
+        noteId,
+        status: 'applied',
+        fromRevision: baseRevision,
+        toRevision: newRevision,
+        createdAt: new Date(now).toISOString(),
+        undoneAt: null,
+        entryName,
+        mode: entryRead.mode,
+        beforeBytes: beforeBytes.toString('base64'),
+      };
+      if (wb) { wb.writeback = { schemaVersion: 1, last: writeback }; }
+
+      validateSessionRecord(session);
+      if (wb) validateWorkbenchRecord(wb);
+
+      // 持久化阶段（入口已原子替换成功）：任一 _put 失败触发 best-effort 回滚，使磁盘回到写前一致状态。
+      let wbPut = false;
+      try {
+        if (wb) { await this._put('workbenches', artifactId, wb); wbPut = true; }
+        await this._put('sessions', sessionId, session);
+      } catch (persistErr) {
+        const entryRestored = this._restoreEntryBestEffort(pathReal, entryName, beforeBytes, entryRead.mode, baseRevision);
+        let wbRestored = !wbPut;
+        if (wbPut && wb) {
+          try { await this._put('workbenches', artifactId, structuredClone(wbOriginal)); wbRestored = true; }
+          catch { wbRestored = false; }
+        }
+        if (entryRestored && wbRestored) throw persistErr;
+        const why = [];
+        if (!entryRestored) why.push('入口未能恢复到写前字节/修订');
+        if (!wbRestored) why.push('workbenches 未能写回原值');
+        throw new WorkbenchError(
+          persistErr.code || M2_HOST_CODES.STORAGE_WRITE,
+          '写回入口已变更但补偿失败：' + why.join('；') + '（原始错误：' + (persistErr.message || httpSafeMessage(persistErr)) + '）',
+        );
+      }
+
+      this._sessions.set(sessionId, session);
+      if (wb) this._workbenches.set(artifactId, wb);
+      this._setAvailability(sessionId, artifactId, true, null, null);
+      const rt = this._ensureRuntime(sessionId);
+      rt.status = 'updating'; rt.error = null;
+      if (session.currentId === artifactId) rt.timing.stableAt = now;
+      this._bump(sessionId);
+      return { ok: true, artifactId, revision: newRevision, writeback: publicWriteback(wb ? wb.writeback : null) };
+    });
+  }
+
+  /** 撤销最近一次成功的写回：恢复 before 字节；只改入口文件，不修改引用资源。 */
+  async undoWriteback(sessionId, artifactId, input) {
+    this._requireDomain();
+    return this._run(async () => {
+      this._requireDomain();
+      const old = this._sessions.get(sessionId);
+      if (!old || !old.currentId) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '当前会话没有已呈报的成果');
+      if (artifactId !== old.currentId) throw new WorkbenchError(ERROR_CODES.TARGET_NOT_CURRENT, '只能撤销当前成果的写回');
+      const session = structuredClone(old);
+      const artifact = session.artifacts[artifactId];
+      if (!artifact) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '未知成果');
+      const wbOriginal = this._workbenches.get(artifactId);
+      const last = wbOriginal && wbOriginal.writeback && wbOriginal.writeback.last ? wbOriginal.writeback.last : null;
+      if (!last || last.status !== 'applied') throw new WorkbenchError(WRITEBACK_CODES.NO_UNDO, '没有可撤销的写回');
+      const writebackId = input && input.writebackId;
+      if (typeof writebackId !== 'string' || !isValidWritebackId(writebackId)) {
+        throw new WorkbenchError(WRITEBACK_CODES.NO_UNDO, '缺少或非法的 writebackId');
+      }
+      if (last.id !== writebackId) throw new WorkbenchError(WRITEBACK_CODES.NO_UNDO, 'writebackId 不匹配当前写回');
+      if (artifact.revision !== last.toRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '成果已变化，无法撤销');
+      const { pathReal } = this._checkArtifact(session, artifact);
+      let measured;
+      try { measured = this._measureRevision(pathReal); }
+      catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取成果目录失败：' + this._sanitizeFsError(err)); }
+      if (measured.revision !== last.toRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '成果文件已变化，撤销中止');
+      if (typeof last.beforeBytes !== 'string' || last.beforeBytes === '') {
+        throw new WorkbenchError(WRITEBACK_CODES.BASE_SNAPSHOT_MISSING, '写回前快照缺失，无法撤销');
+      }
+      const beforeBytes = Buffer.from(last.beforeBytes, 'base64');
+      // 撤销前二次复检：仍为 toRevision 才允许回写。
+      let recheck;
+      try { recheck = this._measureRevision(pathReal); }
+      catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '撤销前复检失败：' + this._sanitizeFsError(err)); }
+      if (recheck.revision !== last.toRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '撤销前成果文件再次变化，拒绝撤销');
+
+      // 复检后、回写前再读一次入口，逐字节比对 toRevision 快照，缩小 TOCTOU 窗口。
+      const toRevisionEntry = recheck.files.find((f) => f.rel === last.entryName) || null;
+      const entryRead = this._readEntryForWriteback(pathReal, last.entryName);
+      if (!toRevisionEntry || !entryRead.bytes.equals(toRevisionEntry.content)) {
+        throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '撤销前入口字节与 toRevision 快照不符，拒绝撤销');
+      }
+      try { atomicReplaceEntry(pathReal, beforeBytes, entryRead.mode); }
+      catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '撤销写回失败：' + this._sanitizeFsError(err)); }
+
+      let undoMeasured;
+      try { undoMeasured = this._measureRevision(pathReal); }
+      catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '撤销后读取失败：' + this._sanitizeFsError(err)); }
+      if (undoMeasured.revision !== last.fromRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '撤销后修订与写回前不一致');
+
+      const now = this._now();
+      const previousRevision = artifact.revision;
+      const previousEntryName = artifact.entryName;
+      const previousAt = artifact.revisionChangedAt;
+      artifact.revision = last.fromRevision;
+      artifact.revisionChangedAt = now;
+
+      const wb = wbOriginal ? structuredClone(wbOriginal) : null;
+      if (wb && this._updateHistoryAndVersions(wb, {
+        previousRevision, previousEntryName, previousAt, revision: last.fromRevision, entryName: last.entryName, files: undoMeasured.files, now,
+      })) { /* 版本线变更在克隆上暂存 */ }
+      if (wb && this._commitWorkbenchPending(wb, now)) { /* pending 立即提交 */ }
+      if (wb) { wb.writeback = { schemaVersion: 1, last: { ...last, status: 'undone', undoneAt: new Date(now).toISOString() } }; }
+
+      validateSessionRecord(session);
+      if (wb) validateWorkbenchRecord(wb);
+
+      // 持久化阶段（入口已恢复成功）：任一 _put 失败触发 best-effort 回滚，把入口恢复到 toRevision 内容。
+      const toRevisionBytes = toRevisionEntry.content;
+      let wbPut = false;
+      try {
+        if (wb) { await this._put('workbenches', artifactId, wb); wbPut = true; }
+        await this._put('sessions', sessionId, session);
+      } catch (persistErr) {
+        const entryRestored = this._restoreEntryBestEffort(pathReal, last.entryName, toRevisionBytes, entryRead.mode, last.toRevision);
+        let wbRestored = !wbPut;
+        if (wbPut && wb) {
+          try { await this._put('workbenches', artifactId, structuredClone(wbOriginal)); wbRestored = true; }
+          catch { wbRestored = false; }
+        }
+        if (entryRestored && wbRestored) throw persistErr;
+        const why = [];
+        if (!entryRestored) why.push('入口未能恢复到 toRevision 字节/修订');
+        if (!wbRestored) why.push('workbenches 未能写回原值');
+        throw new WorkbenchError(
+          persistErr.code || M2_HOST_CODES.STORAGE_WRITE,
+          '撤销入口已变更但补偿失败：' + why.join('；') + '（原始错误：' + (persistErr.message || httpSafeMessage(persistErr)) + '）',
+        );
+      }
+
+      this._sessions.set(sessionId, session);
+      if (wb) this._workbenches.set(artifactId, wb);
+      this._setAvailability(sessionId, artifactId, true, null, null);
+      const rt = this._ensureRuntime(sessionId);
+      rt.status = 'updating'; rt.error = null;
+      if (session.currentId === artifactId) rt.timing.stableAt = now;
+      this._bump(sessionId);
+      return { ok: true, artifactId, revision: last.fromRevision, writeback: publicWriteback(wb ? wb.writeback : null) };
+    });
+  }
+
   // ———————————————————— 监听与主动重算 ————————————————————
 
   _syncWatchers() {
@@ -1503,6 +1765,7 @@ export class M2Manager {
     const base = {
       sessionId, artifacts: [], currentId: null, artifact: null, target: null, artifactUrl: null,
       openSeq: 0, ackedOpenSeq: 0, seq: rt?.seq || 0, status, error,
+      writeback: { canUndo: false, last: null },
       historyPolicy: { ...this._historyPolicy },
       versionPolicy: publicVersionPolicy(this._versionPolicy),
       timing: rt?.timing ? { ...rt.timing } : null,
@@ -1535,6 +1798,7 @@ export class M2Manager {
       } else {
         this._revokeSessionCaps(sessionId);
       }
+      base.writeback = publicWriteback(this._workbenches.get(current.id)?.writeback);
     }
     return base;
   }

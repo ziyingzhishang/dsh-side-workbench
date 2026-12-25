@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-m6a — 2026-12-25 — 逐条确认的精确写回与撤销（待用户验收）
+
+- 在既有 `@local/dsh-review-workbench` 生产评审页上增加 M6a：真实模型回执可带 `change`（`baseRevision` + 精确 `oldText→newText` edits）；回执到达不自动改文件，每条建议必须由用户点「应用此建议」后才经 Host `writeback/apply` 写回当前成果入口 HTML。服务端校验当前修订（CAS）、唯一精确匹配、严格 UTF-8、长度与条数上限，并以同目录临时文件 + fsync + rename 原子替换；失败路径回滚已落盘状态。
+- 「撤销最近一次写回」经 `writeback/undo` 恢复写回前字节与文件权限，凭据跨完整重启持久化；撤销后可重新应用。只撤销最近一次、只改入口 HTML、不改 CSS/JS/资源，冲突时不自动重试或合并。其他仍待应用但基于旧修订的建议只显示提示，状态仍由服务端 CAS 裁决。
+- 真机验证：确定性夹具运行 30/30；隔离 DSH 中由当前真实模型 `foohoo/deepseek-v4-flash` 完成「真实回执 → 逐条应用 → 外部冲突 → 撤销 → 重启后撤销」35/35，无 DOM 回执注入。根 `npm test` 通过：M6 Host 121 项、评审包 24 项、既有套件全绿。证据见 [M6a 验收记录](docs/m6a-acceptance-report.md)。
+- **状态：实现与自动化/真机复验完成，仍待用户验收；评审草稿、批次与回执本身不跨完整重启。** 本轮之后按用户校正收敛进共享案台，不再作为独立 review 产品扩展。
+
 ## 0.1.0-m5e — 2026-12-25 — 生产评审工作台收尾（待用户验收）
 
 - 生产包 `@local/dsh-review-workbench` 接入同仓 `@local/dsh-workbench`：右栏评审页与真实输入区 dock、按当前成果轮询、跨帧批次提交、按 `batchId` / `noteId` 映射真实助手回执、确认解决与重新打开。仅登记固定三个同源评审资源；不新增文件写工具、不修改成果源文件。详见 [M5e 生产接线报告](docs/m5e-production-wiring-report.md)。
