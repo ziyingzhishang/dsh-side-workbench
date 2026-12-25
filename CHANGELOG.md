@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-m5e — 2026-12-25 — 生产评审工作台收尾（待用户验收）
+
+- 生产包 `@local/dsh-review-workbench` 接入同仓 `@local/dsh-workbench`：右栏评审页与真实输入区 dock、按当前成果轮询、跨帧批次提交、按 `batchId` / `noteId` 映射真实助手回执、确认解决与重新打开。仅登记固定三个同源评审资源；不新增文件写工具、不修改成果源文件。详见 [M5e 生产接线报告](docs/m5e-production-wiring-report.md)。
+- 自动化：隔离 `DSH_HOME` 下真实 DSH + headless Chrome 的 16 项接线验收通过（其中模型回执用明确标记的 DOM 夹具，真实模型曾因隔离 home 的 QUOTA 失败并如实显示）；随后在当前已重开的生产桌面 GUI、当前模型下完成真实「发送 → 回执映射 → 确认 → 重新打开」，见 [M5e 真机复验](docs/m5e-real-gui-verification.md)。不将真机复验扩大为自动改稿或文件写回已验证。
+- 交付收尾：新增包 [`README.md`](packages/dsh-review-workbench/README.md)（安装、使用、同源资源契约、状态与排障边界）与 14 项包级测试，覆盖协议、构建产物一致性、Host 资源登记/卸载、M2 同源服务 MIME/HEAD/CSP、错误 Host、未登记名称、路径穿越与 realpath 逃逸拒绝。`src/build.mjs` 导出只读渲染供测试，提交产物与源文件完全一致。
+- 根 `package.json` 的 `test` / `verify` 已接入评审包并新增 `verify:m5e`；刷新根 `package-lock.json` 与四个 workspace 链接，消除 `npm ls` 未满足依赖。最终根 `npm test` 退出码 0，评审包 14 pass / 0 fail，日志见 [`closure-npm-test.log`](docs/evidence/m5e/closure-npm-test.log)。
+- **状态：实现、包级/全量门禁与当前桌面真机复验通过，仍待用户验收。** 评审草稿、批次与回执仅保存在页面内存和父端缓存；评审壳整帧重载可恢复，完整退出 DSH 后不恢复。自动改稿、成果写回、跨重启持久化及正式验收结论不在本次收尾范围，用户验收前不使用「验收通过」表述。
+
 ## 0.1.0-m2b — 2026-12-23 — M2b 验收通过
 
 - 用户于 2026-12-23 08:42（Asia/Shanghai）明确回复「验收通过，请继续检讨接下来的迭代计划」，确认 M2b 验收通过；NF-1（WI-362）销账，AT-218 已清。功能代码与证据保持 `e34ae0b` 不变。

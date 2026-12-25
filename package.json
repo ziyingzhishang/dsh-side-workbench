@@ -8,8 +8,9 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "npm run verify --workspace=@local/html-live-preview && npm run verify --workspace=@local/dsh-workbench",
-    "verify": "npm run verify --workspace=@local/html-live-preview && npm run verify --workspace=@local/dsh-workbench",
+    "test": "npm run verify --workspace=@local/html-live-preview && npm run verify --workspace=@local/dsh-workbench && npm run test --workspace=@local/dsh-review-workbench",
+    "verify": "npm run verify --workspace=@local/html-live-preview && npm run verify --workspace=@local/dsh-workbench && npm run test --workspace=@local/dsh-review-workbench",
+    "verify:m5e": "npm run test --workspace=@local/dsh-review-workbench",
     "verify:m4a": "npm run verify:m4a --workspace=@local/dsh-workbench",
     "verify:m4b": "npm run verify:m4b --workspace=@local/dsh-workbench",
     "verify:m2b-live": "npm run verify:m2b-live --workspace=@local/dsh-workbench"

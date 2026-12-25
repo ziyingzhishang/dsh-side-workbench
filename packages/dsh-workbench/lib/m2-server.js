@@ -2,16 +2,29 @@
 // 固定 loopback 端口；每个成果是独立子域 http://<workbench-id>.localhost:<port>，
 // capability 只在 URL 路径里（/<cap>/...），不进查询串、不落盘。仅 GET/HEAD。
 //   /<cap>/__wb_shell__/shell.html → 受信外框壳（我方文件）
+//   /<cap>/__wb_shell__/<name>    → 内置壳资源，或同进程插件通过 extraShellAssets 注册的受信资源
 //   /<cap>/<rel>                  → 当前成果入口与 root 内相对资源
 
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync, realpathSync } from 'node:fs';
-import { resolve, sep, basename, extname } from 'node:path';
+import { resolve, sep, basename, extname, dirname } from 'node:path';
 
 // 壳只允许这三个固定资源；不把产物目录当静态站点，也不读取调用方给的任意路径。
 const SHELL_ASSETS = new Set(['shell.html', 'm3-shell.js', 'm3-shell.css', 'm4-history.css']);
 const SHELL_EXTS = new Set(['.html', '.css', '.js']);
+// 可选插件（如 @local/dsh-review-workbench）需要与成果同源的外框页面，才能读取
+// 内层成果 DOM。插件在 apply 时把“固定文件名 → 包内资源绝对路径”登记到这个
+// 进程级注册表；本服务仍只接受安全文件名、白名单扩展名，并在每次请求时对
+// 目标文件与所在目录重新做 realpath 边界校验，不暴露任意文件读取。
+export const EXTRA_SHELL_ASSETS_KEY = Symbol.for('dsh-workbench.extraShellAssets.v1');
+function extraShellAssetPath(name) {
+  if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(name)) return null;
+  const registry = globalThis[EXTRA_SHELL_ASSETS_KEY];
+  if (!registry || typeof registry.get !== 'function') return null;
+  const value = registry.get(name);
+  return typeof value === 'string' && value ? value : null;
+}
 const ARTIFACT_EXTS = new Set(['.html', '.htm', '.css', '.js', '.mjs', '.json', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.avif', '.woff', '.woff2', '.ttf', '.otf', '.mp4', '.webm', '.mp3', '.wav']);
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -199,7 +212,13 @@ export class M2Server {
     const rest = segs.slice(1);
 
     if (rest[0] === '__wb_shell__') {
-      if (rest.length !== 2 || !SHELL_ASSETS.has(rest[1])) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
+      if (rest.length !== 2) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
+      if (!SHELL_ASSETS.has(rest[1])) {
+        const extraPath = extraShellAssetPath(rest[1]);
+        if (!extraPath) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
+        const absPath = resolve(extraPath);
+        return this._serveFile(res, absPath, dirname(absPath), SHELL_EXTS, 'shell', headOnly);
+      }
       return this._serveFile(res, resolve(this._shellRoot, rest[1]), this._shellRoot, SHELL_EXTS, 'shell', headOnly);
     }
 

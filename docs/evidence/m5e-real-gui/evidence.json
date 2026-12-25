@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "verifiedAt": "2026-12-25T00:32:25Z",
+  "environment": {
+    "surface": "real macOS DSH Desktop window via CUA",
+    "desktopProcessPid": 32430,
+    "desktopProcessStartedLocal": "2026-12-25 08:29:56 +0800",
+    "windowId": "2365",
+    "capturedViewport": [2000, 1101],
+    "profilePlugin": "@local/dsh-review-workbench",
+    "modelShownInComposer": "deepseek-v4-flash High"
+  },
+  "artifact": {
+    "id": "wb-2015dedd",
+    "title": "企业智能体落地提案.html",
+    "revision": "rv-8ec6cde9b5c39a4bffb9580be9f97b64aa799bd189786ae6c2a01bfbe82ba02e",
+    "fileSha256AtEnd": "81dc8fd7a9c0a5fa56c302caf8ad9ee9fbcddce73415e76f0f56beb2470b7726",
+    "workbenchContextAtEnd": {"current": true, "targetStatus": "none"},
+    "modifiedByVerification": false
+  },
+  "batch": {
+    "id": "b-1",
+    "transport": "real conversation.input.dock submission",
+    "messageObservedAsUserMessage": true,
+    "includedNoteIds": ["n-1-1", "n-1-2"],
+    "marker": "[[M5D_BATCH b-1]]"
+  },
+  "reply": {
+    "source": "actual assistant turn in this model conversation; not an injected DOM fixture",
+    "format": "single fenced JSON block",
+    "parsedNoteIds": ["n-1-1", "n-1-2"],
+    "allNeedsConfirmation": true,
+    "mappedToIndividualCards": true
+  },
+  "uiChecks": [
+    {
+      "step": "reply mapped",
+      "sideStatus": "第 1 批已收到 AI 回执 · 2 条待确认或已解决",
+      "waitingCount": 2,
+      "resolvedCount": 0,
+      "actions": ["确认解决批注 1", "确认解决批注 2"],
+      "replyTextVisibleOnBothCards": true
+    },
+    {
+      "step": "confirm note n-1-1",
+      "actionClicked": "确认解决批注 1",
+      "waitingCount": 1,
+      "resolvedCount": 1,
+      "actions": ["重新打开批注 1", "确认解决批注 2"],
+      "notice": "批注 1 已确认解决，可在此卡重新打开",
+      "dock": "回执待确认 1 · 已解决 1",
+      "replyTextRetained": true
+    },
+    {
+      "step": "reopen note n-1-1",
+      "actionClicked": "重新打开批注 1",
+      "waitingCount": 2,
+      "resolvedCount": 0,
+      "actions": ["确认解决批注 1", "确认解决批注 2"],
+      "notice": "批注 1 已重新打开，回到待你确认",
+      "dockAfterFreshTreeRead": "回执待确认 2",
+      "replyTextRetained": true
+    }
+  ],
+  "screenshots": [
+    {
+      "stage": "reply mapped",
+      "sourceSha256": "bc5c9567dd62170e5ee7b7e7018875ee5581d9ab8432eca23f1586e12b36a62e",
+      "files": {
+        "review-pane.png": "11b9d4a22c80438f8362487003d3c81f97b47651bbcd7891c22d855e2f44d65b",
+        "dock.png": "bbfd4c3a741a5295d03f61b6131b37d1239e348e30d504686bfdeda3239c1e05"
+      }
+    },
+    {
+      "stage": "note 1 confirmed",
+      "sourceSha256": "9dca47d4ffa2f942a9f1a00f0040b25e5597ae4c5cea9a1e7a986c1a181e5378",
+      "files": {
+        "review-pane.png": "1f4b7140ec840c57366aee37dec83bcdd635bb8d54ddd2841c6cf6fc3da7b5ee",
+        "dock.png": "f3bcbbfbbe59b22038965ee704aaf4cb2bd8e5db75dd93b91e850ecb532a5c40"
+      }
+    },
+    {
+      "stage": "note 1 reopened",
+      "sourceSha256": "2c51d5375da94de0c617c0f3e1c320683a44341c3bc2e580b9efbd4c601e7cff",
+      "files": {
+        "review-pane.png": "beb6072f266dcc018ec2ab632cc4f7fb49f538bdb40d043ac77e861a58421dff",
+        "dock.png": "c5f07ab459a9319e338dc16f1bd91bd5c3be29341e966bbca430c028df85083e"
+      }
+    }
+  ],
+  "outOfScope": [
+    "automatic file write-back",
+    "persistence of review state across a full DSH process restart",
+    "visual layout regression beyond the historical M5d/M5e harness coverage"
+  ]
+}

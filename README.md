@@ -4,7 +4,9 @@
 
 > **当前状态（2026-12-23）：M0、M1、M2a、M2b 已验收。** M1 在真实 HTML 工作副本上完成连续 5 轮协作往返，用户于 09:34 CST 确认通过（[M1 验收报告](docs/m1-acceptance-report.md)）；M2a 的稳定 origin、跨重启恢复与只读隔离经用户确认通过（[M2a 验收报告](docs/m2a-acceptance-report.md)）。用户于 2026-12-23 08:42 CST 明确确认 M2b 验收通过，入口、恢复提示与证据见 [M2b 验收报告](docs/m2b-acceptance-report.md)。
 
-## 当前范围（M0 + M1 + M2a + M2b）
+> **后续交付（2026-12-25）：** 在已验收基线上继续实现了只读修订历史、语义版本线与评审工作台。当前生产评审插件 `@local/dsh-review-workbench` 已挂载 desktop profile，自动化与当前桌面 GUI 的真实模型「发送 → 回执 → 确认 → 重开」闭环均已通过；这些后续里程碑尚无用户验收记录，不改变上方 M0–M2b 的验收结论。详见 [M5e 生产接线报告](docs/m5e-production-wiring-report.md)、[M5e 真机复验](docs/m5e-real-gui-verification.md) 以及 [M4a](docs/m4a-acceptance-report.md)、[M4b](docs/m4b-acceptance-report.md) 说明。
+
+## 里程碑范围（M0–M5e）
 
 - 在独立 Git 仓里保留现有插件，后续每次改动都有版本与回滚点。
 - 包名仍是 `@local/html-live-preview`，仍接管 `.html` / `.htm` 预览，仍用独立 `127.0.0.1` 端口恢复 localStorage、ES module 与相对资源。
@@ -12,6 +14,7 @@
 - M1：`@local/dsh-workbench` 在会话右侧栏提供共享案台。`workbench_present` 呈报当前工作目录内的 `.html`，`workbench_context` 核对回执与 target；源文件变化后自动检测修订，已有草稿/焦点/选区时暂缓并提示「有新修订」，由用户决定何时应用；元素/文字指认经引用进入下一句，由用户手动发送。状态机与安全契约在 `workbench-core`。
 - M2a：一个真实会话里有可切换的多份成果；Host 持久化成果、修订、指认与回执，完整重启后恢复；每份成果保留稳定 origin 与自己的站点存储；只读服务用 capability 路径隔离，源文件仍是唯一事实来源。动态提示只描述当前成果；失效/被替换的旧回执不能带入下一句。
 - M2b（**已验收**）：工作区点击 `.html` / `.htm` 时，从内置 HTML 预览或 `@local/html-live-preview` 的文档工具栏进入同一间共享案台；首次加入、已有成果聚焦、失败可见且不留下隐藏登记，不改写源文件、不新增 AI 登记工具。完整重启后，外层与内层都说明「页面已重载、页内高亮未恢复、外层指认已恢复且仍可引用」，不再互相矛盾。版本回看、多条批注与桥接 SDK 等后置项不在本范围。
+- 后续已交付（实现与自动化验证已完成，验收状态以各自报告为准）：M3 全画布与按需交互；M4a 只读修订历史；M4b 语义版本线、版本面板与旧版文字对照；M5b 案台交互完善；M5c 单窗与多窗可行性探查；M5d 单窗右栏评审原型；M5e 生产评审插件。M5e 把批注、按批提交、真实聊天回执映射、确认与重新打开接到生产 DSH 输入区，不写回成果。
 
 范围、批准原文与停止条件见 [docs/scope-m0-m1.md](docs/scope-m0-m1.md)；M1 设计冻结见 [docs/m1-design.md](docs/m1-design.md)，正式验收与用户确认见 [docs/m1-acceptance-report.md](docs/m1-acceptance-report.md)；三条探针的记录见 [docs/m1-probe1.md](docs/m1-probe1.md)、[docs/m1-probe2.md](docs/m1-probe2.md)、[docs/m1-probe3.md](docs/m1-probe3.md)。
 
@@ -35,6 +38,12 @@ dsh-side-workbench/
       verify-*.mjs          # 探针、M1 核心 / Host / UI 与独立集成验证
       probe2/               # 探针 2 的外框 shell 与固定夹具
       probe3-harness/       # 探针 3 的离线父页面与输入框替身（不是 DSH 真机）
+    dsh-review-workbench/   # M5e 生产评审工作台插件（依赖同进程加载的 dsh-workbench）
+      README.md             # 安装、审查资源契约、批注/回执流程、状态边界与包级测试
+      src/                  # 客户端、评审壳、协议与纯函数构建源
+      test/                 # 协议、构建一致性与 Host 资源边界测试
+      review-assets/        # 同源评审壳生成产物（review.html / css / js）
+      client.js             # DSH 客户端生成 bundle
   docs/
     scope-m0-m1.md          # 已批准范围与停止条件
     m0-migration.md         # 迁移、证据、回滚与验收状态
@@ -47,7 +56,10 @@ dsh-side-workbench/
     m1-probe3.md            # 探针 3 的实现、边界、离线证据与真机通过结论
     m2a-plan-proposal.md / m2a-acceptance-report.md
     m2b-plan-proposal.md / m2b-acceptance-report.md
-    evidence/               # 探针、M1/M2a/M2b 验收与真机证据
+    m4a-acceptance-report.md / m4b-acceptance-report.md
+    m5e-production-wiring-report.md # 生产插件接线、16 项隔离验收与边界
+    m5e-real-gui-verification.md    # 当前桌面 GUI 的真实回执、确认、重开
+    evidence/               # 探针、M1–M5e 验收、浏览器与真机证据
   package.json              # npm workspaces 与根测试入口
   CHANGELOG.md
   LICENSE
@@ -62,7 +74,9 @@ npm install
 npm test
 ```
 
-根 `npm test`（等同 `npm run verify`）先运行以下三组既有预览离线验证，再运行 `@local/dsh-workbench` 的探针 1–3、M1 核心 / Host / UI、M2a 回归与 NF-1 真渲染、M2b 入口离线验证；这些子套件含真实 headless Chrome 鼠标点击、拖选、跨源 iframe 往返与重启恢复提示。2026-12-22 M2b 验收所用最终门禁：M2a 回归 326 项、M2b 入口离线 75 项；日志见 [npm-run-verify.log](docs/evidence/m2b-final-20261222/npm-run-verify.log)。M1 独立集成验证另以 `node packages/dsh-workbench/verify-m1-integration.mjs` 运行，本次验收复跑 398/398，见 [verify-m1-integration.log](docs/evidence/m2b-final-20261222/verify-m1-integration.log)。
+根 `npm test`（等同 `npm run verify`）先运行以下三组既有预览离线验证，再运行 `@local/dsh-workbench` 的探针 1–3、M1 核心 / Host / UI、M2a 回归与 NF-1 真渲染、M2b 入口离线验证，最后运行 `@local/dsh-review-workbench` 的 14 项包级测试；前面这些子套件含真实 headless Chrome 鼠标点击、拖选、跨源 iframe 往返与重启恢复提示。2026-12-22 M2b 验收所用最终门禁：M2a 回归 326 项、M2b 入口离线 75 项；日志见 [npm-run-verify.log](docs/evidence/m2b-final-20261222/npm-run-verify.log)。M1 独立集成验证另以 `node packages/dsh-workbench/verify-m1-integration.mjs` 运行，本次验收复跑 398/398，见 [verify-m1-integration.log](docs/evidence/m2b-final-20261222/verify-m1-integration.log)。
+
+评审生产包的快速门禁是 `npm run verify:m5e`（等同 `npm test --workspace=@local/dsh-review-workbench`）。它不需要浏览器或模型，核对协议、`client.js`/`review-assets` 与当前源文件一致、Host 固定资源登记/卸载、同源 M2 服务的 MIME/HEAD/CSP、错误 Host、未登记名称、路径穿越与 realpath 逃逸拒绝。包说明见 [`packages/dsh-review-workbench/README.md`](packages/dsh-review-workbench/README.md)。M5e 的真实浏览器接线验证（16 项）与当前桌面 GUI 真机复验是独立证据，不纳入无浏览器的默认门禁。
 
 1. **route**：假 Cordis `ctx` 装配 Host 入口，验证路由不重复、方法分派与 `requestBody` 契约。
 2. **client**：假模块加载器与假 `ctx`，验证 `inject` 声明、文档预览定义、slot 注册与失败态文案。
@@ -87,7 +101,8 @@ npx --yes pnpm@11.28.5 --dir "$HOME/.dsh/profiles/desktop" install --ignore-scri
 
 - `@local/html-live-preview` 保留 M0 的进程级/旧 query-token 兼容、宽 `Access-Control-Allow-Origin`、无 iframe `sandbox` 与字面路径校验；这些是既有预览插件的兼容行为，不是安全模型。共享案台的只读服务使用独立 origin、capability 路径与严格 CSP，不读挂载目录之外的文件。
 - M2a/M2b 只实现 HTML 成果：同一会话内可有多份，每份有各自稳定 origin 与站点存储（不同成果不共享 localStorage），不是通用浏览器、编辑器或跨用户隔离方案。M2b 的用户点击只登记被点的那份，不扫目录、不修改源文件；无会话、越界、非法扩展、隐藏文件、符号链接或不可读文件的入口被拒绝。
-- M2b 已由用户验收通过，NF-1 已完成并销账。版本回看、多条批注、Markdown / 图片 / Office 等制品的统一适配均未实施，见 [M2b 计划](docs/m2b-plan-proposal.md) 与 [制品模型约束](docs/artifact-model.md)。
+- M2b 已由用户验收通过，NF-1 已完成并销账。M2b 交付时尚无版本回看与多条批注；这两项后由 M4 与 M5 实现。Markdown / 图片 / Office 等制品的统一适配仍未实施，见 [M2b 计划](docs/m2b-plan-proposal.md) 与 [制品模型约束](docs/artifact-model.md)。
+- 截至 M5e 已有多条批注与只读版本线；评审插件仍以当前 `.html` 成果为对象，不修改源文件、不自动改稿，也不恢复写回。评审草稿、批次与回执只保存在当前页面内存和父端缓存：评审壳整帧重载可恢复，完整退出 DSH 后不恢复。正式验收结论与后续持久化范围见 [M5e 生产接线报告](docs/m5e-production-wiring-report.md) 和 [M5e 真机复验](docs/m5e-real-gui-verification.md)。
 
 ## License
 
