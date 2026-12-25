@@ -1,4 +1,5 @@
-// 生成三份运行产物：client.js（DSH 客户端 bundle）与 review-assets/*（同源评审壳）。
+// M6b：评审包只发布 review-assets/* 三份同源批注壳资源。
+// DSH 客户端入口、dock 与状态由 @local/dsh-workbench 的 client-m2.js 独占。
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,22 +13,7 @@ export function renderReviewOutputs() {
   const protocol = read('protocol.mjs').replace(/^export\s+/gm, '');
   const view = read('view.js');
   const shellCore = read('review-shell-core.js');
-  const clientCore = read('client-core.js');
   const css = read('view.css');
-
-  const client = [
-    '/* @local/dsh-review-workbench · DSH 客户端（由 src/build.mjs 生成） */',
-    'window.__ModuleLoader__.load({',
-    '  id: "@local/dsh-review-workbench",',
-    '  factory(require) {',
-    '    const React = require("react");',
-    '    const h = React.createElement;',
-    protocol,
-    clientCore,
-    '  },',
-    '});',
-    '',
-  ].join('\n');
 
   const assets = {
     'review-shell.js': [
@@ -54,12 +40,11 @@ export function renderReviewOutputs() {
       '',
     ].join('\n'),
   };
-  return { client, assets };
+  return { assets };
 }
 
 export function writeReviewOutputs() {
   const outputs = renderReviewOutputs();
-  writeFileSync(resolve(root, 'client.js'), outputs.client);
   const assetsDir = resolve(root, 'review-assets');
   mkdirSync(assetsDir, { recursive: true });
   for (const [name, text] of Object.entries(outputs.assets)) writeFileSync(resolve(assetsDir, name), text);
@@ -68,5 +53,5 @@ export function writeReviewOutputs() {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   writeReviewOutputs();
-  console.log('built client.js and review-assets/{review.html,review.css,review-shell.js}');
+  console.log('built review-assets/{review.html,review.css,review-shell.js}');
 }

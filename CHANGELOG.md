@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-m6b — 2026-12-25 — 共享案台内的批注模式（实现与真机机检完成，待用户验收）
+
+- 将评审收为 `@local/dsh-workbench` 唯一「共享案台」页签内的「阅看 ↔ 批注」模式：输入区 dock「打开批注」只向同一案台发模式请求，不再注册第二个评审页签。`@local/dsh-review-workbench` 不再发布 DSH 客户端（移除 `client.js`、`src/client-core.js` 与 `dsh.client`），只保留同源评审壳资源，仍须作为 Host bundle 加载。
+- 评审状态归共享案台客户端所有：按会话 + 成果保存快照，阅看时卸载评审 iframe 但保留当前修订与批注草稿，返回批注模式恢复；旧评审壳回声不得覆盖已应用/已写回的权威状态。M6a 写回、冲突、撤销与跨重启撤销保持可用。
+- 验证：`npm run verify:m6b` 37 项；根 `npm test` 最终退出码 0（M2a 283、M2b 入口 75、M6 Host 写回/撤销 121、M6b 37，评审包 24 pass / 0 fail）。隔离 `DSH_HOME` + headless Chrome 的 M6b 真机机检最终 34/34；旧 M6a 真机脚本不改动回归 30/30。证据见 [M6b 验收记录](docs/m6b-acceptance-report.md)。
+- 根门禁修复：首轮 `npm test` 被 M2b 入口旧静态断言拦下（合并客户端后显式评审提交函数内合法出现 `actions.submit()`）；断言已与 `verify-m2` 同口径，仅排除已定位的显式批注提交出口，其余入口/阅看/引用仍不得出现发送动作。首轮失败日志保留在 [`npm-test-first-failed.log`](docs/evidence/m6b/npm-test-first-failed.log)。
+- **状态：实现、全量离线门禁与隔离真机机检通过，仍待用户验收。** 本轮真机 AI 回执为明确标记的确定性夹具，不表述为真实模型复验；批注模式选择与评审草稿不跨页面重载/完整重启持久化，本轮也不包含多条建议连续应用或新制品类型。
+
 ## 0.1.0-m6a — 2026-12-25 — 逐条确认的精确写回与撤销（待用户验收）
 
 - 在既有 `@local/dsh-review-workbench` 生产评审页上增加 M6a：真实模型回执可带 `change`（`baseRevision` + 精确 `oldText→newText` edits）；回执到达不自动改文件，每条建议必须由用户点「应用此建议」后才经 Host `writeback/apply` 写回当前成果入口 HTML。服务端校验当前修订（CAS）、唯一精确匹配、严格 UTF-8、长度与条数上限，并以同目录临时文件 + fsync + rename 原子替换；失败路径回滚已落盘状态。

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -8,11 +8,14 @@ import { renderReviewOutputs } from '../src/build.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (name) => readFileSync(resolve(root, name), 'utf8');
 
-test('提交的客户端 bundle 与当前源文件一致', () => {
-  const { client } = renderReviewOutputs();
-  assert.equal(read('client.js'), client);
-  assert.match(client, /id: "@local\/dsh-review-workbench"/);
-  assert.match(client, /conversation\.input\.dock/);
+test('M6b：评审包不再生成独立 DSH 客户端 bundle', () => {
+  const outputs = renderReviewOutputs();
+  assert.deepEqual(Object.keys(outputs), ['assets']);
+  assert.equal(existsSync(resolve(root, 'client.js')), false);
+  assert.equal(existsSync(resolve(root, 'src/client-core.js')), false);
+  const manifest = JSON.parse(read('package.json'));
+  assert.equal(manifest.exports['./client'], undefined);
+  assert.equal(manifest.dsh.client, undefined);
 });
 
 test('提交的同源评审壳资源与当前源文件一致', () => {

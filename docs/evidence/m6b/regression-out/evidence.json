@@ -1,0 +1,228 @@
+{
+  "startedAt": "2026-12-25T02:59:54.476Z",
+  "suite": "dsh-review-workbench M6a 隔离真机验收（写回/撤销/持久化）",
+  "ok": true,
+  "environment": {
+    "dshPort": 64273,
+    "wbPort": 64275,
+    "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6a-67RAYW/workspace",
+    "fixture": "review-fixture.html",
+    "style": "m6a-style.css",
+    "script": "m6a-app.js",
+    "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6a-67RAYW/home"
+  },
+  "origin": "http://127.0.0.1:64273",
+  "entry": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "presented": true,
+      "replaced": false,
+      "refocused": false,
+      "created": true,
+      "artifactId": "wb-a5b52ae9",
+      "title": "review-fixture.html",
+      "entry": "review-fixture.html",
+      "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+      "type": "html",
+      "adapterId": "html-direct",
+      "viewerId": "html-iframe",
+      "layout": "sidebar-right",
+      "revisionChanged": true
+    }
+  },
+  "sameOrigin": {
+    "href": "http://wb-a5b52ae9.localhost:64275/b05c5fa1a077d569e2b8ef9acd84b4e896c33946b69cc689/review-fixture.html?wb-shell=1",
+    "title": "M6a 真实成果夹具",
+    "headline": "季度增长复盘：把有效的方法留下来"
+  },
+  "replyFixture": {
+    "ok": true,
+    "baseRevision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711"
+  },
+  "exceptions": [],
+  "consoleErrors": [],
+  "checks": [
+    {
+      "id": "A1",
+      "label": "真实 DSH 输入区 dock 挂载并绑定当前会话",
+      "pass": true,
+      "detail": "{\"session\":\"session-1544a5f0-7b83-4010-a978-0140099dc8d4\",\"hasActions\":true,\"w\":505,\"h\":44}"
+    },
+    {
+      "id": "B1",
+      "label": "评审壳与真实成果同源并加载了带引用资源的 HTML",
+      "pass": true,
+      "detail": "{\"href\":\"http://wb-a5b52ae9.localhost:64275/b05c5fa1a077d569e2b8ef9acd84b4e896c33946b69cc689/review-fixture.html?wb-shell=1\",\"title\":\"M6a 真实成果夹具\",\"headline\":\"季度增长复盘：把有效的方法留下来\"}"
+    },
+    {
+      "id": "C1",
+      "label": "三条批注已创建并全部纳入本批",
+      "pass": true,
+      "detail": "{\"notes\":[{\"id\":\"n-1-1\",\"status\":\"draft\"},{\"id\":\"n-1-2\",\"status\":\"draft\"},{\"id\":\"n-1-3\",\"status\":\"draft\"}]}"
+    },
+    {
+      "id": "F1",
+      "label": "提交本批并捕获当前真实 baseRevision",
+      "pass": true,
+      "detail": "{\"batchId\":\"b-1\",\"status\":\"error-ai\",\"noteIds\":[\"n-1-1\",\"n-1-2\",\"n-1-3\"],\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\"}"
+    },
+    {
+      "id": "S2-1",
+      "label": "回执到达后不自动写文件（入口 HTML 字节未变）",
+      "pass": true,
+      "detail": "{\"unchanged\":true}"
+    },
+    {
+      "id": "S2-2",
+      "label": "两条带 change 的批注显示「应用此建议」按钮，未带 change 的没有",
+      "pass": true,
+      "detail": "{\"applyButtons\":[\"n-1-1\",\"n-1-2\"]}"
+    },
+    {
+      "id": "S2-3",
+      "label": "对应 note.changeStatus=ready（无 change 的为 none）",
+      "pass": true,
+      "detail": "{\"n11\":\"ready\",\"n12\":\"ready\",\"n13\":\"none\",\"n13hasChange\":false}"
+    },
+    {
+      "id": "S2-4",
+      "label": "回执仍按 noteId 匹配到三条批注且不丢批注/回执",
+      "pass": true,
+      "detail": "[{\"id\":\"n-1-1\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"\"},{\"id\":\"n-1-2\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"\"},{\"id\":\"n-1-3\",\"status\":\"waiting\",\"changeStatus\":\"none\",\"hasChange\":false}]"
+    },
+    {
+      "id": "S3-1",
+      "label": "真实点击应用后仅入口 HTML 按精确 edits 变更（oldText→newText）",
+      "pass": true,
+      "detail": "{\"revision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\"}"
+    },
+    {
+      "id": "S3-2",
+      "label": "引用资源 style.css / app.js 字节保持不变",
+      "pass": true,
+      "detail": "{\"styleSame\":true,\"scriptSame\":true}"
+    },
+    {
+      "id": "S3-3",
+      "label": "写回后 revision 已更新且版本线立即出现新版本（无 pending：末版本修订=当前修订）",
+      "pass": true,
+      "detail": "{\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"newRevision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\",\"versions\":[\"1:rv-b7286\",\"2:rv-bb28c\"]}"
+    },
+    {
+      "id": "S3-4",
+      "label": "UI 中该 note changeStatus=applied 且显示已写回，另一条仍 ready",
+      "pass": true,
+      "detail": "[{\"id\":\"n-1-1\",\"status\":\"waiting\",\"changeStatus\":\"applied\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\",\"changeMessage\":\"已写回入口 HTML。\"},{\"id\":\"n-1-2\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"\"},{\"id\":\"n-1-3\",\"status\":\"waiting\",\"changeStatus\":\"none\",\"hasChange\":false,\"baseRevision\":null,\"appliedRevision\":null,\"changeMessage\":\"\"}]"
+    },
+    {
+      "id": "S3-5",
+      "label": "顶部出现「撤销最近一次写回」按钮（可见且可点）",
+      "pass": true,
+      "detail": "{\"undoBtn\":{\"hidden\":false,\"disabled\":false},\"writeback\":{\"canUndo\":true,\"last\":{\"id\":\"wbk-9553cf6ef8ebc8a1da9b79c9\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T03:00:06.118Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\",\"status\":\"applied\",\"undoneAt\":null}}}"
+    },
+    {
+      "id": "S3-6",
+      "label": "已应用按钮消失，不可重复写回",
+      "pass": true,
+      "detail": "{\"applyButtons\":[\"n-1-2\"]}"
+    },
+    {
+      "id": "S3-7",
+      "label": "旧 baseRevision 直接重放 apply 被服务拒绝（WRITEBACK_BASE_STALE）",
+      "pass": true,
+      "detail": "{\"status\":409,\"error\":{\"code\":\"WRITEBACK_BASE_STALE\",\"message\":\"baseRevision 与当前成果修订不符\"}}"
+    },
+    {
+      "id": "S3-8",
+      "label": "iframe 自动重载后父端 reviewCache 仍保留 applied 与 writeback",
+      "pass": true,
+      "detail": "{\"note\":\"applied\",\"writeback\":{\"canUndo\":true,\"last\":{\"id\":\"wbk-9553cf6ef8ebc8a1da9b79c9\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T03:00:06.118Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\",\"status\":\"applied\",\"undoneAt\":null}}}"
+    },
+    {
+      "id": "S4-1",
+      "label": "外部写入被 watcher 观测，revision 已变化",
+      "pass": true,
+      "detail": "{\"externalRevision\":\"rv-5cb96d6a72d365c15c32dbd4d7ced963687793d4b72d6de3a633ddde93785e10\"}"
+    },
+    {
+      "id": "S4-2",
+      "label": "旧 baseRevision 应用被服务拒绝，UI 显示冲突且不丢批注/回执",
+      "pass": true,
+      "detail": "{\"id\":\"n-1-2\",\"status\":\"waiting\",\"changeStatus\":\"conflict\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"baseRevision 与当前成果修订不符\"}"
+    },
+    {
+      "id": "S4-3",
+      "label": "磁盘保持外部内容，不产生错误写回",
+      "pass": true,
+      "detail": "{\"diskKeepsExternal\":true}"
+    },
+    {
+      "id": "S5-1",
+      "label": "撤销后入口恢复为第一次写回前字节",
+      "pass": true,
+      "detail": "{}"
+    },
+    {
+      "id": "S5-2",
+      "label": "state.writeback.last.status===\"undone\" 且 canUndo=false",
+      "pass": true,
+      "detail": "{\"canUndo\":false,\"last\":{\"id\":\"wbk-9553cf6ef8ebc8a1da9b79c9\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T03:00:06.118Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\",\"status\":\"undone\",\"undoneAt\":\"2026-12-25T03:00:09.517Z\"}}"
+    },
+    {
+      "id": "S5-3",
+      "label": "UI applied 状态回到 ready 且可重新应用（撤销按钮消失/禁用）",
+      "pass": true,
+      "detail": "{\"stateNotes\":[{\"id\":\"n-1-1\",\"status\":\"waiting\",\"changeStatus\":\"ready\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"已撤销上次写回，可重新应用。\"},{\"id\":\"n-1-2\",\"status\":\"waiting\",\"changeStatus\":\"conflict\",\"hasChange\":true,\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"appliedRevision\":null,\"changeMessage\":\"baseRevision 与当前成果修订不符\"},{\"id\":\"n-1-3\",\"status\":\"waiting\",\"changeStatus\":\"none\",\"hasChange\":false,\"baseRevision\":null,\"appliedRevision\":null,\"changeMessage\":\"\"}],\"undoBtn\":{\"hidden\":true,\"disabled\":true},\"applyButtons\":[\"n-1-1\"]}"
+    },
+    {
+      "id": "S5-4",
+      "label": "第二次直接 POST undo 返回 WRITEBACK_NO_UNDO",
+      "pass": true,
+      "detail": "{\"status\":409,\"error\":{\"code\":\"WRITEBACK_NO_UNDO\",\"message\":\"没有可撤销的写回\"}}"
+    },
+    {
+      "id": "S5-5",
+      "label": "撤销后文件权限保持不变",
+      "pass": true,
+      "detail": "{\"mode\":\"644\",\"baseMode\":\"644\"}"
+    },
+    {
+      "id": "S6-1",
+      "label": "重启前完成一次成功写回（canUndo=true，status=applied）",
+      "pass": true,
+      "detail": "{\"canUndo\":true,\"last\":{\"id\":\"wbk-05a7fa28148485559a206fed\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T03:00:10.434Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\",\"status\":\"applied\",\"undoneAt\":null}}"
+    },
+    {
+      "id": "S6-1b",
+      "label": "重启后 re-present 复用同一 artifactId",
+      "pass": true,
+      "detail": "{\"artifactId\":\"wb-a5b52ae9\",\"body\":{\"ok\":true,\"presented\":true,\"replaced\":false,\"refocused\":true,\"created\":false,\"artifactId\":\"wb-a5b52ae9\",\"title\":\"review-fixture.html\",\"entry\":\"review-fixture.html\",\"revision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\",\"type\":\"html\",\"adapterId\":\"html-direct\",\"viewerId\":\"html-iframe\",\"layout\":\"sidebar-right\",\"revisionChanged\":false}}"
+    },
+    {
+      "id": "S6-2",
+      "label": "重启后 state.writeback 持久化（canUndo=true，last.status=applied，noteId/修订保留）",
+      "pass": true,
+      "detail": "{\"canUndo\":true,\"last\":{\"id\":\"wbk-05a7fa28148485559a206fed\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T03:00:10.434Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\",\"status\":\"applied\",\"undoneAt\":null}}"
+    },
+    {
+      "id": "S6-3",
+      "label": "重启后历史/版本线保留",
+      "pass": true,
+      "detail": "{\"versions\":6,\"history\":3,\"revision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\"}"
+    },
+    {
+      "id": "S6-4",
+      "label": "重启后评审工作台呈现可撤销态（canUndo=true + 撤销按钮可见）",
+      "pass": true,
+      "detail": "{\"undoBtn\":{\"hidden\":false,\"disabled\":false},\"writeback\":{\"canUndo\":true,\"last\":{\"id\":\"wbk-05a7fa28148485559a206fed\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T03:00:10.434Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\",\"status\":\"applied\",\"undoneAt\":null}}}"
+    },
+    {
+      "id": "S6-5",
+      "label": "重启后撤销成功：字节恢复、status=undone、canUndo=false",
+      "pass": true,
+      "detail": "{\"canUndo\":false,\"last\":{\"id\":\"wbk-05a7fa28148485559a206fed\",\"noteId\":\"n-1-1\",\"createdAt\":\"2026-12-25T03:00:10.434Z\",\"fromRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"toRevision\":\"rv-bb28c5171ca4488d6aba60f5ae9d11eac756880913937eec4d7b46b802e7d330\",\"status\":\"undone\",\"undoneAt\":\"2026-12-25T03:00:16.672Z\"}}"
+    }
+  ],
+  "finishedAt": "2026-12-25T03:00:17.215Z"
+}

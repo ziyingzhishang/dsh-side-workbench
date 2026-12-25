@@ -1,5 +1,7 @@
 # 共享案台 M5e · 评审工作台生产接线与跨帧验收
 
+> **M6b 后记（2026-12-25）：** 本文保留 M5e 当时的生产接线与已完成的历史真机复验作为背景。M6b 起评审包不再导出独立客户端，`client.js` / `src/client-core.js` 已移除；生产入口、dock 与评审状态归属已统一到 `@local/dsh-workbench`，当前实现与验收证据见 [M6b 验收记录](m6b-acceptance-report.md)。下文关于“生产 Client 插件”的表格与旧文件描述不再代表当前入口。
+
 - 日期：2026-12-25
 - 状态：**生产插件已挂载桌面 profile；历史隔离真机机检 16/16；随后在真实桌面 GUI 完成真实模型「发送 → 回执 → 确认 → 重开」闭环，见 [`M5e 真机复验报告`](m5e-real-gui-verification.md)。**
 - 范围：把 M5d 隔离原型迁入生产 `@local/dsh-review-workbench`，复用生产 `dsh-workbench` 的成果状态与同源 shell 资源，验证「真实成果 → 批注 → 跨帧提交 → DOM 回执 → 缓存恢复」。仍不做真实文件写回。

@@ -3,15 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "共享案台评审工作台：真实成果同源 iframe、动态定位批注、经主窗输入区显式提交与跨帧回执闭环",
+  "description": "共享案台批注的只读资源包：同源评审壳、动态定位与批注视图；客户端入口和状态已归 dsh-workbench",
   "type": "module",
   "exports": {
-    ".": "./index.js",
-    "./client": "./client.js"
+    ".": "./index.js"
   },
   "files": [
     "index.js",
-    "client.js",
     "review-assets",
     "src",
     "cordis.patch.yml",
@@ -20,10 +18,6 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
-    },
-    "client": {
-      "platform": "web",
-      "immediately": true
     }
   },
   "scripts": {
