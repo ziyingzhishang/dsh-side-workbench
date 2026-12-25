@@ -1,4 +1,4 @@
-// M6c 单一共享画布：一个共享案台页签、无底部批注入口、批注由案台选区创建并收进右栏抽屉。
+// M6d 单一共享画布：无顶部标题行；选区后直接就地编辑批注；批注后案台旁出现入口，批注层按需高度。
 // M6b 的单一 store 与同源地址契约继续回归。离线验证不启动 DSH、不读写用户成果。
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
@@ -20,6 +20,7 @@ const client = readFileSync(new URL('./client-m2.js', import.meta.url), 'utf8');
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 const reviewRoot = new URL('../dsh-review-workbench/', import.meta.url);
 const reviewPkg = JSON.parse(readFileSync(new URL('package.json', reviewRoot), 'utf8'));
+const reviewCore = readFileSync(new URL('src/review-shell-core.js', reviewRoot), 'utf8');
 
 // 1. 入口只属于共享案台；评审包不再发布 DSH 客户端。
 ok(pkg.exports['./client'] === './client-m2.js', '生产客户端入口仍是共享案台 client-m2.js');
@@ -110,7 +111,7 @@ eq(current.notes[0].appliedRevision, 'rv-b', '已应用修订由核心状态保�
 eq(current.writeback.last.id, 'wr-1', '已写回凭据由核心状态保留');
 ok(current.notes[0] !== initial.notes[0], '写入的是独立快照而非调用方对象引用');
 
-// 4. M6c：画布不再是「阅看 / 批注」两种模式；批注只是共享选区的一个出口。
+// 4. M6d：画布无顶部标题行；批注从选区就地开始，列表从案台旁按需展开。
 ok(!client.includes('data-m2-mode') && !client.includes('data-m2-modebar'), '共享案台不再渲染阅看/批注模式切换器');
 ok(!client.includes('switchWorkbenchMode') && !client.includes('reviewModeRequests'), '旧的跨组件模式请求/切换路径已移除');
 ok(!client.includes('ui.mode') && !client.includes('mode: "read"'), '共享案台状态不再保存阅看/批注模式，画布固定只有一套');
@@ -119,26 +120,43 @@ const shellHtml = readFileSync(new URL('./m2-assets/shell.html', import.meta.url
 const shellJs = readFileSync(new URL('./m2-assets/m3-shell.js', import.meta.url), 'utf8');
 const viewJs = readFileSync(new URL('../dsh-review-workbench/review-assets/review-shell.js', reviewRoot), 'utf8');
 const viewCss = readFileSync(new URL('../dsh-review-workbench/review-assets/review.css', reviewRoot), 'utf8');
-ok(shellHtml.includes('id="selectionAnnotate"') && shellHtml.includes('批注') && shellHtml.includes('id="annotationComposer"'),
-  '批注入口和编辑器位于共享案台的选区上下文');
+ok(!client.includes('data-m2-topbar') && !client.includes('const modeBar') && !client.includes('data-m2-annotation-toggle') && !client.includes('shortRevision'),
+  '删除自建顶部行：不再渲染「共享案台」标题、修订号与顶部「批注 N」按钮');
+ok(shellHtml.includes('id="selectionAnnotate"') && shellHtml.includes('id="annotationComposer"') && !shellHtml.includes('annotationComposerInsert'),
+  '批注编辑器位于共享案台的选区上下文；M6e 已移除与之重叠的单行带入入口');
 ok(shellJs.includes("sendAction('annotation-create'") && shellJs.includes("sendAction('annotation-open'"),
   '共享案台选区发出创建批注与打开批注编号两个动作');
-ok(shellJs.includes('function openAnnotationComposer') && !/mode.?review|批注模式/.test(shellJs),
-  'M3 壳不再用批注模式接管成果，点选区「批注」只打开编辑器');
+ok(shellJs.includes('function openAnnotationComposer') && shellJs.includes('function maybeAutoOpenAnnotationComposer') && shellJs.includes('L.composerHandledReceipt'),
+  '选区确认后自动进入唯一一次就地批注编辑；取消或保存后同一选区不反复弹框');
+ok(shellJs.includes('function positionAnnotationComposer') && shellJs.includes('function selectionAnchorRect') && shellJs.includes("dataset.placement") && shellJs.includes("'above'") && shellJs.includes("'below'"),
+  '批注编辑器按选区几何就地定位，空间不足时翻到选区上方，始终夹在画布内');
+ok(shellJs.includes('selectionBar.hidden = !stale;') && shellJs.includes('selectionAnnotate.hidden = true;') && shellJs.includes('L.composer = null;'),
+  'M6f 正常选区直接就地写批注且底部选区条只在旧指认失效时出现，不再保留重复的写批注入口');
 ok(client.includes('annotation-create') && client.includes('createReviewNote(') && client.includes('annotation-open') && client.includes('selectReviewNote('),
-  '共享案台客户端把创建/定位批注转交给默认收起的右栏抽屉');
+  '共享案台客户端把创建/定位批注转交给默认收起的批注层');
 ok(client.includes('const [annotationDrawerOpen, setAnnotationDrawerOpen] = React.useState(false)'),
-  '默认收起：批注抽屉初始状态为关闭');
-ok(client.includes('"data-m2-annotation-toggle": "true"') && client.includes('"data-m2-annotation-drawer": annotationDrawerOpen ? "open" : "closed"'),
-  '抽屉开关与状态在整个案台画布上可见，不依赖底部输入区');
-ok(client.includes('id: "dsh-m2-annotation-drawer"') && client.includes('annotationDrawerOpen ?') && client.includes('h(ReviewWorkbenchView, {'),
-  '抽屉默认收起但在共享案台内挂载同源批注列表，展开时直接显示已有批注');
+  '默认收起：批注层初始状态为关闭');
+ok(shellHtml.includes('id="annotationTrigger"') && shellHtml.includes('class="control-cluster"') && client.includes('annotation-toggle')
+  && !client.includes('"data-m2-annotation-entry"') && client.includes('"data-m2-annotation-layer": annotationDrawerOpen ? "open" : "closed"'),
+  'M6e 把批注入口收进右上控制簇，不再使用侧栏号码牌或顶部行；同一入口可开合批注层');
+ok(client.includes('id: "dsh-m2-annotation-layer"') && client.includes('const [annotationLayerHeight, setAnnotationLayerHeight]') && client.includes('requestAnnotationLayerHeight') && client.includes('Math.min(Math.ceil(data.naturalHeight), availableHeight)'),
+  '批注层高度先量内容，再夹到页面可用高度；不写死 100% 全高');
+ok(client.includes('type: "measure-layer"') && client.includes('data.type !== "measure-layer-result"') && client.includes('event.source !== frame.contentWindow'),
+  '父窗不直接读跨 origin 子帧的 DOM，而是校验来源后通过 postMessage 请求自然高度并采用结果');
+ok(reviewCore.includes("message.type === 'measure-layer'") && reviewCore.includes("shell.setAttribute('data-measure', 'true')") && reviewCore.includes("type: 'measure-layer-result'") && reviewCore.includes("shell.removeAttribute('data-measure')"),
+  '批注子壳只在自身文档内临时 data-measure 量出自然高度并回报，量完即移除标记');
+ok(client.includes('window.addEventListener("keydown", onKeyDown)') && client.includes('frameWindow.addEventListener("keydown", onKeyDown)') && client.includes('event.key !== "Escape"'),
+  '批注层支持 Escape 关闭：焦点在入口、案台或同源批注列表内都能收起，不丢批注');
+ok(client.includes('h(ReviewWorkbenchView, {') && client.includes('ref: annotationFrameRef'),
+  '批注层在共享案台内挂载同源批注列表，展开时直接显示已有批注');
 ok(client.includes("data.type === 'state'") && client.includes('entry.ready = true') && client.includes('queueReviewCommand('),
-  '抽屉后台未握手就绪时先排队，state 到达后再交付批注命令');
+  '批注层后台未握手就绪时先排队，state 到达后再交付批注命令');
 ok(viewJs.includes("new URLSearchParams(window.location.search).has('wb-drawer')") && viewJs.includes('createNoteFromHost(') && viewJs.includes("message.type === 'create-note'"),
   '同源批注壳以 wb-drawer 模式只显示列表，并接收案台创建的批注');
+ok(!viewJs.includes('并点「批注」') && viewJs.includes('就地写下批注'), '批注层提示与新交互一致：选中后就地写批注，不再要求先点「批注」');
 ok(viewCss.includes('.m5d-shell.drawer-only .doc-pane { display: none; }') && viewCss.includes('.m5d-shell.drawer-only .review-toolbar { display: none; }'),
-  '抽屉内旧评审工具栏与文档副本被样式隐藏，只有一套可见成果');
+  '批注层内旧评审工具栏与文档副本被样式隐藏，只有一套可见成果');
+ok(viewCss.includes('.m5d-shell.drawer-only .notes-rail') && viewCss.includes('overflow-y: auto'), '批注层内部可滚动，内容超过页面高度时不会撑破页面');
 
 // 5. 评审壳地址来自同一个已显示成果地址，仍使用同源 shell 路由。
 const reviewUrl = api.reviewUrlFor('http://wb-abcd.localhost:45831/token/__wb_shell__/shell.html?rev=rv-a&entry=index.html');
@@ -153,4 +171,4 @@ ok(!client.includes('id: REVIEW_TAB_ID'), '评审页签类型不再注册');
 ok(!client.includes('REVIEW_TAB_KIND'), '遗留评审页签 kind 不再参与入口');
 ok(client.includes(`id: '@local/dsh-review-workbench'` ) === false, '核心客户端不加载第二个评审客户端模块');
 
-if (!process.exitCode) console.log(`✅ M6c 单一共享画布离线验证通过（${passed} 项）`);
+if (!process.exitCode) console.log(`✅ M6d 无顶栏、就地批注与按需批注层离线验证通过（${passed} 项）`);

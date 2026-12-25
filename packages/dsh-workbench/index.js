@@ -87,6 +87,9 @@ export function buildM2Prompt(artifact) {
     '【共享案台 · 当前成果】',
     `用户已呈报成果 ${title}（${artifact.entryName}），当前修订 ${artifact.revision}，成果 ID ${artifact.id}。成果可能随时间更新；用户在输入框引用的 WB-… 回执仅在对应修订仍有效时代表真实指认。`,
     '当用户引用回执、指认元素/文字，或要确认当前成果与选区是否过期时，调用 workbench_context。只有 targetStatus=current 的 target 才可作为当前指认；stale（文件已改/不可用）或 superseded（已被替换/未知）必须诚实说明，不得当作当前。用户可在侧栏切换成果；以工具返回的当前成果为准。',
+    '【共享案台 · 批注请求】',
+    '当用户消息包含以“关于《…》，我想调整这一处/这几处：”开头的小节时，那就是用户从案台带入的本意；每个编号前写明了他指认的目标，紧随其后是他的批注。请按序号逐条回应，先理解并围绕用户真正想解决的问题；只给必要、具体的修改建议，不顺手做全篇审查或重写。目标或意图不明确时先问清楚，不要猜着改。',
+    '用户没有要求直接改文件；你只能给出可应用的改稿建议，由用户在案台里逐条确认。回应时输出一个 JSON 对象（可放进代码围栏）：{"items":[{"ref":1,"reply":"给用户的具体回应或修改说明","change":{"edits":[{"oldText":"入口 HTML 中需精确且唯一匹配的原文","newText":"改写后的文字"}]}}]}。ref 是用户消息里的序号，不得遗漏；没有可应用改动时省略 change；不需要填 batchId、noteId、baseRevision 或 needsConfirmation。改稿仅限入口 HTML 的文字，不支持 CSS、JS 或资源。',
   ].join('\n');
 }
 

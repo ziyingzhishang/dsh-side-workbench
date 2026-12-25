@@ -1,10 +1,9 @@
-// M5d 批次消息协议：与 DOM/React 无关的纯函数，可单独在 Node 中做单测。
-// 用户消息包含 [[M5D_BATCH b-1]] … [[/M5D_BATCH]]，回复约定为一个带 batchId/items 的 JSON 对象。
-// M6a：回执可附加 change（改稿建议），逐条经用户确认后写回入口 HTML；见 normalizeChange。
+// M6f 批次消息：用户看到的是目标、自己的批注与改动意图；回执协议放在会话的隐藏指令中。
+// 回执以 1 起始的 ref 对应批注顺序，仍可附加 change（改稿建议），逐条经用户确认后写回入口 HTML。
 
 export const BATCH_OPEN_PREFIX = '[[M5D_BATCH ';
 export const BATCH_CLOSE = '[[/M5D_BATCH]]';
-export const REPLY_SCHEMA_HINT = '{"batchId":"b-1","items":[{"noteId":"n-1-1","reply":"对这条批注的回应或改动说明","needsConfirmation":true,"change":{"baseRevision":"rv-<64位hex>","edits":[{"oldText":"入口 HTML 中需改写的原文（必须精确唯一匹配）","newText":"改写后的文字"}]}}]}';
+export const REPLY_SCHEMA_HINT = '{"items":[{"ref":1,"reply":"对这条批注的回应或改动说明","change":{"edits":[{"oldText":"入口 HTML 中需改写的原文（必须精确唯一匹配）","newText":"改写后的文字"}]}}]}';
 
 /** 改稿建议的硬上限：防止单条回执携带超大或多到失控的改写。 */
 export const CHANGE_LIMITS = { maxEdits: 8, maxOldChars: 64000, maxNewChars: 64000, maxTotalChars: 192000 };
@@ -58,34 +57,45 @@ export function batchOpen(batchId) {
   return BATCH_OPEN_PREFIX + batchId + ']]';
 }
 
+function targetKindLabel(note) {
+  const anchor = note && note.anchor && typeof note.anchor === 'object' ? note.anchor : {};
+  const kind = note.kind || anchor.kind || '';
+  if (kind === 'text') return '文字';
+  const tag = String(anchor.tag || '').toLowerCase();
+  if (/^h[1-6]$/.test(tag)) return '标题';
+  if (tag === 'p') return '段落';
+  if (tag === 'button') return '按钮';
+  if (tag === 'a') return '链接';
+  if (tag === 'img') return '图片';
+  if (tag === 'li') return '列表项';
+  return '元素';
+}
+
+function targetText(note) {
+  const anchor = note && note.anchor && typeof note.anchor === 'object' ? note.anchor : {};
+  const raw = String(anchor.excerpt || anchor.label || note.label || '').replace(/\s+/g, ' ').trim();
+  return raw.length > 240 ? raw.slice(0, 239) + '…' : raw;
+}
+
+/**
+ * 写入主窗输入框的可见批次消息：只含成果、每处目标、用户批注与克制的改动意图。
+ * 不放内部编号、哈希、CSS 选择器或回执格式；身份与配对由本地批次记录和文本指纹完成。
+ */
 export function buildBatchMessage(batchId, notes, options = {}) {
-  const batchNumber = Number.isFinite(options.batchNumber) && options.batchNumber > 0 ? options.batchNumber : 1;
   const artifact = options.artifact && typeof options.artifact === 'object' ? options.artifact : {};
   const title = options.title || artifact.title || '当前成果';
-  const entryName = options.entryName || artifact.entryName || '';
-  const baseRevision = isValidBaseRevision(options.baseRevision) ? options.baseRevision : null;
   const lines = [];
-  lines.push(batchOpen(batchId));
-  lines.push(`共享案台 · 第 ${batchNumber} 批成果评审，共 ${notes.length} 条批注。请逐条处理，不要遗漏 noteId。`);
-  lines.push(`成果：${title}${entryName ? `（${entryName}）` : ''}`);
-  if (baseRevision) lines.push(`当前修订：${baseRevision}（改写建议仅针对此修订的入口 HTML）`);
+  lines.push(`关于《${title}》，我想调整${notes.length > 1 ? '这几处' : '这一处'}：`);
   lines.push('');
-  lines.push('批注清单：');
-  for (const note of notes) {
-    const anchor = (note.anchor && note.anchor.selector) || note.targetId || 'unknown';
-    const label = (note.anchor && note.anchor.label) || note.label || '元素';
-    lines.push(`- noteId=${note.id} | anchor=${anchor}（${label}）`);
-    lines.push(`  批注：${String(note.comment).replace(/\r?\n/g, '\n  ')}`);
+  for (let index = 0; index < notes.length; index += 1) {
+    const note = notes[index];
+    const text = targetText(note);
+    const target = targetKindLabel(note) + (text ? `「${text}」` : '（无可见文字）');
+    lines.push(`${index + 1}. ${target}`);
+    lines.push(`   我的批注：${String(note.comment || '').replace(/\r?\n/g, '\n   ')}`);
   }
-  lines.push(BATCH_CLOSE);
   lines.push('');
-  lines.push('请仅输出一个 JSON 代码块，不要输出其他文字。格式：');
-  lines.push('```json');
-  let schemaHint = REPLY_SCHEMA_HINT.replace('b-1', batchId).replace('n-1-1', notes[0] ? notes[0].id : 'n-1-1');
-  if (baseRevision) schemaHint = schemaHint.replace('rv-<64位hex>', baseRevision);
-  lines.push(schemaHint);
-  lines.push('```');
-  lines.push('要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。若某条批注确实需要改稿，才在对应 item 里加 change：baseRevision 固定为上面的当前修订；edits 中的 oldText 必须与入口 HTML 中的原文精确且唯一匹配，newText 为改写后的文字；仅建议必要改稿，不得直接修改任何文件，只支持改写入口 HTML（不支持 CSS/JS/资源），无改稿则省略 change 字段，应用前由用户逐条确认。');
+  lines.push('请先理解我的意图，只围绕这些位置给出必要的修改建议；不确定时先问我，不要直接改文件。');
   return lines.join('\n');
 }
 
@@ -128,7 +138,11 @@ function normalizeItems(items, batchId, allowedNoteIds, fallbackBaseRevision) {
   const allowed = new Set(allowedNoteIds || []);
   for (const item of items) {
     if (!item || typeof item !== 'object') continue;
-    const noteId = typeof item.noteId === 'string' ? item.noteId.trim() : '';
+    let noteId = typeof item.noteId === 'string' ? item.noteId.trim() : '';
+    const ref = Number.isInteger(item.ref) ? item.ref : null;
+    if (!noteId && ref !== null && ref >= 1 && ref <= allowedNoteIds.length) {
+      noteId = allowedNoteIds[ref - 1];
+    }
     if (!noteId) continue;
     if (allowed.size && !allowed.has(noteId)) continue;
     const reply = typeof item.reply === 'string' ? item.reply.trim() : '';
@@ -142,8 +156,8 @@ function normalizeItems(items, batchId, allowedNoteIds, fallbackBaseRevision) {
 
 /**
  * 从一段助手文本中解析属于 batch 的回执。
- * 主格式：{"batchId":"b-1","items":[{"noteId":"n-1-1","reply":"...","change":{...}}]}
- * 容错：模型省略 batchId，但 items 中 noteId 全属于本批；或模型把 JSON 放进 Markdown code fence。
+ * 主格式：{"items":[{"ref":1,"reply":"...","change":{...}}]}；ref 为批注在用户消息中的序号。
+ * 兼容旧 noteId / batchId 回执；也容忍模型把 JSON 放进 Markdown code fence。
  * 第 4 参 opts.baseRevision 作为 change 缺失 baseRevision 时的兜底修订。
  */
 export function parseReplyItems(text, batchId, allowedNoteIds = [], opts = {}) {

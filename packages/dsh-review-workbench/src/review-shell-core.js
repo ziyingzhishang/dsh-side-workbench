@@ -1,5 +1,5 @@
 /* 评审壳页面控制器：与 DSH 宿主页面做跨帧握手，保存同一成果的批注快照，
-   并把「提交本批」作为请求交给宿主，由宿主写入主窗输入区并显式提交。 */
+   并把「添加到对话」作为请求交给宿主，由宿主追加进主窗输入区；绝不自动发送。 */
 function normalizeChangeField(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const baseRevision = typeof raw.baseRevision === 'string' ? raw.baseRevision : '';
@@ -176,11 +176,20 @@ function reconcileWritebackNotes(state, artifactRevision) {
   function normalizeAnchor(raw) {
     if (!raw || typeof raw !== 'object' || typeof raw.selector !== 'string' || !raw.selector.trim()) return null;
     const selector = raw.selector.slice(0, 2000);
+    const textStart = raw.textStart;
+    const textEnd = raw.textEnd;
+    const validOffsets = Number.isInteger(textStart) && Number.isInteger(textEnd)
+      && textStart >= 0 && textEnd > textStart;
+    const kind = raw.kind === 'text' || raw.kind === 'element'
+      ? raw.kind : (validOffsets ? 'text' : 'element');
     return {
       selector,
       tag: typeof raw.tag === 'string' ? raw.tag.slice(0, 50) : '',
       label: typeof raw.label === 'string' && raw.label ? raw.label.slice(0, 300) : selector,
       excerpt: typeof raw.excerpt === 'string' ? raw.excerpt.slice(0, 500) : '',
+      kind,
+      textStart: kind === 'text' && validOffsets ? textStart : null,
+      textEnd: kind === 'text' && validOffsets ? textEnd : null,
     };
   }
 
@@ -197,7 +206,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
       const anchor = normalizeAnchor(item.anchor) || normalizeAnchor({ selector: item.targetId, label: item.label });
       if (!id || seen.has(id) || !Number.isFinite(number) || number < 1 || !comment || !anchor) continue;
       seen.add(id);
-      const status = ['draft', 'sending', 'sent', 'waiting', 'resolved'].includes(item.status) ? item.status : 'draft';
+      const status = ['draft', 'sending', 'inserted', 'sent', 'waiting', 'resolved'].includes(item.status) ? item.status : 'draft';
       const change = normalizeChangeField(item.change);
       let changeStatus = ['none', 'ready', 'applying', 'applied', 'conflict', 'error'].includes(item.changeStatus) ? item.changeStatus : 'none';
       if (!change) changeStatus = 'none';
@@ -236,22 +245,30 @@ function reconcileWritebackNotes(state, artifactRevision) {
         number: Math.floor(number),
         noteIds: Array.isArray(item.noteIds) ? item.noteIds.filter((value) => typeof value === 'string' && noteIds.has(value)) : [],
         message: typeof item.message === 'string' ? item.message.slice(0, 40000) : '',
-        status: ['sending', 'submitted', 'replied', 'error', 'error-ai'].includes(item.status) ? item.status : 'error',
+        status: ['inserting', 'inserted', 'sending', 'submitted', 'replied', 'error', 'error-ai'].includes(item.status) ? item.status : 'error',
         error: typeof item.error === 'string' ? item.error.slice(0, 2000) : '',
         replyCount: Number.isFinite(Number(item.replyCount)) ? Math.max(0, Math.floor(Number(item.replyCount))) : 0,
         createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
         submittedAt: typeof item.submittedAt === 'string' ? item.submittedAt : null,
+        insertedAt: typeof item.insertedAt === 'string' ? item.insertedAt : null,
         repliedAt: typeof item.repliedAt === 'string' ? item.repliedAt : null,
         baseRevision: isValidBaseRevision(item.baseRevision) ? item.baseRevision : '',
       });
     }
     const latest = batches.length ? batches[batches.length - 1] : null;
-    if (latest && latest.status === 'sending') {
+    // 重新载入时无法确认输入框里是否仍有上一批文字（也不应猜测后自动发送）；
+    // 退回草稿并说清楚，由用户查看主窗后决定重试还是直接发送。
+    if (latest && (latest.status === 'sending' || latest.status === 'inserting' || latest.status === 'inserted')) {
       latest.status = 'error';
-      latest.error = '评审窗在确认提交前重新载入；请先查看会话记录，确认尚未发送后再重试。';
-      for (const note of notes) if (latest.noteIds.includes(note.id) && note.status === 'sending') note.status = 'draft';
+      latest.error = '评审窗重新载入，无法确认上批文字是否仍在输入框；请先查看主窗，若未放入再重新添加。';
+      for (const note of notes) {
+        if (latest.noteIds.includes(note.id) && ['sending', 'inserted'].includes(note.status)) note.status = 'draft';
+      }
     }
-    for (const note of notes) if (note.status === 'sending' && !(latest && latest.noteIds.includes(note.id))) note.status = 'draft';
+    for (const note of notes) {
+      if (note.status === 'sending' && !(latest && latest.noteIds.includes(note.id))) note.status = 'draft';
+      if (note.status === 'inserted' && !(latest && latest.status === 'inserted' && latest.noteIds.includes(note.id))) note.status = 'draft';
+    }
     const selectedId = typeof raw.selectedId === 'string' && noteIds.has(raw.selectedId) ? raw.selectedId : null;
     let composer = null;
     if (raw.composer && typeof raw.composer === 'object') {
@@ -294,12 +311,13 @@ function reconcileWritebackNotes(state, artifactRevision) {
   function failBatch(batchId, error) {
     if (!state) return;
     const batch = state.batches.find((item) => item.id === batchId);
-    if (!batch || !['sending', 'submitted'].includes(batch.status)) return;
+    if (!batch || !['inserting', 'sending', 'submitted'].includes(batch.status)) return;
     const ids = new Set(batch.noteIds);
     batch.status = 'error';
-    batch.error = String(error || '提交未完成');
+    const reason = String(error || '未放入输入框');
+    batch.error = reason.indexOf('未放入输入框') === 0 ? reason : '未放入输入框：' + reason;
     for (const note of state.notes) {
-      if (ids.has(note.id) && ['sending', 'sent'].includes(note.status)) note.status = 'draft';
+      if (ids.has(note.id) && ['sending', 'inserted', 'sent'].includes(note.status)) note.status = 'draft';
     }
     state.submitting = false;
     state.notice = batch.error;
@@ -308,15 +326,27 @@ function reconcileWritebackNotes(state, artifactRevision) {
     scheduleStatePost(0);
   }
 
-  function submitBatch() {
+  function addBatchToConversation() {
     if (!state || state.submitting) return;
-    if (state.batches.some((batch) => ['sending', 'submitted'].includes(batch.status))) return;
+    if (state.batches.some((batch) => ['inserting', 'sending', 'submitted'].includes(batch.status))) {
+      state.notice = '上一批仍在等待回应，请稍后再添加下一批。';
+      state.noticeSeq += 1;
+      notify();
+      return;
+    }
+    if (state.batches.some((batch) => batch.status === 'inserted')) {
+      state.notice = '上一批已在输入框里，尚未发送。请先到主窗发送它，再添加下一批。';
+      state.noticeSeq += 1;
+      notify();
+      return;
+    }
     const selected = state.notes
       .filter((note) => note.status === 'draft' && note.include !== false)
       .sort((a, b) => a.number - b.number);
     if (!selected.length) {
-      state.notice = '没有勾选的可提交批注。';
+      state.notice = '没有勾选的待添加批注。';
       state.noticeSeq += 1;
+      notify();
       return;
     }
     const nextNumber = state.batchSeq + 1;
@@ -335,11 +365,12 @@ function reconcileWritebackNotes(state, artifactRevision) {
       number: nextNumber,
       noteIds,
       message,
-      status: 'sending',
+      status: 'inserting',
       error: '',
       replyCount: 0,
       createdAt: new Date().toISOString(),
       submittedAt: null,
+      insertedAt: null,
       repliedAt: null,
       baseRevision: isValidBaseRevision(artifact && artifact.revision) ? artifact.revision : '',
     };
@@ -347,9 +378,8 @@ function reconcileWritebackNotes(state, artifactRevision) {
     state.batchSeq = nextNumber;
     state.activeBatchId = batchId;
     state.batches.push(batch);
-    for (const note of state.notes) if (noteIds.includes(note.id)) note.status = 'sending';
     notify();
-    // The submit request validates against the host-side snapshot: flush the sending snapshot first.
+    // 宿主会按这份快照核对批次；先送出「添加中」快照，再发添加请求。
     postToParent({ type: 'state', sessionId, artifactId, snapshot: JSON.parse(JSON.stringify(state)) });
     pending = {
       requestId,
@@ -357,25 +387,36 @@ function reconcileWritebackNotes(state, artifactRevision) {
       timer: window.setTimeout(() => {
         if (!pending || pending.batchId !== batchId) return;
         pending = null;
-        failBatch(batchId, '未在聊天记录里观察到本批用户消息；草稿可能没有被宿主接受');
-      }, 10000),
+        failBatch(batchId, '主窗没有确认文字已放入输入框，草稿已保留，请重试。');
+      }, 8000),
     };
     postToParent({
-      type: 'submit', requestId, sessionId, artifactId, batchId, message,
+      type: 'insert-draft', requestId, sessionId, artifactId, batchId, message,
     });
   }
 
-  function onSubmitResult(message) {
+  function onInsertResult(message) {
     if (!pending || message.requestId !== pending.requestId) return;
     window.clearTimeout(pending.timer);
     const batchId = pending.batchId;
     pending = null;
     if (message.ok) {
       state.submitting = false;
+      const batch = state.batches.find((item) => item.id === batchId);
+      if (batch && batch.status === 'inserting') {
+        batch.status = 'inserted';
+        batch.insertedAt = new Date().toISOString();
+        batch.error = '';
+        for (const note of state.notes) {
+          if (batch.noteIds.includes(note.id) && note.status === 'draft') note.status = 'inserted';
+        }
+        state.notice = `第 ${batch.number} 批已放入输入框，尚未发送；请到主窗确认后手动发送。`;
+        state.noticeSeq += 1;
+      }
       notify();
       scheduleStatePost(0);
     } else {
-      failBatch(batchId, message.error || '宿主没有接受本次提交');
+      failBatch(batchId, message.error || '宿主没有接受本次添加');
     }
   }
 
@@ -530,7 +571,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
         listeners.add(callback);
         return () => listeners.delete(callback);
       },
-      submitBatch,
+      addBatchToConversation,
       requestApply,
       requestUndo,
     };
@@ -558,7 +599,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
     if (!message || message.channel !== CHANNEL || typeof message.type !== 'string') return;
     if (message.type === 'init') { boot(message); return; }
     if (!initialized) return;
-    if (message.type === 'submit-result') { onSubmitResult(message); return; }
+    if (message.type === 'insert-result') { onInsertResult(message); return; }
     if (message.type === 'writeback-result') { onWritebackResult(message); return; }
     if (message.type === 'create-note' && message.artifactId === artifactId && message.sessionId === sessionId) {
       createNoteFromHost(message.anchor, message.comment);
@@ -570,6 +611,22 @@ function reconcileWritebackNotes(state, artifactRevision) {
         notify();
         scheduleStatePost(0);
       }
+      return;
+    }
+    // M6d：父窗无法直接读取跨 origin 子帧；由本壳临时解除拉伸量出批注栏自然高度。
+    if (message.type === 'measure-layer') {
+      const shell = root.querySelector('.m5d-shell.drawer-only');
+      const rail = shell ? shell.querySelector('.notes-rail') : null;
+      if (!shell || !rail || message.artifactId !== artifactId || message.sessionId !== sessionId) {
+        postToParent({ type: 'measure-layer-result', requestId: message.requestId, ok: false, naturalHeight: 0 });
+        return;
+      }
+      shell.setAttribute('data-measure', 'true');
+      let naturalHeight = 0;
+      try { naturalHeight = rail.getBoundingClientRect().height; }
+      finally { shell.removeAttribute('data-measure'); }
+      postToParent({ type: 'measure-layer-result', requestId: message.requestId,
+        ok: Number.isFinite(naturalHeight) && naturalHeight > 0, naturalHeight });
       return;
     }
     if (message.type === 'sync' && app && message.artifactId === artifactId && message.sessionId === sessionId) {

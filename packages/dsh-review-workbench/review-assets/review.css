@@ -643,6 +643,7 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible, textarea:focus-
 .status-pill[data-status="waiting"] { background: rgba(240, 197, 114, 0.13); color: #f2d28e; }
 .status-pill[data-status="resolved"] { background: rgba(109, 211, 170, 0.13); color: #a6ecd0; }
 .status-pill[data-status="draft"] { background: rgba(255, 135, 87, 0.13); color: #ffb99d; }
+.status-pill[data-status="inserted"], .status-pill[data-status="inserting"] { background: rgba(240, 197, 114, 0.16); color: #f6d48c; }
 .note-card__comment { margin: 7px 0 7px; color: #c2d0dd; font-size: 11px; line-height: 1.66; overflow-wrap: anywhere; }
 .note-card__reply { margin: 0 0 7px; padding: 6px 7px; border-radius: 5px; background: rgba(10, 16, 22, 0.36); color: #9bb0c1; font-size: 10px; line-height: 1.6; }
 .note-card__reply strong { color: #cbd8e3; font-weight: 600; }
@@ -800,13 +801,13 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible, textarea:focus-
   border-radius: 9px;
   background: rgba(20, 32, 43, 0.86);
 }
-.m5d-shell .batch-bar[data-state="sending"], .m5d-shell .batch-bar[data-state="submitted"] { border-color: rgba(240, 197, 114, 0.28); background: rgba(47, 39, 24, 0.55); }
+.m5d-shell .batch-bar[data-state="inserting"], .m5d-shell .batch-bar[data-state="inserted"], .m5d-shell .batch-bar[data-state="sending"], .m5d-shell .batch-bar[data-state="submitted"] { border-color: rgba(240, 197, 114, 0.28); background: rgba(47, 39, 24, 0.55); }
 .m5d-shell .batch-bar[data-state="replied"] { border-color: rgba(109, 211, 170, 0.3); background: rgba(19, 43, 37, 0.68); }
 .m5d-shell .batch-bar[data-state="error"] { border-color: rgba(255, 146, 127, 0.4); background: rgba(54, 28, 26, 0.62); }
 .m5d-shell .batch-bar__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .m5d-shell .batch-bar__title { display: flex; align-items: center; gap: 6px; min-width: 0; color: #e2ebf2; font-size: 10.5px; font-weight: 650; }
 .m5d-shell .batch-bar__title i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--clay); flex: 0 0 auto; }
-.m5d-shell .batch-bar[data-state="sending"] .batch-bar__title i, .m5d-shell .batch-bar[data-state="submitted"] .batch-bar__title i { background: var(--gold); }
+.m5d-shell .batch-bar[data-state="inserting"] .batch-bar__title i, .m5d-shell .batch-bar[data-state="inserted"] .batch-bar__title i, .m5d-shell .batch-bar[data-state="sending"] .batch-bar__title i, .m5d-shell .batch-bar[data-state="submitted"] .batch-bar__title i { background: var(--gold); }
 .m5d-shell .batch-bar[data-state="replied"] .batch-bar__title i { background: var(--teal); }
 .m5d-shell .batch-bar[data-state="error"] .batch-bar__title i { background: var(--red); }
 .m5d-shell .batch-bar__hint { margin: 4px 0 0; color: #8499ab; font-size: 9.5px; line-height: 1.55; overflow-wrap: anywhere; }
@@ -820,8 +821,10 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible, textarea:focus-
 .m5d-shell .note-card__reply-label { display: block; margin-bottom: 2px; color: #7f9789; font-family: var(--mono); font-size: 8px; letter-spacing: .08em; }
 .m5d-shell .note-card[data-status="sent"] .note-number, .m5d-shell .note-card[data-status="sending"] .note-number { background: rgba(125, 158, 186, 0.16); color: #b8d0e5; }
 .m5d-shell .status-pill[data-status="sent"], .m5d-shell .status-pill[data-status="sending"] { background: rgba(125, 158, 186, 0.13); color: #b8d0e5; }
+.m5d-shell .status-pill[data-status="inserted"], .m5d-shell .status-pill[data-status="inserting"] { background: rgba(240, 197, 114, 0.15); color: #f6d48c; }
 .m5d-shell .status-pill[data-status="waiting"] { background: rgba(240, 197, 114, 0.13); color: #f2d28e; }
 .m5d-shell .summary-chip[data-status="sent"] i, .m5d-shell .summary-chip[data-status="sending"] i { background: #8fb1cc; }
+.m5d-shell .summary-chip[data-status="inserted"] i, .m5d-shell .summary-chip[data-status="inserting"] i { background: #f2c46d; }
 .m5d-shell .note-card__waiting { margin: 0 0 7px; padding: 6px 7px; border-radius: 5px; background: rgba(10, 16, 22, 0.32); color: #a9bccb; font-size: 10px; line-height: 1.55; }
 .m5d-shell .note-card__reply .reply-text { white-space: pre-wrap; }
 .m5d-shell .m5d-debug-stamp { flex: 0 0 auto; color: #61778a; font-family: var(--mono); font-size: 8px; letter-spacing: .03em; }
@@ -901,6 +904,12 @@ html, body { height: 100%; min-height: 0; overflow: hidden; }
   border-left: 0; padding-bottom: 14px;
 }
 .m5d-shell.drawer-only .rail-footer { margin-top: 10px; }
+/* M6d：父窗量自然高度时临时解除 flex 拉伸；量完即移除 data-measure，不留可见变化。 */
+.m5d-shell.drawer-only[data-measure="true"] { height: auto; overflow: visible; }
+.m5d-shell.drawer-only[data-measure="true"] .review-window { height: auto; }
+.m5d-shell.drawer-only[data-measure="true"] .review-body { height: auto; }
+.m5d-shell.drawer-only[data-measure="true"] .notes-rail { height: auto; }
+.m5d-shell.drawer-only[data-measure="true"] .rail-list { flex: 0 0 auto; overflow: visible; }
 .m5d-shell .mode-pill { border: 0; cursor: pointer; }
 .m5d-shell .mode-pill:hover { background: rgba(255, 135, 87, 0.24); }
 .m5d-shell .mode-pill[aria-pressed="false"] {

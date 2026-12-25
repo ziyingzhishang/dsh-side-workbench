@@ -13,7 +13,12 @@
     "verify:m5e": "npm run test --workspace=@local/dsh-review-workbench",
     "verify:m4a": "npm run verify:m4a --workspace=@local/dsh-workbench",
     "verify:m4b": "npm run verify:m4b --workspace=@local/dsh-workbench",
-    "verify:m6b": "npm run verify:m6b --workspace=@local/dsh-workbench",
+    "verify:m6b": "npm run verify:m6d --workspace=@local/dsh-workbench",
+    "verify:m6d": "npm run verify:m6d --workspace=@local/dsh-workbench",
+    "verify:m6e": "npm run verify:m6f --workspace=@local/dsh-workbench",
+    "verify:m6f": "npm run verify:m6f --workspace=@local/dsh-workbench",
+    "verify:m6e:live": "node docs/evidence/m6f/verify-live.mjs",
+    "verify:m6f:live": "node docs/evidence/m6f/verify-live.mjs",
     "verify:m2b-live": "npm run verify:m2b-live --workspace=@local/dsh-workbench"
   }
 }

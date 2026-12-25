@@ -1,0 +1,548 @@
+{
+  "startedAt": "2026-12-25T07:11:09.822Z",
+  "suite": "dsh-workbench M6e 隔离真机验收（仅入框 + 控制簇入口 + 文字范围 callout）",
+  "ok": true,
+  "environment": {
+    "dshPort": 61083,
+    "wbPort": 61085,
+    "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6e-WNtA9R/workspace",
+    "fixture": "review-fixture.html",
+    "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6e-WNtA9R/home",
+    "realCredentialsCopied": false
+  },
+  "origin": "http://127.0.0.1:61083",
+  "entry": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "presented": true,
+      "replaced": false,
+      "refocused": false,
+      "created": true,
+      "artifactId": "wb-6828d96f",
+      "title": "review-fixture.html",
+      "entry": "review-fixture.html",
+      "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+      "type": "html",
+      "adapterId": "html-direct",
+      "viewerId": "html-iframe",
+      "layout": "sidebar-right",
+      "revisionChanged": true
+    }
+  },
+  "initial": {
+    "shell": {
+      "viewport": {
+        "w": 647,
+        "h": 962
+      },
+      "workbenchMode": "browse",
+      "workbenchSelection": "false",
+      "artifactRect": {
+        "x": 0,
+        "y": 0,
+        "w": 647,
+        "h": 962,
+        "right": 647,
+        "bottom": 962
+      },
+      "clusterRect": {
+        "x": 453.859375,
+        "y": 10,
+        "w": 183.140625,
+        "h": 34,
+        "right": 637,
+        "bottom": 44
+      },
+      "clusterHidden": false,
+      "trigger": {
+        "hidden": true,
+        "expanded": "false",
+        "text": "批注 0",
+        "countText": "0",
+        "inCluster": true,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "display": "none",
+        "visibility": "visible"
+      },
+      "triggerSepHidden": true,
+      "legacyEntryCount": 0,
+      "legacyPinCount": 0,
+      "selectionBar": {
+        "hidden": true,
+        "text": "h2 已选元素 批注 重新选取 定位— 摘录 为这条选区写批注，保存后会显示在成果上的对应位置；不会自动发送，也不会改动成果。"
+      },
+      "selectionAnnotate": {
+        "hidden": false,
+        "text": "批注"
+      },
+      "composer": {
+        "hidden": true,
+        "placement": "",
+        "label": "当前选区",
+        "excerpt": "",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      "composerText": "",
+      "ranges": [],
+      "callouts": [],
+      "dockOpen": false,
+      "modeButtons": [
+        {
+          "mode": "browse",
+          "pressed": "true"
+        },
+        {
+          "mode": "element",
+          "pressed": "false"
+        },
+        {
+          "mode": "text",
+          "pressed": "false"
+        }
+      ],
+      "visibleButtons": [
+        "第 1 版 · 当前",
+        "案台"
+      ]
+    },
+    "layer": {
+      "state": "closed",
+      "measured": "false",
+      "ariaHidden": "true",
+      "role": "dialog",
+      "ariaModal": "false",
+      "display": "none",
+      "visibility": "visible",
+      "overflowY": "hidden",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      },
+      "reviewFrameRect": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "reviewSrc": "http://wb-6828d96f.localhost:61085/99d511282cb03406d794ae78b96f7b05f0d421f2b9e21305/__wb_shell__/review.html?rev=rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711&entry=review-fixture.html&wb-drawer=1",
+      "rootCount": 1,
+      "stageRect": {
+        "x": 793,
+        "y": 38,
+        "w": 647,
+        "h": 962,
+        "right": 1440,
+        "bottom": 1000
+      },
+      "bodyScrollHeight": 1000,
+      "docClientHeight": 1000
+    }
+  },
+  "existingDraft": {
+    "picked": {
+      "index": 1,
+      "tag": "DIV",
+      "id": "",
+      "role": "textbox",
+      "aria": "描述你想要构建的内容, / 调用指令, @ 文件或对话",
+      "placeholder": "",
+      "marked": false,
+      "text": "",
+      "rect": {
+        "x": 296,
+        "y": 500,
+        "w": 469,
+        "h": 52,
+        "bottom": 552
+      }
+    },
+    "focused": {
+      "ok": true,
+      "tag": "DIV"
+    },
+    "after": [
+      {
+        "index": 1,
+        "tag": "DIV",
+        "id": "",
+        "role": "textbox",
+        "aria": "描述你想要构建的内容, / 调用指令, @ 文件或对话",
+        "placeholder": "",
+        "marked": true,
+        "text": "【M6e 隔离真机：用户已有草稿】",
+        "rect": {
+          "x": 296,
+          "y": 500,
+          "w": 469,
+          "h": 52,
+          "bottom": 552
+        }
+      }
+    ]
+  },
+  "replyFixture": {
+    "injected": true,
+    "batchId": "b-1",
+    "noteIds": [
+      "n-1-1",
+      "n-1-2"
+    ],
+    "source": "hidden DOM fixture, not a real model reply"
+  },
+  "final": {
+    "parent": {
+      "notes": [
+        {
+          "id": "n-1-1",
+          "number": 1,
+          "status": "waiting",
+          "include": true,
+          "comment": "标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。",
+          "reply": "已收到第一条：标题结论会更明确。",
+          "anchor": {
+            "selector": "#headline",
+            "tag": "",
+            "label": "季度增长复盘",
+            "excerpt": "季度增长复盘",
+            "kind": "text",
+            "textStart": 0,
+            "textEnd": 6
+          }
+        },
+        {
+          "id": "n-1-2",
+          "number": 2,
+          "status": "waiting",
+          "include": true,
+          "comment": "这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。",
+          "reply": "已收到第二条：标题后半句会改成具体动作。",
+          "anchor": {
+            "selector": "#headline",
+            "tag": "",
+            "label": "增长复盘：把有效",
+            "excerpt": "增长复盘：把有效",
+            "kind": "text",
+            "textStart": 2,
+            "textEnd": 10
+          }
+        }
+      ],
+      "batches": [
+        {
+          "id": "b-1",
+          "number": 1,
+          "status": "replied",
+          "noteIds": [
+            "n-1-1",
+            "n-1-2"
+          ],
+          "messageLength": 973,
+          "message": "[[M5D_BATCH b-1]]\n共享案台 · 第 1 批成果评审，共 2 条批注。请逐条处理，不要遗漏 noteId。\n成果：review-fixture.html（review-fixture.html）\n当前修订：rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711（改写建议仅针对此修订的入口 HTML）\n\n批注清单：\n- noteId=n-1-1 | anchor=#headline（季度增长复盘）\n  批注：标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\n- noteId=n-1-2 | anchor=#headline（增长复盘：把有效）\n  批注：这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\n[[/M5D_BATCH]]\n\n请仅输出一个 JSON 代码块，不要输出其他文字。格式：\n```json\n{\"batchId\":\"b-1\",\"items\":[{\"noteId\":\"n-1-1\",\"reply\":\"对这条批注的回应或改动说明\",\"needsConfirmation\":true,\"change\":{\"baseRevision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"edits\":[{\"oldText\":\"入口 HTML 中需改写的原文（必须精确唯一匹配）\",\"newText\":\"改写后的文字\"}]}}]}\n```\n要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。若某条批注确实需要改稿，才在对应 item 里加 change：baseRevision 固定为上面的当前修订；edits 中的 oldText 必须与入口 HTML 中的原文精确且唯一匹配，newText 为改写后的文字；仅建议必要改稿，不得直接修改任何文件，只支持改写入口 HTML（不支持 CSS/JS/资源），无改稿则省略 change 字段，应用前由用户逐条确认。",
+          "error": ""
+        }
+      ],
+      "selectedId": "n-1-1",
+      "writeback": {
+        "canUndo": false,
+        "last": null
+      }
+    },
+    "shell": {
+      "viewport": {
+        "w": 647,
+        "h": 962
+      },
+      "workbenchMode": "text",
+      "workbenchSelection": "true",
+      "artifactRect": {
+        "x": 0,
+        "y": 0,
+        "w": 647,
+        "h": 962,
+        "right": 647,
+        "bottom": 962
+      },
+      "clusterRect": {
+        "x": 348.40625,
+        "y": 10,
+        "w": 288.59375,
+        "h": 34,
+        "right": 637,
+        "bottom": 44
+      },
+      "clusterHidden": false,
+      "trigger": {
+        "hidden": false,
+        "expanded": "true",
+        "text": "批注 2",
+        "countText": "2",
+        "inCluster": true,
+        "rect": {
+          "x": 454.078125,
+          "y": 10,
+          "w": 81,
+          "h": 34,
+          "right": 535.078125,
+          "bottom": 44
+        },
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "triggerSepHidden": false,
+      "legacyEntryCount": 0,
+      "legacyPinCount": 0,
+      "selectionBar": {
+        "hidden": false,
+        "text": "文字 增长复盘：把有效 已选文字 · 8 字 批注"
+      },
+      "selectionAnnotate": {
+        "hidden": false,
+        "text": "批注"
+      },
+      "composer": {
+        "hidden": true,
+        "placement": "below",
+        "label": "选中的文字",
+        "excerpt": "“增长复盘：把有效”",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      "composerText": "这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。",
+      "ranges": [
+        {
+          "status": "waiting",
+          "selected": true,
+          "rect": {
+            "x": 32,
+            "y": 80.59375,
+            "w": 223.453125,
+            "h": 45,
+            "right": 255.453125,
+            "bottom": 125.59375
+          }
+        },
+        {
+          "status": "waiting",
+          "selected": false,
+          "rect": {
+            "x": 106.46875,
+            "y": 80.59375,
+            "w": 297.9375,
+            "h": 45,
+            "right": 404.40625,
+            "bottom": 125.59375
+          }
+        }
+      ],
+      "callouts": [
+        {
+          "noteId": "n-1-1",
+          "status": "waiting",
+          "placement": "above",
+          "number": "1",
+          "summary": "标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强…",
+          "title": "批注 1 · 季度增长复盘：标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。",
+          "ariaLabel": "在批注栏查看批注 1：季度增长复盘。标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。",
+          "selected": true,
+          "rect": {
+            "x": 25,
+            "y": 43.24640655517578,
+            "w": 236,
+            "h": 30,
+            "right": 261,
+            "bottom": 73.24640655517578
+          }
+        },
+        {
+          "noteId": "n-1-2",
+          "status": "waiting",
+          "placement": "below",
+          "number": "2",
+          "summary": "这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。",
+          "title": "批注 2 · 增长复盘：把有效：这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。",
+          "ariaLabel": "在批注栏查看批注 2：增长复盘：把有效。这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。",
+          "selected": false,
+          "rect": {
+            "x": 25,
+            "y": 133,
+            "w": 236,
+            "h": 30,
+            "right": 261,
+            "bottom": 163
+          }
+        }
+      ],
+      "dockOpen": false,
+      "modeButtons": [
+        {
+          "mode": "browse",
+          "pressed": "false"
+        },
+        {
+          "mode": "element",
+          "pressed": "false"
+        },
+        {
+          "mode": "text",
+          "pressed": "true"
+        }
+      ],
+      "visibleButtons": [
+        "1 标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强…",
+        "2 这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。",
+        "第 1 版 · 当前",
+        "批注 2",
+        "选文字中",
+        "批注"
+      ]
+    },
+    "layer": {
+      "state": "open",
+      "measured": "true",
+      "ariaHidden": "false",
+      "role": "dialog",
+      "ariaModal": "false",
+      "display": "flex",
+      "visibility": "visible",
+      "overflowY": "hidden",
+      "rect": {
+        "x": 1068,
+        "y": 92,
+        "w": 372,
+        "h": 533,
+        "right": 1440,
+        "bottom": 625
+      },
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      },
+      "reviewFrameRect": {
+        "x": 1068,
+        "y": 92,
+        "w": 372,
+        "h": 533,
+        "right": 1440,
+        "bottom": 625
+      },
+      "reviewSrc": "http://wb-6828d96f.localhost:61085/99d511282cb03406d794ae78b96f7b05f0d421f2b9e21305/__wb_shell__/review.html?rev=rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711&entry=review-fixture.html&wb-drawer=1",
+      "rootCount": 1,
+      "stageRect": {
+        "x": 793,
+        "y": 38,
+        "w": 647,
+        "h": 962,
+        "right": 1440,
+        "bottom": 1000
+      },
+      "bodyScrollHeight": 1000,
+      "docClientHeight": 1000
+    }
+  },
+  "checks": [
+    {
+      "id": "M6E-1",
+      "label": "无批注时右上角控制簇内的「批注」触发器隐藏、批注抽屉默认关闭；旧的选区带入入口和旧 pin 均不存在，只剩一张共享案台",
+      "pass": true,
+      "detail": "{\"trigger\":{\"hidden\":true,\"expanded\":\"false\",\"text\":\"批注 0\",\"countText\":\"0\",\"inCluster\":true,\"rect\":{\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"right\":0,\"bottom\":0},\"display\":\"none\",\"visibility\":\"visible\"},\"legacyEntryCount\":0,\"legacyPinCount\":0,\"selectionAnnotate\":{\"hidden\":false,\"text\":\"批注\"},\"layer\":{\"state\":\"closed\",\"display\":\"none\"},\"rootCount\":1,\"visibleButtons\":[\"第 1 版 · 当前\",\"案台\"]}"
+    },
+    {
+      "id": "M6E-2",
+      "label": "主窗已有草稿可在真实输入框内建立，作为后续「只追加不覆盖、不自动发送」的基线",
+      "pass": true,
+      "detail": "{\"marked\":[{\"index\":1,\"tag\":\"DIV\",\"id\":\"\",\"role\":\"textbox\",\"aria\":\"描述你想要构建的内容, / 调用指令, @ 文件或对话\",\"placeholder\":\"\",\"marked\":true,\"text\":\"【M6e 隔离真机：用户已有草稿】\",\"rect\":{\"x\":296,\"y\":500,\"w\":469,\"h\":52,\"bottom\":552}}],\"flowBaseline\":0,\"picked\":{\"tag\":\"DIV\",\"rect\":{\"x\":296,\"y\":500,\"w\":469,\"h\":52,\"bottom\":552}}}"
+    },
+    {
+      "id": "M6E-3",
+      "label": "真实拖选第一段标题文字后，选区被识别为文字并自动原地打开批注编辑器，编辑器在画布内且贴近选区",
+      "pass": true,
+      "detail": "{\"selected\":\"季度增长复盘\",\"composer\":{\"hidden\":false,\"label\":\"选中的文字\",\"excerpt\":\"“季度增长复盘”\",\"placement\":\"below\",\"rect\":{\"x\":32,\"y\":136,\"w\":420,\"h\":224.046875,\"right\":452,\"bottom\":360.046875},\"artifactRect\":{\"x\":0,\"y\":0,\"w\":647,\"h\":962,\"right\":647,\"bottom\":962}},\"geom\":{\"ok\":true,\"start\":0,\"end\":6,\"actual\":\"季度增长复盘\",\"rects\":[{\"x\":32,\"y\":80.59375,\"w\":223.453125,\"h\":45}],\"rect\":{\"x\":32,\"y\":80.59375,\"w\":223.453125,\"h\":45},\"frame\":{\"x\":0,\"y\":0,\"w\":647,\"h\":962}}}"
+    },
+    {
+      "id": "M6E-4",
+      "label": "第一条文字批注只写入文字范围锚点（头部的纯文本起止偏移精确匹配拖选的「季度增长复盘」）；画布仅为该范围画高亮，并显示编号+截断摘要的完整 callout",
+      "pass": true,
+      "detail": "{\"anchor\":{\"selector\":\"#headline\",\"tag\":\"\",\"label\":\"季度增长复盘\",\"excerpt\":\"季度增长复盘\",\"kind\":\"text\",\"textStart\":0,\"textEnd\":6},\"expectedOffsets\":{\"start\":0,\"end\":6},\"range\":{\"status\":\"draft\",\"selected\":true,\"rect\":{\"x\":32,\"y\":80.59375,\"w\":223.453125,\"h\":45,\"right\":255.453125,\"bottom\":125.59375}},\"anchorRect\":{\"x\":32,\"y\":80.59375,\"w\":223.453125,\"h\":45,\"right\":255.453125,\"bottom\":125.59375},\"callout\":{\"noteId\":\"n-1-1\",\"status\":\"draft\",\"placement\":\"above\",\"number\":\"1\",\"summary\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强…\",\"title\":\"批注 1 · 季度增长复盘：标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"ariaLabel\":\"在批注栏查看批注 1：季度增长复盘。标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"selected\":true,\"rect\":{\"x\":32,\"y\":44,\"w\":236,\"h\":30,\"right\":268,\"bottom\":74}},\"expectedSummary\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强…\",\"trigger\":{\"hidden\":false,\"expanded\":\"false\",\"text\":\"批注 1\",\"countText\":\"1\",\"inCluster\":true,\"rect\":{\"x\":454.078125,\"y\":10,\"w\":81,\"h\":34,\"right\":535.078125,\"bottom\":44},\"display\":\"flex\",\"visibility\":\"visible\"}}"
+    },
+    {
+      "id": "M6E-5",
+      "label": "第二条部分重叠的文字批注保存后，两条文字范围分别高亮、两端文字偏移各自准确；两个带摘要的 callout 自动上下错开，不互相遮挡且不出画布",
+      "pass": true,
+      "detail": "{\"firstAnchor\":{\"selector\":\"#headline\",\"tag\":\"\",\"label\":\"季度增长复盘\",\"excerpt\":\"季度增长复盘\",\"kind\":\"text\",\"textStart\":0,\"textEnd\":6},\"secondAnchor\":{\"selector\":\"#headline\",\"tag\":\"\",\"label\":\"增长复盘：把有效\",\"excerpt\":\"增长复盘：把有效\",\"kind\":\"text\",\"textStart\":2,\"textEnd\":10},\"geom1\":{\"start\":0,\"end\":6,\"rect\":{\"x\":32,\"y\":80.59375,\"w\":223.453125,\"h\":45,\"right\":255.453125,\"bottom\":125.59375}},\"geom2\":{\"start\":2,\"end\":10,\"rect\":{\"x\":106.46875,\"y\":80.59375,\"w\":297.9375,\"h\":45,\"right\":404.40625,\"bottom\":125.59375}},\"callout1\":{\"noteId\":\"n-1-1\",\"status\":\"draft\",\"placement\":\"above\",\"number\":\"1\",\"summary\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强…\",\"title\":\"批注 1 · 季度增长复盘：标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"ariaLabel\":\"在批注栏查看批注 1：季度增长复盘。标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"selected\":false,\"rect\":{\"x\":32,\"y\":44,\"w\":236,\"h\":30,\"right\":268,\"bottom\":74}},\"callout2\":{\"noteId\":\"n-1-2\",\"status\":\"draft\",\"placement\":\"below\",\"number\":\"2\",\"summary\":\"这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"title\":\"批注 2 · 增长复盘：把有效：这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"ariaLabel\":\"在批注栏查看批注 2：增长复盘：把有效。这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"selected\":true,\"rect\":{\"x\":106,\"y\":133,\"w\":236,\"h\":30,\"right\":342,\"bottom\":163}},\"ranges\":[{\"status\":\"draft\",\"selected\":false,\"rect\":{\"x\":32,\"y\":80.59375,\"w\":223.453125,\"h\":45,\"right\":255.453125,\"bottom\":125.59375}},{\"status\":\"draft\",\"selected\":true,\"rect\":{\"x\":106.46875,\"y\":80.59375,\"w\":297.9375,\"h\":45,\"right\":404.40625,\"bottom\":125.59375}}],\"separate\":true,\"c1Above\":true,\"c2Below\":true,\"inside2\":true,\"trigger\":{\"hidden\":false,\"expanded\":\"false\",\"text\":\"批注 2\",\"countText\":\"2\",\"inCluster\":true,\"rect\":{\"x\":454.078125,\"y\":10,\"w\":81,\"h\":34,\"right\":535.078125,\"bottom\":44},\"display\":\"flex\",\"visibility\":\"visible\"}}"
+    },
+    {
+      "id": "M6E-6",
+      "label": "点击右上角控制簇里的「批注 2」打开默认收起的批注抽屉；验收只存在批次级主按钮「添加到对话」，两条批注均默认勾选且抽屉高度不超页面",
+      "pass": true,
+      "detail": "{\"layer\":{\"state\":\"open\",\"measured\":\"true\",\"ariaHidden\":\"false\",\"role\":\"dialog\",\"ariaModal\":\"false\",\"display\":\"flex\",\"visibility\":\"visible\",\"overflowY\":\"hidden\",\"rect\":{\"x\":1068,\"y\":92,\"w\":372,\"h\":486,\"right\":1440,\"bottom\":578},\"viewport\":{\"w\":1440,\"h\":1000},\"reviewFrameRect\":{\"x\":1068,\"y\":92,\"w\":372,\"h\":486,\"right\":1440,\"bottom\":578},\"reviewSrc\":\"http://wb-6828d96f.localhost:61085/99d511282cb03406d794ae78b96f7b05f0d421f2b9e21305/__wb_shell__/review.html?rev=rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711&entry=review-fixture.html&wb-drawer=1\",\"rootCount\":1,\"stageRect\":{\"x\":793,\"y\":38,\"w\":647,\"h\":962,\"right\":1440,\"bottom\":1000},\"bodyScrollHeight\":1000,\"docClientHeight\":1000},\"trigger\":{\"hidden\":false,\"expanded\":\"true\",\"text\":\"批注 2\",\"countText\":\"2\",\"inCluster\":true,\"rect\":{\"x\":454.078125,\"y\":10,\"w\":81,\"h\":34,\"right\":535.078125,\"bottom\":44},\"display\":\"flex\",\"visibility\":\"visible\"},\"addButton\":{\"text\":\"添加到对话\",\"disabled\":false,\"rect\":{\"x\":266,\"y\":133.609375,\"w\":86,\"h\":30.296875,\"right\":352,\"bottom\":163.90625}},\"addButtonCount\":1,\"batchBar\":{\"hidden\":false,\"state\":\"draft\",\"text\":\"待添加 2 条 · 本批纳入 2 条 未提交 点「添加到对话」只会把文字追加到主窗输入框，不会自动发送；请到主窗确认后手动发送。未勾选的批注留在草稿里。 已勾选 2 / 2 添加到对话\",\"rect\":{\"x\":10,\"y\":68.03125,\"w\":352,\"h\":104.875,\"right\":362,\"bottom\":172.90625}},\"cards\":[{\"id\":\"n-1-1\",\"number\":\"1\",\"status\":\"draft\",\"selected\":false,\"comment\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"reply\":\"\",\"includeChecked\":true},{\"id\":\"n-1-2\",\"number\":\"2\",\"status\":\"draft\",\"selected\":true,\"comment\":\"这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"reply\":\"\",\"includeChecked\":true}],\"calloutsOpen\":[{\"noteId\":\"n-1-1\",\"status\":\"draft\",\"placement\":\"above\",\"number\":\"1\",\"summary\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强…\",\"title\":\"批注 1 · 季度增长复盘：标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"ariaLabel\":\"在批注栏查看批注 1：季度增长复盘。标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"selected\":false,\"rect\":{\"x\":25,\"y\":44,\"w\":236,\"h\":30,\"right\":261,\"bottom\":74}},{\"noteId\":\"n-1-2\",\"status\":\"draft\",\"placement\":\"below\",\"number\":\"2\",\"summary\":\"这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"title\":\"批注 2 · 增长复盘：把有效：这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"ariaLabel\":\"在批注栏查看批注 2：增长复盘：把有效。这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"selected\":true,\"rect\":{\"x\":25,\"y\":133,\"w\":236,\"h\":30,\"right\":261,\"bottom\":163}}],\"geometryAfterDrawer\":true}"
+    },
+    {
+      "id": "M6E-7",
+      "label": "右上触发器可再次点击收起；点击画布上的第一条摘要 callout 又可按需打开批注抽屉并选中对应批注，而不是只显示静态标签",
+      "pass": true,
+      "detail": "{\"openedByCallout\":{\"state\":\"open\",\"h\":486},\"selectedId\":\"n-1-1\",\"selectedCard\":{\"id\":\"n-1-1\",\"number\":\"1\",\"status\":\"draft\",\"selected\":true,\"comment\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"reply\":\"\",\"includeChecked\":true}}"
+    },
+    {
+      "id": "M6E-8",
+      "label": "点唯一「添加到对话」后，批次与两条批注状态变为 inserted，完整批次文字只追加到主窗真实输入框并保留已有草稿；等待后仍未发送：没有新增用户消息节点、状态未前进",
+      "pass": true,
+      "detail": "{\"batch\":{\"id\":\"b-1\",\"status\":\"inserted\",\"noteIds\":[\"n-1-1\",\"n-1-2\"],\"messageLength\":973},\"input\":{\"preservedDraft\":true,\"hasMarker\":true,\"valueLength\":990,\"startsWithSentinel\":true,\"tail\":\"dsConfirmation 固定为 true，由我在案台里确认。若某条批注确实需要改稿，才在对应 item 里加 change：baseRevision 固定为上面的当前修订；edits 中的 oldText 必须与入口 HTML 中的原文精确且唯一匹配，newText 为改写后的文字；仅建议必要改稿，不得直接修改任何文件，只支持改写入口 HTML（不支持 CSS/JS/资源），无改稿则省略 change 字段，应用前由用户逐条确认。\"},\"flowBaseline\":0,\"insertedFlowCount\":0,\"afterWaitFlowCount\":0,\"afterWaitBatchStatus\":\"inserted\",\"reviewInserted\":{\"addButton\":null,\"batchBar\":{\"hidden\":false,\"state\":\"inserted\",\"text\":\"第 1 批已放入输入框 · 尚未发送 未发送 2 条批注已追加到主窗输入区。请到主窗确认并手动发送；发送后回执才会开始匹配。 待你确认并发送，不会自动提交\",\"rect\":{\"x\":10,\"y\":68.03125,\"w\":352,\"h\":88.34375,\"right\":362,\"bottom\":156.375}}}}"
+    },
+    {
+      "id": "M6E-9",
+      "label": "用户自行手动发送后，真实聊天流新增带本批标记的用户消息，批次自动对账为 submitted（等待 AI 回应）、两条批注为 sent；输入框不再保留未发送批次",
+      "pass": true,
+      "detail": "{\"batchStatus\":\"submitted\",\"notes\":[{\"id\":\"n-1-1\",\"status\":\"sent\"},{\"id\":\"n-1-2\",\"status\":\"sent\"}],\"userNodes\":[{\"kind\":\"user\",\"text\":\"【M6e 隔离真机：用户已有草稿】[[M5D_BATCH b-1]] 共享案台 · 第 1 批成果评审，共 2 条批注。请逐条处理，不要遗漏 noteId。 成果：review-fixture.html（review-fixture.html） 当前修订：rv-b72867d38d0ad2252c85e43503f6b\"}],\"beforeFlowCount\":0,\"afterFlowCount\":7,\"inputAfterSend\":\"\"}"
+    },
+    {
+      "id": "M6E-10",
+      "label": "手动发送后注入的助手回执（夹具）仍按两条 noteId 归位：父状态批次 replied、批注 waiting，抽屉卡片显示逐条回应，画布上的范围与摘要 callout 同步为待确认状态",
+      "pass": true,
+      "detail": "{\"batchStatus\":\"replied\",\"notes\":[{\"id\":\"n-1-1\",\"status\":\"waiting\",\"reply\":\"已收到第一条：标题结论会更明确。\"},{\"id\":\"n-1-2\",\"status\":\"waiting\",\"reply\":\"已收到第二条：标题后半句会改成具体动作。\"}],\"cards\":[{\"id\":\"n-1-1\",\"number\":\"1\",\"status\":\"waiting\",\"selected\":true,\"comment\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"reply\":\"已收到第一条：标题结论会更明确。\",\"includeChecked\":null},{\"id\":\"n-1-2\",\"number\":\"2\",\"status\":\"waiting\",\"selected\":false,\"comment\":\"这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"reply\":\"已收到第二条：标题后半句会改成具体动作。\",\"includeChecked\":null}],\"callouts\":[{\"noteId\":\"n-1-1\",\"status\":\"waiting\",\"placement\":\"above\",\"number\":\"1\",\"summary\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强…\",\"title\":\"批注 1 · 季度增长复盘：标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"ariaLabel\":\"在批注栏查看批注 1：季度增长复盘。标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"selected\":true,\"rect\":{\"x\":25,\"y\":44,\"w\":236,\"h\":30,\"right\":261,\"bottom\":74}},{\"noteId\":\"n-1-2\",\"status\":\"waiting\",\"placement\":\"below\",\"number\":\"2\",\"summary\":\"这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"title\":\"批注 2 · 增长复盘：把有效：这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"ariaLabel\":\"在批注栏查看批注 2：增长复盘：把有效。这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"selected\":false,\"rect\":{\"x\":25,\"y\":133,\"w\":236,\"h\":30,\"right\":261,\"bottom\":163}}]}"
+    },
+    {
+      "id": "M6E-11",
+      "label": "整条 M6e 流程不写回成果：入口 HTML、CSS、JS 字节与入口权限保持原样，没有触发 writeback 凭据",
+      "pass": true,
+      "detail": "{\"entryUnchanged\":true,\"styleUnchanged\":true,\"scriptUnchanged\":true,\"modeUnchanged\":true,\"writeback\":{\"canUndo\":false,\"last\":null}}"
+    },
+    {
+      "id": "M6E-12",
+      "label": "整个隔离真机流程没有未捕获页面异常；最终仍只有一张共享案台和同一套批注 UI，摘要 callout 与抽屉状态一致",
+      "pass": true,
+      "detail": "{\"exceptions\":[],\"rootCount\":1,\"finalUi\":{\"callouts\":[{\"noteId\":\"n-1-1\",\"status\":\"waiting\",\"placement\":\"above\",\"number\":\"1\",\"summary\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强…\",\"title\":\"批注 1 · 季度增长复盘：标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"ariaLabel\":\"在批注栏查看批注 1：季度增长复盘。标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"selected\":true,\"rect\":{\"x\":25,\"y\":43.24640655517578,\"w\":236,\"h\":30,\"right\":261,\"bottom\":73.24640655517578}},{\"noteId\":\"n-1-2\",\"status\":\"waiting\",\"placement\":\"below\",\"number\":\"2\",\"summary\":\"这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"title\":\"批注 2 · 增长复盘：把有效：这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"ariaLabel\":\"在批注栏查看批注 2：增长复盘：把有效。这半句建议压缩为具体动作，避免抽象表述占用标题最醒目的位置。\",\"selected\":false,\"rect\":{\"x\":25,\"y\":133,\"w\":236,\"h\":30,\"right\":261,\"bottom\":163}}],\"trigger\":{\"hidden\":false,\"expanded\":\"true\",\"text\":\"批注 2\",\"countText\":\"2\",\"inCluster\":true,\"rect\":{\"x\":454.078125,\"y\":10,\"w\":81,\"h\":34,\"right\":535.078125,\"bottom\":44},\"display\":\"flex\",\"visibility\":\"visible\"},\"legacyEntryCount\":0},\"layer\":{\"state\":\"open\",\"rect\":{\"x\":1068,\"y\":92,\"w\":372,\"h\":533,\"right\":1440,\"bottom\":625}}}"
+    }
+  ],
+  "finishedAt": "2026-12-25T07:11:24.029Z"
+}

@@ -1,0 +1,296 @@
+{
+  "startedAt": "2026-12-25T06:06:30.717Z",
+  "suite": "dsh-workbench M6d 隔离真机验收（无顶栏 + 就地批注 + 按需高度批注层）",
+  "ok": true,
+  "environment": {
+    "dshPort": 56628,
+    "wbPort": 56630,
+    "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6d-yPJX5k/workspace",
+    "fixture": "review-fixture.html",
+    "style": "m6a-style.css",
+    "script": "m6a-app.js",
+    "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6d-yPJX5k/home",
+    "realCredentialsCopied": false
+  },
+  "origin": "http://127.0.0.1:56628",
+  "entry": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "presented": true,
+      "replaced": false,
+      "refocused": false,
+      "created": true,
+      "artifactId": "wb-0575a400",
+      "title": "review-fixture.html",
+      "entry": "review-fixture.html",
+      "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+      "type": "html",
+      "adapterId": "html-direct",
+      "viewerId": "html-iframe",
+      "layout": "sidebar-right",
+      "revisionChanged": true
+    }
+  },
+  "initial": {
+    "hasModeAttribute": false,
+    "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+    "phase": "ready",
+    "viewport": {
+      "w": 1440,
+      "h": 1000
+    },
+    "topbarCount": 0,
+    "headerInWorkbench": 0,
+    "sharedTitleText": false,
+    "topTitleCount": 0,
+    "readFrame": true,
+    "reviewFrame": true,
+    "reviewSrc": "http://wb-0575a400.localhost:56630/73d8cd94fed02cc510208b4bfae0b8eecc1a88ac4f2fc19f/__wb_shell__/review.html?rev=rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711&entry=review-fixture.html&wb-drawer=1",
+    "reviewFrameRect": {
+      "w": 0,
+      "h": 0
+    },
+    "stageRect": {
+      "x": 793,
+      "y": 38,
+      "w": 647,
+      "h": 962,
+      "right": 1440,
+      "bottom": 1000
+    },
+    "layerState": "closed",
+    "layerMeasured": "false",
+    "layerDisplay": "none",
+    "layerVisibleWidth": 0,
+    "layerVisibleHeight": 0,
+    "layerRect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+    },
+    "layerOverflowY": "hidden",
+    "layerAriaHidden": "true",
+    "layerRole": "dialog",
+    "layerAriaModal": "false",
+    "entry": null,
+    "dockCount": 0,
+    "openDockCount": 0,
+    "workbenchRootCount": 1,
+    "reviewTabCount": 0,
+    "tabLabels": [
+      "共享案台"
+    ],
+    "modeTabCount": 0,
+    "oldTabCount": 0
+  },
+  "finalInfo": {
+    "hasModeAttribute": false,
+    "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+    "phase": "ready",
+    "viewport": {
+      "w": 1440,
+      "h": 1000
+    },
+    "topbarCount": 0,
+    "headerInWorkbench": 0,
+    "sharedTitleText": false,
+    "topTitleCount": 0,
+    "readFrame": true,
+    "reviewFrame": true,
+    "reviewSrc": "http://wb-0575a400.localhost:56630/73d8cd94fed02cc510208b4bfae0b8eecc1a88ac4f2fc19f/__wb_shell__/review.html?rev=rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711&entry=review-fixture.html&wb-drawer=1",
+    "reviewFrameRect": {
+      "w": 0,
+      "h": 0
+    },
+    "stageRect": {
+      "x": 793,
+      "y": 38,
+      "w": 647,
+      "h": 962,
+      "right": 1440,
+      "bottom": 1000
+    },
+    "layerState": "closed",
+    "layerMeasured": "false",
+    "layerDisplay": "none",
+    "layerVisibleWidth": 0,
+    "layerVisibleHeight": 0,
+    "layerRect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+    },
+    "layerOverflowY": "hidden",
+    "layerAriaHidden": "true",
+    "layerRole": "dialog",
+    "layerAriaModal": "false",
+    "entry": {
+      "expanded": "false",
+      "text": "批注 10",
+      "disabled": false,
+      "rect": {
+        "x": 1402,
+        "y": 477.5,
+        "w": 38,
+        "h": 83,
+        "right": 1440,
+        "bottom": 560.5
+      }
+    },
+    "dockCount": 0,
+    "openDockCount": 0,
+    "workbenchRootCount": 1,
+    "reviewTabCount": 0,
+    "tabLabels": [
+      "共享案台"
+    ],
+    "modeTabCount": 0,
+    "oldTabCount": 0
+  },
+  "finalCards": [
+    {
+      "number": "1",
+      "status": "draft",
+      "commentLength": 22
+    },
+    {
+      "number": "2",
+      "status": "draft",
+      "commentLength": 26
+    },
+    {
+      "number": "3",
+      "status": "draft",
+      "commentLength": 128
+    },
+    {
+      "number": "4",
+      "status": "draft",
+      "commentLength": 128
+    },
+    {
+      "number": "5",
+      "status": "draft",
+      "commentLength": 128
+    },
+    {
+      "number": "6",
+      "status": "draft",
+      "commentLength": 128
+    },
+    {
+      "number": "7",
+      "status": "draft",
+      "commentLength": 128
+    },
+    {
+      "number": "8",
+      "status": "draft",
+      "commentLength": 128
+    },
+    {
+      "number": "9",
+      "status": "draft",
+      "commentLength": 128
+    },
+    {
+      "number": "10",
+      "status": "draft",
+      "commentLength": 129
+    }
+  ],
+  "checks": [
+    {
+      "id": "M6d-1",
+      "label": "共享案台仍是右栏唯一成果页签：没有独立评审页签、没有阅看/批注模式属性、没有底部 dock 或旧打开入口",
+      "pass": true,
+      "detail": "{\"hasModeAttribute\":false,\"revision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"phase\":\"ready\",\"viewport\":{\"w\":1440,\"h\":1000},\"topbarCount\":0,\"headerInWorkbench\":0,\"sharedTitleText\":false,\"topTitleCount\":0,\"readFrame\":true,\"reviewFrame\":true,\"reviewSrc\":\"http://wb-0575a400.localhost:56630/73d8cd94fed02cc510208b4bfae0b8eecc1a88ac4f2fc19f/__wb_shell__/review.html?rev=rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711&entry=review-fixture.html&wb-drawer=1\",\"reviewFrameRect\":{\"w\":0,\"h\":0},\"stageRect\":{\"x\":793,\"y\":38,\"w\":647,\"h\":962,\"right\":1440,\"bottom\":1000},\"layerState\":\"closed\",\"layerMeasured\":\"false\",\"layerDisplay\":\"none\",\"layerVisibleWidth\":0,\"layerVisibleHeight\":0,\"layerRect\":{\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"right\":0,\"bottom\":0},\"layerOverflowY\":\"hidden\",\"layerAriaHidden\":\"true\",\"layerRole\":\"dialog\",\"layerAriaModal\":\"false\",\"entry\":null,\"dockCount\":0,\"openDockCount\":0,\"workbenchRootCount\":1,\"reviewTabCount\":0,\"tabLabels\":[\"共享案台\"],\"modeTabCount\":0,\"oldTabCount\":0}"
+    },
+    {
+      "id": "M6d-2",
+      "label": "共享案台自建顶部标题行已删除：没有 topbar、没有页内 header/「共享案台」标题，真实成果仍正常占满画布",
+      "pass": true,
+      "detail": "{\"topbarCount\":0,\"headerInWorkbench\":0,\"sharedTitleText\":false,\"topTitleCount\":0,\"stageRect\":{\"x\":793,\"y\":38,\"w\":647,\"h\":962,\"right\":1440,\"bottom\":1000}}"
+    },
+    {
+      "id": "M6d-3",
+      "label": "批注 0 时案台旁没有批注入口，批注层默认收起；同源批注列表仍在后台完成握手，没有第二套可见画布",
+      "pass": true,
+      "detail": "{\"layer\":{\"state\":\"closed\",\"display\":\"none\",\"entry\":null},\"reviewInitial\":{\"shellClass\":\"m5d-shell drawer-only\",\"toolbarDisplay\":\"none\",\"docPaneDisplay\":\"none\",\"cards\":0}}"
+    },
+    {
+      "id": "M6d-4",
+      "label": "真实点选成果元素后，不点选区条按钮也自动打开就地批注编辑器；编辑器贴着选区翻转定位并夹在画布内，底部选区条隐藏避免重复入口",
+      "pass": true,
+      "detail": "{\"selection\":{\"hidden\":true,\"status\":\"selected\",\"stale\":\"\",\"text\":\" 元素 季度增长复盘：把有效的方法留下来 （此元素无文字） 批注 带入下一句 已带入输入框 未发送 定位#headline 摘录（此元素无文字） 可以带入下一句，或为这条选区写批注；都不会自动发送。 \"},\"annotate\":{\"hidden\":false,\"disabled\":false},\"composer\":{\"placement\":\"below\",\"label\":\"季度增长复盘：把有效的方法留下来\",\"excerpt\":\"（此元素无文字）\",\"rect\":{\"x\":32,\"y\":181.1771240234375,\"w\":420,\"h\":224.046875,\"right\":452,\"bottom\":405.2239990234375},\"artifactRect\":{\"x\":0,\"y\":0,\"w\":647,\"h\":962,\"right\":647,\"bottom\":962}}}"
+    },
+    {
+      "id": "M6d-5",
+      "label": "保存后批注进入唯一 store（draft）并出现编号 1 标记；案台右侧才出现批注入口「批注 1」，批注层保持关闭、不自动弹出",
+      "pass": true,
+      "detail": "{\"parentNote\":{\"id\":\"n-1-1\",\"number\":1,\"comment\":\"主标题把结论藏在后半句，建议把行动主张提前。\",\"status\":\"draft\"},\"pin\":{\"id\":\"n-1-1\",\"text\":\"1\",\"status\":\"draft\",\"left\":\"603px\",\"top\":\"83.5938px\"},\"entry\":{\"expanded\":\"false\",\"text\":\"批注 1\",\"disabled\":false,\"rect\":{\"x\":1402,\"y\":477.5,\"w\":38,\"h\":83,\"right\":1440,\"bottom\":560.5}},\"stageRight\":1440,\"layerState\":\"closed\"}"
+    },
+    {
+      "id": "M6d-6",
+      "label": "点案台旁的「批注 1」入口后，批注层以 role=dialog、aria-modal=false 打开并紧贴画布右侧；当前短列表按内容自然高度展开，不占满页面、无需滚动",
+      "pass": true,
+      "detail": "{\"layerRect\":{\"x\":1068,\"y\":48,\"w\":372,\"h\":344,\"right\":1440,\"bottom\":392},\"stageRect\":{\"x\":793,\"y\":38,\"w\":647,\"h\":962,\"right\":1440,\"bottom\":1000},\"avail\":942,\"naturalHeight\":344,\"entry\":{\"expanded\":\"true\",\"text\":\"收起批注 1\",\"disabled\":false,\"rect\":{\"x\":1030,\"y\":463.5,\"w\":38,\"h\":111,\"right\":1068,\"bottom\":574.5}},\"list\":{\"scrollHeight\":111,\"clientHeight\":111,\"overflowY\":\"auto\"},\"insideLayer1\":true,\"layerRight1\":true,\"adjacent1\":true}"
+    },
+    {
+      "id": "M6d-7",
+      "label": "再次点入口可收起批注层并回到画布右缘：aria-hidden=true、display none、无可见高度；成果与批注 1 保留，收起不丢内容",
+      "pass": true,
+      "detail": "{\"entry\":{\"expanded\":\"false\",\"text\":\"批注 1\",\"disabled\":false,\"rect\":{\"x\":1402,\"y\":477.5,\"w\":38,\"h\":83,\"right\":1440,\"bottom\":560.5}},\"layer\":{\"state\":\"closed\",\"display\":\"none\",\"ariaHidden\":\"true\"},\"stageRight\":1440}"
+    },
+    {
+      "id": "M6d-8",
+      "label": "第二条批注仍在层收起时从真实选区就地创建成功；两条 draft 编号 1/2，入口变「批注 2」并保持关闭，画布与编号标记未被遮挡",
+      "pass": true,
+      "detail": "{\"notes\":[{\"id\":\"n-1-1\",\"number\":1,\"status\":\"draft\",\"comment\":\"主标题把结论藏在后半句，建议把行动主张提前。\"},{\"id\":\"n-1-2\",\"number\":2,\"status\":\"draft\",\"comment\":\"行动按钮文案不够明确，第一眼不知道点下去会发生什么。\"}],\"cards\":[{\"id\":\"n-1-1\",\"status\":\"draft\",\"number\":\"1\",\"comment\":\"主标题把结论藏在后半句，建议把行动主张提前。\"},{\"id\":\"n-1-2\",\"status\":\"draft\",\"number\":\"2\",\"comment\":\"行动按钮文案不够明确，第一眼不知道点下去会发生什么。\"}],\"pins\":[{\"id\":\"n-1-1\",\"text\":\"1\",\"status\":\"draft\",\"left\":\"603px\",\"top\":\"83.5938px\"},{\"id\":\"n-1-2\",\"text\":\"2\",\"status\":\"draft\",\"left\":\"169px\",\"top\":\"238.438px\"}],\"entry\":{\"expanded\":\"false\",\"text\":\"批注 2\",\"disabled\":false,\"rect\":{\"x\":1402,\"y\":477.5,\"w\":38,\"h\":83,\"right\":1440,\"bottom\":560.5}},\"layerState\":\"closed\"}"
+    },
+    {
+      "id": "M6d-9",
+      "label": "重新打开批注层时两条批注都在；层高随内容从 1 条到 2 条自然增长且仍低于页面可用高度，不写死全高也不截断内容",
+      "pass": true,
+      "detail": "{\"oneNoteHeight\":344,\"twoNoteHeight\":453,\"avail\":942,\"list\":{\"scrollHeight\":220,\"clientHeight\":220},\"fits2\":true}"
+    },
+    {
+      "id": "M6d-10",
+      "label": "追加到 10 条长批注期间，层始终不自动弹出；入口更新为「批注 10」，同一 review store 保留 10 条 draft 与 1–10 连续编号，成果上标记齐全",
+      "pass": true,
+      "detail": "{\"count\":10,\"numbers\":[1,2,3,4,5,6,7,8,9,10],\"cards\":10,\"pins\":10,\"entry\":{\"expanded\":\"false\",\"text\":\"批注 10\",\"disabled\":false,\"rect\":{\"x\":1402,\"y\":477.5,\"w\":38,\"h\":83,\"right\":1440,\"bottom\":560.5}},\"layerState\":\"closed\"}"
+    },
+    {
+      "id": "M6d-11",
+      "label": "10 条长批注使自然内容超过页面时，批注层高度被封顶在案台可用高度（不超页面），底部页脚仍可见，超出内容只在层内纵向滚动",
+      "pass": true,
+      "detail": "{\"cappedHeight\":942,\"availFull\":942,\"natural2\":453,\"layerRect\":{\"x\":1068,\"y\":48,\"w\":372,\"h\":942,\"right\":1440,\"bottom\":990},\"stageRect\":{\"x\":793,\"y\":38,\"w\":647,\"h\":962,\"right\":1440,\"bottom\":1000},\"viewport\":{\"w\":1440,\"h\":1000},\"list\":{\"scrollHeight\":1671,\"clientHeight\":709,\"overflowY\":\"auto\"},\"footerRect\":{\"x\":0,\"y\":885,\"w\":372,\"h\":43,\"right\":372,\"bottom\":928},\"railRect\":{\"x\":0,\"y\":0,\"w\":372,\"h\":942,\"right\":372,\"bottom\":942},\"bodyScrollHeight\":942,\"documentElementClientHeight\":942,\"listScrolls\":true,\"footerVisible\":true,\"noPageOverflow\":true}"
+    },
+    {
+      "id": "M6d-12",
+      "label": "焦点在案台旁入口时按 Escape 可关闭批注层：aria-hidden=true、入口回画布右缘，10 条批注与文案编号完整保留",
+      "pass": true,
+      "detail": "{\"layerState\":\"closed\",\"ariaHidden\":\"true\",\"entry\":{\"expanded\":\"false\",\"text\":\"批注 10\",\"disabled\":false,\"rect\":{\"x\":1402,\"y\":477.5,\"w\":38,\"h\":83,\"right\":1440,\"bottom\":560.5}},\"notes\":10}"
+    },
+    {
+      "id": "M6d-13",
+      "label": "全程批注交互不改写入口 HTML 与引用资源（字节与权限不变），未触发任何自动写回",
+      "pass": true,
+      "detail": "{\"entryUnchanged\":true,\"styleUnchanged\":true,\"scriptUnchanged\":true,\"modeUnchanged\":true,\"writeback\":{\"canUndo\":false,\"last\":null}}"
+    },
+    {
+      "id": "M6d-14",
+      "label": "整个真机流程没有未捕获页面异常；主窗始终只有共享案台与它内嵌的同源就地批注 UI，没有出现第二套可见成果画布",
+      "pass": true,
+      "detail": "{\"exceptions\":[],\"workbenchRootCount\":1,\"reviewTabCount\":0,\"topbarCount\":0}"
+    }
+  ],
+  "finishedAt": "2026-12-25T06:06:52.383Z"
+}

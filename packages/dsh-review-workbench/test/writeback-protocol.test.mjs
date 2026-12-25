@@ -143,16 +143,12 @@ test('parseReplyItems 用 opts.baseRevision 作为 change 的兜底修订', () =
   ]);
 });
 
-test('buildBatchMessage 含当前修订与改稿协议，且不诱导改写正文', () => {
-  const notes = [{ id: 'n-1-1', anchor: { selector: 'body > h1', label: 'h1' }, comment: '层级不清。' }];
+test('buildBatchMessage 只写目标与批注；修订号、回执与改稿规约留在隐藏指令', () => {
+  const notes = [{ id: 'n-1-1', kind: 'element', anchor: { selector: 'body > h1', tag: 'h1', label: 'h1', excerpt: '季度增长复盘' }, comment: '层级不清。' }];
   const message = buildBatchMessage('b-1', notes, { batchNumber: 1, baseRevision: RV });
-  assert.ok(message.includes('当前修订：' + RV));
-  assert.ok(message.includes('change'));
-  assert.ok(message.includes('oldText'));
-  assert.ok(message.includes('newText'));
-  assert.ok(message.includes('仅建议必要改稿'));
-  assert.ok(message.includes('不得直接修改'));
-  assert.ok(message.includes('应用前由用户逐条确认'));
-  assert.ok(message.includes('入口 HTML'));
-  assert.ok(!/修改正文|改写正文/.test(message));
+  assert.ok(message.includes('关于《当前成果》，我想调整这一处：'));
+  assert.ok(message.includes('1. 标题「季度增长复盘」'));
+  assert.ok(message.includes('我的批注：层级不清。'));
+  assert.ok(!message.includes(RV));
+  assert.ok(!/change|oldText|newText|baseRevision|batchId|noteId|entryName|\.html/.test(message));
 });

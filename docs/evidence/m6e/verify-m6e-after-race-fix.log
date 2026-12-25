@@ -1,0 +1,10 @@
+
+> dsh-side-workbench@0.1.0 verify:m6e
+> npm run verify:m6e --workspace=@local/dsh-workbench
+
+
+> @local/dsh-workbench@0.2.0 verify:m6e
+> node verify-m6e.mjs
+
+
+M6e 门禁：245 项断言全部通过。

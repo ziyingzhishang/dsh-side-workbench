@@ -68,6 +68,14 @@
   function createDom(v) {
     if (v === null) return document.createComment('empty');
     if (v.type === '#text') return document.createTextNode(v.props.value);
+    // 迷你运行时只驱动 M2Body；嵌套的函数组件（如跨帧批注列表）用占位节点代替，
+    // 不执行其 hooks，避免污染 M2Body 的 hook 槽位。
+    if (typeof v.type === 'function') {
+      var placeholder = document.createElement('div');
+      placeholder.setAttribute('data-mini-component', v.type.name || 'component');
+      v.dom = placeholder;
+      return placeholder;
+    }
     var el = document.createElement(v.type);
     attachHandlers(el, v.props);
     patchProps(el, {}, v.props);
@@ -92,6 +100,16 @@
       var fresh = createDom(newV);
       parent.replaceChild(fresh, dom);
       return fresh;
+    }
+    if (typeof newV.type === 'function') {
+      if (typeof oldV.type === 'function' && oldV.key === newV.key) {
+        newV.dom = dom;
+        patchProps(dom, oldV.props, newV.props);
+        return dom;
+      }
+      var comp = createDom(newV);
+      parent.replaceChild(comp, dom);
+      return comp;
     }
     if (oldV.type !== newV.type || oldV.key !== newV.key) {
       var repl = createDom(newV);
@@ -154,6 +172,33 @@
     var i = S.index++;
     if (!(i in S.hooks)) S.hooks[i] = { kind: 'ref', ref: { current: init } };
     return S.hooks[i].ref;
+  }
+  function useReducer(reducer, initialArg, init) {
+    var i = S.index++;
+    if (!(i in S.hooks)) {
+      S.hooks[i] = { kind: 'reducer', reducer: reducer, value: typeof init === 'function' ? init(initialArg) : initialArg };
+    }
+    var slot = S.hooks[i];
+    if (slot.kind !== 'reducer') throw new Error('hook order changed at ' + i);
+    slot.reducer = reducer;
+    if (!slot.dispatch) {
+      slot.dispatch = function (action) {
+        var next = slot.reducer(slot.value, action);
+        if (Object.is(next, slot.value)) return;
+        slot.value = next;
+        schedule();
+      };
+    }
+    return [slot.value, slot.dispatch];
+  }
+  function useMemo(factory, deps) {
+    var i = S.index++;
+    var slot = S.hooks[i];
+    if (!slot || slot.kind !== 'memo' || depsChanged(slot.deps, deps)) {
+      slot = { kind: 'memo', value: factory(), deps: deps };
+      S.hooks[i] = slot;
+    }
+    return slot.value;
   }
   function useCallback(fn, deps) {
     var i = S.index++;
@@ -218,7 +263,7 @@
     render();
   }
 
-  var miniReact = { createElement: createElement, useState: useState, useRef: useRef, useCallback: useCallback, useEffect: useEffect };
+  var miniReact = { createElement: createElement, useState: useState, useRef: useRef, useReducer: useReducer, useMemo: useMemo, useCallback: useCallback, useEffect: useEffect };
 
   var actions = {
     insertQuote: function (text, summary) {

@@ -12,7 +12,10 @@
   <main class="workbench" id="workbench" data-mode="browse" data-selection="false" data-m2-shell="m3">
     <div class="viewport" id="viewport" tabindex="-1" aria-label="成果画布">
       <iframe class="artifact-frame" id="artifact" title="当前成果" src="about:blank"></iframe>
-      <div class="annotation-pins" id="annotationPins" aria-label="成果中的批注编号"></div>
+      <div class="annotation-layer" id="annotationLayer">
+        <div class="annotation-ranges" id="annotationRanges" aria-hidden="true"></div>
+        <div class="annotation-callouts" id="annotationCallouts" aria-label="成果上的批注"></div>
+      </div>
       <div class="loading-card" id="loadingCard" role="status">正在载入成果…</div>
       <div class="history-host" id="historyHost" hidden>
         <iframe class="history-frame" id="historyFrame" title="版本只读快照" sandbox="allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
@@ -63,6 +66,12 @@
         <span id="versionTriggerLabel">版本</span>
       </button>
       <span class="control-cluster__sep" aria-hidden="true"></span>
+      <button class="annotation-trigger" id="annotationTrigger" type="button" aria-controls="annotationLayer" aria-expanded="false" title="查看批注列表" hidden>
+        <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.2h9a1.4 1.4 0 0 1 1.4 1.4v5.2A1.4 1.4 0 0 1 12 11.2H7.8L4.6 13.6v-2.4H3a1.4 1.4 0 0 1-1.4-1.4V4.6A1.4 1.4 0 0 1 3 3.2Z"/></svg>
+        <span>批注</span>
+        <span class="annotation-trigger__count" id="annotationTriggerCount">0</span>
+      </button>
+      <span class="control-cluster__sep" id="annotationTriggerSep" hidden></span>
       <button class="dock-launcher" id="dockLauncher" type="button" aria-expanded="false" aria-controls="dock" aria-label="打开案台工具" title="打开案台工具">
         <svg class="dock-launcher__icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
           <path d="M3 6.4V4.2A1.2 1.2 0 0 1 4.2 3h2.2M11.6 3h2.2A1.2 1.2 0 0 1 15 4.2v2.2M15 11.6v2.2a1.2 1.2 0 0 1-1.2 1.2h-2.2M6.4 15H4.2A1.2 1.2 0 0 1 3 13.8v-2.2"/>
@@ -95,13 +104,9 @@
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 2.5 12 7.1l-3.2.9-.9 3.2-3.7-8.7Z"/></svg>
           <span>浏览</span>
         </button>
-        <button class="mode-btn" type="button" data-mode="element" aria-pressed="false" title="从成果中点选一个元素">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.8"/><path d="M8 1.4v3M8 11.6v3M1.4 8h3M11.6 8h3"/></svg>
-          <span>选元素</span>
-        </button>
-        <button class="mode-btn" type="button" data-mode="text" aria-pressed="false" title="在成果中拖选一段文字">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3.6 4h8.8M8 4v8.2M6.1 12.2h3.8"/></svg>
-          <span>选文字</span>
+        <button class="mode-btn" type="button" data-mode="annotate" aria-pressed="false" title="进入批注：点选元素，或拖选文字">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 11.8 3.4 9l6.9-6.9 2.6 2.6L6 11.6l-3.2.2ZM9.4 3l2.7 2.7M10.3 13.1h3"/></svg>
+          <span>批注</span>
         </button>
       </div>
       <span class="dock__sep" role="separator" aria-orientation="vertical"></span>
@@ -151,11 +156,7 @@
         </div>
         <div class="selection-actions">
           <button class="btn btn--ghost annotation-start" id="selectionAnnotate" type="button" title="为当前选区写一条批注">批注</button>
-          <button class="btn btn--accent" id="selectionPrimary" type="button"><span id="selectionPrimaryLabel">带入下一句</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.7 8h10.1M8.6 4l4.2 4-4.2 4"/></svg></button>
-          <span class="inserted-confirm" id="insertedConfirm" hidden>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.2 8.3 3 3 6.6-6.8"/></svg>
-            已带入输入框 <small>未发送</small>
-          </span>
+          <button class="btn btn--accent" id="selectionPrimary" type="button" hidden>重新选取<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.7 8h10.1M8.6 4l4.2 4-4.2 4"/></svg></button>
           <button class="icon-btn" id="selectionDetailsToggle" type="button" aria-controls="selectionDetails" aria-expanded="false" aria-label="展开指认详情" title="查看定位与摘录">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
           </button>
@@ -169,18 +170,18 @@
           <div><dt>定位</dt><dd><code id="selectionSelector">—</code></dd></div>
           <div><dt>摘录</dt><dd id="selectionFullExcerpt"></dd></div>
         </dl>
-        <p id="selectionFootnote">只会放入下一句输入框，不会自动发送。</p>
+        <p id="selectionFootnote">为这条选区写批注，保存后会显示在成果上的对应位置；不会自动发送，也不会改动成果。</p>
       </div>
     </div>
 
-    <section class="annotation-composer" id="annotationComposer" role="dialog" aria-label="新建批注" hidden>
+    <section class="annotation-composer" id="annotationComposer" role="dialog" aria-label="就地写批注" hidden>
       <header class="annotation-composer__head">
         <span class="annotation-composer__eyebrow"><i aria-hidden="true"></i>批注 · <span id="annotationComposerLabel">当前选区</span></span>
-        <span class="annotation-composer__esc">Esc 取消</span>
+        <span class="annotation-composer__esc">Esc 收起</span>
       </header>
       <p class="annotation-composer__excerpt" id="annotationComposerExcerpt"></p>
-      <label class="annotation-composer__label" for="annotationComposerText">写下这条批注，保存后加入右侧批注抽屉</label>
-      <textarea id="annotationComposerText" rows="4" maxlength="20000" placeholder="例如：这段结论缺少依据，请补充来源。"></textarea>
+      <label class="annotation-composer__label" for="annotationComposerText">写下问题或修改意图，保存后会显示在成果上</label>
+      <textarea id="annotationComposerText" rows="3" maxlength="20000" placeholder="例如：把标题前半句改得更具体，直接说清本季度增长来自哪里。"></textarea>
       <p class="annotation-composer__error" id="annotationComposerError" role="alert" hidden>先写一句具体的批注。</p>
       <footer class="annotation-composer__actions">
         <span class="annotation-composer__hint">⌘/Ctrl + Enter 保存</span>
@@ -191,7 +192,7 @@
 
     <div class="connection-error" id="connectionError" role="alert" hidden>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.1 14 12.7H2L8 2.1Z"/><path d="M8 6.2v3.2M8 11.1v.2"/></svg>
-      <p><strong id="connectionTitle">暂时无法连接共享案台</strong><span id="connectionCopy">成果仍在本地，可继续浏览；选元素、选文字与带入暂不可用。</span></p>
+      <p><strong id="connectionTitle">暂时无法连接共享案台</strong><span id="connectionCopy">成果仍在本地，可继续浏览；批注与带入暂不可用。</span></p>
       <button class="btn btn--accent" id="errorRetry" type="button">重新连接</button>
       <button class="btn btn--ghost" id="errorRepair" type="button" hidden>尝试修复</button>
       <button class="btn btn--ghost" id="errorDismiss" type="button">关闭</button>

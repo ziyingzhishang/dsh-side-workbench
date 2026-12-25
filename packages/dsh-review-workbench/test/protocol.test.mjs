@@ -9,33 +9,31 @@ import {
 } from '../src/protocol.mjs';
 
 const notes = [
-  { id: 'n-1-1', anchor: { selector: 'body > header > h1', label: 'h1 · 标题' }, comment: '层级不够清楚。' },
-  { id: 'n-1-2', anchor: { selector: '#cta', label: 'button · 主按钮' }, comment: '不够醒目。\n请提高对比。' },
+  { id: 'n-1-1', kind: 'element', anchor: { selector: 'body > header > h1', tag: 'h1', label: 'h1 · 标题', excerpt: '季度增长复盘' }, comment: '层级不够清楚。' },
+  { id: 'n-1-2', kind: 'element', anchor: { selector: '#cta', tag: 'button', label: 'button · 主按钮', excerpt: '查看方案' }, comment: '不够醒目。\n请提高对比。' },
 ];
 
-test('批次消息包含准确标记、成果身份、锚点和每条批注', () => {
+test('可见批次消息只含成果、编号目标、用户批注和克制的改动意图', () => {
   const message = buildBatchMessage('b-7', notes, {
     batchNumber: 3,
     title: '落地提案.html',
     entryName: '落地提案.html',
+    baseRevision: 'rv-' + 'a'.repeat(64),
   });
   assert.equal(batchOpen('b-7'), '[[M5D_BATCH b-7]]');
-  assert.ok(message.startsWith('[[M5D_BATCH b-7]]\n'));
-  assert.ok(message.includes('共享案台 · 第 3 批成果评审，共 2 条批注。'));
-  assert.ok(message.includes('成果：落地提案.html（落地提案.html）'));
-  assert.ok(message.includes('- noteId=n-1-1 | anchor=body > header > h1（h1 · 标题）'));
-  assert.ok(message.includes('- noteId=n-1-2 | anchor=#cta（button · 主按钮）'));
-  assert.ok(message.includes('  批注：不够醒目。\n  请提高对比。'));
-  assert.ok(message.includes('```json\n{"batchId":"b-7","items":[{"noteId":"n-1-1","reply":"对这条批注的回应或改动说明","needsConfirmation":true,"change":'));
-  assert.ok(message.includes('"oldText":"入口 HTML 中需改写的原文（必须精确唯一匹配）"'));
-  assert.ok(message.includes('"newText":"改写后的文字"'));
-  assert.ok(message.includes('要求：每个 noteId 必须原样返回'));
-  assert.ok(message.includes('needsConfirmation 固定为 true'));
+  assert.ok(message.startsWith('关于《落地提案.html》，我想调整这几处：\n\n'));
+  assert.ok(message.includes('1. 标题「季度增长复盘」\n   我的批注：层级不够清楚。'));
+  assert.ok(message.includes('2. 按钮「查看方案」\n   我的批注：不够醒目。\n   请提高对比。'));
+  assert.ok(message.includes('请先理解我的意图，只围绕这些位置给出必要的修改建议；不确定时先问我，不要直接改文件。'));
+  for (const internal of ['[[M5D_BATCH', 'noteId', 'batchId', 'selector', 'anchor=', 'baseRevision', 'rv-', '```json', 'needsConfirmation', 'oldText', 'newText', '第 3 批成果评审', '批注清单']) {
+    assert.ok(!message.includes(internal), `可见消息不得包含内部字段 ${internal}`);
+  }
 });
 
-test('批次标记按完整批次号匹配，不把 b-1 命中到 b-10', () => {
-  assert.equal(containsBatchMarker(buildBatchMessage('b-1', notes), 'b-1'), true);
-  assert.equal(containsBatchMarker(buildBatchMessage('b-10', notes), 'b-1'), false);
+test('旧批次标记 helper 只做完整匹配，新的自然语言消息不伪造旧标记', () => {
+  assert.equal(containsBatchMarker('[[M5D_BATCH b-1]]', 'b-1'), true);
+  assert.equal(containsBatchMarker('[[M5D_BATCH b-10]]', 'b-1'), false);
+  assert.equal(containsBatchMarker(buildBatchMessage('b-1', notes), 'b-1'), false);
   assert.equal(containsBatchMarker('没有批次', 'b-1'), false);
   assert.equal(containsBatchMarker(null, 'b-1'), false);
 });
@@ -87,6 +85,22 @@ test('省略 batchId 时，只接受 noteId 全属于本批的回执', () => {
   ]);
   const foreign = JSON.stringify({ items: [{ noteId: 'n-9-9', reply: '不是本批。' }] });
   assert.deepEqual(parseReplyItems(foreign, 'b-1', ['n-1-1', 'n-1-2']), []);
+});
+
+test('新回执只用可见消息的序号 ref，映射回本批 noteId 且拒绝越界序号', () => {
+  const replies = JSON.stringify({
+    items: [
+      { ref: 2, reply: '先提高主按钮对比度。' },
+      { ref: 1, reply: '标题改为结论句。' },
+      { ref: 0, reply: '越界。' },
+      { ref: 3, reply: '越界。' },
+      { ref: 1.5, reply: '非整数。' },
+    ],
+  });
+  assert.deepEqual(parseReplyItems(replies, 'b-7', ['n-1-1', 'n-1-2']), [
+    { noteId: 'n-1-2', reply: '先提高主按钮对比度。', needsConfirmation: true },
+    { noteId: 'n-1-1', reply: '标题改为结论句。', needsConfirmation: true },
+  ]);
 });
 
 test('同一 noteId 的重复回执以后出现的为准，未知结构项被忽略', () => {

@@ -907,15 +907,18 @@ try {
   ok(shellJs.includes('updateLater') && shellJs.includes('updateNow') && shellJs.includes('pendingUpdate') && client.includes('data-m2-nonblocking-error'), 'M3 外壳含草稿/选区暂缓更新与非阻断错误界面');
   ok(shellJs.includes('selectionPrimary') && shellJs.includes('reselectStale') && shellJs.includes('原指认已失效'), 'M3 外壳展示失效指认、原因与重新选取入口');
   ok(client.includes('function usableSelectionOf') && client.includes('function stalePresentationOf') && client.includes('"data-m2-has-stale-target"') && client.includes('reason: "revision-changed"'), '失效指认不进入可引用选区，而由独立失效条呈现原因');
-  // M6b：批注的显式提交是唯一允许调用 submit 的出口；阅读/引用路径仍不得出现它。
-  const reviewSubmitStart = client.indexOf('function handleReviewSubmitRequest(');
-  const reviewSubmitEnd = client.indexOf('const frameStyle =', reviewSubmitStart);
-  ok(reviewSubmitStart > -1 && reviewSubmitEnd > reviewSubmitStart, '能定位批注显式提交出口');
-  const reviewSubmitBridge = client.slice(reviewSubmitStart, reviewSubmitEnd);
-  const readAndCiteClient = client.slice(0, reviewSubmitStart) + client.slice(reviewSubmitEnd);
-  ok(!/\.submit\s*\(/.test(readAndCiteClient) && !/submitting/.test(readAndCiteClient), '阅看/引用路径不调用 submit，引用绝不自动发送');
-  ok(reviewSubmitBridge.includes('data.type === \'submit\'') || client.includes('data.type === \'submit\''), '批注提交只由评审壳显式 submit 消息触发');
-  ok(reviewSubmitBridge.includes('actions.setDraft(message)') && reviewSubmitBridge.indexOf('actions.submit()') > reviewSubmitBridge.indexOf('actions.setDraft(message)'), '批注提交先写草稿再由用户发起的提交动作发送');
+  // M6e：批注只把合并批次追加到主窗输入框；不调用 submit，也不覆盖用户已有草稿。
+  const reviewInsertStart = client.indexOf('function handleReviewInsertRequest(');
+  const reviewInsertEnd = client.indexOf('const frameStyle =', reviewInsertStart);
+  ok(reviewInsertStart > -1 && reviewInsertEnd > reviewInsertStart, '能定位批注批次追加到对话的桥接出口');
+  const reviewInsertBridge = client.slice(reviewInsertStart, reviewInsertEnd);
+  const readAndCiteClient = client.slice(0, reviewInsertStart) + client.slice(reviewInsertEnd);
+  ok(!/\.submit\s*\(/.test(readAndCiteClient) && !reviewInsertBridge.includes('.submit('), '批次追加路径不调用 submit，绝不自动发送');
+  ok(reviewInsertBridge.includes('actions.captureInsertion()') && reviewInsertBridge.includes('actions.insertText(message'), '批次经由 captureInsertion 与 insertText 追加，保留已有输入');
+  ok(!reviewInsertBridge.includes('setDraft') && !client.includes('handleReviewSubmitRequest(') && !client.includes("data.type === 'submit'"),
+    '旧的一次性 setDraft+submit 桥接与 submit 消息已移除');
+  ok(client.includes("data.type === 'insert-draft'") && client.includes("type: 'insert-result'")
+    && client.includes('batch.message !== message'), '批次请求校验 requestId/batchId/批次正文，并回执 insert-result');
   ok(client.includes('insertQuote') && client.includes('insertText'), '引用仍走 insertQuote 并有 insertText 降级');
   ok(client.includes('data.type === "ready"') && client.includes('data.type === "selection"') && client.includes('data.type === "action"'), '客户端处理 ready/selection/白名单 action 消息');
   ok(client.includes('event.source !== (frameRef.current && frameRef.current.contentWindow)') && client.includes('event.origin !== shellOrigin'), '消息桥校验 source+origin');

@@ -1,6 +1,7 @@
 /* 生产评审壳（只读成果 iframe + 覆盖层批注 UI）。
    不改动成果源文件；批注对象为 { id, number, anchor, comment, status, ... }。
-   通过 bridge 把状态快照和本批消息提交请求交给宿主页面（DSH 插件）执行。 */
+   通过 bridge 把状态快照和「添加到对话」请求交给宿主页面（DSH 插件）执行；
+   宿主只会把批次文字追加到主窗输入框，发送始终由用户手动完成。 */
 function createReviewApp(root, bridge) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
@@ -16,8 +17,8 @@ function createReviewApp(root, bridge) {
   }[char]));
   const textHtml = (value) => escapeHtml(value).replace(/\r?\n/g, '<br>');
 
-  const STATUS_LABEL = { draft: '待发送', sending: '提交中', sent: '待回应', waiting: '待确认', resolved: '已解决' };
-  const SUMMARY_LABEL = { draft: '待发送', sending: '提交中', sent: '待回应', waiting: '待确认', resolved: '已解决' };
+  const STATUS_LABEL = { draft: '待添加', inserting: '添加中', inserted: '已入框', sending: '提交中', sent: '待回应', waiting: '待确认', resolved: '已解决' };
+  const SUMMARY_LABEL = { draft: '待添加', inserting: '添加中', inserted: '已入框', sending: '提交中', sent: '待回应', waiting: '待确认', resolved: '已解决' };
   const CHANGE_STATUS_LABEL = { ready: '待应用', applying: '应用中', applied: '已应用', conflict: '有冲突', error: '应用失败' };
 
   let announceTimer = 0;
@@ -221,8 +222,8 @@ function createReviewApp(root, bridge) {
             <div class="batch-bar" id="batchBar" data-state="draft" role="status" hidden></div>
             <ol class="rail-list" id="notesList" role="list" aria-label="批注列表"></ol>
             <p class="rail-footer">${drawerOnly
-              ? '先在案台里选中文字或元素并点「批注」；勾选后「提交本批」会发送到当前会话，回执按编号回到卡片。'
-              : '点成果元素写批注；勾选后「提交本批」会发送到当前会话，回执按编号回到对应卡片。关闭批注模式可正常操作成果。'}</p>
+              ? '在案台选中文字或元素后就地写下批注；勾选后点「添加到对话」，只会把文字追加到主窗输入框，不会自动发送。请到主窗确认并手动发送，回执再按编号回到卡片。'
+              : '点成果元素写批注；勾选后点「添加到对话」，只会把文字追加到主窗输入框，不会自动发送。请到主窗确认并手动发送。关闭批注模式可正常操作成果。'}</p>
           </aside>
         </div>
       </section>
@@ -384,9 +385,9 @@ function createReviewApp(root, bridge) {
       focusEditor();
       return;
     }
-    const flight = s.batches.some((batch) => ['sending', 'submitted'].includes(batch.status));
+    const flight = s.batches.some((batch) => ['inserting', 'inserted', 'sending', 'submitted'].includes(batch.status));
     if (flight) {
-      announce('本批正在提交或等待回应，先不要新增批注');
+      announce('上一批已入框或在等待回应，请先到主窗处理，再新增批注');
       return;
     }
     bridge.update((draft) => {
@@ -443,7 +444,7 @@ function createReviewApp(root, bridge) {
       const pin = $(`.pin[data-note-id="${newId}"]`);
       if (pin) pin.focus({ preventScroll: true });
     });
-    announce(`批注 ${newNumber} 已加入批注栏，待发送`);
+    announce(`批注 ${newNumber} 已加入批注栏，待添加到对话`);
   }
 
   /* ── 批注栏与内联编辑 ───────────────────────────────── */
@@ -489,8 +490,9 @@ function createReviewApp(root, bridge) {
       return `<div class="note-card__reply"><span class="note-card__reply-label">AI 回应</span><div class="reply-text">${textHtml(note.reply)}</div></div>`;
     }
     if (note.status === 'waiting') return '<div class="note-card__waiting">AI 已回应这条批注，待你确认是否解决。</div>';
-    if (note.status === 'sent') return '<div class="note-card__waiting">已随本批提交，等待 AI 回应。</div>';
-    if (note.status === 'sending') return '<div class="note-card__waiting">正在写入当前会话并提交…</div>';
+    if (note.status === 'inserted') return '<div class="note-card__waiting">已放入主窗输入框，尚未发送；请确认后手动发送。</div>';
+    if (note.status === 'sent') return '<div class="note-card__waiting">已发送，等待 AI 回应。</div>';
+    if (note.status === 'sending') return '<div class="note-card__waiting">正在随这批添加到主窗输入框…</div>';
     return '';
   }
 
@@ -540,7 +542,7 @@ function createReviewApp(root, bridge) {
   function renderNotes(previousListScroll = 0) {
     const s = getState();
     const notes = sortedNotes();
-    const counts = { draft: 0, sending: 0, sent: 0, waiting: 0, resolved: 0 };
+    const counts = { draft: 0, inserting: 0, inserted: 0, sending: 0, sent: 0, waiting: 0, resolved: 0 };
     for (const note of notes) counts[note.status] = (counts[note.status] || 0) + 1;
     byId('railTotal').textContent = `${notes.length} 条`;
     byId('railSummary').innerHTML = notes.length
@@ -549,7 +551,7 @@ function createReviewApp(root, bridge) {
       : '';
     const list = byId('notesList');
     if (!notes.length) {
-      list.innerHTML = '<li class="rail-empty" tabindex="-1"><span class="rail-empty__glyph" aria-hidden="true">＋</span><strong>这版还没有批注</strong><p>在左侧成果上点一个元素，写下第一条；再回本栏提交本批。</p></li>';
+      list.innerHTML = '<li class="rail-empty" tabindex="-1"><span class="rail-empty__glyph" aria-hidden="true">＋</span><strong>这版还没有批注</strong><p>在左侧成果上点一个元素，写下第一条；再回本栏添加到对话。</p></li>';
       list.scrollTop = 0;
       return;
     }
@@ -577,7 +579,7 @@ function createReviewApp(root, bridge) {
     const included = drafts.filter((note) => note.include !== false);
     const batches = s.batches || [];
     const latest = batches.length ? batches[batches.length - 1] : null;
-    const flight = latest && ['sending', 'submitted'].includes(latest.status) ? latest : null;
+    const flight = latest && ['inserting', 'inserted', 'sending', 'submitted'].includes(latest.status) ? latest : null;
     if (!bestBar(s, drafts, included, latest, flight)) { bar.hidden = true; bar.innerHTML = ''; return; }
     const view = bestBar(s, drafts, included, latest, flight);
     bar.hidden = false;
@@ -594,13 +596,32 @@ function createReviewApp(root, bridge) {
 
   function bestBar(s, drafts, included, latest, flight) {
     if (flight) {
-      const sent = flight.status === 'submitted';
+      if (flight.status === 'inserting' || flight.status === 'sending') {
+        return {
+          state: 'inserting',
+          title: `第 ${flight.number} 批正在添加到输入框…`,
+          badge: '添加中',
+          badgeStatus: 'inserting',
+          hint: `${flight.noteIds.length} 条批注只会追加到主窗输入区，不会发送。`,
+          actions: '',
+        };
+      }
+      if (flight.status === 'inserted') {
+        return {
+          state: 'inserted',
+          title: `第 ${flight.number} 批已放入输入框 · 尚未发送`,
+          badge: '未发送',
+          badgeStatus: 'inserted',
+          hint: `${flight.noteIds.length} 条批注已追加到主窗输入区。请到主窗确认并手动发送；发送后回执才会开始匹配。`,
+          actions: '<div class="batch-bar__actions"><span class="batch-bar__count">待你确认并发送，不会自动提交</span></div>',
+        };
+      }
       return {
         state: flight.status,
-        title: sent ? `第 ${flight.number} 批已提交 · 等待 AI 回应` : `第 ${flight.number} 批正在提交…`,
-        badge: sent ? '已提交' : '提交中',
+        title: `第 ${flight.number} 批已发送 · 等待 AI 回应`,
+        badge: '已发送',
         badgeStatus: 'sent',
-        hint: `${flight.noteIds.length} 条批注已写入当前会话 · 回执会按 noteId 自动匹配`,
+        hint: `${flight.noteIds.length} 条批注已发送并等待回应 · 回执会按 noteId 自动匹配`,
         actions: '',
       };
     }
@@ -615,13 +636,13 @@ function createReviewApp(root, bridge) {
       const carry = pendingReplies ? ` 另有 ${s.notes.filter((note) => note.status === 'waiting').length} 条回执待你确认。` : '';
       return {
         state: lastError ? 'error' : 'draft',
-        title: lastError ? `上一批未发送：恢复 ${drafts.length} 条待发送` : `待发送 ${drafts.length} 条 · 本批纳入 ${included.length} 条`,
+        title: lastError ? `上一批未放入：恢复 ${drafts.length} 条待添加` : `待添加 ${drafts.length} 条 · 本批纳入 ${included.length} 条`,
         badge: lastError ? '需重试' : '未提交',
         badgeStatus: 'draft',
         hint: lastError
-          ? `${lastError}。已恢复为待发送，可修改后重新「提交本批」。`
-          : '点「提交本批」会写入主窗输入框并真实发送；未勾选的批注留在草稿里。' + carry,
-        actions: `<div class="batch-bar__actions"><span class="batch-bar__count">已勾选 ${included.length} / ${drafts.length}</span><button type="button" class="btn btn--primary btn--small" data-action="submit-batch" ${disabled ? 'disabled' : ''}>${included.length ? '提交本批' : '先勾选批注'}</button></div>`,
+          ? `${lastError} 草稿已保留，可修改后重新「添加到对话」。`
+          : '点「添加到对话」只会把文字追加到主窗输入框，不会自动发送；请到主窗确认后手动发送。未勾选的批注留在草稿里。' + carry,
+        actions: `<div class="batch-bar__actions"><span class="batch-bar__count">已勾选 ${included.length} / ${drafts.length}</span><button type="button" class="btn btn--primary btn--small" data-action="add-batch" ${disabled ? 'disabled' : ''}>${included.length ? '添加到对话' : '先勾选批注'}</button></div>`,
       };
     }
     if (latest) {
@@ -640,7 +661,7 @@ function createReviewApp(root, bridge) {
       if (latest.status === 'error-ai' || latest.status === 'error') {
         return {
           state: 'error',
-          title: latest.status === 'error-ai' ? `第 ${latest.number} 批未收到 AI 回应` : `第 ${latest.number} 批未发送成功`,
+          title: latest.status === 'error-ai' ? `第 ${latest.number} 批未收到 AI 回应` : `第 ${latest.number} 批未添加到对话`,
           badge: '出错',
           badgeStatus: 'draft',
           hint: latest.error || '当前没有可展示的回执。',
@@ -851,7 +872,7 @@ function createReviewApp(root, bridge) {
       case 'reopen-note': if (noteId) reopenNote(noteId); break;
       case 'apply-change': if (noteId) applyChange(noteId); break;
       case 'undo-writeback': undoWriteback(); break;
-      case 'submit-batch': bridge.submitBatch(); break;
+      case 'add-batch': bridge.addBatchToConversation(); break;
       case 'toggle-mark-mode': toggleMarkMode(); break;
       default: break;
     }
@@ -1068,10 +1089,11 @@ function createReviewApp(root, bridge) {
       if (payload && payload.batch && typeof payload.batch.id === 'string') {
         const batch = s.batches.find((item) => item.id === payload.batch.id);
         if (batch) {
-          const allowed = ['sending', 'submitted', 'replied', 'error', 'error-ai'];
+          const allowed = ['inserting', 'inserted', 'sending', 'submitted', 'replied', 'error', 'error-ai'];
           if (allowed.includes(payload.batch.status)) { batch.status = payload.batch.status; changed = true; }
           if (payload.batch.error) { batch.error = String(payload.batch.error); changed = true; }
           if (payload.batch.status === 'submitted') batch.submittedAt = batch.submittedAt || new Date().toISOString();
+          if (payload.batch.status === 'inserted') batch.insertedAt = batch.insertedAt || new Date().toISOString();
           if (payload.batch.status === 'replied') batch.repliedAt = batch.repliedAt || new Date().toISOString();
         }
       }
@@ -1079,10 +1101,11 @@ function createReviewApp(root, bridge) {
         for (const patch of payload.notes) {
           const note = s.notes.find((item) => item.id === patch.noteId);
           if (!note) continue;
-          if (patch.status && ['sent', 'waiting', 'draft'].includes(patch.status)) {
-            if (patch.status === 'draft' && !['sending', 'sent'].includes(note.status)) continue;
-            if (patch.status === 'sent' && note.status !== 'sending' && note.status !== 'sent') continue;
-            if (patch.status === 'waiting' && note.status !== 'sent' && note.status !== 'waiting') continue;
+          if (patch.status && ['inserted', 'sent', 'waiting', 'draft'].includes(patch.status)) {
+            if (patch.status === 'draft' && !['inserting', 'inserted', 'sending', 'sent'].includes(note.status)) continue;
+            if (patch.status === 'inserted' && note.status !== 'draft' && note.status !== 'inserted') continue;
+            if (patch.status === 'sent' && !['inserted', 'sending', 'sent'].includes(note.status)) continue;
+            if (patch.status === 'waiting' && !['inserted', 'sending', 'sent', 'waiting'].includes(note.status)) continue;
             note.status = patch.status; changed = true;
           }
           if (typeof patch.reply === 'string' && note.status !== 'draft') {

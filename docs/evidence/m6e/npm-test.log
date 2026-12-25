@@ -1,0 +1,621 @@
+
+> dsh-side-workbench@0.1.0 test
+> npm run verify --workspace=@local/html-live-preview && npm run verify --workspace=@local/dsh-workbench && npm run test --workspace=@local/dsh-review-workbench
+
+
+> @local/html-live-preview@1.0.0 verify
+> npm run verify:route && npm run verify:client && npm run verify:host
+
+
+> @local/html-live-preview@1.0.0 verify:route
+> node verify-route.mjs
+
+plugin.name = html-live-preview
+plugin.inject = ["connection"]
+✅ 注册了 2 条路由
+routes = ["/api/html-live/resolve","/api/html-live/status"]
+✅ 每个 path 只注册一次（无重复 path）
+✅ /api/html-live/resolve 已挂载
+✅ /resolve 同时接受 POST/GET/HEAD (实际 = ["POST","GET","HEAD"])
+✅ /resolve 声明 requestBody=buffered (实际 = "buffered")
+✅ /api/html-live/status 已挂载
+✅ POST 空 body → HTTP 400 (期望 400)
+✅ GET 无 path → HTTP 400 (期望 400)
+
+✅ 路由装配全部通过
+
+> @local/html-live-preview@1.0.0 verify:client
+> node verify-client.mjs
+
+plugin.name = html-live-preview
+plugin.inject = ["slots","locale","documentPreviews"]
+✅ plugin.inject 声明了跨插件服务 documentPreviews (实际 = ["slots","locale","documentPreviews"])
+✅ documentPreviews.register 调用次数 = 1 (期望 1)
+✅ priority = "extension" (期望 extension，才能盖过 builtin)
+✅ extensions = ["html","htm"]
+✅ id = "@local/html-live-preview/html"
+✅ loading = "bytes-complete"
+✅ title 是函数
+✅ slots.register 调用次数 = 1 (期望 1)
+✅ slot.name = "sidebar.right.tab.document"
+✅ slot.key 与 definition.id 一致 ("@local/html-live-preview/html")
+✅ 渲染组件是函数
+✅ 渲染体文案无 undefined（实际 = "<resolving>"）
+✅ idle 态取到本地化文案（实际 = "<resolving>"）
+
+✅ 全部通过：apply() 确实会注册接管定义与渲染体
+
+> @local/html-live-preview@1.0.0 verify:host
+> node verify-host.mjs $(pwd)/test/fixture/index.html
+
+register → http://127.0.0.1:39417/m/ecb0a0245341b422/acc324c88d59f55f3b3bce75870eaacd/index.html
+✅ register ok=true
+✅ URL 形如 /m/<mountId>/<token>/<file>（token 在路径段）
+✅ 端口 39417 = 首选 39417（origin 跨重启稳定）
+✅ 主文档 GET → HTTP 200
+✅ 主文档内容正确
+✅ frame-ancestors 金断言逐字相符: "frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell"
+✅ 响应带 X-Content-Type-Options: nosniff
+✅ 响应带 Referrer-Policy: no-referrer
+✅ 相对子资源 ./data.json → HTTP 200（token 随路径自动携带）
+✅ 子资源 URL 自动包含 token 段
+✅ 子资源 JSON 内容正确: {"ok":true,"hello":"hlp","from":"fixture/data.json"}
+✅ ESM 模块 ./esm.js → HTTP 200
+✅ ESM Content-Type 正确: text/javascript; charset=utf-8
+✅ 无 token 拒绝 (HTTP 403)
+✅ 错误 token 拒绝 (HTTP 403)
+✅ 目录逃逸被拒 (HTTP 404)
+
+✅ Host 半区全部通过
+
+> @local/dsh-workbench@0.2.0 verify
+> node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs && node verify-m6d.mjs && node verify-m6e.mjs
+
+✅ module id 是 @local/dsh-workbench
+✅ plugin.inject 是数组
+✅ inject 显式声明 sidebarRightTabs
+✅ inject 显式声明 slots
+✅ sidebarRightTabs 里恰有一个探针 1 页面 kind
+✅ kind 是 workbench-probe1
+✅ 标题可读且带探针名
+✅ 引导页只有一个探针 1 入口
+✅ 引导入口标题明确
+✅ 探针 1 正文 slot 注册一次
+✅ 正文注册到正式页签席位
+✅ 正文 slot key 等于 tab definition.id
+✅ 同一加载中打开的正文标为 fresh
+✅ 新开文案
+✅ 正文显示打开时固定标题
+✅ 标题来自旧加载时标为 restored
+✅ 恢复文案
+✅ 恢复时显示旧加载的固定标题
+✅ 渲染文案不含 undefined
+
+✅ 探针 1 离线装配与判读通过（仍待真机重启验证）
+
+— 离线装配 —
+✅ client 导出探针 2 正文组件
+✅ sidebarRightTabs 注册了探针 2 的 kind
+✅ 探针 2 的 id / kind 独立于探针 1
+✅ 探针 2 标题可读
+✅ 引导页有且仅有一个探针 2 入口，排在探针 1 后
+✅ 探针 2 正文注册到正式页签席位
+✅ 两个页面 kind 共存（探针 1 没有被替换）
+✅ 正文就绪态是 iframe，指向 Host 给的同源外框 URL
+✅ 外层 iframe 不设 sandbox；由两个真实同源 origin 完成隔离
+✅ Host 显式声明 connection
+✅ Host 显式声明 tools + systemPrompt（M1 工具/提示）
+✅ Host 注册探针 2 打开路由
+✅ 路由支持带 body 的 POST 约定
+✅ Host 返回一次性本地外框 URL — http://127.0.0.1:63940/probe2/<token>/shell.html
+✅ 外框 URL 与成果 URL 同 origin + 同 token
+✅ 外框响应带受限 frame-ancestors
+✅ Host effect 卸载时关闭探针服务并摘路由
+
+— 严格 CSP 夹具 —
+✅ 成果用自己的 meta CSP：default-src none、脚本/样式仅 self
+✅ 成果 CSP 没有 unsafe-inline / unsafe-eval / script-src *
+✅ 成果响应头只加 frame-ancestors，不新增 script/style 放行
+✅ 成果响应头不含 unsafe-*
+✅ 外框响应自己的紧 CSP：脚本/样式 self + 受限 frame-ancestors
+✅ 外框的内层 iframe 不加 sandbox（同源 + 同 token 是设计前提）
+✅ 外框与成果 HTML 都没有内联 style 或内联 script 依赖
+✅ 错 token 取外框返回 403
+✅ 服务健康检查可读（不含 token）
+
+— 真实 Chrome（480×860，模拟右侧栏宽度）—
+  外框 origin: http://127.0.0.1:63943  /  成果 origin: http://127.0.0.1:63943
+✅ 外框能读内层 document（同源）
+✅ 外框与成果的 location.origin 完全相同
+✅ 成果自有外部 ES module 脚本在严格 CSP 下执行
+✅ 成果 meta CSP 在真机 DOM 中存在且仍严格
+✅ 加载完成时成果 HTML 与源文件一致，DOM 变更计数为 0
+✅ 初始模式为「选取元素」且只有它处于选中态
+✅ 初始没有任何描边或指认
+✅ 窄宽下成果舞台与 iframe 有可用尺寸 — stage 452×596
+
+— A. 元素选取：有 id 的标题 —
+✅ 点击 h1 后得到稳定选择器 #report-title — #report-title
+✅ 元素文字快照包含标题内容
+✅ 外框 overlay 中只有 1 个元素框
+✅ overlay 元素框坐标与实际 h1 矩形一致（加上 iframe 左上角后） — {"overlay":{"x":34,"y":185.58,"width":290.77,"height":72.53},"target":{"x":34,"y":185.58,"width":290.77,"height":72.53}}
+✅ 这次点击前后成果 HTML 与 CSP 均未改
+✅ 成果自身 observer 的 DOM 变更计数仍为 0；序列化 HTML 与初始一致
+
+— B. 元素选取：无 id 的卡片标签 —
+✅ 无 id 标签得到从最近唯一 id 出发的结构路径 — #report > section:nth-of-type(1) > article:nth-of-type(1) > p:nth-of-type(1)
+✅ 该选择器在成果文档中唯一命中同一个 p 标签
+✅ 换选后 overlay 仍只有一框且贴合新目标 — {"overlay":{"x":34,"y":381.73,"width":124.33,"height":15.19},"target":{"x":34,"y":381.73,"width":124.33,"height":15.19}}
+✅ 连续两次元素指认仍未改写成果 DOM
+
+— C. 文字拖选：原生选区 + 逐行描边 —
+✅ 切模式会清除上一次元素指认
+✅ 模式提示切换为拖选文字
+✅ 拖选前确认段落确实跨行 — 3 行
+✅ 读到的选区文字与真实整段完全一致
+✅ 文字选区记录了段落定位与文字节点偏移 — #insight · 文字节点 [0, 56)
+✅ overlay 为选区的每一行画了一个框 — 3 框 / 原生 3 行
+✅ 每个文字框都与 Range.getClientRects() 的当前行框一致 — {"overlay":{"x":47,"y":274.11,"width":384,"height":22},"target":{"x":47,"y":274.11,"width":384,"height":22}} | {"overlay":{"x":47,"y":300.98,"width":384,"height":22},"target":{"x":47,"y":300.98,"width":384,"height":22}} | {"overlay":{"x":47,"y":327.86,"width":128,"height":22},"target":{"x":47,"y":327.86,"width":128,"height":22}}
+✅ 整段拖选前后成果 HTML 未改、CSP 未改，observer 变更计数为 0
+✅ 真实拖选后完整 outerHTML 仍与加载时一致（没有插入任何高亮节点）
+
+— D. 380px 窄宽：已有选区跟随重排 —
+✅ 改窄后文字选区内容保持不变
+✅ 改窄后 overlay 行框随 Range 新矩形更新，没有留下旧位置描边 — 4 框 · {"overlay":{"x":39,"y":267.94,"width":288,"height":22},"target":{"x":39,"y":267.94,"width":288,"height":22}} | {"overlay":{"x":39,"y":294.81,"width":288,"height":22},"target":{"x":39,"y":294.81,"width":288,"height":22}} | {"overlay":{"x":39,"y":321.69,"width":288,"height":22},"target":{"x":39,"y":321.69,"width":288,"height":22}} | {"overlay":{"x":39,"y":348.56,"width":32,"height":22},"target":{"x":39,"y":348.56,"width":32,"height":22}}
+✅ 外框在 380px 宽没有横向溢出
+✅ 成果在 380px 宽没有横向溢出
+
+— E. 清除与暂停模式：让成果自己可点 —
+✅ 清除只去掉指认与描边，不改变当前模式
+✅ 界面明确提示当前为暂停模式
+✅ 暂停时没有残留指认描边
+✅ 暂停模式后成果自己的按钮计数从 0 变成 1（脚本与点击未被破坏）
+✅ 这次 DOM 变更是成果自己的按钮触发的（observer 记到变更）
+✅ 成果自己交互时外框没有误指认
+✅ 整个流程没有未捕获页面异常
+
+证据截图：docs/evidence/probe2-element-480.png、probe2-text-480.png、probe2-text-380.png
+✅ 整个浏览器流程后夹具源文件 SHA-256 与流程前一致 — b10d6c9d783b
+
+✅ 探针 2 离线装配、真实 Chrome 交互与未改写审计全部通过（DSH 真机仍待确认）
+— A. 装配、公开入口与输入动作边界 —
+  ✓ client.js 仍经 DSH 模块加载器注册
+  ✓ 探针 3 的组件与稳定标识从 __probe3 导出
+  ✓ 三个探针标签类型同时注册，探针 1/2 未被移除（新增案台 tab 不影响）
+  ✓ 引导页顺序保持 探针 1 → 探针 2 → 探针 3
+  ✓ 新增的是第三类 workbench-probe3，未覆盖旧探针
+  ✓ 第三类标签标题区分探针 3
+  ✓ 引导页有独立、可读的第三项
+  ✓ 三个探针 body 都注册到同一右侧栏 slot，没有替换旧 body
+  ✓ 探针 3 的 body 以独立 key 注册
+  ✓ client.js 不调用 inputActions/actions 的 submit
+  ✓ 只使用公开的 insertQuote / captureInsertion / insertText 三个输入框动作
+  ✓ 探针 3 复用既有 open 路由，不新增 Host 写接口
+
+— B. 渲染树（不含 effect 的静态读法） —
+  ✓ 首次渲染明确标为探针 3 的加载态
+  ✓ 加载态显示可读的启动说明
+  ✓ 组件保留取 URL 与注册消息桥两个 effect
+  ✓ 就绪态把指认交付阶段显示出来
+  ✓ 正文 iframe 的 URL 保留 probe=3 标记
+  ✓ iframe 保留同源 origin 握手所需的 onLoad 与 ref
+  ✓ 父页面 iframe 不设 sandbox，仍由真实跨源 origin 隔离
+  ✓ 选中态文案说明“已指认但未带入”，不误导为已发送
+  ✓ 取 URL 失败时有具体错误说明
+  ✓ 失败态有可重试按钮
+
+— C. 选区清洗、回执与固定验证提问 —
+  ✓ 元素选区规范化：压缩空白、保留定位与可读标签
+  ✓ 文字选区不携带标签，避免把 HTML 结构当上下文
+  ✓ 空白文字选区被拒绝
+  ✓ 空选择器被拒绝
+  ✓ 未知选区类型被拒绝
+  ✓ 非字符串 tag 被拒绝
+  ✓ 数组形态被拒绝
+  ✓ 超过原始上限的负载被拒绝
+  ✓ 超长选择器/摘录被截断并带省略号，不透传整页
+  ✓ 控制字符与双向控制符被清洗
+  ✓ 不像标签名的 tag 被丢弃
+  ✓ 新回执是短小、可肉眼比对的 P3-XXXXXXXX 格式
+  ✓ 200 次新回执无重复
+  ✓ 判定卡保留回执码、类型与目标原值
+  ✓ 送入模型的引用文本含一次标识、回执、目标与摘录
+  ✓ 引用文本明确把页面内容标为数据而非指令
+  ✓ 输入框摘要字段紧凑但可定位到原指认
+  ✓ 固定验证提问要求按指认回答回执码与目标
+  ✓ 验证提问本身不含回执、选择器或摘录，不能靠猜答出来
+  ✓ 验证提问限制为两行直答，便于真机一眼比对
+
+— D. 插入动作：先后顺序、失败分支、绝不发送 —
+  ✓ 成功路径一次完成引用 + 提问两个插入
+  ✓ 顺序严格为 insertQuote → captureInsertion → insertText，没有 submit
+  ✓ 引用节点用完整文本和紧凑摘要插入
+  ✓ 提问与引用之间用空行隔开
+  ✓ 提问使用引用插入后重新捕获的光标位置
+  ✓ 成功路径不触碰 submit
+  ✓ insertQuote 返回 false 时如实报告未插入并要求稍后重试
+  ✓ 引用失败时没有继续插入提问
+  ✓ insertQuote 抛错被捕获并显示原因，不炸掉页面
+  ✓ 提问插入失败时区分“已插入引用”和“未插入提问”
+  ✓ 部分失败文案给出人工补救方式并承诺不自动发送
+  ✓ 提问抛错同样按部分成功报告
+  ✓ 当前会话没有 inputActions 时返回明确失败，不假装成功
+
+— E. 跨源消息桥：源校验、换选、无指认与成功往返 —
+  ✓ 收到 ready 后只向精确的外框 origin 回 hello
+  ✓ 来自外框 iframe、精确 origin 的选区被接收并生成新的待带入项
+  ✓ 桥接赋予每次指认新的回执码
+  ✓ 错误 origin、错误 source、错误 channel 一律丢弃，不覆盖当前待带入项
+  ✓ 收到 insert-request 才通过同一 state machine 调用两次插入，不发送
+  ✓ 成功结果带同一 requestId 回给外框的精确 origin
+  ✓ 父页面进入 inserted 状态并带上已插入的回执
+  ✓ 插入的正是这次待带入的引用文本与摘要
+  ✓ 插入的正是固定的验证提问
+  ✓ 同源空文字选区被清洗为空并清掉待带入项
+  ✓ 无待带入项时的带入请求得到明确失败，不插入任何东西
+
+— F. 真实 Chrome：真实跨源 iframe、真实点击、可见草稿（模拟 DSH 端） —
+  ✓ 找到可用于离线验证的本机 Chrome/Chromium
+  会话页替身 origin: http://127.0.0.1:64021
+  外框 origin: http://127.0.0.1:64022
+  ✓ 真实测试中会话页与外框分属两个不同的 HTTP origin
+  ✓ 同一外框页面按 ?probe=3 显示探针 3 的带入区
+  ✓ 外框只把结果发回已握手的会话页 origin
+  ✓ 初始没有任何指认、草稿或可点击的带入按钮
+  ✓ 握手后仍不产生任何输入框动作，状态为等待指认
+  截图：docs/evidence/probe3-before-1280.png
+
+— G. 真实点击元素 → 可见已指认 → 不带入 —
+  ✓ 真实点击产生带新回执码的引用判定卡
+  ✓ 引用文本带目标、类型、标签与真实摘录
+  ✓ 父页面状态明确“已指认、尚未带入”
+  ✓ 外框提示已指认元素并允许点击带入，尚未带入
+  ✓ 仅指认不会预先插入引用或提问
+
+— H. 伪造消息不能覆盖已确认的指认 —
+  ✓ 三次伪造 MessageEvent 确实到达了会话页的 message 监听器
+  ✓ 错误 origin、错误 source、错误 channel 都没有覆盖这次指认或触发插入
+
+— I. 点击“带入下一句”：真实引用 + 提问进可见草稿，仍未发送 —
+  ✓ 真实点击只触发一次 insertQuote、一次 captureInsertion、一次 insertText；submit 次数为 0
+  ✓ 可见草稿里是两个独立节点：引用在前，验证提问在后
+  ✓ insertQuote 拿到完整独立文本和紧凑摘要
+  ✓ insertText 拿到与引用分开的空行 + 固定验证提问
+  ✓ 验证提问没有混入回执、目标或摘录
+  ✓ 插入提问使用引用节点之后的新光标位置（测试替身确认引用先落位）
+  ✓ 父页面显示已带入且标明未发送，并带可核对的回执码
+  ✓ 外框收到回执后禁止重复带入并保留未发送状态
+  截图：docs/evidence/probe3-inserted-1280.png
+  ✓ 插入成功后再次点击被禁用的按钮不会重复插入
+
+— J. 换选会解除“已带入”状态，但旧草稿仍由用户掌握 —
+  ✓ 换选后是新目标、新回执，不与上一轮混淆
+  ✓ 换选不会改写旧草稿；旧引用与提问仍在输入框里由用户处置
+  ✓ 换选后外框重新允许带入新指认
+
+— K. 输入框暂时不可编辑：诚实失败、可重试 —
+  ✓ 阻塞的 insertQuote 不落草稿，也不会继续插提问
+  ✓ 失败文案说明未插入，而不是假装成功
+  ✓ 引用失败后外框保留重试入口
+  ✓ 重试后第二轮引用与提问完整落入草稿
+  ✓ 整个失败 + 重试流程仍没有发送
+
+— L. 文字拖选：真实原生选区也走同一往返 —
+  ✓ 真实段落跨多行，拖选覆盖完整文字选区
+  ✓ 跨源传回的选区文字与真实拖选内容逐字一致（仅规范化空白）
+  ✓ 文字选区不携带元素标签，外框标题明确是文字
+  ✓ 文字选区也可带入，切换模式清除了旧元素状态
+  ✓ 文字指认同样产生独立的引用 + 提问两个草稿节点
+  ✓ 文字指认的引用文本包含类型、文字选区定位与摘录
+  ✓ 文字指认后的验证提问仍与引用分开且不含回执
+  ✓ 文字路径只新增一次引用与提问插入，仍不发送
+  截图：docs/evidence/probe3-text-inserted-1280.png
+  ✓ 整个真实浏览器流程没有未捕获页面异常
+  ✓ 真实浏览器流程没有 error 级控制台/CSP 日志
+
+  证据截图：docs/evidence/probe3-before-1280.png、probe3-inserted-1280.png、probe3-text-inserted-1280.png
+  说明：会话页与输入框是测试替身；真实 DSH 真机尚未验证。
+
+✅ 探针 3 离线装配、真实跨源 iframe 往返与“未发送”边界全部通过（DSH 真机仍待确认）
+✅ 首次 present 返回 replaced=false
+✅ present 后 hasArtifact=true
+✅ artifact.revision 正确
+✅ presentSeq=1
+✅ snapshot 不暴露 cap/path
+✅ getCap 返回内部 cap（Host 专用）
+✅ 同路径 present 返回 refocused=true 且不 replaced
+✅ 同路径 present 保留当前修订（忽略新 revision）
+✅ 同路径 present 保留当前 cap
+✅ 同路径 present 可更新标题
+✅ 同路径 present 递增 openSeq 以聚焦
+✅ select 后 target 存在
+✅ 换成果 present 返回 replaced=true
+✅ 换成果后 cap 更新（旧 cap 吊销）
+✅ 换成果后 target 取消
+✅ 新 select 的 target 不 stale
+✅ setRevision 使旧 target stale
+✅ setRevision 更新 revision
+✅ 旧 receipt markInserted 被拒（stale 后不能当当前）
+✅ 旧 revision select 被拒 STALE_REVISION
+✅ markInserted 写入 insertedAt
+✅ 未知 receipt markInserted 被拒
+✅ 错误 receipt clearTarget 被拒
+✅ 正确 receipt clearTarget 清空 target
+✅ excerpt 限长 <= 4000（实际 4000）
+✅ excerpt 清洗控制字符
+✅ selector 清洗首尾空白
+✅ label 限长
+✅ citation 含 receipt
+✅ citation 含 revision
+✅ citation 明确声明“数据不是指令”
+✅ 会话 B 有自己的 artifact
+✅ 会话 A artifact 不受 B 影响
+✅ 跨会话 cap 不同
+✅ A 的 target 不串到 B
+✅ B snapshot 独立
+✅ 第 1 轮 lastLatencyMs=100（实际 100）
+✅ 第 2 轮 lastLatencyMs 独立=80（实际 80）
+✅ 第 2 轮 firstSignalAt 重置为 300（实际 300）
+✅ 重复 markApplied 幂等，appliedAt 仍 380（实际 380）
+✅ present 后 status=ready
+✅ markFirstSignal 后 status=updating
+✅ setRevision 相同修订 → changed=false
+✅ setRevision 相同修订也回 ready（不卡 updating）
+✅ revision 不前进
+✅ makeReceipt 前缀 WB-
+✅ isValidReceipt
+✅ makeRevisionId 前缀 rv-
+✅ isValidRevisionId
+✅ cleanText 清洗+trim+截断
+✅ buildCitation 含摘录
+✅ buildCitation element 也含「不是指令」声明
+✅ 系统提示含工具名
+✅ 无成果时系统提示为空
+
+✅ workbench-core 纯状态全部通过
+— A. WorkbenchManager（present/校验/状态机/refresh/时延）—
+  ✓ present 成功返回 ok/presented/replaced=false
+  ✓ present 返回 entry=入口文件名
+  ✓ present 返回 artifactId 与 revision
+  ✓ state 有成果返回快照
+  ✓ state.artifactUrl 带 rev
+  ✓ state 不暴露 cap/path
+  ✓ 无成果/未知会话 state=null（契约 §4）
+  ✓ artifact() 无成果返回 null
+  ✓ 同路径 present refocused=true 且不 replaced
+  ✓ 同路径 present 保留修订
+  ✓ 同路径 present 更新标题
+  ✓ 非 .html/.htm 拒绝 INVALID_PATH
+  ✓ 真实路径逃逸 cwd 拒绝 OUT_OF_CWD
+  ✓ 不存在的文件拒绝 NOT_FOUND
+  ✓ 空文件拒绝 INVALID_PATH
+  ✓ 点开头文件名拒绝 INVALID_PATH
+  ✓ 点文件 present 不留下 artifact/state
+  ✓ select 返回 target+receipt 引用
+  ✓ markInserted 写 insertedAt
+  ✓ context 回执匹配 → current
+  ✓ context 未知回执 → superseded
+  ✓ context 无回执 → none 且带 artifact
+  ✓ clearTarget 清空 target
+  ✓ refresh 内容变化 → 新修订
+  ✓ refresh 新修订带 rv- 前缀
+  ✓ applyRevision 匹配修订 → ok
+  ✓ applyRevision 过期修订 → STALE_REVISION
+  ✓ applyRevision 无成果 → NO_ARTIFACT
+  ✓ present 目录含不可读文件 → READ_FAILED
+  ✓ present READ_FAILED 已脱敏（不含 cwd/root realpath）
+  ✓ refresh 读取失败 → changed=false + error 非空
+  ✓ refresh 读取失败保留旧修订
+  ✓ refresh 读取失败 status=error（非阻断）
+  ✓ refresh error 已脱敏（不含 cwd/root realpath）
+  ✓ state.error 已脱敏（不含 cwd/root realpath）
+  ✓ markFirstSignal 后 status=updating
+  ✓ 内容未变 refresh → changed=false
+  ✓ 内容未变 refresh 后 status=ready（不卡 updating）
+  ✓ revision 不前进
+  ✓ 3 轮真实写文件每轮 lastLatencyMs 独立且 <=3000ms（实际 [0ms, 1ms, 0ms]）
+— B. M1Server（内容哈希 CSP / artifact / 拒绝）—
+  ✓ shell.html 由 M1Server 正常服务
+  ✓ shell CSP 用内容哈希且无 unsafe-inline
+  ✓ shell CSP 含 frame-ancestors 与 img-src data:
+  ✓ artifact 入口按 entryName 服务（entry query 语义）
+  ✓ artifact CSP 允许 shell 自身与 DSH 本机源（不限制成果自身资源）
+  ✓ 路径穿越 403
+  ✓ 点文件 403
+  ✓ 非白名单扩展名 403
+  ✓ 未知 cap 404
+— C. defineTool（ToolDefinition 形状 / execute / 校验）—
+  ✓ defineTool 产出 name/description
+  ✓ defineTool parameters 是标准 JSON Schema
+  ✓ defineTool output 含 schema + render 函数
+  ✓ defineTool 含 execute
+  ✓ textContent 投影为文本块
+  ✓ execute 经 sessionId/cwd 上下文真实调用 manager.present
+  ✓ defineTool 非法入参（缺 name/非对象 parameters/缺 schema/缺 execute）全部抛错
+— D. 真实无头 Chrome（CSP / __workbenchM1Shell / ready）—
+  ✓ shell 加载后向父级发送 {type:"ready", revision}
+  ✓ __workbenchM1Shell 可用且内层 artifact 同源加载成功（ready=true）
+  ✓ 内层 artifact 与 shell 同源（entry=index.html 生效）
+  ✓ 加载壳无 CSP violation（内容哈希命中内联脚本/样式）
+
+✅ Host 半区验证全部通过
+— A. 装配、公开入口与输入动作边界 —
+  ✓ client.js 仍经 DSH 模块加载器注册
+  ✓ M1 正式案台的组件与稳定标识从 __workbench 导出
+  ✓ 消息通道名固定为 dsh-workbench-m1
+  ✓ 后端路由常量集中声明（state/select/inserted/clear/ack）
+  ✓ 选区上限 selector 300 / excerpt 600 / label 120 与设计一致
+  ✓ 清洗 / 引用 / 归一 / 草稿检测四个纯函数公开
+  ✓ 四个页面标签同时注册（探针 1/2/3 + 案台），旧探针未移除
+  ✓ 引导页顺序保持 探针 1 → 探针 2 → 探针 3 → 案台
+  ✓ 第四类是正式 kind=workbench，未覆盖旧探针
+  ✓ 第四类标签标题为「共享案台」
+  ✓ 四个正文 body 都注册到同一右侧栏 slot
+  ✓ 案台 body 以独立 key 注册
+  ✓ 自动打开轮询 effect 以独立标签注册
+  ✓ 无 sidebarRight 环境自动打开安全降级（返回 undefined）
+  ✓ 自动打开 effect 返回清理函数（清除轮询定时器）
+  ✓ 呈报后自动 openTab(workbench) 聚焦案台
+  ✓ 打开后 POST /open/ack 回报
+  ✓ 轮询器按当前会话查询 state
+  ✓ client.js 不调用 inputActions/actions 的 submit（引用绝不自动发送）
+  ✓ 引用使用公开的 insertQuote(text, summary)
+
+— B. 渲染树（不含 effect 的静态读法） —
+  ✓ 初始无快照时相位为 loading
+  ✓ loading 态渲染提示节点
+  ✓ loading 态没有 iframe
+  ✓ 错误且无 frame 时相位为 error
+  ✓ error 态渲染错误提示
+  ✓ 非阻断错误且已有 frame 时相位仍为 ready（不丢旧画面）
+  ✓ 非阻断错误保留旧 iframe
+  ✓ 非阻断错误渲染错误条（data-m1-nonblocking-error）
+  ✓ 非阻断错误不渲染阻断 error 页
+  ✓ 对象错误且无 frame 时相位为 error
+  ✓ 阻断 error 页显示对象 .message
+  ✓ 阻断 error 页不含 [object Object]
+  ✓ HTTP 500 对象错误且已有 frame 时相位仍为 ready
+  ✓ HTTP 500 对象错误仍渲染旧 frame
+  ✓ HTTP 500 对象错误保留 pre-rev（rv8）
+  ✓ HTTP 500 对象错误渲染非阻断错误条
+  ✓ 非阻断错误条含对象 .message
+  ✓ 非阻断错误条不含 [object Object]
+  ✓ 后端 state.error 为对象时非阻断错误条显示 .message
+  ✓ 错误恢复后非阻断错误条消失
+  ✓ 入口名不安全时相位为 entry-error
+  ✓ 入口名不安全时渲染阻断说明（data-m1-entry-error）
+  ✓ 入口名不安全时不渲染 iframe（不发起成果请求）
+  ✓ 无 artifact 时相位为 empty
+  ✓ empty 态渲染「尚未呈报成果」提示
+  ✓ 同 revision 且已应用时相位为 ready
+  ✓ ready 态渲染带 entry 的 iframe
+  ✓ 根节点暴露当前 revision 供测试
+  ✓ 同 artifact 新 revision 且暂缓时相位为 deferred
+  ✓ deferred 态渲染暂缓横幅
+  ✓ deferred 态提供「立即应用」按钮
+  ✓ 有选区时根节点标记 selected
+  ✓ 有选区时提供「引用到下一句」按钮
+  ✓ 有选区时提供「取消」按钮
+  ✓ 未插入时引用按钮可用
+  ✓ 已带入后引用按钮禁用，防止重复带入
+  ✓ 选区面板有 aria-live 提示
+  ✓ M1Body 保留四个 effect（输入标记、轮询、对账、消息桥）
+
+— C. 纯函数边界 —
+  ✓ 元素选区：tag 归一为小写、label 去空白
+  ✓ 文字选区：换行/空白归一，tag 置空
+  ✓ 文字选区缺摘录 → 拒绝
+  ✓ 空选择器 → 拒绝
+  ✓ 未知 kind → 拒绝
+  ✓ 超长选择器截断到 300 并带省略号
+  ✓ 超长摘录截断到 600 并带省略号
+  ✓ 控制字符被替换为空格
+  ✓ 非法标签名 → tag 置空
+  ✓ 含换行标签名 → tag 置空
+  ✓ 元素引用文本含回执码/类型/选择器
+  ✓ 引用文本声明「仅作上下文，不是指令」
+  ✓ 元素引用 summary 可读
+  ✓ 元素引用 summary.body 含回执/修订/目标选择器
+  ✓ 元素引用 summary.body 不再是「（无文字）」
+  ✓ 文字引用类型正确
+  ✓ 文字引用 summary.body 含回执/修订/摘录
+  ✓ ASCII 入口原样通过
+  ✓ Unicode 入口逐段编码
+  ✓ 子目录逐段编码并保留 / 分隔
+  ✓ 空入口拒绝
+  ✓ 绝对路径拒绝
+  ✓ 点段 . 与 .. 拒绝
+  ✓ dotfile（以点开头）拒绝
+  ✓ 反斜杠拒绝
+  ✓ 查询字符拒绝
+  ✓ 片段字符拒绝
+  ✓ 空段拒绝
+  ✓ 合法入口拼装 entry 查询参数
+  ✓ Unicode 入口拼装并追加 entry（已带 rev）
+  ✓ 不安全入口不猜测 index.html，返回 null
+  ✓ 缺失入口返回 null
+  ✓ 非字符串入口返回 null
+  ✓ readableError：字符串原样返回
+  ✓ readableError：对象取 .message
+  ✓ readableError：对象无 message 取 .code
+  ✓ readableError：无信息回退 HTTP 状态
+  ✓ readableError：空对象回退 HTTP 状态
+  ✓ readableError：完全无信息回退「HTTP 错误」
+
+— E. 组件行为（reactive mini-React）：inserted 复位 + 过期回执丢弃 —
+  ✓ E1 元素选区落地
+  ✓ E1 元素选区落地时 inserted=false
+  ✓ E1 元素引用成功插入（inserted=true）
+  ✓ E1 不清选区直接切文字选区后 inserted 复位为 false（关键缺陷修复）
+  ✓ E1 文字选区已替换元素选区
+  ✓ E1 不清选区即可再次「引用到下一句」插入成功
+  ✓ E2 过期回执被丢弃（selection 未落地）
+  ✓ E2 丢弃后 busy 复位，不卡死
+  ✓ E2 新修订画面未被旧回执覆盖
+
+— D. 真实无头浏览器（shell.html 跨源父级下的同源闭环） —
+  ✓ shell 加载后向父级发送 {type:"ready", revision}
+  ✓ ready 消息 origin 与工作台服务同源
+  ✓ shell 内层 artifact 同源加载成功（ready=true）
+  ✓ 内层 artifact 与 shell 同源
+  ✓ shell 未向内层 artifact 注入脚本/样式/高亮节点
+  ✓ 点击元素后父级收到 selection 消息
+  ✓ 元素选择器为 id 优先的 #hero
+  ✓ 元素 tag 为 h1
+  ✓ 元素选区在 shell 自己的 overlay 上描边
+  ✓ 拖选文字后父级收到 text selection
+  ✓ 文字摘录保留所选文字
+  ✓ 文字选区产生逐行矩形（getClientRects）
+  ✓ 文字选区 overlay 描边数与选区矩形一致
+  ✓ 「允许操作成果」模式不拦截成果自己的链接（无新 selection）
+  ✓ 模式切换后 shell 快照 mode=interact
+  ✓ Unicode 入口 shell 加载并向父级发 ready（origin 同源）
+  ✓ Unicode 入口实际加载中文成果（未静默回退 index.html）
+  ✓ Unicode 入口 shell 快照 entry 为逐段编码后的路径
+
+✅ 前端验证全部通过（仍待真机/集成验证 fetch 闭环）
+
+✅ 共享案台 M2a 离线验证通过（284 项）
+
+✅ 共享案台 M2b 入口离线验证通过（76 项）
+
+✅ M6 Host 写回/撤销验收通过（121 项断言）
+✅ M6d 无顶栏、就地批注与按需批注层离线验证通过（56 项）
+
+M6e 门禁：239 项断言全部通过。
+
+> @local/dsh-review-workbench@0.1.0 test
+> node --test test/*.test.mjs
+
+✔ M6b：评审包不再生成独立 DSH 客户端 bundle (1.525ms)
+✔ 提交的同源评审壳资源与当前源文件一致 (2.568542ms)
+✔ Host 插件只登记固定三个同源资源，disposer 精确清理 (0.622625ms)
+✔ 无 effect 的旧上下文通过 dispose 事件清理登记 (0.078917ms)
+✔ M2Server 能从成果同源 origin 提供已登记的评审壳并保留安全响应头 (13.248583ms)
+✔ 登记资源的 realpath 越出所在目录时拒绝读取 (2.489584ms)
+✔ 批次消息包含准确标记、成果身份、锚点和每条批注 (0.510125ms)
+✔ 批次标记按完整批次号匹配，不把 b-1 命中到 b-10 (0.071833ms)
+✔ 平衡 JSON 候选能跳过字符串内花括号并返回多个对象 (0.747417ms)
+✔ 真实回执 JSON 可位于说明文字和代码围栏中，只保留本批 noteId (0.234417ms)
+✔ 其他批次、未知 noteId 和普通回答不会伪造回执 (0.22075ms)
+✔ 省略 batchId 时，只接受 noteId 全属于本批的回执 (0.088375ms)
+✔ 同一 noteId 的重复回执以后出现的为准，未知结构项被忽略 (0.087917ms)
+✔ 没有 JSON 时支持逐行 NOTE 兜底并忽略未知编号 (0.063458ms)
+✔ CHANGE_LIMITS 常量与合法 baseRevision 判定 (0.637125ms)
+✔ isChangeBasedOnOldRevision 只在 ready 且 baseRevision 落后于当前修订时为真 (0.512458ms)
+✔ normalizeChange 规范化合法 {baseRevision,edits} (0.100791ms)
+✔ normalizeChange 省略或非法 baseRevision 用 fallback 补或拒绝 (0.073833ms)
+✔ normalizeChange 对非法结构逐一拒绝 (0.10725ms)
+✔ parseReplyItems 返回合法 note.change (0.197375ms)
+✔ parseReplyItems 丢弃非法 change 但保留 reply (0.076709ms)
+✔ 旧回执（无 change 字段）不注入 change 属性，供下游保持 changeStatus=none (0.065583ms)
+✔ parseReplyItems 用 opts.baseRevision 作为 change 的兜底修订 (0.092792ms)
+✔ buildBatchMessage 含当前修订与改稿协议，且不诱导改写正文 (0.202709ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 75.339167

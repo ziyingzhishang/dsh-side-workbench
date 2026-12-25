@@ -278,16 +278,21 @@ try {
   const stillEntered = await api.openDocumentInWorkbench({ sessionId: 's-a', path: onePath, openTab: () => {}, closeTab: closeThrows, request: goodPost });
   ok(stillEntered.ok === true && closings === 1, '旧标签清理失败不谎报案台打开失败');
 
-  // M6b 后评审的显式提交与 M2b 入口共用同一个生产客户端；仅排除已定位的评审提交处理函数，
-  // 其余入口/阅看/引用代码仍不得出现发送动作。
-  const reviewSubmitStart = clientSource.indexOf('function handleReviewSubmitRequest(');
-  const reviewSubmitEnd = clientSource.indexOf('const frameStyle =', reviewSubmitStart);
-  const nonReviewSource = reviewSubmitStart > -1 && reviewSubmitEnd > reviewSubmitStart
-    ? clientSource.slice(0, reviewSubmitStart) + clientSource.slice(reviewSubmitEnd)
+  // M6e 后批注批次只追加到输入框，与 M2b 入口共用同一个生产客户端；
+  // 仅排除已定位的批次追加桥接，其余入口/阅看/引用代码仍不得出现发送动作。
+  const reviewInsertStart = clientSource.indexOf('function handleReviewInsertRequest(');
+  const reviewInsertEnd = clientSource.indexOf('const frameStyle =', reviewInsertStart);
+  const reviewInsertSource = reviewInsertStart > -1 && reviewInsertEnd > reviewInsertStart
+    ? clientSource.slice(reviewInsertStart, reviewInsertEnd)
+    : '';
+  const nonReviewSource = reviewInsertStart > -1 && reviewInsertEnd > reviewInsertStart
+    ? clientSource.slice(0, reviewInsertStart) + clientSource.slice(reviewInsertEnd)
     : clientSource;
-  ok(reviewSubmitStart > -1 && reviewSubmitEnd > reviewSubmitStart
-    && !/\.submit\s*\(/.test(nonReviewSource) && !/submitting/.test(nonReviewSource),
-    '除已定位的显式批注提交出口外，入口/阅看/引用不引入发送动作，仍绝不自动发送');
+  ok(reviewInsertStart > -1 && reviewInsertEnd > reviewInsertStart
+    && !/\.submit\s*\(/.test(nonReviewSource) && !reviewInsertSource.includes('.submit('),
+    '除已定位的批次追加桥接外，入口/阅看/引用不引入发送动作，仍绝不自动发送');
+  ok(clientSource.includes('actions.captureInsertion()') && clientSource.includes('actions.insertText(message')
+    && !clientSource.includes('handleReviewSubmitRequest('), '评审批次统一经 insertText 追加，旧提交桥已移除');
   ok(clientSource.includes('sidebar.right.tab.document.action') && clientSource.includes('@local/html-live-preview/html'), '客户端向两个 HTML 文档渲染器的 keyed 动作槽注册入口');
   ok(clientSource.includes('data-m2-entry-action') && clientSource.includes('role: "alert"'), '入口失败有可见的 alert 界面标记');
   ok(clientSource.includes('replaceTab: true'), '入口替换当前预览标签，而非另开一套简化预览');

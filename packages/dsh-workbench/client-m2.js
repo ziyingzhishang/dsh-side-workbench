@@ -137,13 +137,12 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // M5d 批次消息协议：与 DOM/React 无关的纯函数，可单独在 Node 中做单测。
-// 用户消息包含 [[M5D_BATCH b-1]] … [[/M5D_BATCH]]，回复约定为一个带 batchId/items 的 JSON 对象。
-// M6a：回执可附加 change（改稿建议），逐条经用户确认后写回入口 HTML；见 normalizeChange。
+// M6f 批次消息：用户看到的是目标、自己的批注与改动意图；回执协议放在会话的隐藏指令中。
+// 回执以 1 起始的 ref 对应批注顺序，仍可附加 change（改稿建议），逐条经用户确认后写回入口 HTML。
 
 const BATCH_OPEN_PREFIX = '[[M5D_BATCH ';
 const BATCH_CLOSE = '[[/M5D_BATCH]]';
-const REPLY_SCHEMA_HINT = '{"batchId":"b-1","items":[{"noteId":"n-1-1","reply":"对这条批注的回应或改动说明","needsConfirmation":true,"change":{"baseRevision":"rv-<64位hex>","edits":[{"oldText":"入口 HTML 中需改写的原文（必须精确唯一匹配）","newText":"改写后的文字"}]}}]}';
+const REPLY_SCHEMA_HINT = '{"items":[{"ref":1,"reply":"对这条批注的回应或改动说明","change":{"edits":[{"oldText":"入口 HTML 中需改写的原文（必须精确唯一匹配）","newText":"改写后的文字"}]}}]}';
 
 /** 改稿建议的硬上限：防止单条回执携带超大或多到失控的改写。 */
 const CHANGE_LIMITS = { maxEdits: 8, maxOldChars: 64000, maxNewChars: 64000, maxTotalChars: 192000 };
@@ -197,34 +196,45 @@ function batchOpen(batchId) {
   return BATCH_OPEN_PREFIX + batchId + ']]';
 }
 
+function targetKindLabel(note) {
+  const anchor = note && note.anchor && typeof note.anchor === 'object' ? note.anchor : {};
+  const kind = note.kind || anchor.kind || '';
+  if (kind === 'text') return '文字';
+  const tag = String(anchor.tag || '').toLowerCase();
+  if (/^h[1-6]$/.test(tag)) return '标题';
+  if (tag === 'p') return '段落';
+  if (tag === 'button') return '按钮';
+  if (tag === 'a') return '链接';
+  if (tag === 'img') return '图片';
+  if (tag === 'li') return '列表项';
+  return '元素';
+}
+
+function targetText(note) {
+  const anchor = note && note.anchor && typeof note.anchor === 'object' ? note.anchor : {};
+  const raw = String(anchor.excerpt || anchor.label || note.label || '').replace(/\s+/g, ' ').trim();
+  return raw.length > 240 ? raw.slice(0, 239) + '…' : raw;
+}
+
+/**
+ * 写入主窗输入框的可见批次消息：只含成果、每处目标、用户批注与克制的改动意图。
+ * 不放内部编号、哈希、CSS 选择器或回执格式；身份与配对由本地批次记录和文本指纹完成。
+ */
 function buildBatchMessage(batchId, notes, options = {}) {
-  const batchNumber = Number.isFinite(options.batchNumber) && options.batchNumber > 0 ? options.batchNumber : 1;
   const artifact = options.artifact && typeof options.artifact === 'object' ? options.artifact : {};
   const title = options.title || artifact.title || '当前成果';
-  const entryName = options.entryName || artifact.entryName || '';
-  const baseRevision = isValidBaseRevision(options.baseRevision) ? options.baseRevision : null;
   const lines = [];
-  lines.push(batchOpen(batchId));
-  lines.push(`共享案台 · 第 ${batchNumber} 批成果评审，共 ${notes.length} 条批注。请逐条处理，不要遗漏 noteId。`);
-  lines.push(`成果：${title}${entryName ? `（${entryName}）` : ''}`);
-  if (baseRevision) lines.push(`当前修订：${baseRevision}（改写建议仅针对此修订的入口 HTML）`);
+  lines.push(`关于《${title}》，我想调整${notes.length > 1 ? '这几处' : '这一处'}：`);
   lines.push('');
-  lines.push('批注清单：');
-  for (const note of notes) {
-    const anchor = (note.anchor && note.anchor.selector) || note.targetId || 'unknown';
-    const label = (note.anchor && note.anchor.label) || note.label || '元素';
-    lines.push(`- noteId=${note.id} | anchor=${anchor}（${label}）`);
-    lines.push(`  批注：${String(note.comment).replace(/\r?\n/g, '\n  ')}`);
+  for (let index = 0; index < notes.length; index += 1) {
+    const note = notes[index];
+    const text = targetText(note);
+    const target = targetKindLabel(note) + (text ? `「${text}」` : '（无可见文字）');
+    lines.push(`${index + 1}. ${target}`);
+    lines.push(`   我的批注：${String(note.comment || '').replace(/\r?\n/g, '\n   ')}`);
   }
-  lines.push(BATCH_CLOSE);
   lines.push('');
-  lines.push('请仅输出一个 JSON 代码块，不要输出其他文字。格式：');
-  lines.push('```json');
-  let schemaHint = REPLY_SCHEMA_HINT.replace('b-1', batchId).replace('n-1-1', notes[0] ? notes[0].id : 'n-1-1');
-  if (baseRevision) schemaHint = schemaHint.replace('rv-<64位hex>', baseRevision);
-  lines.push(schemaHint);
-  lines.push('```');
-  lines.push('要求：每个 noteId 必须原样返回；未处理或无法处理的批注也请给出 reply 并说明；needsConfirmation 固定为 true，由我在案台里确认。若某条批注确实需要改稿，才在对应 item 里加 change：baseRevision 固定为上面的当前修订；edits 中的 oldText 必须与入口 HTML 中的原文精确且唯一匹配，newText 为改写后的文字；仅建议必要改稿，不得直接修改任何文件，只支持改写入口 HTML（不支持 CSS/JS/资源），无改稿则省略 change 字段，应用前由用户逐条确认。');
+  lines.push('请先理解我的意图，只围绕这些位置给出必要的修改建议；不确定时先问我，不要直接改文件。');
   return lines.join('\n');
 }
 
@@ -267,7 +277,11 @@ function normalizeItems(items, batchId, allowedNoteIds, fallbackBaseRevision) {
   const allowed = new Set(allowedNoteIds || []);
   for (const item of items) {
     if (!item || typeof item !== 'object') continue;
-    const noteId = typeof item.noteId === 'string' ? item.noteId.trim() : '';
+    let noteId = typeof item.noteId === 'string' ? item.noteId.trim() : '';
+    const ref = Number.isInteger(item.ref) ? item.ref : null;
+    if (!noteId && ref !== null && ref >= 1 && ref <= allowedNoteIds.length) {
+      noteId = allowedNoteIds[ref - 1];
+    }
     if (!noteId) continue;
     if (allowed.size && !allowed.has(noteId)) continue;
     const reply = typeof item.reply === 'string' ? item.reply.trim() : '';
@@ -281,8 +295,8 @@ function normalizeItems(items, batchId, allowedNoteIds, fallbackBaseRevision) {
 
 /**
  * 从一段助手文本中解析属于 batch 的回执。
- * 主格式：{"batchId":"b-1","items":[{"noteId":"n-1-1","reply":"...","change":{...}}]}
- * 容错：模型省略 batchId，但 items 中 noteId 全属于本批；或模型把 JSON 放进 Markdown code fence。
+ * 主格式：{"items":[{"ref":1,"reply":"...","change":{...}}]}；ref 为批注在用户消息中的序号。
+ * 兼容旧 noteId / batchId 回执；也容忍模型把 JSON 放进 Markdown code fence。
  * 第 4 参 opts.baseRevision 作为 change 缺失 baseRevision 时的兜底修订。
  */
 function parseReplyItems(text, batchId, allowedNoteIds = [], opts = {}) {
@@ -326,7 +340,6 @@ const REVIEW_CHANNEL = 'dsh-review-bridge';
 const reviewCache = new Map();
 const activeFrames = new Map();
 const reviewListeners = new Set();
-const reviewBatchTimers = new Map();
 let reviewVersion = 0;
 let chatObserver = null;
 let domSyncTimer = 0;
@@ -356,7 +369,7 @@ function cloneReviewValue(value) { return JSON.parse(JSON.stringify(value)); }
 const reviewActionsBySession = new Map();
 function rememberReviewActions(sessionId, actions) {
   const sid = normalizeReviewSessionId(sessionId);
-  if (sid && actions && typeof actions.setDraft === 'function' && typeof actions.submit === 'function') {
+  if (sid && actions && typeof actions.insertText === 'function' && typeof actions.captureInsertion === 'function') {
     reviewActionsBySession.set(sid, actions);
   }
 }
@@ -481,43 +494,6 @@ function selectReviewNote(sessionId, artifactId, noteId) {
   if (!noteId) return;
   queueReviewCommand(sessionId, artifactId, { type: 'select-note', noteId });
 }
-function clearReviewBatchTimer(batchId) {
-  const timer = reviewBatchTimers.get(batchId);
-  if (timer) { clearTimeout(timer); reviewBatchTimers.delete(batchId); }
-}
-function scheduleReviewSubmitTimeout(sessionId, artifactId, batchId) {
-  clearReviewBatchTimer(batchId);
-  const timer = setTimeout(() => {
-    reviewBatchTimers.delete(batchId);
-    const snapshot = getReviewSnapshot(sessionId, artifactId);
-    const batch = snapshot && snapshot.batches.find((item) => item.id === batchId);
-    if (!batch || batch.status !== 'sending') return;
-    batch.status = 'error';
-    batch.error = '未在聊天记录里观察到本批用户消息；草稿可能没有被宿主接受';
-    for (const note of snapshot.notes) {
-      if (batch.noteIds.includes(note.id) && note.status === 'sending') note.status = 'draft';
-    }
-    reviewNotify();
-    postReviewSync(sessionId, artifactId, {
-      batch: { id: batchId, status: 'error', error: batch.error },
-      notes: batch.noteIds.map((noteId) => ({ noteId, status: 'draft' })),
-    });
-  }, 8000);
-  reviewBatchTimers.set(batchId, timer);
-}
-function markReviewSubmitFailed(sessionId, artifactId, batchId, error) {
-  clearReviewBatchTimer(batchId);
-  const snapshot = getReviewSnapshot(sessionId, artifactId);
-  const batch = snapshot && snapshot.batches.find((item) => item.id === batchId);
-  if (!batch) return;
-  batch.status = 'error';
-  batch.error = String(error || '提交未完成');
-  for (const note of snapshot.notes) {
-    if (batch.noteIds.includes(note.id) && ['sending', 'sent'].includes(note.status)) note.status = 'draft';
-  }
-  reviewNotify();
-}
-
 async function reviewWritebackPost(url, body) {
   const response = await fetch(url, {
     method: 'POST',
@@ -659,6 +635,28 @@ function isReviewAssistantFlow(node) {
   const kind = node.getAttribute('data-chat-flow-kind') || '';
   return kind.startsWith('assistant') || kind === 'reply' || kind === 'assistant-message';
 }
+function normalizeBatchMessageText(text) {
+  return String(text || '').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, '');
+}
+// M6f：用户输入框只放自然语言；用完整文本（必要时用开头与各条批注）匹配真正提交的节点。
+// 不再要求用户消息中出现内部批次标记。
+function isBatchUserNode(node, batch, snapshot) {
+  if (!node || node.getAttribute('data-chat-flow-kind') !== 'user') return false;
+  const actual = normalizeBatchMessageText(node.innerText);
+  if (!actual) return false;
+  const desired = normalizeBatchMessageText(batch.message);
+  if (desired && (actual === desired || actual.includes(desired))) return true;
+  if (containsBatchMarker(node.innerText, batch.id)) return true;
+  const lines = String(batch.message || '').split('\n').filter((line) => line.trim());
+  const opening = normalizeBatchMessageText(lines[0] || '');
+  if (!opening || !actual.includes(opening)) return false;
+  const comments = (batch.noteIds || [])
+    .map((noteId) => snapshot.notes.find((note) => note.id === noteId))
+    .filter(Boolean)
+    .map((note) => normalizeBatchMessageText(note.comment))
+    .filter(Boolean);
+  return comments.length > 0 && comments.every((comment) => actual.includes(comment));
+}
 function cleanReviewErrorText(text) {
   return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 180);
 }
@@ -678,7 +676,9 @@ function reviewAssistantReply(nodes, userIndex, batch) {
     const kind = node.getAttribute('data-chat-flow-kind') || '';
     if (kind === 'user') break;
     if (!isReviewAssistantFlow(node) && kind !== 'turn-error') continue;
-    const parsed = parseReplyItems(node.innerText, batch.id, batch.noteIds);
+    const parsed = parseReplyItems(node.innerText, batch.id, batch.noteIds, {
+      baseRevision: batch.baseRevision,
+    });
     for (const item of parsed) found.set(item.noteId, item);
   }
   return found;
@@ -689,20 +689,18 @@ function syncReviewFrameFromDom(entry) {
   const snapshot = getReviewSnapshot(sessionId, artifactId);
   if (!snapshot || !snapshot.batches.length) return;
   const latest = snapshot.batches[snapshot.batches.length - 1];
-  if (!['sending', 'submitted', 'error-ai'].includes(latest.status)) return;
+  if (!['inserting', 'inserted', 'sending', 'submitted', 'error-ai'].includes(latest.status)) return;
   const nodes = reviewChatFlowNodes();
   if (!nodes.length) return;
-  const userIndex = nodes.findIndex((node) => {
-    const kind = node.getAttribute('data-chat-flow-kind');
-    return kind === 'user' && containsBatchMarker(node.innerText, latest.id);
-  });
-  if (latest.status === 'sending' && userIndex !== -1) {
-    clearReviewBatchTimer(latest.id);
+  const userIndex = nodes.findIndex((node) => isBatchUserNode(node, latest, snapshot));
+  // M6e：批次只把文字放进主窗输入框；看到带本批标记的用户消息后，才把「未发送」记为「待回应」。
+  if ((latest.status === 'inserted' || latest.status === 'sending') && userIndex !== -1) {
     latest.status = 'submitted';
     latest.submittedAt = new Date().toISOString();
+    latest.error = '';
     const patches = [];
     for (const note of snapshot.notes) {
-      if (latest.noteIds.includes(note.id) && note.status === 'sending') {
+      if (latest.noteIds.includes(note.id) && ['inserted', 'sending'].includes(note.status)) {
         note.status = 'sent';
         patches.push({ noteId: note.id, status: 'sent' });
       }
@@ -714,7 +712,7 @@ function syncReviewFrameFromDom(entry) {
     });
     return;
   }
-  if (latest.status === 'sending' || userIndex === -1) return;
+  if (latest.status === 'inserting' || latest.status === 'inserted' || latest.status === 'sending' || userIndex === -1) return;
   const found = reviewAssistantReply(nodes, userIndex, latest);
   if (found.size) {
     const patches = [];
@@ -893,7 +891,7 @@ function ReviewWorkbenchView(props) {
         flushReviewPending(current.sessionId, current.artifactId);
         return;
       }
-      if (data.type === 'submit') { handleReviewSubmitRequest(data, event.source, origin, current); return; }
+      if (data.type === 'insert-draft') { handleReviewInsertRequest(data, event.source, origin, current); return; }
       if (data.type === 'writeback-apply') { handleReviewWritebackApply(data, event.source, origin, current); return; }
       if (data.type === 'writeback-undo') { handleReviewWritebackUndo(data, event.source, origin, current); return; }
     };
@@ -938,33 +936,34 @@ function ReviewWorkbenchView(props) {
     });
   }
 
-  function handleReviewSubmitRequest(data, source, origin, current) {
+  // M6e：评审窗的批次只追加到主窗输入框；绝不调用 submit，也不覆盖已有草稿。
+  function handleReviewInsertRequest(data, source, origin, current) {
     const requestId = typeof data.requestId === 'string' ? data.requestId : '';
     const batchId = typeof data.batchId === 'string' ? data.batchId : '';
     const message = typeof data.message === 'string' ? data.message : '';
     const reply = (ok, error) => {
-      try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'submit-result', requestId, ok, error: error || '' }, origin); }
-      catch (errorPost) { console.error('[dsh-review-workbench] submit-result post failed', errorPost); }
+      try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'insert-result', requestId, ok, error: error || '' }, origin); }
+      catch (errorPost) { console.error('[dsh-review-workbench] insert-result post failed', errorPost); }
     };
-    if (!requestId || !batchId || !message.trim()) { reply(false, '提交请求内容不完整'); return; }
+    if (!requestId || !batchId || !message.trim()) { reply(false, '添加请求内容不完整'); return; }
     const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
     const batch = snapshot && snapshot.batches.find((item) => item.id === batchId);
-    if (!batch || batch.message !== message) { reply(false, '评审窗的待提交批次已过期，请重新载入'); return; }
+    if (!batch || batch.message !== message) { reply(false, '评审窗的待添加批次已过期，请重新载入'); return; }
+    if (batch.status !== 'inserting') { reply(false, '这一批已经处理过，不会重复放入输入框'); return; }
     const actions = getReviewActions(current.sessionId) || current.inputActions;
-    if (!actions || typeof actions.setDraft !== 'function' || typeof actions.submit !== 'function') {
+    if (!actions || typeof actions.insertText !== 'function' || typeof actions.captureInsertion !== 'function') {
       reply(false, '当前会话的输入区尚未就绪，请稍后重试'); return;
     }
     Promise.resolve().then(async () => {
       try {
-        const draftResult = actions.setDraft(message);
-        if (draftResult && typeof draftResult.then === 'function') await draftResult;
-        const submitResult = actions.submit();
-        if (submitResult && typeof submitResult.then === 'function') await submitResult;
-        scheduleReviewSubmitTimeout(current.sessionId, current.artifactId, batchId);
+        const span = actions.captureInsertion();
+        if (!span || typeof span !== 'object') throw new Error('输入框当前不可编辑，未放入');
+        let inserted = actions.insertText(message, span);
+        if (inserted && typeof inserted.then === 'function') inserted = await inserted;
+        if (inserted !== true) throw new Error('输入框当前不可编辑或已变化，未放入；请聚焦输入框后重试');
         reply(true);
       } catch (error) {
-        const reason = String(error && error.message || error || '主窗输入区提交失败');
-        markReviewSubmitFailed(current.sessionId, current.artifactId, batchId, reason);
+        const reason = String(error && error.message || error || '主窗输入区未接受');
         reply(false, reason);
       }
     });
@@ -1132,24 +1131,123 @@ let lastInputAt = 0;
 
     function M2Body(props) {
       const sessionId = typeof props.sessionId === "string" ? props.sessionId : "";
+      // 右栏抽屉从右上控制簇下方展开，把簇所在的一行让出来；底部留出选区条与操作区的余量。
+      const ANNOTATION_DRAWER_TOP = 54;
+      const ANNOTATION_DRAWER_BOTTOM = 64;
       const actionsRef = React.useRef(props.inputActions);
       actionsRef.current = props.inputActions;
       const frameRef = React.useRef(null);
+      const canvasStageRef = React.useRef(null);
+      const annotationFrameRef = React.useRef(null);
       const [ui, setUi] = React.useState(WB_INITIAL_UI);
       const uiRef = React.useRef(ui);
       uiRef.current = ui;
       const reviewTick = useReviewVersion();
       const reviewSessionId = normalizeReviewSessionId(sessionId);
+      const reviewSnapForLayer = ui.frame ? getReviewSnapshot(reviewSessionId, ui.frame.artifactId) : null;
+      const annotationCount = reviewSnapForLayer && Array.isArray(reviewSnapForLayer.notes) ? reviewSnapForLayer.notes.length : 0;
       // 批注列表抽屉默认收起；换会话、换成果或换修订后也重新收起。
       const [annotationDrawerOpen, setAnnotationDrawerOpen] = React.useState(false);
+      const [annotationLayerHeight, setAnnotationLayerHeight] = React.useState(null);
       const annotationDrawerKeyRef = React.useRef("");
+      const annotationMeasureSeqRef = React.useRef(0);
+      const annotationMeasurePendingRef = React.useRef("");
       React.useEffect(() => {
         const key = [reviewSessionId, ui.frame ? ui.frame.artifactId : "", ui.frame ? ui.frame.revision : ""].join("\u0000");
         if (annotationDrawerKeyRef.current !== key) {
           annotationDrawerKeyRef.current = key;
           setAnnotationDrawerOpen(false);
+          setAnnotationLayerHeight(null);
         }
       }, [reviewSessionId, ui.frame && ui.frame.artifactId, ui.frame && ui.frame.revision]);
+
+      // M6d：批注层高度随列表内容伸缩，最多占满页面留给案台的可用高度。
+      // 批注壳虽与案台同源部署，但在独立 origin 的子帧里，父窗不能直接读它的 contentDocument；
+      // 因此请子壳临时 data-measure 解除拉伸量出自然高度，再用 postMessage 把结果送回来。
+      function requestAnnotationLayerHeight() {
+        const stage = canvasStageRef.current;
+        const wrapper = annotationFrameRef.current;
+        const frame = wrapper && wrapper.querySelector('iframe[data-dsh-review-frame]');
+        if (!stage || !frame || !frame.contentWindow || !ui.frame) return false;
+        if (Math.floor(stage.getBoundingClientRect().height) - ANNOTATION_DRAWER_TOP - ANNOTATION_DRAWER_BOTTOM <= 0) return false;
+        let targetOrigin = "*";
+        try { targetOrigin = new URL(frame.src).origin; } catch { targetOrigin = "*"; }
+        annotationMeasureSeqRef.current += 1;
+        const requestId = "measure-" + annotationMeasureSeqRef.current;
+        annotationMeasurePendingRef.current = requestId;
+        frame.contentWindow.postMessage({ channel: REVIEW_CHANNEL, type: "measure-layer", requestId,
+          sessionId: reviewSessionId, artifactId: ui.frame.artifactId }, targetOrigin);
+        return true;
+      }
+
+      React.useEffect(() => {
+        if (annotationCount === 0 && annotationDrawerOpen) setAnnotationDrawerOpen(false);
+      }, [annotationCount, annotationDrawerOpen]);
+
+      React.useEffect(() => {
+        if (!annotationDrawerOpen) setAnnotationLayerHeight(null);
+      }, [annotationDrawerOpen]);
+
+      React.useEffect(() => {
+        if (!annotationDrawerOpen) return undefined;
+        const onKeyDown = (event) => {
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          setAnnotationDrawerOpen(false);
+        };
+        window.addEventListener("keydown", onKeyDown);
+        let frameWindow = null;
+        try {
+          const frame = annotationFrameRef.current && annotationFrameRef.current.querySelector("iframe[data-dsh-review-frame]");
+          frameWindow = frame ? frame.contentWindow : null;
+          if (frameWindow) frameWindow.addEventListener("keydown", onKeyDown);
+        } catch { frameWindow = null; }
+        return () => {
+          window.removeEventListener("keydown", onKeyDown);
+          try { if (frameWindow) frameWindow.removeEventListener("keydown", onKeyDown); } catch { /* iframe 已卸载 */ }
+        };
+      }, [annotationDrawerOpen]);
+
+      React.useEffect(() => {
+        if (!annotationDrawerOpen || annotationCount <= 0) return undefined;
+        const stage = canvasStageRef.current;
+        const wrapper = annotationFrameRef.current;
+        const frame = wrapper && wrapper.querySelector('iframe[data-dsh-review-frame]');
+        if (!stage || !frame || !frame.contentWindow) return undefined;
+        let cancelled = false;
+        let retryCount = 0;
+        let retryTimer = 0;
+        const onMessage = (event) => {
+          if (cancelled || event.source !== frame.contentWindow) return;
+          const data = event.data;
+          if (!data || data.channel !== REVIEW_CHANNEL || data.type !== "measure-layer-result") return;
+          if (data.requestId !== annotationMeasurePendingRef.current) return;
+          if (!data.ok || !Number.isFinite(data.naturalHeight) || data.naturalHeight <= 0) return;
+          const availableHeight = Math.max(0, Math.floor(stage.getBoundingClientRect().height)
+            - ANNOTATION_DRAWER_TOP - ANNOTATION_DRAWER_BOTTOM);
+          if (availableHeight <= 0) return;
+          const next = Math.min(Math.ceil(data.naturalHeight), availableHeight);
+          setAnnotationLayerHeight((previous) => previous === next ? previous : next);
+          if (retryTimer) { window.clearInterval(retryTimer); retryTimer = 0; }
+        };
+        const request = () => { if (!cancelled) requestAnnotationLayerHeight(); };
+        window.addEventListener("message", onMessage);
+        window.addEventListener("resize", request);
+        request();
+        retryTimer = window.setInterval(() => {
+          if (cancelled) return;
+          request();
+          if (++retryCount > 30) {
+            window.clearInterval(retryTimer);
+            retryTimer = 0;
+          }
+        }, 200);
+        return () => {
+          cancelled = true;
+          window.removeEventListener("message", onMessage);
+          window.removeEventListener("resize", request);
+          if (retryTimer) window.clearInterval(retryTimer);
+        };
+      }, [annotationDrawerOpen, annotationCount, reviewTick, ui.frame && ui.frame.key]);
 
       React.useEffect(() => {
         const events = ["input", "keydown", "compositionstart", "compositionend", "paste"];
@@ -1261,7 +1359,10 @@ let lastInputAt = 0;
           ? reviewSnap.notes.filter((note) => note && note.anchor && typeof note.anchor.selector === "string").map((note) => ({
               id: note.id, number: note.number, status: note.status || "draft",
               selector: note.anchor.selector, label: note.anchor.label || note.label || "",
-              kind: note.anchor.tag ? "element" : "text",
+              comment: typeof note.comment === "string" ? note.comment : "",
+              kind: note.anchor.kind || (note.anchor.tag ? "element" : "text"),
+              textStart: Number.isInteger(note.anchor.textStart) ? note.anchor.textStart : null,
+              textEnd: Number.isInteger(note.anchor.textEnd) ? note.anchor.textEnd : null,
             }))
           : [];
         const payload = {
@@ -1278,10 +1379,12 @@ let lastInputAt = 0;
             versionPolicy: st && st.versionPolicy && typeof st.versionPolicy === "object" ? st.versionPolicy : null,
             historyMode: Boolean(cur.historyMode),
             annotations,
+            annotationDrawerOpen,
+            annotationSelectedId: reviewSnap && reviewSnap.selectedId ? reviewSnap.selectedId : null,
           },
         };
         try { frameEl.contentWindow.postMessage(payload, origin); } catch { /* 壳就绪消息会再次触发同步 */ }
-      }, [reviewSessionId]);
+      }, [reviewSessionId, annotationDrawerOpen]);
 
       React.useEffect(() => { postShellState(); }, [ui, postShellState]);
       React.useEffect(() => { postShellState(); }, [reviewTick, postShellState]);
@@ -1508,7 +1611,6 @@ let lastInputAt = 0;
             const frame = uiRef.current.frame;
             if (frame && data.anchor && typeof data.anchor.selector === "string" && typeof data.comment === "string" && data.comment.trim()) {
               createReviewNote(reviewSessionId, frame.artifactId, data.anchor, data.comment);
-              setAnnotationDrawerOpen(true);
             }
             break;
           }
@@ -1518,6 +1620,8 @@ let lastInputAt = 0;
             if (frame && typeof data.noteId === "string") selectReviewNote(reviewSessionId, frame.artifactId, data.noteId);
             break;
           }
+          case "annotation-toggle": setAnnotationDrawerOpen((open) => !open); break;
+          case "annotation-close": setAnnotationDrawerOpen(false); break;
           default: break;
         }
       }
@@ -1695,32 +1799,6 @@ let lastInputAt = 0;
             title: artifact && artifact.title ? artifact.title : (artifact && artifact.entryName) || "当前成果",
             entryName: artifact && typeof artifact.entryName === "string" ? artifact.entryName : "" }
         : artifact;
-      const reviewSnap = ui.frame ? getReviewSnapshot(reviewSessionId, ui.frame.artifactId) : null;
-      const annotationCount = reviewSnap && Array.isArray(reviewSnap.notes) ? reviewSnap.notes.length : 0;
-      const shortRevision = revision ? revision.replace(/^rv-/, "").slice(0, 8) : "";
-      const modeBar = h("div", {
-        "data-m2-topbar": "true",
-        style: { display: "flex", flex: "0 0 auto", alignItems: "center", justifyContent: "space-between", gap: "10px",
-          minHeight: "36px", padding: "6px 10px", boxSizing: "border-box", background: "#1a222d", borderBottom: "1px solid #2d3947" },
-      },
-        h("div", { style: { display: "flex", alignItems: "center", gap: "8px", minWidth: 0 } },
-          h("span", { style: { color: "#edf1f6", fontSize: "12.5px", fontWeight: 700, whiteSpace: "nowrap" } }, "共享案台"),
-          displayedArtifact ? h("span", { title: (displayedArtifact.title || "") + (revision ? " · " + revision : ""),
-            style: { color: "#b9c2ce", fontSize: "11.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, displayedArtifact.title || displayedArtifact.id) : null,
-          shortRevision ? h("span", { title: revision, style: { color: "#8f9baa", fontSize: "10.5px", fontFamily: "ui-monospace, monospace", whiteSpace: "nowrap" } }, shortRevision) : null),
-        h("button", {
-          type: "button", "data-m2-annotation-toggle": "true",
-          "aria-expanded": annotationDrawerOpen ? "true" : "false", "aria-controls": "dsh-m2-annotation-drawer",
-          title: annotationDrawerOpen ? "收起批注列表" : "打开批注列表",
-          disabled: !ui.frame || phase === "loading" || phase === "error",
-          onClick: () => setAnnotationDrawerOpen((open) => !open),
-          style: { flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: "6px", borderRadius: "7px",
-            padding: "5px 10px", cursor: "pointer", fontSize: "11.5px", fontWeight: 600,
-            color: annotationDrawerOpen ? "#fff5ef" : "#dce5ef",
-            background: annotationDrawerOpen ? "#c2551c" : "#11161e", border: "1px solid #334252" },
-        }, "批注 " + annotationCount),
-      );
-
       const baseStyle = {
         boxSizing: "border-box", display: "flex", flexDirection: "column", width: "100%", height: "100%",
         minHeight: "320px", background: "#11161e", color: "#edf1f6", fontFamily: "system-ui, -apple-system, 'PingFang SC', sans-serif",
@@ -1731,6 +1809,7 @@ let lastInputAt = 0;
       };
       const hasCanvas = Boolean(ui.frame) && (phase === "ready" || phase === "deferred");
       const canvasStage = hasCanvas ? h("div", {
+        ref: canvasStageRef,
         "data-m2-canvas-stage": "true",
         style: { position: "relative", display: "flex", flex: "1 1 auto", alignSelf: "stretch", width: "100%", minHeight: 0, overflow: "hidden" },
       },
@@ -1740,17 +1819,26 @@ let lastInputAt = 0;
           style: { display: "block", flex: "1 1 auto", width: "100%", minHeight: 320, height: "100%", border: 0, background: "#11161e" },
         }),
         h("aside", {
-          id: "dsh-m2-annotation-drawer", "data-m2-annotation-drawer": annotationDrawerOpen ? "open" : "closed",
-          "aria-label": "批注列表", "aria-hidden": annotationDrawerOpen ? "false" : "true",
-          style: { position: "absolute", top: 0, right: 0, bottom: 0, zIndex: 20,
-            display: annotationDrawerOpen ? "flex" : "none", width: "min(372px, 94%)",
-            minWidth: 280, height: "100%", background: "#121821",
-            borderLeft: "1px solid rgba(255,255,255,.14)", boxShadow: "-18px 0 42px rgba(0,0,0,.34)" },
-        }, h(ReviewWorkbenchView, {
-          key: "annotation:" + ui.frame.artifactId + ":" + ui.frame.revision,
-          drawer: true, sessionId, inputActions: props.inputActions,
-          m2: { artifact: displayedArtifact, artifactUrl: ui.frame.src, writeback: st && st.writeback ? st.writeback : null },
-        })),
+          id: "dsh-m2-annotation-layer", role: "dialog", "aria-modal": "false",
+          "aria-label": "批注层", "data-m2-annotation-layer": annotationDrawerOpen ? "open" : "closed",
+          "data-m2-annotation-measured": annotationLayerHeight != null ? "true" : "false",
+          "aria-hidden": annotationDrawerOpen ? "false" : "true",
+          style: { position: "absolute", top: ANNOTATION_DRAWER_TOP, right: 0, zIndex: 20,
+            display: annotationDrawerOpen ? "flex" : "none", width: "min(372px, calc(100% - 46px))",
+            minWidth: 0, height: annotationLayerHeight != null ? annotationLayerHeight + "px" : "min(420px, calc(100% - 118px))",
+            maxHeight: "calc(100% - 118px)", overflow: "hidden", borderRadius: "14px 0 0 14px",
+            background: "#121821",
+            boxShadow: "-18px 0 42px rgba(0,0,0,.34), 0 10px 28px rgba(0,0,0,.28), inset 1px 0 0 rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.08)" },
+        },
+          h("div", {
+            ref: annotationFrameRef,
+            style: { display: "flex", width: "100%", height: "100%", minHeight: 0, overflow: "hidden" },
+          }, h(ReviewWorkbenchView, {
+            key: "annotation:" + ui.frame.artifactId + ":" + ui.frame.revision,
+            drawer: true, sessionId, inputActions: props.inputActions,
+            m2: { artifact: displayedArtifact, artifactUrl: ui.frame.src, writeback: st && st.writeback ? st.writeback : null },
+          })),
+        ),
       ) : null;
 
       return h("section", {
@@ -1764,7 +1852,6 @@ let lastInputAt = 0;
         "data-m2-host-error": hostError ? "true" : "false",
         lang: "zh-CN", style: baseStyle,
       },
-      modeBar,
       canvasStage || (phase === "entry-error"
         ? h("div", { "data-m2-entry-error": "true", role: "status", style: fallbackStyle },
             h("p", { style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, ui.entryError || "成果入口名不安全或缺失"),

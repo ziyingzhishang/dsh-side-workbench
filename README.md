@@ -81,6 +81,8 @@ npm test
 
 评审资源包的快速门禁是 `npm run verify:m5e`（等同 `npm test --workspace=@local/dsh-review-workbench`，入口名保留）；它不需要浏览器或模型，核对协议、`review-assets` 与当前源文件一致、`client.js`/`src/client-core.js` 已移除且 manifest 不再导出客户端、Host 固定资源登记/卸载、同源 M2 服务的 MIME/HEAD/CSP、错误 Host、未登记名称、路径穿越与 realpath 逃逸拒绝。共享案台 M6c 的 47 项单画布共享选区、编号与默认收起抽屉验证用 `npm run verify:m6b`（兼容入口名）。包说明见 [`packages/dsh-review-workbench/README.md`](packages/dsh-review-workbench/README.md)。M5e 的真实浏览器接线验证（16 项）、当前桌面 GUI 真机复验与 M6c 隔离真机 12/12 是独立证据，不纳入无浏览器的默认门禁；M6c 真机命令是 `node docs/evidence/m6c/verify-live.mjs`，需本机可启动 headless Chrome，不需要模型凭据。
 
+当前共享案台交互已迭代至 M6f：浏览 / 批注两态、同一批注态内文字与元素混合批注、可见消息去噪与隐藏回执按可见序号归位。离线门禁是 `npm run verify:m6f`（350 项）；隔离 DSH + headless Chrome 的真机命令是 `npm run verify:m6f:live`（15 项，`verify:m6e` 与 `verify:m6e:live` 作为兼容别名指向 M6f）。实现、验证与边界见 [M6f 验收报告](docs/m6f-acceptance-report.md)。
+
 1. **route**：假 Cordis `ctx` 装配 Host 入口，验证路由不重复、方法分派与 `requestBody` 契约。
 2. **client**：假模块加载器与假 `ctx`，验证 `inject` 声明、文档预览定义、slot 注册与失败态文案。
 3. **host**：真实启动 `LivePreviewServer`，验证 token 路径段、相对子资源、ESM MIME、无/错 token 拒绝、目录逃逸拒绝，以及 `frame-ancestors` 和基础响应头金断言。
