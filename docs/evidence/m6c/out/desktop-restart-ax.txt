@@ -1,0 +1,9 @@
+RESTARTED DESKTOP DSH — relevant AXButton lines
+                      - [367] AXButton focused expanded=false selected=false "批注 0" help="打开批注列表" actions=["AXPress","AXShowMenu","AXScrollToVisible"] bounds=[2092.0,-1365.0,56.0,28.0]
+                                - [1124] AXButton expanded=false selected=false description="打开案台工具，当前案台" help="打开案台工具" actions=["AXPress","AXShowMenu","AXScrollToVisible"] bounds=[2071.0,-1319.0,77.0,32.0]
+                                - [1136] AXButton expanded=false selected=false "批注" help="为当前选区写一条批注" actions=["AXPress","AXShowMenu","AXScrollToVisible"] bounds=[1716.0,-58.0,44.0,28.0]
+                                - [1137] AXButton expanded=false selected=false "带入下一句" actions=["AXPress","AXShowMenu","AXScrollToVisible"] bounds=[1763.0,-61.0,101.0,34.0]
+
+Drawer empty text present: false
+Old "打开评审工作台" AXButton present: false
+Old "共享案台 · 批注 / 尚无批注" entry present: false

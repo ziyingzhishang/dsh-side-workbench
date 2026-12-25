@@ -365,8 +365,9 @@ function createReviewApp(root, bridge) {
     positionComposer();
   }
 
+  const drawerOnly = new URLSearchParams(window.location.search).has('wb-drawer');
   root.innerHTML = `
-    <div class="m5d-shell" lang="zh-CN">
+    <div class="m5d-shell${drawerOnly ? ' drawer-only' : ''}" lang="zh-CN">
       <section class="window review-window" aria-label="共享案台评审工作台">
         <div class="review-toolbar">
           <div class="doc-identity">
@@ -404,7 +405,9 @@ function createReviewApp(root, bridge) {
             <div class="rail-summary" id="railSummary"></div>
             <div class="batch-bar" id="batchBar" data-state="draft" role="status" hidden></div>
             <ol class="rail-list" id="notesList" role="list" aria-label="批注列表"></ol>
-            <p class="rail-footer">点成果元素写批注；勾选后「提交本批」会发送到当前会话，回执按编号回到对应卡片。关闭批注模式可正常操作成果。</p>
+            <p class="rail-footer">${drawerOnly
+              ? '先在案台里选中文字或元素并点「批注」；勾选后「提交本批」会发送到当前会话，回执按编号回到卡片。'
+              : '点成果元素写批注；勾选后「提交本批」会发送到当前会话，回执按编号回到对应卡片。关闭批注模式可正常操作成果。'}</p>
           </aside>
         </div>
       </section>
@@ -1766,6 +1769,33 @@ function reconcileWritebackNotes(state, artifactRevision) {
     scheduleStatePost(0);
   }
 
+  function createNoteFromHost(rawAnchor, rawComment) {
+    if (!state) return false;
+    const anchor = normalizeAnchor(rawAnchor);
+    const comment = typeof rawComment === 'string' ? rawComment.trim().slice(0, 20000) : '';
+    if (!anchor || !comment) return false;
+    const number = state.nextNumber;
+    const note = {
+      id: `n-${state.generation}-${number}`,
+      number,
+      anchor: { ...anchor },
+      targetId: anchor.selector,
+      label: anchor.label,
+      comment,
+      status: 'draft',
+      include: true,
+      reply: null,
+      replyReceivedAt: null,
+    };
+    state.nextNumber += 1;
+    state.notes.push(note);
+    state.composer = null;
+    state.selectedId = note.id;
+    notify();
+    scheduleStatePost(0);
+    return true;
+  }
+
   function boot(message) {
     if (initialized) return;
     if (!message || !message.artifact || typeof message.artifactUrl !== 'string' || typeof message.artifactUrl !== 'string') return;
@@ -1834,6 +1864,18 @@ function reconcileWritebackNotes(state, artifactRevision) {
     if (!initialized) return;
     if (message.type === 'submit-result') { onSubmitResult(message); return; }
     if (message.type === 'writeback-result') { onWritebackResult(message); return; }
+    if (message.type === 'create-note' && message.artifactId === artifactId && message.sessionId === sessionId) {
+      createNoteFromHost(message.anchor, message.comment);
+      return;
+    }
+    if (message.type === 'select-note' && message.artifactId === artifactId && message.sessionId === sessionId) {
+      if (state && state.notes.some((note) => note.id === message.noteId)) {
+        state.selectedId = message.noteId;
+        notify();
+        scheduleStatePost(0);
+      }
+      return;
+    }
     if (message.type === 'sync' && app && message.artifactId === artifactId && message.sessionId === sessionId) {
       app.applyParentSync(message.payload || message);
     }

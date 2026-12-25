@@ -804,3 +804,42 @@
       .selection-actions { width: 100%; justify-content: flex-end; }
       .selection-copy { flex-basis: calc(100% - 44px); }
     }
+
+    /* ── M6c：批注复用案台选区，列表只是默认收起的右栏抽屉 ───────────── */
+    .annotation-pins { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+    .annotation-pin {
+      position: absolute; width: 24px; height: 24px; padding: 0;
+      border: 1px solid rgba(255, 174, 139, 0.58); border-radius: 50% 50% 50% 7px;
+      background: #a6431b; color: #fff4ee; font-size: 10.5px; font-weight: 700;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.3); cursor: pointer; pointer-events: auto;
+    }
+    .annotation-pin[data-status="waiting"] { background: #32485b; border-color: rgba(160, 195, 220, 0.55); }
+    .annotation-pin[data-status="resolved"] { background: #254a3a; border-color: rgba(139, 205, 164, 0.55); }
+    .annotation-composer {
+      position: absolute; z-index: 35; left: 50%; bottom: 112px;
+      width: min(460px, calc(100% - 20px)); max-height: calc(100% - 140px); overflow-y: auto;
+      transform: translateX(-50%); padding: 13px 14px 12px; box-sizing: border-box;
+      border: 1px solid rgba(255, 174, 139, 0.42); border-radius: 14px;
+      background: rgba(20, 26, 35, 0.98); color: #eef3f9;
+      box-shadow: 0 20px 54px rgba(0,0,0,0.48), 0 1px 0 rgba(255,255,255,0.06) inset;
+      font-family: var(--font-ui);
+    }
+    .annotation-composer__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .annotation-composer__eyebrow { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: #ffe5d8; font-size: 11px; font-weight: 650; }
+    .annotation-composer__eyebrow i { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(255,122,69,0.13); }
+    .annotation-composer__eyebrow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .annotation-composer__esc { flex: 0 0 auto; color: #8196a8; font-family: var(--font-mono); font-size: 9px; }
+    .annotation-composer__excerpt { margin: 9px 0 10px; padding: 8px 9px; border-left: 2px solid rgba(255,138,93,0.55); border-radius: 0 6px 6px 0; background: rgba(255,255,255,0.035); color: #abb9c9; font-size: 11px; line-height: 1.55; }
+    .annotation-composer__label { display: block; margin-bottom: 5px; color: #9eb0c2; font-size: 10px; }
+    .annotation-composer textarea { display: block; width: 100%; box-sizing: border-box; resize: vertical; min-height: 86px; padding: 9px 10px; border: 1px solid rgba(255,161,121,0.35); border-radius: 8px; background: #0e131a; color: #edf2f8; font: inherit; font-size: 12px; line-height: 1.55; }
+    .annotation-composer textarea::placeholder { color: #6f8495; }
+    .annotation-composer textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255,135,87,0.15); }
+    .annotation-composer__error { margin: 7px 0 0; color: #ffb3a2; font-size: 10.5px; }
+    .annotation-composer__actions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; margin-top: 10px; }
+    .annotation-composer__hint { margin-right: auto; color: #778b9d; font-size: 9px; }
+    .annotation-composer__actions .btn { height: 28px; padding: 0 10px; font-size: 11px; }
+    .selection-actions .annotation-start { height: 28px; padding: 0 10px; font-size: 11px; }
+    @container (max-width: 430px) {
+      .annotation-composer { bottom: 150px; }
+      .annotation-composer__hint { display: none; }
+    }

@@ -885,6 +885,22 @@ html, body { height: 100%; min-height: 0; overflow: hidden; }
   box-shadow: none;
 }
 .m5d-shell .pins-layer { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+
+/* M6c：同一套批注石卡只在用户需要时出现在共享案台的右侧抽屉里。
+   批注的创建、选区与编号仍由共享案台完成；这里只负责列表与后续动作。 */
+.m5d-shell.drawer-only { width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+.m5d-shell.drawer-only .review-window {
+  width: 100%; height: 100%; max-width: none; min-width: 0; border-radius: 0;
+  border: 0; box-shadow: none; background: #121821;
+}
+.m5d-shell.drawer-only .review-toolbar { display: none; }
+.m5d-shell.drawer-only .review-body { display: block; height: 100%; min-height: 0; }
+.m5d-shell.drawer-only .doc-pane { display: none; }
+.m5d-shell.drawer-only .notes-rail {
+  width: 100%; max-width: none; max-height: none; height: 100%;
+  border-left: 0; padding-bottom: 14px;
+}
+.m5d-shell.drawer-only .rail-footer { margin-top: 10px; }
 .m5d-shell .mode-pill { border: 0; cursor: pointer; }
 .m5d-shell .mode-pill:hover { background: rgba(255, 135, 87, 0.24); }
 .m5d-shell .mode-pill[aria-pressed="false"] {

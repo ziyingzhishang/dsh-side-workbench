@@ -1,0 +1,21 @@
+{
+  "observedAt": "2026-12-25T13:21:25+0800",
+  "surface": "当前桌面 DeepSeek Harness（DSH 心流工作台）",
+  "processBeforeRestart": 32430,
+  "processAfterRestart": 92553,
+  "restart": "用户在 12:30 左右完成完整退出与重开；新进程 PID 92553，旧进程 PID 32430 结束。",
+  "artifact": "企业智能体落地提案.html",
+  "method": "cua.getCapabilities / listApps / getWindows / getAccessibilityTree / invoke / getScreenshot",
+  "observed": {
+    "currentCanvasVisible": true,
+    "annotationToggle": { "name": "批注 0", "helpBeforeOpen": "打开批注列表", "expandedBeforeOpen": "false", "helpAfterOpen": "收起批注列表", "expandedAfterOpen": "true" },
+    "selectionActions": ["批注", "带入下一句"],
+    "oldOpenReviewButtonPresent": false,
+    "oldBottomAnnotationEntryPresent": false,
+    "drawerEmptyTextAfterOpen": "这版还没有批注",
+    "drawerCollapsedAgain": true
+  },
+  "scope": "桌面重启实测只读观察 + 顶部批注按钮展开/收起；未在当前用户会话中新建、修改或删除批注。完整创建流程和编号定位由隔离真机 verify-live.mjs 覆盖。",
+  "screenshots": ["desktop-restarted-collapsed.png", "desktop-restarted-drawer-open.png", "desktop-restarted-collapsed-after-close.png"],
+  "accessibilitySummary": "desktop-restart-ax.txt"
+}

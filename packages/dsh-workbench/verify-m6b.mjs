@@ -1,5 +1,5 @@
-// M6b 单一共享案台：一个产品页签、一个客户端评审状态归属、dock 进入批注模式。
-// 离线验证只加载真实 client-m2.js 模块工厂，不启动 DSH、不读写用户成果。
+// M6c 单一共享画布：一个共享案台页签、无底部批注入口、批注由案台选区创建并收进右栏抽屉。
+// M6b 的单一 store 与同源地址契约继续回归。离线验证不启动 DSH、不读写用户成果。
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -65,9 +65,10 @@ eq(tabs.length, 1, '右栏只注册一个共享案台产品页签');
 eq(tabs[0].kind, 'workbench', '唯一页签仍是共享案台 kind');
 eq(tabs[0].title(), '共享案台', '唯一页签标题仍是共享案台');
 const docks = registrations.filter((r) => r.type === 'slot' && r.name === 'conversation.input.dock');
-eq(docks.length, 1, '输入区只注册一个共享案台批注 dock');
-ok(typeof docks[0].component === 'function', '批注 dock 由共享案台客户端提供组件');
-ok(docks[0].id.startsWith('dsh-workbench:'), '批注 dock 归属共享案台');
+eq(docks.length, 0, 'M6c 不再向输入区 dock 插槽注册底部批注入口');
+ok(!registrations.some((r) => r.type === 'slot' && String(r.id || '').includes('review')), '评审客户端也不再向其他 DSH 插槽注册第二轮 UI');
+ok(!client.includes('conversation.input.dock'), '共享案台客户端不再引用输入区 dock 插槽');
+ok(!client.includes('data-dsh-review-dock') && !client.includes('ReviewWorkbenchDock'), '旧底部批注 dock 的组件与标记已移除');
 ok(!registrations.some((r) => r.kind === 'dsh-review-workbench-review' || r.id === 'dsh-review-workbench:review'),
   '不再注册第二张「共享案台评审」页签');
 ok(sandbox.window.__dshWorkbenchReview && sandbox.window.__dshReviewWorkbench === sandbox.window.__dshWorkbenchReview,
@@ -109,24 +110,39 @@ eq(current.notes[0].appliedRevision, 'rv-b', '已应用修订由核心状态保�
 eq(current.writeback.last.id, 'wr-1', '已写回凭据由核心状态保留');
 ok(current.notes[0] !== initial.notes[0], '写入的是独立快照而非调用方对象引用');
 
-// 4. dock 的「进入批注」是同一案台的模式请求，不是第二张页签。
-const shown = [];
-const opened = [];
-const dockCtx = {
-  conversation: null,
-};
-const seq1 = api.requestMode('s1');
-eq(api.getModeRequest('s1'), seq1, 'dock 可请求指定会话进入批注模式');
-ok(seq1 > 0, '模式请求带单调序号，重复点击也会触发');
-const seq2 = api.requestMode('s1');
-ok(seq2 > seq1, '重复进入批注仍产生新请求');
-api.clearModeRequest('s1');
-eq(api.getModeRequest('s1'), 0, '进入批注后模式请求可消费');
-eq(api.getModeRequest('s2'), 0, '一个会话的模式请求不影响其他会话');
+// 4. M6c：画布不再是「阅看 / 批注」两种模式；批注只是共享选区的一个出口。
+ok(!client.includes('data-m2-mode') && !client.includes('data-m2-modebar'), '共享案台不再渲染阅看/批注模式切换器');
+ok(!client.includes('switchWorkbenchMode') && !client.includes('reviewModeRequests'), '旧的跨组件模式请求/切换路径已移除');
+ok(!client.includes('ui.mode') && !client.includes('mode: "read"'), '共享案台状态不再保存阅看/批注模式，画布固定只有一套');
+ok(!api.requestMode && !api.getModeRequest, '诊断 API 不再暴露模式切换请求');
+const shellHtml = readFileSync(new URL('./m2-assets/shell.html', import.meta.url), 'utf8');
+const shellJs = readFileSync(new URL('./m2-assets/m3-shell.js', import.meta.url), 'utf8');
+const viewJs = readFileSync(new URL('../dsh-review-workbench/review-assets/review-shell.js', reviewRoot), 'utf8');
+const viewCss = readFileSync(new URL('../dsh-review-workbench/review-assets/review.css', reviewRoot), 'utf8');
+ok(shellHtml.includes('id="selectionAnnotate"') && shellHtml.includes('批注') && shellHtml.includes('id="annotationComposer"'),
+  '批注入口和编辑器位于共享案台的选区上下文');
+ok(shellJs.includes("sendAction('annotation-create'") && shellJs.includes("sendAction('annotation-open'"),
+  '共享案台选区发出创建批注与打开批注编号两个动作');
+ok(shellJs.includes('function openAnnotationComposer') && !/mode.?review|批注模式/.test(shellJs),
+  'M3 壳不再用批注模式接管成果，点选区「批注」只打开编辑器');
+ok(client.includes('annotation-create') && client.includes('createReviewNote(') && client.includes('annotation-open') && client.includes('selectReviewNote('),
+  '共享案台客户端把创建/定位批注转交给默认收起的右栏抽屉');
+ok(client.includes('const [annotationDrawerOpen, setAnnotationDrawerOpen] = React.useState(false)'),
+  '默认收起：批注抽屉初始状态为关闭');
+ok(client.includes('"data-m2-annotation-toggle": "true"') && client.includes('"data-m2-annotation-drawer": annotationDrawerOpen ? "open" : "closed"'),
+  '抽屉开关与状态在整个案台画布上可见，不依赖底部输入区');
+ok(client.includes('id: "dsh-m2-annotation-drawer"') && client.includes('annotationDrawerOpen ?') && client.includes('h(ReviewWorkbenchView, {'),
+  '抽屉默认收起但在共享案台内挂载同源批注列表，展开时直接显示已有批注');
+ok(client.includes("data.type === 'state'") && client.includes('entry.ready = true') && client.includes('queueReviewCommand('),
+  '抽屉后台未握手就绪时先排队，state 到达后再交付批注命令');
+ok(viewJs.includes("new URLSearchParams(window.location.search).has('wb-drawer')") && viewJs.includes('createNoteFromHost(') && viewJs.includes("message.type === 'create-note'"),
+  '同源批注壳以 wb-drawer 模式只显示列表，并接收案台创建的批注');
+ok(viewCss.includes('.m5d-shell.drawer-only .doc-pane { display: none; }') && viewCss.includes('.m5d-shell.drawer-only .review-toolbar { display: none; }'),
+  '抽屉内旧评审工具栏与文档副本被样式隐藏，只有一套可见成果');
 
 // 5. 评审壳地址来自同一个已显示成果地址，仍使用同源 shell 路由。
 const reviewUrl = api.reviewUrlFor('http://wb-abcd.localhost:45831/token/__wb_shell__/shell.html?rev=rv-a&entry=index.html');
-ok(reviewUrl && reviewUrl.includes('/__wb_shell__/review.html?rev=rv-a&entry=index.html'), '批注模式从当前显示修订推导同源评审壳地址');
+ok(reviewUrl && reviewUrl.includes('/__wb_shell__/review.html?rev=rv-a&entry=index.html&wb-drawer=1'), '批注抽屉从当前显示修订推导同源地址并声明 wb-drawer 模式');
 eq(api.reviewUrlFor('https://example.com/evil.html'), null, '不把任意地址改写为评审壳');
 const contentUrl = api.artifactContentUrlFor('http://wb-abcd.localhost:45831/token/__wb_shell__/shell.html?rev=rv-a', { entryName: 'index.html' });
 ok(contentUrl && contentUrl.includes('/token/index.html?wb-shell=1'), '批注内嵌成果仍指向同源真实入口');
@@ -137,4 +153,4 @@ ok(!client.includes('id: REVIEW_TAB_ID'), '评审页签类型不再注册');
 ok(!client.includes('REVIEW_TAB_KIND'), '遗留评审页签 kind 不再参与入口');
 ok(client.includes(`id: '@local/dsh-review-workbench'` ) === false, '核心客户端不加载第二个评审客户端模块');
 
-if (!process.exitCode) console.log(`✅ M6b 单一共享案台离线验证通过（${passed} 项）`);
+if (!process.exitCode) console.log(`✅ M6c 单一共享画布离线验证通过（${passed} 项）`);

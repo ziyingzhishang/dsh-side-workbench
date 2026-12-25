@@ -465,6 +465,33 @@ function reconcileWritebackNotes(state, artifactRevision) {
     scheduleStatePost(0);
   }
 
+  function createNoteFromHost(rawAnchor, rawComment) {
+    if (!state) return false;
+    const anchor = normalizeAnchor(rawAnchor);
+    const comment = typeof rawComment === 'string' ? rawComment.trim().slice(0, 20000) : '';
+    if (!anchor || !comment) return false;
+    const number = state.nextNumber;
+    const note = {
+      id: `n-${state.generation}-${number}`,
+      number,
+      anchor: { ...anchor },
+      targetId: anchor.selector,
+      label: anchor.label,
+      comment,
+      status: 'draft',
+      include: true,
+      reply: null,
+      replyReceivedAt: null,
+    };
+    state.nextNumber += 1;
+    state.notes.push(note);
+    state.composer = null;
+    state.selectedId = note.id;
+    notify();
+    scheduleStatePost(0);
+    return true;
+  }
+
   function boot(message) {
     if (initialized) return;
     if (!message || !message.artifact || typeof message.artifactUrl !== 'string' || typeof message.artifactUrl !== 'string') return;
@@ -533,6 +560,18 @@ function reconcileWritebackNotes(state, artifactRevision) {
     if (!initialized) return;
     if (message.type === 'submit-result') { onSubmitResult(message); return; }
     if (message.type === 'writeback-result') { onWritebackResult(message); return; }
+    if (message.type === 'create-note' && message.artifactId === artifactId && message.sessionId === sessionId) {
+      createNoteFromHost(message.anchor, message.comment);
+      return;
+    }
+    if (message.type === 'select-note' && message.artifactId === artifactId && message.sessionId === sessionId) {
+      if (state && state.notes.some((note) => note.id === message.noteId)) {
+        state.selectedId = message.noteId;
+        notify();
+        scheduleStatePost(0);
+      }
+      return;
+    }
     if (message.type === 'sync' && app && message.artifactId === artifactId && message.sessionId === sessionId) {
       app.applyParentSync(message.payload || message);
     }

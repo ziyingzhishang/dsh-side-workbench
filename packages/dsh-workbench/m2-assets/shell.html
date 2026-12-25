@@ -12,6 +12,7 @@
   <main class="workbench" id="workbench" data-mode="browse" data-selection="false" data-m2-shell="m3">
     <div class="viewport" id="viewport" tabindex="-1" aria-label="成果画布">
       <iframe class="artifact-frame" id="artifact" title="当前成果" src="about:blank"></iframe>
+      <div class="annotation-pins" id="annotationPins" aria-label="成果中的批注编号"></div>
       <div class="loading-card" id="loadingCard" role="status">正在载入成果…</div>
       <div class="history-host" id="historyHost" hidden>
         <iframe class="history-frame" id="historyFrame" title="版本只读快照" sandbox="allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
@@ -149,6 +150,7 @@
           <p class="selection-excerpt" id="selectionExcerpt"></p>
         </div>
         <div class="selection-actions">
+          <button class="btn btn--ghost annotation-start" id="selectionAnnotate" type="button" title="为当前选区写一条批注">批注</button>
           <button class="btn btn--accent" id="selectionPrimary" type="button"><span id="selectionPrimaryLabel">带入下一句</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.7 8h10.1M8.6 4l4.2 4-4.2 4"/></svg></button>
           <span class="inserted-confirm" id="insertedConfirm" hidden>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.2 8.3 3 3 6.6-6.8"/></svg>
@@ -170,6 +172,22 @@
         <p id="selectionFootnote">只会放入下一句输入框，不会自动发送。</p>
       </div>
     </div>
+
+    <section class="annotation-composer" id="annotationComposer" role="dialog" aria-label="新建批注" hidden>
+      <header class="annotation-composer__head">
+        <span class="annotation-composer__eyebrow"><i aria-hidden="true"></i>批注 · <span id="annotationComposerLabel">当前选区</span></span>
+        <span class="annotation-composer__esc">Esc 取消</span>
+      </header>
+      <p class="annotation-composer__excerpt" id="annotationComposerExcerpt"></p>
+      <label class="annotation-composer__label" for="annotationComposerText">写下这条批注，保存后加入右侧批注抽屉</label>
+      <textarea id="annotationComposerText" rows="4" maxlength="20000" placeholder="例如：这段结论缺少依据，请补充来源。"></textarea>
+      <p class="annotation-composer__error" id="annotationComposerError" role="alert" hidden>先写一句具体的批注。</p>
+      <footer class="annotation-composer__actions">
+        <span class="annotation-composer__hint">⌘/Ctrl + Enter 保存</span>
+        <button class="btn btn--ghost" id="annotationComposerCancel" type="button">取消</button>
+        <button class="btn btn--accent" id="annotationComposerSave" type="button">保存批注</button>
+      </footer>
+    </section>
 
     <div class="connection-error" id="connectionError" role="alert" hidden>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.1 14 12.7H2L8 2.1Z"/><path d="M8 6.2v3.2M8 11.1v.2"/></svg>

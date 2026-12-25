@@ -1,0 +1,185 @@
+{
+  "startedAt": "2026-12-25T03:57:36.073Z",
+  "suite": "dsh-workbench M6c 隔离真机验收（单画布共享选区 + 默认收起批注抽屉）",
+  "ok": true,
+  "environment": {
+    "dshPort": 56525,
+    "wbPort": 56527,
+    "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6c-oxA8NK/workspace",
+    "fixture": "review-fixture.html",
+    "style": "m6a-style.css",
+    "script": "m6a-app.js",
+    "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6c-oxA8NK/home",
+    "realCredentialsCopied": false
+  },
+  "origin": "http://127.0.0.1:56525",
+  "entry": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "presented": true,
+      "replaced": false,
+      "refocused": false,
+      "created": true,
+      "artifactId": "wb-e9366a86",
+      "title": "review-fixture.html",
+      "entry": "review-fixture.html",
+      "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+      "type": "html",
+      "adapterId": "html-direct",
+      "viewerId": "html-iframe",
+      "layout": "sidebar-right",
+      "revisionChanged": true
+    }
+  },
+  "initial": {
+    "mode": null,
+    "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+    "phase": "ready",
+    "readFrame": true,
+    "reviewFrame": true,
+    "reviewSrc": "http://wb-e9366a86.localhost:56527/7bd8d8b04157c2fe44bc2bb8222b976de96c6f93607aa8b6/__wb_shell__/review.html?rev=rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711&entry=review-fixture.html&wb-drawer=1",
+    "reviewFrameRect": {
+      "w": 0,
+      "h": 0
+    },
+    "drawerState": "closed",
+    "drawerDisplay": "none",
+    "drawerVisibleWidth": 0,
+    "toggle": {
+      "expanded": "false",
+      "text": "批注 0",
+      "disabled": false
+    },
+    "dockCount": 0,
+    "openDockCount": 0,
+    "workbenchRootCount": 1,
+    "reviewTabCount": 0,
+    "tabLabels": [
+      "共享案台"
+    ],
+    "modeTabCount": 0,
+    "oldTabCount": 0
+  },
+  "finalInfo": {
+    "mode": null,
+    "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+    "phase": "ready",
+    "readFrame": true,
+    "reviewFrame": true,
+    "reviewSrc": "http://wb-e9366a86.localhost:56527/7bd8d8b04157c2fe44bc2bb8222b976de96c6f93607aa8b6/__wb_shell__/review.html?rev=rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711&entry=review-fixture.html&wb-drawer=1",
+    "reviewFrameRect": {
+      "w": 372,
+      "h": 921
+    },
+    "drawerState": "open",
+    "drawerDisplay": "flex",
+    "drawerVisibleWidth": 373,
+    "toggle": {
+      "expanded": "true",
+      "text": "批注 2",
+      "disabled": false
+    },
+    "dockCount": 0,
+    "openDockCount": 0,
+    "workbenchRootCount": 1,
+    "reviewTabCount": 0,
+    "tabLabels": [
+      "共享案台"
+    ],
+    "modeTabCount": 0,
+    "oldTabCount": 0
+  },
+  "revewFinal": {
+    "cards": [
+      {
+        "id": "n-1-1",
+        "status": "draft",
+        "number": "1",
+        "comment": "主标题把结论藏在后半句，建议把行动主张提前。"
+      },
+      {
+        "id": "n-1-2",
+        "status": "draft",
+        "number": "2",
+        "comment": "行动按钮文案不够明确，第一眼不知道点下去会发生什么。"
+      }
+    ],
+    "selectedId": "n-1-1"
+  },
+  "checks": [
+    {
+      "id": "M6c-1",
+      "label": "共享案台是右栏唯一成果页签：没有独立评审页签、没有阅看/批注模式条、没有底部 dock 或旧打开入口",
+      "pass": true,
+      "detail": "{\"mode\":null,\"revision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"phase\":\"ready\",\"readFrame\":true,\"reviewFrame\":true,\"reviewSrc\":\"http://wb-e9366a86.localhost:56527/7bd8d8b04157c2fe44bc2bb8222b976de96c6f93607aa8b6/__wb_shell__/review.html?rev=rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711&entry=review-fixture.html&wb-drawer=1\",\"reviewFrameRect\":{\"w\":0,\"h\":0},\"drawerState\":\"closed\",\"drawerDisplay\":\"none\",\"drawerVisibleWidth\":0,\"toggle\":{\"expanded\":\"false\",\"text\":\"批注 0\",\"disabled\":false},\"dockCount\":0,\"openDockCount\":0,\"workbenchRootCount\":1,\"reviewTabCount\":0,\"tabLabels\":[\"共享案台\"],\"modeTabCount\":0,\"oldTabCount\":0}"
+    },
+    {
+      "id": "M6c-2",
+      "label": "案台画布默认正常显示真实成果；批注抽屉默认收起，批注 iframe 只作为同源 wb-drawer 隐藏列表在后台完成握手",
+      "pass": true,
+      "detail": "{\"before\":{\"mode\":null,\"revision\":\"rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711\",\"phase\":\"ready\",\"readFrame\":true,\"reviewFrame\":true,\"reviewSrc\":\"http://wb-e9366a86.localhost:56527/7bd8d8b04157c2fe44bc2bb8222b976de96c6f93607aa8b6/__wb_shell__/review.html?rev=rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711&entry=review-fixture.html&wb-drawer=1\",\"reviewFrameRect\":{\"w\":0,\"h\":0},\"drawerState\":\"closed\",\"drawerDisplay\":\"none\",\"drawerVisibleWidth\":0,\"toggle\":{\"expanded\":\"false\",\"text\":\"批注 0\",\"disabled\":false},\"dockCount\":0,\"openDockCount\":0,\"workbenchRootCount\":1,\"reviewTabCount\":0,\"tabLabels\":[\"共享案台\"],\"modeTabCount\":0,\"oldTabCount\":0},\"reviewInitial\":{\"shellClass\":\"m5d-shell drawer-only\",\"toolbarDisplay\":\"none\",\"docPaneDisplay\":\"none\",\"railRect\":{\"w\":0,\"h\":0}}}"
+    },
+    {
+      "id": "M6c-3",
+      "label": "真实点击成果元素后，所选内容仍是共享案台的选区；选区操作条提供「批注」入口且抽屉尚未打开",
+      "pass": true,
+      "detail": "{\"selection\":{\"hidden\":false,\"status\":\"selected\",\"stale\":\"\",\"text\":\"元素 季度增长复盘：把有效的方法留下来 （此元素无文字） 批注 带入下一句\"},\"annotate\":{\"hidden\":false,\"disabled\":false},\"composer\":{\"hidden\":true,\"text\":\"\"}}"
+    },
+    {
+      "id": "M6c-4",
+      "label": "点选区「批注」只打开贴着画布的批注编辑器；不切模式、不替换成果、不出现第二套工具栏或文档副本",
+      "pass": true,
+      "detail": "{\"composer\":{\"hidden\":false,\"text\":\"\"},\"selection\":{\"hidden\":false,\"status\":\"selected\",\"stale\":\"\",\"text\":\"元素 季度增长复盘：把有效的方法留下来 （此元素无文字） 批注 带入下一句\"}}"
+    },
+    {
+      "id": "M6c-5",
+      "label": "保存后批注进入唯一 review store（draft），顶部批注数变 1，右侧抽屉自动展开并显示编号 1 的真实批注卡",
+      "pass": true,
+      "detail": "{\"parentNote\":{\"id\":\"n-1-1\",\"number\":1,\"comment\":\"主标题把结论藏在后半句，建议把行动主张提前。\",\"status\":\"draft\"},\"toggle\":{\"expanded\":\"true\",\"text\":\"批注 1\",\"disabled\":false},\"card\":{\"id\":\"n-1-1\",\"status\":\"draft\",\"number\":\"1\",\"comment\":\"主标题把结论藏在后半句，建议把行动主张提前。\"},\"drawer\":{\"state\":\"open\",\"width\":373}}"
+    },
+    {
+      "id": "M6c-6",
+      "label": "共享案台成果上按同一编号显示批注标记 1；抽屉内只有批注列表，旧评审工具栏/第二份文档均隐藏且列表有可见宽度",
+      "pass": true,
+      "detail": "{\"pins\":[{\"id\":\"n-1-1\",\"text\":\"1\",\"status\":\"draft\",\"left\":\"603px\",\"top\":\"83.5938px\"}],\"railRect\":{\"w\":372,\"h\":921},\"shellClass\":\"m5d-shell drawer-only\"}"
+    },
+    {
+      "id": "M6c-7",
+      "label": "第二条批注从同一共享案台选区创建，review store 两条 draft、编号依次为 1/2，成果上出现 1/2 编号标记，页面仍只有一套画布",
+      "pass": true,
+      "detail": "{\"notes\":[{\"id\":\"n-1-1\",\"number\":1,\"status\":\"draft\",\"comment\":\"主标题把结论藏在后半句，建议把行动主张提前。\"},{\"id\":\"n-1-2\",\"number\":2,\"status\":\"draft\",\"comment\":\"行动按钮文案不够明确，第一眼不知道点下去会发生什么。\"}],\"cards\":[{\"id\":\"n-1-1\",\"status\":\"draft\",\"number\":\"1\",\"comment\":\"主标题把结论藏在后半句，建议把行动主张提前。\"},{\"id\":\"n-1-2\",\"status\":\"draft\",\"number\":\"2\",\"comment\":\"行动按钮文案不够明确，第一眼不知道点下去会发生什么。\"}],\"pins\":[{\"id\":\"n-1-1\",\"text\":\"1\",\"status\":\"draft\",\"left\":\"603px\",\"top\":\"83.5938px\"},{\"id\":\"n-1-2\",\"text\":\"2\",\"status\":\"draft\",\"left\":\"169px\",\"top\":\"238.438px\"}]}"
+    },
+    {
+      "id": "M6c-8",
+      "label": "点顶部批注按钮可收起抽屉：drawer=closed/display none、展开态 false，成果仍显示且顶部计数保持「批注 2」",
+      "pass": true,
+      "detail": "{\"toggle\":{\"expanded\":\"false\",\"text\":\"批注 2\",\"disabled\":false},\"drawer\":{\"state\":\"closed\",\"display\":\"none\"}}"
+    },
+    {
+      "id": "M6c-9",
+      "label": "抽屉收起后共享案台成果仍可正常选择，选区仍出现「批注」入口（再无底部入口/旧模式入口）",
+      "pass": true,
+      "detail": "{\"selection\":{\"hidden\":false,\"status\":\"selected\",\"stale\":\"\",\"text\":\"元素 +37% 来自现有客户的复购增长，交付周期缩短是主要驱动力。 （此元素无文字） 批注 带入下一句\"},\"annotate\":{\"hidden\":false,\"disabled\":false}}"
+    },
+    {
+      "id": "M6c-10",
+      "label": "点成果上的编号 1 重新展开右栏抽屉并定位到该批注；抽屉收起/展开不丢两条批注、文案或编号，仍无新增条目",
+      "pass": true,
+      "detail": "{\"selectedId\":\"n-1-1\",\"targetId\":\"n-1-1\",\"cards\":[{\"id\":\"n-1-1\",\"status\":\"draft\",\"number\":\"1\",\"comment\":\"主标题把结论藏在后半句，建议把行动主张提前。\"},{\"id\":\"n-1-2\",\"status\":\"draft\",\"number\":\"2\",\"comment\":\"行动按钮文案不够明确，第一眼不知道点下去会发生什么。\"}],\"toggle\":{\"expanded\":\"true\",\"text\":\"批注 2\",\"disabled\":false}}"
+    },
+    {
+      "id": "M6c-11",
+      "label": "全程批注交互不改写入口 HTML 与引用资源（字节与权限不变），未触发任何自动写回",
+      "pass": true,
+      "detail": "{\"entryUnchanged\":true,\"styleUnchanged\":true,\"scriptUnchanged\":true}"
+    },
+    {
+      "id": "M6c-12",
+      "label": "整个浏览器流程没有未捕获页面异常，同源批注壳只以隐藏列表参与，唯一共享案台始终承担全部可见画布",
+      "pass": true,
+      "detail": "{\"exceptions\":[]}"
+    }
+  ],
+  "finishedAt": "2026-12-25T03:57:47.759Z"
+}

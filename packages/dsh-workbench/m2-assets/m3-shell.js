@@ -69,6 +69,15 @@
   var selectionSelector = $('selectionSelector');
   var selectionFullExcerpt = $('selectionFullExcerpt');
   var selectionFootnote = $('selectionFootnote');
+  var selectionAnnotate = $('selectionAnnotate');
+  var annotationPins = $('annotationPins');
+  var annotationComposer = $('annotationComposer');
+  var annotationComposerLabel = $('annotationComposerLabel');
+  var annotationComposerExcerpt = $('annotationComposerExcerpt');
+  var annotationComposerText = $('annotationComposerText');
+  var annotationComposerError = $('annotationComposerError');
+  var annotationComposerSave = $('annotationComposerSave');
+  var annotationComposerCancel = $('annotationComposerCancel');
   var connectionError = $('connectionError');
   var connectionTitle = $('connectionTitle');
   var connectionCopy = $('connectionCopy');
@@ -92,7 +101,7 @@
     artifactId: '', revision: REV, viewedRevision: REV, entryName: ENTRY,
     artifacts: [], paused: false, busy: null, pendingUpdate: null,
     selected: null, stale: null, notice: '', connection: null,
-    versions: null, versionPolicy: null,
+    versions: null, versionPolicy: null, annotations: [],
   };
   var L = {
     ready: false, mode: 'browse', selection: null, selectionReceipt: null,
@@ -103,6 +112,7 @@
     versionView: null, versionPanelOpen: false, versionPanelOpener: null, versionPanelTrigger: null,
     currentReturn: null, versionOldScroll: null, versionListSignature: '',
     versionRequest: 0, versionDiffActiveKey: '', versionDiffCache: {}, versionFocusAfter: null,
+    composer: null,
   };
 
   function normalizeText(value) {
@@ -252,6 +262,94 @@
     L.textRaf = window.requestAnimationFrame(function () { L.textRaf = 0; captureTextSelection(); });
   }
 
+  // ── M6c：批注复用案台选区；编辑器贴着画布，不由抽屉或另一套模式触发 ──
+  function openAnnotationComposer() {
+    if (!S.selected || S.busy || isConnectionBlocking() || S.stale) return;
+    if (L.composer && L.composer.receipt === S.selected.receipt) {
+      annotationComposerText.focus({ preventScroll: true });
+      return;
+    }
+    var selected = S.selected;
+    L.composer = {
+      receipt: selected.receipt, selector: selected.selector, kind: selected.kind,
+      tag: selected.tag || '', label: selected.label || '', excerpt: selected.excerpt || '', text: '',
+    };
+    annotationComposerError.hidden = true;
+    renderComposer();
+    annotationComposerText.focus({ preventScroll: true });
+    setLive('批注编辑框已打开。写下批注后保存；不会自动发送。');
+  }
+  function closeAnnotationComposer(focusSelection) {
+    if (!L.composer) return;
+    L.composer = null;
+    annotationComposerError.hidden = true;
+    renderComposer();
+    if (focusSelection) selectionBar.focus({ preventScroll: true });
+  }
+  function saveAnnotation() {
+    var c = L.composer;
+    if (!c) return;
+    var comment = annotationComposerText.value.replace(/\s+/g, ' ').trim();
+    if (!comment) {
+      annotationComposerError.hidden = false;
+      annotationComposerText.focus({ preventScroll: true });
+      setLive('批注还是空的，请先写一句具体的内容。');
+      return;
+    }
+    sendAction('annotation-create', {
+      anchor: {
+        selector: c.selector,
+        tag: c.tag || '',
+        label: c.label || (c.kind === 'text' ? '选中的文字' : (c.tag || '元素')),
+        excerpt: c.excerpt || '',
+      },
+      comment: comment.slice(0, 20000),
+    });
+    L.composer = null;
+    annotationComposerError.hidden = true;
+    renderComposer();
+    setLive('批注已保存到右侧批注列表。');
+  }
+  function renderComposer() {
+    if (!annotationComposer) return;
+    var c = L.composer;
+    if (!c) { annotationComposer.hidden = true; return; }
+    annotationComposer.hidden = false;
+    annotationComposerLabel.textContent = c.kind === 'text'
+      ? '选中的文字' : (c.label || c.tag || '元素');
+    annotationComposerExcerpt.textContent = c.excerpt ? '“' + truncate(c.excerpt, 150) + '”' : '（此元素无文字）';
+    if (annotationComposerText.value !== c.text) annotationComposerText.value = c.text;
+  }
+  function renderAnnotationPins() {
+    if (!annotationPins) return;
+    annotationPins.replaceChildren();
+    if (!L.ready || !L.childDoc || L.versionView || !S.annotations.length) return;
+    S.annotations.forEach(function (note) {
+      if (!note || typeof note.selector !== 'string' || !note.selector) return;
+      var node = null;
+      try { node = L.childDoc.querySelector(note.selector); } catch (e) { node = null; }
+      if (!node) return;
+      var r = rectOf(node);
+      if (!(r.width > 0) || !(r.height > 0)) return;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'annotation-pin';
+      button.dataset.noteId = note.id;
+      button.dataset.status = note.status || 'draft';
+      button.textContent = String(note.number || '');
+      button.title = '批注 ' + (note.number || '') + (note.label ? ' · ' + truncate(note.label, 48) : '');
+      button.setAttribute('aria-label', '在批注列表中查看批注 ' + (note.number || '') + (note.label ? '：' + truncate(note.label, 40) : ''));
+      button.style.left = Math.max(2, Math.min(window.innerWidth - 24, r.x + r.width - 12)) + 'px';
+      button.style.top = Math.max(2, Math.min(window.innerHeight - 24, r.y + 2)) + 'px';
+      button.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        sendAction('annotation-open', { noteId: note.id });
+      });
+      annotationPins.appendChild(button);
+    });
+  }
+
   // ── 外层叠加层：高亮、悬停框 ─────────────────────────────────────
   function drawOverlay() {
     if (!L.ready || !L.selection) { selLayer.replaceChildren(); return; }
@@ -283,7 +381,7 @@
   }
   function scheduleOverlay() {
     if (L.overlayRaf) return;
-    L.overlayRaf = window.requestAnimationFrame(function () { L.overlayRaf = 0; drawOverlay(); });
+    L.overlayRaf = window.requestAnimationFrame(function () { L.overlayRaf = 0; drawOverlay(); renderAnnotationPins(); });
   }
   function hideHover() {
     L.hoverTarget = null;
@@ -389,6 +487,7 @@
       L.selection = null; L.selectionReceipt = null; L.selectionPending = false;
       L.preSelectionReceipt = null;
       L.detailsOpen = false; L.confirmRemoveId = null; L.dismissedStale = null;
+      L.composer = null;
       L.mode = 'browse';
     }
     S.artifactId = next.artifactId || '';
@@ -409,6 +508,7 @@
       : (next.versions && typeof next.versions === 'object' ? next.versions : null);
     S.versions = versions && Array.isArray(versions.items) ? versions : null;
     S.versionPolicy = next.versionPolicy && typeof next.versionPolicy === 'object' ? next.versionPolicy : null;
+    S.annotations = Array.isArray(next.annotations) ? next.annotations : [];
 
     if (S.stale && L.dismissedStale && L.dismissedStale !== S.stale.receipt) L.dismissedStale = null;
     if (!S.stale) L.dismissedStale = null;
@@ -435,6 +535,7 @@
         clearLocalSelection(false);
       }
     }
+    if (L.composer && (!S.selected || S.stale || S.selected.receipt !== L.composer.receipt)) L.composer = null;
 
     if (S.notice && S.notice !== L.lastNotice) {
       L.lastNotice = S.notice;
@@ -607,6 +708,7 @@
       selectionExcerpt.textContent = (stale.excerpt ? '“' + truncate(stale.excerpt, 80) + '” · ' : '') + reason;
       selectionPrimaryLabel.textContent = '重新选取';
       selectionPrimary.hidden = false;
+      selectionAnnotate.hidden = true;
       insertedConfirm.hidden = true;
       selectionPrimary.disabled = isConnectionBlocking() || Boolean(S.busy);
       selectionDismiss.disabled = Boolean(S.busy);
@@ -638,9 +740,11 @@
     selectionFullExcerpt.textContent = selected.excerpt ? '“' + truncate(selected.excerpt, 240) + '”' : (selected.kind === 'element' ? '（此元素无文字）' : '—');
     selectionFootnote.textContent = recovery
       ? '页面已重新载入或由另一窗口更新，页内高亮未恢复；外层仍保留这条有效指认。'
-      : '只会放入下一句输入框，不会自动发送。';
+      : '可以带入下一句，或为这条选区写批注；都不会自动发送。';
     selectionPrimaryLabel.textContent = '带入下一句';
     selectionPrimary.hidden = Boolean(selected.inserted);
+    selectionAnnotate.hidden = false;
+    selectionAnnotate.disabled = isConnectionBlocking() || Boolean(S.busy);
     insertedConfirm.hidden = !selected.inserted;
     selectionPrimary.disabled = isConnectionBlocking() || Boolean(S.busy);
     selectionDismiss.disabled = Boolean(S.busy);
@@ -1397,6 +1501,8 @@
     renderVersionContext();
     renderVersionPopover();
     renderVersionTriggers();
+    renderAnnotationPins();
+    renderComposer();
   }
 
   // ── 坞、菜单、键盘与按钮 ─────────────────────────────────────────
@@ -1463,6 +1569,7 @@
     else setLive('已回到浏览，成果页面可以操作。');
   }
   function handleEscape() {
+    if (L.composer) { closeAnnotationComposer(true); return; }
     if (L.versionPanelOpen) { closeVersionPanel(true); return; }
     if (L.versionView) { returnToCurrent(); return; }
     if (L.menu) { closeMenus(); return; }
@@ -1622,6 +1729,20 @@
   });
   selectionDismiss.addEventListener('click', function () {
     if (S.stale) dismissStale(); else cancelSelected();
+  });
+  selectionAnnotate.addEventListener('click', function () { openAnnotationComposer(); });
+  annotationComposerCancel.addEventListener('click', function () { closeAnnotationComposer(true); });
+  annotationComposerSave.addEventListener('click', function () { saveAnnotation(); });
+  annotationComposerText.addEventListener('input', function () {
+    if (!L.composer) return;
+    L.composer.text = annotationComposerText.value;
+    annotationComposerError.hidden = true;
+  });
+  annotationComposerText.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      saveAnnotation();
+    }
   });
   selectionDetailsToggle.addEventListener('click', function () {
     if (S.stale) return;
