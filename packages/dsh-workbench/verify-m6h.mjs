@@ -411,6 +411,38 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     "sendAction('annotation-open', { noteId: note.id });",
   ], '每条可定位批注在元素右上缘渲染编号旗标，点击旗标定位右侧批注');
 
+  // M6h 编辑窗式样：无文字时不显示“此元素无文字”，收窄宽度并保证标题单行，增加指向选区的气泡尾巴。
+  const composerRender = between(shellJs, 'function renderComposer() {', 'function maybeAutoOpenAnnotationComposer() {', 'composer render');
+  hasNot(composerRender, ['（此元素无文字）'], '编辑窗不再渲染“此元素无文字”');
+  has(composerRender, [
+    'annotationComposerLabel.title = composerLabel;',
+    'var composerExcerpt = c.excerpt ? \'“\' + truncate(c.excerpt, 150) + \'”\' : \'\';',
+    'annotationComposerExcerpt.textContent = composerExcerpt;',
+    'annotationComposerExcerpt.hidden = !composerExcerpt;',
+  ], '编辑窗没有摘录时隐藏摘录行，顶部标题保留完整 title 供截断时查看');
+  has(shellHtml, [
+    '<section class="annotation-composer" id="annotationComposer" role="dialog" aria-label="就地写批注" hidden>',
+    '<div class="annotation-composer__body">',
+    '</div>\n      </section>',
+    '<span class="annotation-composer__eyebrow"><i aria-hidden="true"></i>批注 · <span id="annotationComposerLabel">当前选区</span></span>',
+  ], '编辑窗内层滚动容器允许气泡尾巴溢出到卡片外');
+  has(shellCss, [
+    'width: min(360px, calc(100% - 20px)); max-height: calc(100% - 20px);',
+    '.annotation-composer__body {',
+    'overflow-y: auto;',
+    '.annotation-composer[data-placement="below"]::before,',
+    '.annotation-composer[data-placement="above"]::before {',
+    'left: var(--composer-tail-x);',
+    'flex: 1 1 auto; min-width: 0; white-space: nowrap;',
+    '.annotation-composer__eyebrow span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+  ], '编辑窗收窄到 360px，正文独立滚动，标题单行显示，气泡尾巴随 --composer-tail-x 定位');
+  hasNot(shellCss, ['width: min(420px, calc(100% - 20px))'], '编辑窗不再使用旧的 420px 宽度');
+  has(shellJs, [
+    'var tailInset = 16;',
+    'var tailCenter = Math.max(left + tailInset, Math.min(anchor.x + anchor.width / 2, left + width - tailInset));',
+    "annotationComposer.style.setProperty('--composer-tail-x', Math.round(tailCenter - left - 6) + 'px');",
+  ], '气泡尾巴水平中心跟随选区中心，并限制在编辑窗圆角范围内');
+
   const railComposer = between(view, 'function composerBodyHtml(s) {', 'function positionComposer() {', 'rail composer');
   has(railComposer, [
     'id="composerText"',

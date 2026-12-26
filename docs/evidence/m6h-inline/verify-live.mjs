@@ -563,14 +563,68 @@ async function inlineUi(cdp) {
   const ui = await m3Ui(cdp);
   const extra = JSON.parse(await m3Eval(cdp, `(() => {
     const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; };
+    const composer = document.getElementById('annotationComposer');
+    const composerLabel = document.getElementById('annotationComposerLabel');
+    const composerExcerpt = document.getElementById('annotationComposerExcerpt');
+    const composerHead = composer ? composer.querySelector('.annotation-composer__head') : null;
+    const composerEyebrow = composer ? composer.querySelector('.annotation-composer__eyebrow') : null;
+    const composerTail = composer ? getComputedStyle(composer, '::before') : null;
+    const px = (value) => { const n = parseFloat(value); return Number.isFinite(n) ? n : null; };
+    const dbgState = window.__dshM3 ? window.__dshM3.getState() : null;
+    const dbgLocal = window.__dshM3 ? window.__dshM3.getLocal() : null;
     return JSON.stringify({
       composerHidden: document.getElementById('annotationComposer').hidden,
       composerText: document.getElementById('annotationComposerText').value,
       composerPlacement: document.getElementById('annotationComposer').dataset.placement || '',
+      composerChrome: composer ? {
+        width: rect(composer).w,
+        labelText: composerLabel ? (composerLabel.innerText || '') : '',
+        labelTitle: composerLabel ? (composerLabel.getAttribute('title') || '') : '',
+        labelRect: rect(composerLabel),
+        labelScrollWidth: composerLabel ? composerLabel.scrollWidth : 0,
+        labelClientWidth: composerLabel ? composerLabel.clientWidth : 0,
+        labelWhiteSpace: composerLabel ? getComputedStyle(composerLabel).whiteSpace : '',
+        headHeight: composerHead ? composerHead.getBoundingClientRect().height : 0,
+        eyebrowHeight: composerEyebrow ? composerEyebrow.getBoundingClientRect().height : 0,
+        eyebrowText: composerEyebrow ? (composerEyebrow.innerText || '') : '',
+        eyebrowWhiteSpace: composerEyebrow ? getComputedStyle(composerEyebrow).whiteSpace : '',
+        excerptHidden: composerExcerpt ? composerExcerpt.hidden : true,
+        excerptText: composerExcerpt ? (composerExcerpt.textContent || '') : '',
+        innerText: composer.innerText || '',
+        tailX: composer.style.getPropertyValue('--composer-tail-x'),
+        tail: composerTail ? {
+          content: composerTail.content,
+          width: px(composerTail.width),
+          height: px(composerTail.height),
+          left: px(composerTail.left),
+          top: px(composerTail.top),
+          bottom: px(composerTail.bottom),
+          transform: composerTail.transform,
+          backgroundColor: composerTail.backgroundColor,
+          borderTopWidth: px(composerTail.borderTopWidth),
+          borderBottomWidth: px(composerTail.borderBottomWidth),
+          borderLeftWidth: px(composerTail.borderLeftWidth),
+          borderRightWidth: px(composerTail.borderRightWidth),
+          borderTopColor: composerTail.borderTopColor,
+          borderBottomColor: composerTail.borderBottomColor,
+        } : null,
+      } : null,
       selBoxes: [...document.querySelectorAll('.sel-box')].map((el) => ({ kind: el.dataset.kind || '', rect: rect(el) })),
       flags: [...document.querySelectorAll('#annotationFlags .annotation-flag')].map((el) => ({ noteId: el.dataset.noteId || '', number: el.dataset.number || '', text: (el.innerText || '').trim(), status: el.dataset.status || '', selected: el.classList.contains('is-selected'), rect: rect(el), background: getComputedStyle(el).backgroundColor })),
       ranges: [...document.querySelectorAll('#annotationRanges .annotation-range')].map((el) => ({ noteId: el.dataset.noteId || '', kind: el.dataset.kind || '', rect: rect(el) })),
       viewport: { w: innerWidth, h: innerHeight },
+      debug: dbgState && dbgLocal ? {
+        busy: dbgState.busy || null,
+        connection: dbgState.connection ? (dbgState.connection.title || 'connected-warning') : null,
+        selectedReceipt: dbgState.selected && dbgState.selected.receipt || null,
+        selectedOrigin: dbgState.selected && dbgState.selected.origin || null,
+        stale: Boolean(dbgState.stale),
+        composerReceipt: dbgLocal.composer && dbgLocal.composer.receipt || null,
+        handledReceipt: dbgLocal.composerHandledReceipt || null,
+        selectionReceipt: dbgLocal.selectionReceipt || null,
+        selectionPending: Boolean(dbgLocal.selectionPending),
+        localSelection: Boolean(dbgLocal.selection),
+      } : null,
     });
   })()`));
   return { ...ui, ...extra };
@@ -580,6 +634,9 @@ async function waitInline(cdp, label, predicate, timeoutMs = 12000) {
   try { await waitFor(async () => { last = await inlineUi(cdp); return predicate(last); }, timeoutMs, 160, label); }
   catch (error) { throw new Error(error.message + ' last=' + String(JSON.stringify(last)).slice(0, 2000)); }
   return last;
+}
+async function waitShellIdle(cdp, label, timeoutMs = 10000) {
+  return waitInline(cdp, label, (u) => Boolean(u.debug) && !u.debug.busy && !u.debug.connection && u.debug.selectedReceipt === null && u.debug.stale === false, timeoutMs);
 }
 const nearPx = (actual, expected, tolerance = 4) => Math.abs(Number(actual) - Number(expected)) <= tolerance;
 function composerAttached(ui, anchor) {
@@ -592,6 +649,19 @@ function composerAttached(ui, anchor) {
   if (ui.composerPlacement === 'above') return nearPx(comp.bottom, anchor.y - 10, 2);
   return ui.composerPlacement === 'overlay'
     && comp.y >= 9 && comp.bottom <= frame.h - 9;
+}
+function tailPointsToAnchor(ui, anchor) {
+  const comp = ui.composer && ui.composer.rect;
+  const tail = ui.composerChrome && ui.composerChrome.tail;
+  if (!comp || !tail || tail.content === 'none' || !tail.width || !tail.height) return false;
+  if (ui.composerPlacement !== 'below' && ui.composerPlacement !== 'above') return false;
+  const inset = 16;
+  const target = Math.max(comp.x + inset, Math.min(anchor.x + anchor.w / 2, comp.x + comp.w - inset));
+  const tailCenter = comp.x + tail.left + tail.width / 2;
+  const vertical = ui.composerPlacement === 'below'
+    ? tail.top !== null && tail.top < 0 && tail.borderTopWidth > 0 && tail.borderBottomWidth === 0
+    : tail.bottom !== null && tail.bottom < 0 && tail.borderBottomWidth > 0 && tail.borderTopWidth === 0;
+  return nearPx(tailCenter, target, 2) && vertical && tail.backgroundColor !== 'rgba(0, 0, 0, 0)';
 }
 function flagAttached(flag, range) {
   if (!flag || !range || !flag.rect || !range.rect) return false;
@@ -1094,7 +1164,7 @@ async function main() {
   const baseStyle = readStyleBytes(); const baseScript = readScriptBytes(); const baseMode = entryMode();
   seedWorkspace(env.home, env.workspace);
   makeProfile(env.home);
-  evidence.suite = 'dsh-workbench M6h 隔离真机验收（内联批注 composer 贴边 + 保存后元素编号旗标同步）';
+  evidence.suite = 'dsh-workbench M6h 隔离真机验收（内联批注 composer 贴边、编号旗标与编辑窗式样修正）';
   evidence.environment = { dshPort: env.dshPort, wbPort: env.wbPort, workspace: env.workspace, fixture: ARTIFACT_NAME, isolatedHome: env.home, realCredentialsCopied: false };
   let dsh, chrome;
   try {
@@ -1234,6 +1304,52 @@ async function main() {
         && composerAttachedToElement && composerNearElement
         && autoEl.composer.label.includes('查看下季度行动'),
       { placement: autoEl.composerPlacement, composer: autoEl.composer.rect, anchor: elementAnchor, attached: composerAttachedToElement, near: composerNearElement, viewport: autoEl.viewport });
+    const ctaChrome = autoEl.composerChrome;
+    check('M6H-P1', '元素批注编辑窗不再显示“此元素无文字”：无摘录时隐藏摘录行，仅保留元素标题与输入区',
+      ctaChrome.excerptHidden === true && ctaChrome.excerptText === ''
+        && !ctaChrome.innerText.includes('此元素无文字'),
+      { excerptHidden: ctaChrome.excerptHidden, excerptText: ctaChrome.excerptText, innerText: ctaChrome.innerText.slice(0, 320) });
+    check('M6H-P2', '编辑窗收窄至 360px，顶部“批注 · 元素标签”单行显示，短标签完整可见且不换行',
+      ctaChrome.width === 360
+        && ctaChrome.labelText === '查看下季度行动' && ctaChrome.labelTitle === '查看下季度行动'
+        && ctaChrome.labelWhiteSpace === 'nowrap' && ctaChrome.eyebrowWhiteSpace === 'nowrap'
+        && ctaChrome.headHeight <= 22 && ctaChrome.eyebrowHeight <= 18
+        && ctaChrome.labelScrollWidth <= ctaChrome.labelClientWidth + 1
+        && ctaChrome.eyebrowText.replace(/\s+/g, ' ').includes('批注 · 查看下季度行动'),
+      { width: ctaChrome.width, headHeight: ctaChrome.headHeight, eyebrowHeight: ctaChrome.eyebrowHeight, labelText: ctaChrome.labelText, labelTitle: ctaChrome.labelTitle, labelScrollWidth: ctaChrome.labelScrollWidth, labelClientWidth: ctaChrome.labelClientWidth, labelWhiteSpace: ctaChrome.labelWhiteSpace, eyebrowWhiteSpace: ctaChrome.eyebrowWhiteSpace, eyebrowText: ctaChrome.eyebrowText });
+    check('M6H-P3', '编辑窗下方放置时顶部气泡尾巴向上指向选中元素，尾巴水平中心与选区中心对齐',
+      autoEl.composerPlacement === 'below' && tailPointsToAnchor(autoEl, elementAnchor),
+      { placement: autoEl.composerPlacement, tail: ctaChrome.tail, tailX: ctaChrome.tailX, anchor: elementAnchor, composer: autoEl.composer.rect });
+    await screenshot(cdp, '02a-composer-bubble-1440.png');
+    // 上方放置分支：临时降低视口，选择靠下的元素，验证尾巴在底部向下指向选区。
+    await clickM3(cdp, '#annotationComposerCancel');
+    await waitShellIdle(cdp, 'cancel clears CTA composer selection');
+    await setViewport(cdp, 1440, 680);
+    const lowerTarget = JSON.parse(await evalIn(cdp, env.shellOrigin, ARTIFACT_NAME, `(() => { const el = document.querySelector('#metric-note'); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return JSON.stringify({ rect: { x: r.left, y: r.top, w: r.width, h: r.height } }); })()`));
+    const frameAtLower = JSON.parse(await m3Eval(cdp, `(() => { const r = document.getElementById('artifact').getBoundingClientRect(); return JSON.stringify({ x: r.left, y: r.top }); })()`));
+    await clickAt(env.shellCdp, frameAtLower.x + lowerTarget.rect.x + lowerTarget.rect.w / 2, frameAtLower.y + lowerTarget.rect.y + lowerTarget.rect.h / 2);
+    const autoAbove = await waitInline(cdp, 'click lower element opens above composer', (u) => Boolean(u.composer && u.composer.hidden === false && u.composerPlacement === 'above' && u.selBoxes.length === 1 && u.composer.label.includes('来自现有客户的复购增长')), 12000);
+    const aboveAnchor = autoAbove.selBoxes.find((b) => b.kind === 'element').rect;
+    check('M6H-P4', '编辑窗上方放置时底部气泡尾巴向下指向选中元素，尾巴水平中心跟随选区中心',
+      autoAbove.composerPlacement === 'above' && tailPointsToAnchor(autoAbove, aboveAnchor),
+      { placement: autoAbove.composerPlacement, tail: autoAbove.composerChrome.tail, tailX: autoAbove.composerChrome.tailX, anchor: aboveAnchor, composer: autoAbove.composer.rect });
+    const aboveChrome = autoAbove.composerChrome;
+    const aboveLabelFull = '来自现有客户的复购增长，交付周期缩短是主要驱动力。';
+    check('M6H-P5', '长元素标签在 360px 编辑窗中仍完整单行显示，顶部标题不换行、不截断',
+      aboveChrome.labelText === aboveLabelFull && aboveChrome.labelTitle === aboveLabelFull
+        && aboveChrome.labelWhiteSpace === 'nowrap'
+        && aboveChrome.headHeight <= 22 && aboveChrome.eyebrowHeight <= 18
+        && aboveChrome.labelScrollWidth <= aboveChrome.labelClientWidth + 1
+        && aboveChrome.eyebrowText.replace(/\s+/g, ' ').includes('批注 · ' + aboveLabelFull),
+      { width: aboveChrome.width, headHeight: aboveChrome.headHeight, eyebrowHeight: aboveChrome.eyebrowHeight, labelText: aboveChrome.labelText, labelTitle: aboveChrome.labelTitle, labelScrollWidth: aboveChrome.labelScrollWidth, labelClientWidth: aboveChrome.labelClientWidth, eyebrowText: aboveChrome.eyebrowText });
+    await screenshot(cdp, '02b-composer-bubble-above-1440.png');
+    await clickM3(cdp, '#annotationComposerCancel');
+    await waitShellIdle(cdp, 'cancel clears above composer selection');
+    await setViewport(cdp, 1440, 1000);
+    const ctaAgain = JSON.parse(await evalIn(cdp, env.shellOrigin, ARTIFACT_NAME, `(() => { const el = document.querySelector('#cta'); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return JSON.stringify({ rect: { x: r.left, y: r.top, w: r.width, h: r.height } }); })()`));
+    const frameAtCtaAgain = JSON.parse(await m3Eval(cdp, `(() => { const r = document.getElementById('artifact').getBoundingClientRect(); return JSON.stringify({ x: r.left, y: r.top }); })()`));
+    await clickAt(env.shellCdp, frameAtCtaAgain.x + ctaAgain.rect.x + ctaAgain.rect.w / 2, frameAtCtaAgain.y + ctaAgain.rect.y + ctaAgain.rect.h / 2);
+    await waitInline(cdp, 'CTA composer reopens after above check', (u) => Boolean(u.composer && u.composer.hidden === false && u.composer.label.includes('查看下季度行动') && u.selBoxes.length === 1), 10000);
     await typeComposer(cdp, NOTE_ELEMENT);
     await clickM3(cdp, '#annotationComposerSave');
     const ps2 = await waitParent(cdp, 'second element annotation stored', (st) => st.notes.length === 2 && st.notes.every((n) => n.status === 'draft'));
@@ -1264,6 +1380,7 @@ async function main() {
         && secondReview.cards.some((c) => c.id === nEl.id && c.number === String(nEl.number)),
       { flag: elementFlag, range: elementFlagRange, composerHidden: secondInline.composerHidden, reviewCard: secondReview.cards.find((c) => c.id === nEl.id) });
 
+    await waitShellIdle(cdp, 'second save clears selection before next note');
     // 再补三条批注，跨过 4 条阈值，验证索引聚焦控件出现。
     const extraNotes = [
       { id: 'lede', selector: '#lede', comment: '这段导语可以再短一些，先交代这份底稿要决定什么。' },

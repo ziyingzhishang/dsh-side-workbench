@@ -386,6 +386,12 @@
       }
     }
     annotationComposer.dataset.placement = placement;
+    if (anchor) {
+      // 气泡尾巴的水平中心跟随选区中心；限制在圆角范围内，避免切到边缘。
+      var tailInset = 16;
+      var tailCenter = Math.max(left + tailInset, Math.min(anchor.x + anchor.width / 2, left + width - tailInset));
+      annotationComposer.style.setProperty('--composer-tail-x', Math.round(tailCenter - left - 6) + 'px');
+    }
     annotationComposer.style.left = Math.round(left) + 'px';
     annotationComposer.style.top = Math.round(top) + 'px';
   }
@@ -394,9 +400,13 @@
     var c = L.composer;
     if (!c || L.versionView || S.stale) { annotationComposer.hidden = true; return; }
     annotationComposer.hidden = false;
-    annotationComposerLabel.textContent = c.kind === 'text'
+    var composerLabel = c.kind === 'text'
       ? '选中的文字' : (c.label || c.tag || '元素');
-    annotationComposerExcerpt.textContent = c.excerpt ? '“' + truncate(c.excerpt, 150) + '”' : '（此元素无文字）';
+    annotationComposerLabel.textContent = composerLabel;
+    annotationComposerLabel.title = composerLabel;
+    var composerExcerpt = c.excerpt ? '“' + truncate(c.excerpt, 150) + '”' : '';
+    annotationComposerExcerpt.textContent = composerExcerpt;
+    annotationComposerExcerpt.hidden = !composerExcerpt;
     if (annotationComposerText.value !== c.text) annotationComposerText.value = c.text;
     var current = S.selected && S.selected.receipt === c.receipt ? S.selected : null;
     annotationComposerSave.disabled = !current || isConnectionBlocking() || Boolean(S.busy);

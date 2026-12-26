@@ -18,19 +18,20 @@
         <div class="annotation-flags" id="annotationFlags" role="group" aria-label="成果上的批注编号"></div>
       </div>
       <section class="annotation-composer" id="annotationComposer" role="dialog" aria-label="就地写批注" hidden>
-        <header class="annotation-composer__head">
-          <span class="annotation-composer__eyebrow"><i aria-hidden="true"></i>批注 · <span id="annotationComposerLabel">当前选区</span></span>
-          <span class="annotation-composer__esc">Esc 收起</span>
-        </header>
-        <p class="annotation-composer__excerpt" id="annotationComposerExcerpt"></p>
-        <label class="annotation-composer__label" for="annotationComposerText">写下问题或修改意图，保存后进入右侧批注栏</label>
-        <textarea id="annotationComposerText" rows="3" maxlength="20000" placeholder="例如：把标题前半句改得更具体，直接说清本季度增长来自哪里。"></textarea>
-        <p class="annotation-composer__error" id="annotationComposerError" role="alert" hidden>先写一句具体的批注。</p>
-        <footer class="annotation-composer__actions">
-          <span class="annotation-composer__hint">⌘/Ctrl + Enter 保存</span>
-          <button class="btn btn--ghost" id="annotationComposerCancel" type="button">取消</button>
-          <button class="btn btn--accent" id="annotationComposerSave" type="button">保存批注</button>
-        </footer>
+        <div class="annotation-composer__body">
+          <header class="annotation-composer__head">
+            <span class="annotation-composer__eyebrow"><i aria-hidden="true"></i>批注 · <span id="annotationComposerLabel">当前选区</span></span>
+          </header>
+          <p class="annotation-composer__excerpt" id="annotationComposerExcerpt"></p>
+          <label class="annotation-composer__label" for="annotationComposerText">写下问题或修改意图，保存后进入右侧批注栏</label>
+          <textarea id="annotationComposerText" rows="3" maxlength="20000" placeholder="例如：把标题前半句改得更具体，直接说清本季度增长来自哪里。"></textarea>
+          <p class="annotation-composer__error" id="annotationComposerError" role="alert" hidden>先写一句具体的批注。</p>
+          <footer class="annotation-composer__actions">
+            <span class="annotation-composer__hint">⌘/Ctrl + Enter 保存</span>
+            <button class="btn btn--ghost" id="annotationComposerCancel" type="button" title="取消批注（Esc）">取消</button>
+            <button class="btn btn--accent" id="annotationComposerSave" type="button">保存批注</button>
+          </footer>
+        </div>
       </section>
       <div class="loading-card" id="loadingCard" role="status">正在载入成果…</div>
       <div class="history-host" id="historyHost" hidden>
