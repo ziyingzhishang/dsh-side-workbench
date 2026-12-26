@@ -136,11 +136,13 @@ ok(client.includes('annotation-create') && client.includes('createReviewNote(') 
   '共享案台客户端把创建/定位批注转交给默认收起的批注层');
 ok(client.includes('const [annotationDrawerOpen, setAnnotationDrawerOpen] = React.useState(false)'),
   '默认收起：批注层初始状态为关闭');
-ok(shellHtml.includes('id="annotationTrigger"') && shellHtml.includes('class="control-cluster"') && client.includes('annotation-toggle')
-  && !client.includes('"data-m2-annotation-entry"') && client.includes('"data-m2-annotation-layer": annotationDrawerOpen ? "open" : "closed"'),
-  'M6e 把批注入口收进右上控制簇，不再使用侧栏号码牌或顶部行；同一入口可开合批注层');
-ok(client.includes('id: "dsh-m2-annotation-layer"') && client.includes('const [annotationLayerHeight, setAnnotationLayerHeight]') && client.includes('requestAnnotationLayerHeight') && client.includes('Math.min(Math.ceil(data.naturalHeight), availableHeight)'),
-  '批注层高度先量内容，再夹到页面可用高度；不写死 100% 全高');
+ok(shellHtml.includes('id="annotationToolbar"') && shellHtml.includes('id="annotationToolbarAdd"') && !shellHtml.includes('id="annotationTrigger"')
+  && !client.includes('"data-m2-annotation-entry"') && client.includes('"data-m2-rail-pane": "true"')
+  && client.includes('"data-m6h-add-batch": "true"'),
+  'M6h 常驻批注栏与宿主页脚取代右上控制簇、侧栏号码牌或顶部行；旧抽屉不再是可见入口');
+ok(client.includes('const [railGeometry, setRailGeometry] = React.useState([])') && client.includes('const [stageSize, setStageSize] = React.useState({ w: 0, h: 0 })')
+  && client.includes('onRailGeometry: (cards) => setRailGeometry(cards)'),
+  'M6h 常驻批注栏改用阶段尺寸与跨帧几何，不再按内容量设抽屉高度');
 ok(client.includes('type: "measure-layer"') && client.includes('data.type !== "measure-layer-result"') && client.includes('event.source !== frame.contentWindow'),
   '父窗不直接读跨 origin 子帧的 DOM，而是校验来源后通过 postMessage 请求自然高度并采用结果');
 ok(reviewCore.includes("message.type === 'measure-layer'") && reviewCore.includes("shell.setAttribute('data-measure', 'true')") && reviewCore.includes("type: 'measure-layer-result'") && reviewCore.includes("shell.removeAttribute('data-measure')"),

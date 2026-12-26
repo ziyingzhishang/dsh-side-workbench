@@ -15,10 +15,14 @@
     "verify:m4b": "npm run verify:m4b --workspace=@local/dsh-workbench",
     "verify:m6b": "npm run verify:m6d --workspace=@local/dsh-workbench",
     "verify:m6d": "npm run verify:m6d --workspace=@local/dsh-workbench",
-    "verify:m6e": "npm run verify:m6f --workspace=@local/dsh-workbench",
-    "verify:m6f": "npm run verify:m6f --workspace=@local/dsh-workbench",
-    "verify:m6e:live": "node docs/evidence/m6f/verify-live.mjs",
-    "verify:m6f:live": "node docs/evidence/m6f/verify-live.mjs",
-    "verify:m2b-live": "npm run verify:m2b-live --workspace=@local/dsh-workbench"
+    "verify:m6e": "npm run verify:m6g --workspace=@local/dsh-workbench",
+    "verify:m6f": "npm run verify:m6g --workspace=@local/dsh-workbench",
+    "verify:m6e:live": "node docs/evidence/m6g/verify-live.mjs",
+    "verify:m6f:live": "node docs/evidence/m6g/verify-live.mjs",
+    "verify:m2b-live": "npm run verify:m2b-live --workspace=@local/dsh-workbench",
+    "verify:m6g": "npm run verify:m6g --workspace=@local/dsh-workbench",
+    "verify:m6g:live": "node docs/evidence/m6g/verify-live.mjs",
+    "verify:m6h": "npm run verify:m6h --workspace=@local/dsh-workbench",
+    "verify:m6h:live": "node docs/evidence/m6h/verify-live.mjs"
   }
 }

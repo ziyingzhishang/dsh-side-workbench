@@ -77,13 +77,61 @@ function targetText(note) {
   return raw.length > 240 ? raw.slice(0, 239) + '…' : raw;
 }
 
+const CHAT_SEGMENTER = typeof Intl !== 'undefined' && Intl.Segmenter
+  ? new Intl.Segmenter('zh', { granularity: 'word' })
+  : null;
+
+/** 估算文本在输入框里的可见列宽：半角约半列，全角一列。 */
+export function chatUnits(text) {
+  return [...String(text)].reduce((sum, ch) => sum + (ch.codePointAt(0) <= 0xff ? 0.55 : 1), 0);
+}
+
 /**
- * 写入主窗输入框的可见批次消息：只含成果、每处目标、用户批注与克制的改动意图。
- * 不放内部编号、哈希、CSS 选择器或回执格式；身份与配对由本地批次记录和文本指纹完成。
+ * 按输入框实时的内容列宽预先折行。原生 textarea 软换行会回到最左边，
+ * 这里让续行保留同样的缩进，编号与批注内容一眼可分。插入时定格。
+ */
+export function wrapForConversation(text, maxUnits = 34) {
+  const budget = Math.max(12, Number.isFinite(maxUnits) ? maxUnits : 34);
+  const closingPunctuation = /^[，。、；：？！）】》」』”’…,.!?;:)]/u;
+  const wrapped = [];
+  for (const paragraph of String(text).split(/\r?\n/)) {
+    if (!paragraph.trim()) { wrapped.push(''); continue; }
+    const pieces = CHAT_SEGMENTER
+      ? [...CHAT_SEGMENTER.segment(paragraph)].map((item) => item.segment)
+      : [...paragraph];
+    let line = '';
+    let width = 0;
+    for (const piece of pieces) {
+      const pieceWidth = chatUnits(piece);
+      if (line && width + pieceWidth > budget) {
+        if (closingPunctuation.test(piece) && width + pieceWidth <= budget + 2.25) {
+          line += piece;
+          width += pieceWidth;
+          continue;
+        }
+        wrapped.push(line.trimEnd());
+        line = '';
+        width = 0;
+      }
+      if (!line && !piece.trim()) continue;
+      line += piece;
+      width += pieceWidth;
+    }
+    if (line.trim()) wrapped.push(line.trimEnd());
+  }
+  return wrapped;
+}
+
+/**
+ * 写入主窗输入框的可见批次消息：只含成果、编号目标、用户批注。
+ * 不再附带重复的性格化收尾或内部标记；身份与配对由本地批次记录和文本指纹完成。
+ * chatLineUnits 由宿主按主窗输入框实时宽度给出，未给时采用保守的 34 列。
  */
 export function buildBatchMessage(batchId, notes, options = {}) {
   const artifact = options.artifact && typeof options.artifact === 'object' ? options.artifact : {};
   const title = options.title || artifact.title || '当前成果';
+  const budget = Number.isFinite(options.chatLineUnits)
+    ? Math.max(16, Math.floor(options.chatLineUnits)) : 34;
   const lines = [];
   lines.push(`关于《${title}》，我想调整${notes.length > 1 ? '这几处' : '这一处'}：`);
   lines.push('');
@@ -92,10 +140,9 @@ export function buildBatchMessage(batchId, notes, options = {}) {
     const text = targetText(note);
     const target = targetKindLabel(note) + (text ? `「${text}」` : '（无可见文字）');
     lines.push(`${index + 1}. ${target}`);
-    lines.push(`   我的批注：${String(note.comment || '').replace(/\r?\n/g, '\n   ')}`);
+    const commentLines = wrapForConversation(note.comment || '', budget - 3.2);
+    for (const commentLine of commentLines) lines.push(`   ${commentLine}`);
   }
-  lines.push('');
-  lines.push('请先理解我的意图，只围绕这些位置给出必要的修改建议；不确定时先问我，不要直接改文件。');
   return lines.join('\n');
 }
 

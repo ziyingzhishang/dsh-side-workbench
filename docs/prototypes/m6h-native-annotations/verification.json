@@ -1,0 +1,4324 @@
+{
+  "at": "2026-12-26T10:23:51.032Z",
+  "url": "file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/prototypes/m6h-native-annotations/index.html",
+  "browser": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "viewport": [
+    1440,
+    1048
+  ],
+  "summary": {
+    "passed": 70,
+    "total": 70
+  },
+  "checks": [
+    {
+      "name": "初始为宿主深色：背景取样自宿主 #151517，强调色 #7aaaff；正文作品仍用自身 #f7f3ec 纸张色",
+      "pass": true,
+      "detail": {
+        "host": {
+          "bg": "rgb(21, 21, 23)",
+          "color": "rgb(243, 243, 244)",
+          "sidebar": "rgb(27, 27, 28)",
+          "accent": "#7aaaff",
+          "accentInk": "#0d131d"
+        },
+        "artifactBg": "rgb(247, 243, 236)"
+      }
+    },
+    {
+      "name": "深色下批准主按钮与控制条没有旧橙色，蓝底深色字对比度 ≥ 4.5",
+      "pass": true,
+      "detail": {
+        "bg": "rgb(122, 170, 255)",
+        "color": "rgb(13, 19, 29)",
+        "contrast": 8
+      }
+    },
+    {
+      "name": "Word 式批注栏：两条完整气泡，不是 26 字截断摘要，正文 13px / 1.62，无省略号或裁剪",
+      "pass": true,
+      "detail": {
+        "c1": {
+          "id": "n1",
+          "noteId": "n1",
+          "composer": false,
+          "number": "1",
+          "status": "待添加",
+          "selected": true,
+          "included": "true",
+          "comment": "标题先给出本季度的增长结论，再落到“把有效的方法留下来”，不要让读者读到最后才明白重点。",
+          "contentLength": 44,
+          "value": null,
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "actions": [
+            "note-menu",
+            "toggle-included",
+            "edit-note",
+            "delete-note"
+          ],
+          "menuItems": [
+            {
+              "action": "toggle-included",
+              "text": "不纳入本批"
+            },
+            {
+              "action": "edit-note",
+              "text": "编辑"
+            },
+            {
+              "action": "delete-note",
+              "text": "删除"
+            }
+          ],
+          "menuOpen": false,
+          "menuBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "moreBox": {
+            "left": 1389,
+            "top": 352.19,
+            "right": 1422,
+            "bottom": 377.19,
+            "width": 33,
+            "height": 25
+          },
+          "moreExpanded": "false",
+          "moreLabel": "更多操作：批注 1",
+          "box": {
+            "left": 1219,
+            "top": 225,
+            "right": 1430,
+            "bottom": 383.19,
+            "width": 211,
+            "height": 158.19
+          },
+          "contentBox": {
+            "left": 1231,
+            "top": 262,
+            "right": 1418,
+            "bottom": 346.19,
+            "width": 187,
+            "height": 84.19
+          },
+          "clipped": false,
+          "overflow": "visible",
+          "textOverflow": "clip",
+          "whiteSpace": "pre-wrap",
+          "fontSize": "13px",
+          "lineHeight": "21.06px",
+          "color": "rgb(243, 243, 244)",
+          "background": "rgb(30, 47, 75)",
+          "borderColor": "rgb(167, 200, 255)",
+          "borderStyle": "solid",
+          "boxShadow": "rgb(167, 200, 255) 0px 0px 0px 2px, rgba(122, 170, 255, 0.42) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(167, 200, 255) 4px 0px 0px 0px inset"
+        },
+        "c2": {
+          "id": "n2",
+          "noteId": "n2",
+          "composer": false,
+          "number": "2",
+          "status": "待添加",
+          "selected": false,
+          "included": "true",
+          "comment": "按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，比如“查看下季度行动清单”。",
+          "contentLength": 43,
+          "value": null,
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "actions": [
+            "note-menu",
+            "toggle-included",
+            "edit-note",
+            "delete-note"
+          ],
+          "menuItems": [
+            {
+              "action": "toggle-included",
+              "text": "不纳入本批"
+            },
+            {
+              "action": "edit-note",
+              "text": "编辑"
+            },
+            {
+              "action": "delete-note",
+              "text": "删除"
+            }
+          ],
+          "menuOpen": false,
+          "menuBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "moreBox": {
+            "left": 1389,
+            "top": 518.19,
+            "right": 1422,
+            "bottom": 543.19,
+            "width": 33,
+            "height": 25
+          },
+          "moreExpanded": "false",
+          "moreLabel": "更多操作：批注 2",
+          "box": {
+            "left": 1219,
+            "top": 391,
+            "right": 1430,
+            "bottom": 549.19,
+            "width": 211,
+            "height": 158.19
+          },
+          "contentBox": {
+            "left": 1231,
+            "top": 428,
+            "right": 1418,
+            "bottom": 512.19,
+            "width": 187,
+            "height": 84.19
+          },
+          "clipped": false,
+          "overflow": "visible",
+          "textOverflow": "clip",
+          "whiteSpace": "pre-wrap",
+          "fontSize": "13px",
+          "lineHeight": "21.06px",
+          "color": "rgb(243, 243, 244)",
+          "background": "rgb(37, 37, 40)",
+          "borderColor": "rgb(48, 48, 52)",
+          "borderStyle": "solid",
+          "boxShadow": "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
+        }
+      }
+    },
+    {
+      "name": "选中态足够醒目：气泡底色与双层外环改变、锚点换浅蓝底和粗下划线，不靠一条细线区分",
+      "pass": true,
+      "detail": {
+        "selectedCard": {
+          "id": "n1",
+          "bg": "rgb(30, 47, 75)",
+          "border": "rgb(167, 200, 255)",
+          "shadow": "rgb(167, 200, 255) 0px 0px 0px 2px, rgba(122, 170, 255, 0.42) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(167, 200, 255) 4px 0px 0px 0px inset",
+          "color": "rgb(243, 243, 244)"
+        },
+        "idleCard": {
+          "id": "n2",
+          "bg": "rgb(37, 37, 40)",
+          "border": "rgb(48, 48, 52)"
+        },
+        "selectedAnchor": {
+          "target": "headline",
+          "bg": "rgb(184, 212, 255)",
+          "underline": "rgb(33, 87, 196)"
+        },
+        "idleAnchor": {
+          "target": "cta",
+          "bg": "rgba(255, 255, 255, 0.1)",
+          "underline": "rgba(255, 248, 233, 0.5)"
+        }
+      }
+    },
+    {
+      "name": "标题批注有逐行文字高亮（不是整块矩形），两条锚点均存在且可随气泡选中",
+      "pass": true,
+      "detail": [
+        {
+          "target": "headline",
+          "rects": 2,
+          "selected": true,
+          "tag": "SPAN"
+        },
+        {
+          "target": "cta",
+          "rects": 1,
+          "selected": false,
+          "tag": "SPAN"
+        },
+        {
+          "target": "metric",
+          "rects": 1,
+          "selected": false,
+          "tag": "BUTTON"
+        },
+        {
+          "target": "section",
+          "rects": 0,
+          "selected": false,
+          "tag": "SPAN"
+        },
+        {
+          "target": "lede",
+          "rects": 0,
+          "selected": false,
+          "tag": "SPAN"
+        },
+        {
+          "target": "step1",
+          "rects": 0,
+          "selected": false,
+          "tag": "SPAN"
+        },
+        {
+          "target": "step2",
+          "rects": 0,
+          "selected": false,
+          "tag": "SPAN"
+        },
+        {
+          "target": "step3",
+          "rects": 0,
+          "selected": false,
+          "tag": "SPAN"
+        },
+        {
+          "target": "risk",
+          "rects": 0,
+          "selected": false,
+          "tag": "SPAN"
+        },
+        {
+          "target": "footnote",
+          "rects": 0,
+          "selected": false,
+          "tag": "SPAN"
+        }
+      ]
+    },
+    {
+      "name": "两个锚点各有一条 SVG 连线；起点贴锚点末尾、终点接气泡头部，选中线更粗更亮",
+      "pass": true,
+      "detail": [
+        {
+          "id": "n2",
+          "cls": "connector-path",
+          "startX": 166.5,
+          "startY": 230.890625,
+          "endX": 418,
+          "endY": 279,
+          "stroke": "rgba(122, 170, 255, 0.58)",
+          "strokeWidth": "1.25px",
+          "dash": "none",
+          "opacity": "1",
+          "near": {
+            "expected": {
+              "startX": 166.5,
+              "startY": 230.895,
+              "endX": 418,
+              "endY": 279
+            },
+            "actual": {
+              "startX": 166.5,
+              "startY": 230.890625,
+              "endX": 418,
+              "endY": 279
+            },
+            "ok": true
+          }
+        },
+        {
+          "id": "n1",
+          "cls": "connector-path is-selected",
+          "startX": 147.953125,
+          "startY": 115.546875,
+          "endX": 418,
+          "endY": 113,
+          "stroke": "rgb(165, 200, 255)",
+          "strokeWidth": "2.6px",
+          "dash": "none",
+          "opacity": "1",
+          "near": {
+            "expected": {
+              "startX": 147.95000000000005,
+              "startY": 115.55000000000001,
+              "endX": 418,
+              "endY": 113
+            },
+            "actual": {
+              "startX": 147.953125,
+              "startY": 115.546875,
+              "endX": 418,
+              "endY": 113
+            },
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "白板式气泡随锚点落位且互不重叠；最下卡片不越出批注栏底部",
+      "pass": true,
+      "detail": {
+        "cards": [
+          {
+            "id": "n1",
+            "top": 225,
+            "bottom": 383.19
+          },
+          {
+            "id": "n2",
+            "top": 391,
+            "bottom": 549.19
+          }
+        ],
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 232,
+          "height": 872
+        }
+      }
+    },
+    {
+      "name": "底栏是宿主同底色的文档流页脚，正文与批注不被悬浮工具条或抽屉遮挡，旧浮动 Dock/抽屉已消失",
+      "pass": true,
+      "detail": {
+        "footer": {
+          "left": 801,
+          "top": 1004,
+          "right": 1440,
+          "bottom": 1048,
+          "width": 639,
+          "height": 44
+        },
+        "body": {
+          "left": 801,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 639,
+          "height": 872
+        },
+        "doc": {
+          "left": 801,
+          "top": 132,
+          "right": 1208,
+          "bottom": 1004,
+          "width": 407,
+          "height": 872
+        },
+        "old": {
+          "dock": false,
+          "drawer": false,
+          "pinnedOrange": false
+        }
+      }
+    },
+    {
+      "name": "批注区与底栏状态均待添加；主按钮「添加到对话」可用，1440 无横向溢出，页脚摘要不截断",
+      "pass": true,
+      "detail": {
+        "status": {
+          "text": "2 条批注 · 待添加到对话",
+          "tone": "accent",
+          "box": {
+            "left": 816,
+            "top": 1018.41,
+            "right": 957.94,
+            "bottom": 1034.59,
+            "width": 141.94,
+            "height": 16.19
+          }
+        },
+        "primary": {
+          "label": "添加到对话",
+          "disabled": false,
+          "box": {
+            "left": 1336.5,
+            "top": 1011.5,
+            "right": 1427,
+            "bottom": 1041.5,
+            "width": 90.5,
+            "height": 30
+          },
+          "bg": "rgb(122, 170, 255)",
+          "color": "rgb(13, 19, 29)",
+          "fontSize": "12.5px",
+          "title": "只把目标与批注写入对话输入框，不会自动发送。"
+        },
+        "overflowX": false
+      }
+    },
+    {
+      "name": "切到浅色：宿主底 #ffffff、强调 #3b70de、主按钮白字对比 ≥ 4.5；作品自身纸色不被主题覆盖",
+      "pass": true,
+      "detail": {
+        "host": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(16, 18, 22)",
+          "sidebar": "rgb(249, 250, 251)",
+          "accent": "#3b70de",
+          "accentInk": "#ffffff"
+        },
+        "primary": {
+          "label": "添加到对话",
+          "disabled": false,
+          "box": {
+            "left": 1336.5,
+            "top": 1011.5,
+            "right": 1427,
+            "bottom": 1041.5,
+            "width": 90.5,
+            "height": 30
+          },
+          "bg": "rgb(59, 112, 222)",
+          "color": "rgb(255, 255, 255)",
+          "fontSize": "12.5px",
+          "title": "只把目标与批注写入对话输入框，不会自动发送。"
+        },
+        "contrast": 4.61,
+        "artifactBg": "rgb(247, 243, 236)"
+      }
+    },
+    {
+      "name": "浅色重绘后连线仍贴锚点与气泡；未选中气泡用白色宿主表面，选中气泡保留亮蓝底与外环",
+      "pass": true,
+      "detail": {
+        "rail": "rgb(246, 247, 249)",
+        "cards": [
+          {
+            "id": "n1",
+            "bg": "rgb(232, 241, 255)",
+            "border": "rgb(47, 99, 214)",
+            "selected": true
+          },
+          {
+            "id": "n2",
+            "bg": "rgb(255, 255, 255)",
+            "border": "rgb(231, 233, 237)",
+            "selected": false
+          }
+        ],
+        "connectors": 2
+      }
+    },
+    {
+      "name": "点「编辑」后在原气泡内出现输入框并接住焦点；没有另开弹层，批注仍完整在栏中",
+      "pass": true,
+      "detail": {
+        "active": "TEXTAREA",
+        "card2": {
+          "id": "n2",
+          "noteId": "n2",
+          "composer": false,
+          "number": "2",
+          "status": "待添加",
+          "selected": true,
+          "included": "true",
+          "comment": null,
+          "contentLength": null,
+          "value": "按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，比如“查看下季度行动清单”。",
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": "false",
+          "actions": [
+            "cancel-edit",
+            "save-edit"
+          ],
+          "menuItems": [],
+          "menuOpen": false,
+          "menuBox": null,
+          "moreBox": null,
+          "moreExpanded": null,
+          "moreLabel": null,
+          "box": {
+            "left": 1219,
+            "top": 391,
+            "right": 1430,
+            "bottom": 567.19,
+            "width": 211,
+            "height": 176.19
+          },
+          "contentBox": null,
+          "clipped": false,
+          "overflow": null,
+          "textOverflow": null,
+          "whiteSpace": null,
+          "fontSize": null,
+          "lineHeight": null,
+          "color": null,
+          "background": "rgb(232, 241, 255)",
+          "borderColor": "rgb(47, 99, 214)",
+          "borderStyle": "solid",
+          "boxShadow": "rgb(47, 99, 214) 0px 0px 0px 2px, rgba(59, 112, 222, 0.28) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(47, 99, 214) 4px 0px 0px 0px inset"
+        }
+      }
+    },
+    {
+      "name": "保存草稿修改：气泡内容更新、仍为待添加，输入框保持空白不被提前写入",
+      "pass": true,
+      "detail": {
+        "note": {
+          "id": "n2",
+          "number": 2,
+          "target": "cta",
+          "status": "draft",
+          "dirty": false,
+          "included": true,
+          "comment": "按钮改成直接说清下一步的短语，例如“查看下季度行动清单”，不要再留一层想象。"
+        },
+        "chat": "",
+        "primary": "添加到对话"
+      }
+    },
+    {
+      "name": "批注加入前手动改输入框不会触发冻结；草稿保留",
+      "pass": true,
+      "detail": {
+        "batch": null,
+        "chat": "【已有草稿】先看方向，再看下面两处表达。\n\n"
+      }
+    },
+    {
+      "name": "「添加到对话」保留已有草稿，只追加一条自然批注请求；不自动发送",
+      "pass": true,
+      "detail": {
+        "actual": "【已有草稿】先看方向，再看下面两处表达。\n\n《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮改成直接说清下一步的短语，例如“查看下季度行动清单”，\n   不要再留一层想象。",
+        "expected": "【已有草稿】先看方向，再看下面两处表达。\n\n《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮改成直接说清下一步的短语，例如“查看下季度行动清单”，\n   不要再留一层想象。",
+        "baselineEqual": true,
+        "notes": [
+          "inserted",
+          "inserted"
+        ]
+      }
+    },
+    {
+      "name": "写入 AI 对话框的可见文本只有一句短开头、2 个编号目标原文、2 条用户批注；无文件名/内部标记/重复标签/固定尾注",
+      "pass": true,
+      "detail": {
+        "value": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "lines": 8,
+        "leaked": [],
+        "expected": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。"
+      }
+    },
+    {
+      "name": "批注在原生输入框中按可见列宽折行，每条续行都保留编号后的同一缩进，不回到最左边",
+      "pass": true,
+      "detail": {
+        "lines": [
+          {
+            "indent": 0,
+            "text": "《季度增长复盘》要调整这 2 处："
+          },
+          {
+            "indent": 0,
+            "text": ""
+          },
+          {
+            "indent": 0,
+            "text": "1. 「季度增长复盘：把有效的方法留下来」"
+          },
+          {
+            "indent": 3,
+            "text": "   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，"
+          },
+          {
+            "indent": 3,
+            "text": "   不要让读者读到最后才明白重点。"
+          },
+          {
+            "indent": 0,
+            "text": "2. 「查看下季度行动」"
+          },
+          {
+            "indent": 3,
+            "text": "   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，"
+          },
+          {
+            "indent": 3,
+            "text": "   比如“查看下季度行动清单”。"
+          }
+        ]
+      }
+    },
+    {
+      "name": "对话输入框保持宿主中性灰、14px，全文可见不出现内部滚动；输入框随内容长高，欢迎语让位",
+      "pass": true,
+      "detail": {
+        "fontSize": "14px",
+        "box": {
+          "left": 281,
+          "top": 427.5,
+          "right": 767,
+          "bottom": 639.5,
+          "width": 486,
+          "height": 212
+        },
+        "clientHeight": 212,
+        "scrollHeight": 212,
+        "welcome": "none"
+      }
+    },
+    {
+      "name": "已入框批注修改后：气泡标「已修改 · 待更新」，主按钮变「更新到对话」，输入框仍是旧版本不抢写",
+      "pass": true,
+      "detail": {
+        "note": {
+          "id": "n1",
+          "number": 1,
+          "target": "headline",
+          "status": "inserted",
+          "dirty": true,
+          "included": true,
+          "comment": "标题先给结论，再补本季度的关键判断；“把有效的方法留下来”可保留，但语气更轻。"
+        },
+        "cardStatus": "已修改 · 待更新",
+        "primary": {
+          "label": "更新到对话",
+          "disabled": false,
+          "box": {
+            "left": 1336.5,
+            "top": 1011.5,
+            "right": 1427,
+            "bottom": 1041.5,
+            "width": 90.5,
+            "height": 30
+          },
+          "bg": "rgb(122, 170, 255)",
+          "color": "rgb(13, 19, 29)",
+          "fontSize": "12.5px",
+          "title": "把修改原地更新到对话输入框，不会自动发送。"
+        },
+        "status": "1 条修改待更新 · 输入框尚未改动",
+        "chat": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。"
+      }
+    },
+    {
+      "name": "点「更新到对话」：原位置替换旧文案，不产生重复批次，输入框其余文字保留，状态回到已入框未发送",
+      "pass": true,
+      "detail": {
+        "value": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给结论，再补本季度的关键判断；“把有效的方法留下来”可\n   保留，但语气更轻。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "primary": {
+          "label": "已添加到对话",
+          "disabled": true,
+          "box": {
+            "left": 1324,
+            "top": 1011.5,
+            "right": 1427,
+            "bottom": 1041.5,
+            "width": 103,
+            "height": 30
+          },
+          "bg": "rgb(238, 240, 243)",
+          "color": "rgb(95, 102, 115)",
+          "fontSize": "12.5px",
+          "title": "内容已在对话输入框中；修改批注后可显式更新。"
+        },
+        "notes": [
+          {
+            "status": "inserted",
+            "dirty": false
+          },
+          {
+            "status": "inserted",
+            "dirty": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "用户在真实输入框手动追加后：整批气泡立即冻结只读，输入框逐字保留用户版本，无编辑/删除入口",
+      "pass": true,
+      "detail": {
+        "batch": {
+          "message": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+          "noteIds": [
+            "n1",
+            "n2"
+          ],
+          "frozen": true
+        },
+        "notes": [
+          {
+            "id": "n1",
+            "number": 1,
+            "target": "headline",
+            "status": "frozen",
+            "dirty": false,
+            "included": true,
+            "comment": "标题先给出本季度的增长结论，再落到“把有效的方法留下来”，不要让读者读到最后才明白重点。"
+          },
+          {
+            "id": "n2",
+            "number": 2,
+            "target": "cta",
+            "status": "frozen",
+            "dirty": false,
+            "included": true,
+            "comment": "按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，比如“查看下季度行动清单”。"
+          }
+        ],
+        "tail": "果的短语，\n   比如“查看下季度行动清单”。\n\n【补充】按钮先不改，等我确认。",
+        "cards": [
+          {
+            "status": "已冻结 · 只读",
+            "actions": []
+          },
+          {
+            "status": "已冻结 · 只读",
+            "actions": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "冻结后主按钮禁用为「已冻结」，连线变成弱化虚线但仍在；状态条说明去主窗直接编辑",
+      "pass": true,
+      "detail": {
+        "primary": {
+          "label": "已冻结",
+          "disabled": true,
+          "box": {
+            "left": 1361.5,
+            "top": 1011.5,
+            "right": 1427,
+            "bottom": 1041.5,
+            "width": 65.5,
+            "height": 30
+          },
+          "bg": "rgb(42, 42, 46)",
+          "color": "rgb(165, 165, 172)",
+          "fontSize": "12.5px",
+          "title": "输入框已被手动修改，不会覆盖你的文字；请直接在主窗编辑并发送。"
+        },
+        "status": {
+          "text": "2 条批注已冻结 · 请在对话输入框直接编辑",
+          "tone": "warning",
+          "box": {
+            "left": 816,
+            "top": 1018.41,
+            "right": 1053.94,
+            "bottom": 1034.59,
+            "width": 237.94,
+            "height": 16.19
+          }
+        },
+        "cls": "connector-path is-selected is-frozen",
+        "dash": "3px, 4px"
+      }
+    },
+    {
+      "name": "批注态点未批注的数据指标：边栏出现「新批注」气泡与虚线连线，正文卡片同时高亮；不再浮出正文上的独立编辑框",
+      "pass": true,
+      "detail": {
+        "composer": {
+          "id": "new-comment",
+          "noteId": null,
+          "composer": true,
+          "number": "3",
+          "status": "新批注",
+          "selected": true,
+          "included": null,
+          "comment": null,
+          "contentLength": null,
+          "value": "",
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": "false",
+          "actions": [
+            "cancel-composer",
+            "save-composer"
+          ],
+          "menuItems": [],
+          "menuOpen": false,
+          "menuBox": null,
+          "moreBox": null,
+          "moreExpanded": null,
+          "moreLabel": null,
+          "box": {
+            "left": 1219,
+            "top": 557,
+            "right": 1430,
+            "bottom": 753.13,
+            "width": 211,
+            "height": 196.13
+          },
+          "contentBox": null,
+          "clipped": false,
+          "overflow": null,
+          "textOverflow": null,
+          "whiteSpace": null,
+          "fontSize": null,
+          "lineHeight": null,
+          "color": null,
+          "background": "rgb(30, 47, 75)",
+          "borderColor": "rgb(167, 200, 255)",
+          "borderStyle": "solid",
+          "boxShadow": "rgb(167, 200, 255) 0px 0px 0px 2px, rgba(122, 170, 255, 0.42) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(167, 200, 255) 4px 0px 0px 0px inset"
+        },
+        "connectors": [
+          {
+            "id": "n1",
+            "cls": "connector-path",
+            "startX": 147.953125,
+            "startY": 115.546875,
+            "endX": 418,
+            "endY": 113,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1.25px",
+            "dash": "none",
+            "opacity": "1"
+          },
+          {
+            "id": "n2",
+            "cls": "connector-path",
+            "startX": 166.5,
+            "startY": 230.890625,
+            "endX": 418,
+            "endY": 279,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1.25px",
+            "dash": "none",
+            "opacity": "1"
+          },
+          {
+            "id": "new-comment",
+            "cls": "connector-path is-composing",
+            "startX": 381,
+            "startY": 330.578125,
+            "endX": 418,
+            "endY": 445,
+            "stroke": "rgb(141, 184, 255)",
+            "strokeWidth": "1.35px",
+            "dash": "4px, 4px",
+            "opacity": "1"
+          }
+        ],
+        "metric": {
+          "target": "metric",
+          "tag": "BUTTON",
+          "selected": false,
+          "composing": true,
+          "excluded": false,
+          "rects": [
+            {
+              "left": 831,
+              "top": 405.48,
+              "right": 1178,
+              "bottom": 519.67,
+              "width": 347,
+              "height": 114.19
+            }
+          ],
+          "box": {
+            "left": 831,
+            "top": 405.48,
+            "right": 1178,
+            "bottom": 519.67,
+            "width": 347,
+            "height": 114.19
+          },
+          "ariaPressed": null,
+          "background": "rgba(255, 255, 255, 0.72)",
+          "boxShadow": "rgba(122, 170, 255, 0.19) 0px 0px 0px 2px",
+          "borderBottomColor": "rgb(141, 184, 255)"
+        }
+      }
+    },
+    {
+      "name": "空批注不能保存：错误就写在气泡内并标 aria-invalid，不新增批注",
+      "pass": true,
+      "detail": {
+        "cards": [
+          {
+            "id": "n1",
+            "error": "",
+            "invalid": null,
+            "role": null
+          },
+          {
+            "id": "n2",
+            "error": "",
+            "invalid": null,
+            "role": null
+          },
+          {
+            "id": "new-comment",
+            "error": "写一句批注后再保存。",
+            "invalid": "true",
+            "role": "alert"
+          }
+        ]
+      }
+    },
+    {
+      "name": "保存新批注：成为编号 3 的完整气泡，3 条批注 3 条连线，主按钮只待添加，对话输入框仍为空",
+      "pass": true,
+      "detail": {
+        "newNote": {
+          "id": "n3",
+          "number": 3,
+          "target": "metric",
+          "status": "draft",
+          "dirty": false,
+          "included": true,
+          "comment": "这个 +37% 是复购增长还是整体营收增长？补充统计口径和对比周期。"
+        },
+        "newCard": {
+          "id": "n3",
+          "noteId": "n3",
+          "composer": false,
+          "number": "3",
+          "status": "待添加",
+          "selected": true,
+          "included": "true",
+          "comment": "这个 +37% 是复购增长还是整体营收增长？补充统计口径和对比周期。",
+          "contentLength": 34,
+          "value": null,
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "actions": [
+            "note-menu",
+            "toggle-included",
+            "edit-note",
+            "delete-note"
+          ],
+          "menuItems": [
+            {
+              "action": "toggle-included",
+              "text": "不纳入本批"
+            },
+            {
+              "action": "edit-note",
+              "text": "编辑"
+            },
+            {
+              "action": "delete-note",
+              "text": "删除"
+            }
+          ],
+          "menuOpen": false,
+          "menuBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "moreBox": {
+            "left": 1389,
+            "top": 663.14,
+            "right": 1422,
+            "bottom": 688.14,
+            "width": 33,
+            "height": 25
+          },
+          "moreExpanded": "false",
+          "moreLabel": "更多操作：批注 3",
+          "box": {
+            "left": 1219,
+            "top": 557,
+            "right": 1430,
+            "bottom": 694.14,
+            "width": 211,
+            "height": 137.14
+          },
+          "contentBox": {
+            "left": 1231,
+            "top": 594,
+            "right": 1418,
+            "bottom": 657.14,
+            "width": 187,
+            "height": 63.14
+          },
+          "clipped": false,
+          "overflow": "visible",
+          "textOverflow": "clip",
+          "whiteSpace": "pre-wrap",
+          "fontSize": "13px",
+          "lineHeight": "21.06px",
+          "color": "rgb(243, 243, 244)",
+          "background": "rgb(30, 47, 75)",
+          "borderColor": "rgb(167, 200, 255)",
+          "borderStyle": "solid",
+          "boxShadow": "rgb(167, 200, 255) 0px 0px 0px 2px, rgba(122, 170, 255, 0.42) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(167, 200, 255) 4px 0px 0px 0px inset"
+        },
+        "cards": 3,
+        "connectors": 3,
+        "chat": ""
+      }
+    },
+    {
+      "name": "1024 宽：宿主左栏收起，成果、批注、对话仍同屏，无横向溢出；气泡不被挤压裁切",
+      "pass": true,
+      "detail": {
+        "overflowX": false,
+        "inner": [
+          1024,
+          1048
+        ],
+        "scrollW": 1024,
+        "workbench": {
+          "left": 433,
+          "top": 88,
+          "right": 1024,
+          "bottom": 1048,
+          "width": 591,
+          "height": 960
+        },
+        "rail": {
+          "left": 802,
+          "top": 132,
+          "right": 1024,
+          "bottom": 1004,
+          "width": 222,
+          "height": 872
+        },
+        "cards": [
+          {
+            "id": "n1",
+            "noteId": "n1",
+            "composer": false,
+            "number": "1",
+            "status": "已入框 · 未发送",
+            "selected": true,
+            "included": "true",
+            "comment": "标题先给出本季度的增长结论，再落到“把有效的方法留下来”，不要让读者读到最后才明白重点。",
+            "contentLength": 44,
+            "value": null,
+            "error": "",
+            "errorRole": null,
+            "ariaInvalid": null,
+            "actions": [
+              "note-menu",
+              "toggle-included",
+              "edit-note",
+              "delete-note"
+            ],
+            "menuItems": [
+              {
+                "action": "toggle-included",
+                "text": "不纳入本批"
+              },
+              {
+                "action": "edit-note",
+                "text": "编辑"
+              },
+              {
+                "action": "delete-note",
+                "text": "删除"
+              }
+            ],
+            "menuOpen": false,
+            "menuBox": {
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "width": 0,
+              "height": 0
+            },
+            "moreBox": {
+              "left": 973,
+              "top": 348.19,
+              "right": 1006,
+              "bottom": 373.19,
+              "width": 33,
+              "height": 25
+            },
+            "moreExpanded": "false",
+            "moreLabel": "更多操作：批注 1",
+            "box": {
+              "left": 813,
+              "top": 221,
+              "right": 1014,
+              "bottom": 379.19,
+              "width": 201,
+              "height": 158.19
+            },
+            "contentBox": {
+              "left": 825,
+              "top": 258,
+              "right": 1002,
+              "bottom": 342.19,
+              "width": 177,
+              "height": 84.19
+            },
+            "clipped": false,
+            "overflow": "visible",
+            "textOverflow": "clip",
+            "whiteSpace": "pre-wrap",
+            "fontSize": "13px",
+            "lineHeight": "21.06px",
+            "color": "rgb(16, 18, 22)",
+            "background": "rgb(232, 241, 255)",
+            "borderColor": "rgb(47, 99, 214)",
+            "borderStyle": "solid",
+            "boxShadow": "rgb(47, 99, 214) 0px 0px 0px 2px, rgba(59, 112, 222, 0.28) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(47, 99, 214) 4px 0px 0px 0px inset"
+          },
+          {
+            "id": "n2",
+            "noteId": "n2",
+            "composer": false,
+            "number": "2",
+            "status": "已入框 · 未发送",
+            "selected": false,
+            "included": "true",
+            "comment": "按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，比如“查看下季度行动清单”。",
+            "contentLength": 43,
+            "value": null,
+            "error": "",
+            "errorRole": null,
+            "ariaInvalid": null,
+            "actions": [
+              "note-menu",
+              "toggle-included",
+              "edit-note",
+              "delete-note"
+            ],
+            "menuItems": [
+              {
+                "action": "toggle-included",
+                "text": "不纳入本批"
+              },
+              {
+                "action": "edit-note",
+                "text": "编辑"
+              },
+              {
+                "action": "delete-note",
+                "text": "删除"
+              }
+            ],
+            "menuOpen": false,
+            "menuBox": {
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "width": 0,
+              "height": 0
+            },
+            "moreBox": {
+              "left": 973,
+              "top": 514.19,
+              "right": 1006,
+              "bottom": 539.19,
+              "width": 33,
+              "height": 25
+            },
+            "moreExpanded": "false",
+            "moreLabel": "更多操作：批注 2",
+            "box": {
+              "left": 813,
+              "top": 387,
+              "right": 1014,
+              "bottom": 545.19,
+              "width": 201,
+              "height": 158.19
+            },
+            "contentBox": {
+              "left": 825,
+              "top": 424,
+              "right": 1002,
+              "bottom": 508.19,
+              "width": 177,
+              "height": 84.19
+            },
+            "clipped": false,
+            "overflow": "visible",
+            "textOverflow": "clip",
+            "whiteSpace": "pre-wrap",
+            "fontSize": "13px",
+            "lineHeight": "21.06px",
+            "color": "rgb(16, 18, 22)",
+            "background": "rgb(255, 255, 255)",
+            "borderColor": "rgb(231, 233, 237)",
+            "borderStyle": "solid",
+            "boxShadow": "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
+          }
+        ]
+      }
+    },
+    {
+      "name": "1024 宽加批注时按较窄输入框重新折行：每条批注续行仍带缩进，硬折行只有收尾标点可超出列宽预算，且没有标点独占一行",
+      "pass": true,
+      "detail": {
+        "lineUnits": 21,
+        "lines": [
+          "   标题先给出本季度的增长结论，再落到“把有效",
+          "   的方法留下来”，不要让读者读到最后才明白",
+          "   重点。",
+          "   按钮没说清下一步会发生什么。改成直接表达",
+          "   动作和结果的短语，比如“查看下季度行动清单”。"
+        ],
+        "widths": [
+          21,
+          20,
+          3,
+          20,
+          23
+        ],
+        "chat": {
+          "value": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效\n   的方法留下来”，不要让读者读到最后才明白\n   重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达\n   动作和结果的短语，比如“查看下季度行动清单”。",
+          "length": 160,
+          "lines": 9,
+          "box": {
+            "left": 33,
+            "top": 415.5,
+            "right": 399,
+            "bottom": 651.5,
+            "width": 366,
+            "height": 236
+          },
+          "composer": {
+            "left": 32,
+            "top": 414.5,
+            "right": 400,
+            "bottom": 694.5,
+            "width": 368,
+            "height": 280
+          },
+          "fontSize": "14px",
+          "lineHeight": "24.08px",
+          "clientHeight": 236,
+          "scrollHeight": 236,
+          "welcomeDisplay": "none",
+          "hasDraft": true,
+          "color": "rgb(16, 18, 22)",
+          "bg": "rgb(255, 255, 255)",
+          "lineUnits": 21
+        }
+      }
+    },
+    {
+      "name": "1024 宽浅色连线仍逐条贴住锚点/气泡，主按钮与状态条完整在页脚且无文本裁切",
+      "pass": true,
+      "detail": {
+        "connectors": [
+          {
+            "id": "n2",
+            "cls": "connector-path",
+            "startX": 162.5,
+            "startY": 225.890625,
+            "endX": 380,
+            "endY": 275,
+            "stroke": "rgba(47, 100, 210, 0.56)",
+            "strokeWidth": "1.25px",
+            "dash": "none",
+            "opacity": "1"
+          },
+          {
+            "id": "n1",
+            "cls": "connector-path is-selected",
+            "startX": 136.234375,
+            "startY": 111.046875,
+            "endX": 380,
+            "endY": 109,
+            "stroke": "rgb(37, 93, 214)",
+            "strokeWidth": "2.6px",
+            "dash": "none",
+            "opacity": "1"
+          }
+        ],
+        "primary": {
+          "label": "已添加到对话",
+          "disabled": true,
+          "box": {
+            "left": 908,
+            "top": 1011.5,
+            "right": 1011,
+            "bottom": 1041.5,
+            "width": 103,
+            "height": 30
+          },
+          "bg": "rgb(238, 240, 243)",
+          "color": "rgb(95, 102, 115)",
+          "fontSize": "12.5px",
+          "title": "内容已在对话输入框中；修改批注后可显式更新。"
+        },
+        "footer": {
+          "left": 433,
+          "top": 1004,
+          "right": 1024,
+          "bottom": 1048,
+          "width": 591,
+          "height": 44
+        }
+      }
+    },
+    {
+      "name": "气泡只在次级菜单提供「不纳入本批 / 编辑 / 删除」；菜单贴近「⋯」且完整在视口内",
+      "pass": true,
+      "detail": {
+        "menu": [
+          {
+            "action": "toggle-included",
+            "text": "不纳入本批"
+          },
+          {
+            "action": "edit-note",
+            "text": "编辑"
+          },
+          {
+            "action": "delete-note",
+            "text": "删除"
+          }
+        ],
+        "open": true,
+        "menuBox": {
+          "left": 1268,
+          "top": 548.19,
+          "right": 1422,
+          "bottom": 662.19,
+          "width": 154,
+          "height": 114
+        },
+        "moreBox": {
+          "left": 1389,
+          "top": 518.19,
+          "right": 1422,
+          "bottom": 543.19,
+          "width": 33,
+          "height": 25
+        },
+        "expanded": "true",
+        "label": "更多操作：批注 2"
+      }
+    },
+    {
+      "name": "「不纳入本批」保留气泡、锚点与弱化连线，但批次只计 1 条；输入框仍为空",
+      "pass": true,
+      "detail": {
+        "note": {
+          "id": "n2",
+          "number": 2,
+          "target": "cta",
+          "status": "draft",
+          "dirty": false,
+          "included": false,
+          "comment": "按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，比如“查看下季度行动清单”。"
+        },
+        "card": {
+          "included": "false",
+          "status": "不纳入本批"
+        },
+        "anchor": {
+          "target": "cta",
+          "tag": "SPAN",
+          "selected": true,
+          "composing": false,
+          "excluded": true,
+          "rects": [
+            {
+              "left": 831,
+              "top": 342.3,
+              "right": 963.5,
+              "bottom": 383.48,
+              "width": 132.5,
+              "height": 41.19
+            }
+          ],
+          "box": {
+            "left": 831,
+            "top": 342.3,
+            "right": 963.5,
+            "bottom": 383.48,
+            "width": 132.5,
+            "height": 41.19
+          },
+          "ariaPressed": "true",
+          "background": "rgb(184, 212, 255)",
+          "boxShadow": "rgb(33, 87, 196) 0px 2px 0px 0px",
+          "borderBottomColor": "rgb(33, 87, 196)"
+        },
+        "path": "connector-path is-selected is-excluded",
+        "status": "1 条批注 · 待添加到对话"
+      }
+    },
+    {
+      "name": "次级菜单对已移出的批注改为「纳入本批」，重新纳入后恢复 2 条且连线恢复实线",
+      "pass": true,
+      "detail": {
+        "includeLabel": "纳入本批",
+        "note": {
+          "id": "n2",
+          "number": 2,
+          "target": "cta",
+          "status": "draft",
+          "dirty": false,
+          "included": true,
+          "comment": "按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，比如“查看下季度行动清单”。"
+        },
+        "status": "2 条批注 · 待添加到对话",
+        "path": "connector-path is-selected"
+      }
+    },
+    {
+      "name": "已入框后点「不纳入本批」：输入框仍是旧的 2 条，气泡标「不纳入本批」，主按钮变「更新到对话」",
+      "pass": true,
+      "detail": {
+        "chat": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "batch": {
+          "message": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+          "noteIds": [
+            "n1",
+            "n2"
+          ],
+          "frozen": false
+        },
+        "status": "1 条修改待更新 · 输入框尚未改动",
+        "primary": {
+          "label": "更新到对话",
+          "disabled": false,
+          "box": {
+            "left": 1336.5,
+            "top": 1011.5,
+            "right": 1427,
+            "bottom": 1041.5,
+            "width": 90.5,
+            "height": 30
+          },
+          "bg": "rgb(122, 170, 255)",
+          "color": "rgb(13, 19, 29)",
+          "fontSize": "12.5px",
+          "title": "把修改原地更新到对话输入框，不会自动发送。"
+        },
+        "n2": "不纳入本批"
+      }
+    },
+    {
+      "name": "更新后输入框原位替换为 1 条：不出现被移出的按钮目标，批次只记 n1，摘要显示 1 条未纳入",
+      "pass": true,
+      "detail": {
+        "value": "《季度增长复盘》要调整这 1 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。",
+        "expected": "《季度增长复盘》要调整这 1 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。",
+        "batch": {
+          "message": "《季度增长复盘》要调整这 1 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。",
+          "noteIds": [
+            "n1"
+          ],
+          "frozen": false
+        },
+        "status": "1 条批注已入框 · 尚未发送，可直接修改 · 1 条未纳入",
+        "primary": {
+          "label": "已添加到对话",
+          "disabled": true,
+          "box": {
+            "left": 1324,
+            "top": 1011.5,
+            "right": 1427,
+            "bottom": 1041.5,
+            "width": 103,
+            "height": 30
+          },
+          "bg": "rgb(42, 42, 46)",
+          "color": "rgb(165, 165, 172)",
+          "fontSize": "12.5px",
+          "title": "内容已在对话输入框中；修改批注后可显式更新。"
+        }
+      }
+    },
+    {
+      "name": "已移出的批注重新纳入后：输入框暂不变，主按钮再次要求显式更新",
+      "pass": true,
+      "detail": {
+        "chat": "《季度增长复盘》要调整这 1 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。",
+        "primary": {
+          "label": "更新到对话",
+          "disabled": false,
+          "box": {
+            "left": 1336.5,
+            "top": 1011.5,
+            "right": 1427,
+            "bottom": 1041.5,
+            "width": 90.5,
+            "height": 30
+          },
+          "bg": "rgb(122, 170, 255)",
+          "color": "rgb(13, 19, 29)",
+          "fontSize": "12.5px",
+          "title": "把修改原地更新到对话输入框，不会自动发送。"
+        },
+        "status": "1 条修改待更新 · 输入框尚未改动"
+      }
+    },
+    {
+      "name": "重新纳入并更新后恢复原来的 2 条批次，不产生重复标题，仍不自动发送",
+      "pass": true,
+      "detail": {
+        "chat": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "batch": {
+          "message": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+          "noteIds": [
+            "n1",
+            "n2"
+          ],
+          "frozen": false
+        },
+        "notes": [
+          {
+            "id": "n1",
+            "included": true,
+            "status": "inserted",
+            "dirty": false
+          },
+          {
+            "id": "n2",
+            "included": true,
+            "status": "inserted",
+            "dirty": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "删除在次级菜单中可用：删去 n1 后只剩一条完整气泡，状态与连线同步，输入框不变",
+      "pass": true,
+      "detail": {
+        "cards": [
+          "n2"
+        ],
+        "connectors": 1,
+        "status": "1 条批注 · 待添加到对话",
+        "chat": ""
+      }
+    },
+    {
+      "name": "点击 SVG 连线命中区可选中对应批注：n2 气泡与锚点同步高亮",
+      "pass": true,
+      "detail": {
+        "hitPoint": {
+          "x": 1115.4208679199219,
+          "y": 362.890625,
+          "topTag": "path",
+          "topHit": "n2"
+        },
+        "selectedId": "n2",
+        "n2Selected": true,
+        "cta": true
+      }
+    },
+    {
+      "name": "切换为 10 条批注：默认「联动双窗」，10 张完整气泡全部保留，编号索引 10 条且选中态只落在 n1",
+      "pass": true,
+      "detail": {
+        "cards": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6",
+          "n7",
+          "n8",
+          "n9",
+          "n10"
+        ],
+        "chips": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6",
+          "n7",
+          "n8",
+          "n9",
+          "n10"
+        ],
+        "selected": "n1",
+        "selectedChips": [
+          "n1"
+        ],
+        "pressedChips": [
+          "n1"
+        ],
+        "selectedAnchors": [
+          "headline"
+        ],
+        "connectorIds": [
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6",
+          "n7",
+          "n8",
+          "n9",
+          "n10",
+          "n1"
+        ],
+        "connectors": 10,
+        "hits": 10,
+        "layout": [
+          "linked"
+        ],
+        "groupHidden": false,
+        "artifactExtraHidden": false,
+        "density": [
+          "crowd"
+        ],
+        "multiLayout": "linked",
+        "primary": "添加到对话",
+        "status": "第 1/10 条 · 10 条批注 · 待添加到对话"
+      }
+    },
+    {
+      "name": "联动双窗：整页不再被批注撑高；正文与批注等高并排、各自内部滚动；索引吸顶、卡片顺序排布且不越出右栏",
+      "pass": true,
+      "detail": {
+        "body": {
+          "box": {
+            "left": 801,
+            "top": 132,
+            "right": 1440,
+            "bottom": 1004,
+            "width": 639,
+            "height": 872
+          },
+          "clientHeight": 872,
+          "scrollHeight": 872,
+          "clientWidth": 639,
+          "scrollWidth": 639,
+          "scrollTop": 0,
+          "overflowY": "hidden",
+          "overflowX": "hidden",
+          "layerHeight": 872
+        },
+        "doc": {
+          "left": 801,
+          "top": 132,
+          "right": 1208,
+          "bottom": 1004,
+          "width": 407,
+          "height": 872
+        },
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 232,
+          "height": 872
+        },
+        "pane": {
+          "box": {
+            "left": 800,
+            "top": 48,
+            "right": 1440,
+            "bottom": 1048,
+            "width": 640,
+            "height": 1000
+          },
+          "chatBox": {
+            "left": 248,
+            "top": 48,
+            "right": 800,
+            "bottom": 1048,
+            "width": 552,
+            "height": 1000
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "none",
+          "narrowHeadBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "docOverflowY": "auto",
+          "railOverflowY": "auto",
+          "railPosition": "sticky",
+          "railTop": 132,
+          "railHeight": 872,
+          "railScrollHeight": 1572,
+          "railMode": "linked",
+          "indexBox": {
+            "left": 1209,
+            "top": 132,
+            "right": 1440,
+            "bottom": 258.63,
+            "width": 231,
+            "height": 126.63
+          },
+          "docScrollTop": 0,
+          "docClientHeight": 872,
+          "docScrollHeight": 872,
+          "railScrollTop": 0
+        },
+        "index": {
+          "left": 1209,
+          "top": 132,
+          "right": 1440,
+          "bottom": 258.63,
+          "width": 231,
+          "height": 126.63
+        },
+        "cardBoxes": [
+          {
+            "id": "n1",
+            "top": 268.63,
+            "bottom": 426.81
+          },
+          {
+            "id": "n2",
+            "top": 436.81,
+            "bottom": 595
+          },
+          {
+            "id": "n3",
+            "top": 605,
+            "bottom": 742.14
+          },
+          {
+            "id": "n4",
+            "top": 752.14,
+            "bottom": 868.23
+          },
+          {
+            "id": "n5",
+            "top": 878.23,
+            "bottom": 1015.38
+          },
+          {
+            "id": "n6",
+            "top": 1025.38,
+            "bottom": 1141.47
+          },
+          {
+            "id": "n7",
+            "top": 1151.47,
+            "bottom": 1267.56
+          },
+          {
+            "id": "n8",
+            "top": 1277.56,
+            "bottom": 1393.66
+          },
+          {
+            "id": "n9",
+            "top": 1403.66,
+            "bottom": 1540.8
+          },
+          {
+            "id": "n10",
+            "top": 1550.8,
+            "bottom": 1687.94
+          }
+        ],
+        "cardWidths": [
+          {
+            "id": "n1",
+            "left": 1219,
+            "right": 1430
+          },
+          {
+            "id": "n2",
+            "left": 1219,
+            "right": 1430
+          },
+          {
+            "id": "n3",
+            "left": 1219,
+            "right": 1430
+          },
+          {
+            "id": "n4",
+            "left": 1219,
+            "right": 1430
+          },
+          {
+            "id": "n5",
+            "left": 1219,
+            "right": 1430
+          },
+          {
+            "id": "n6",
+            "left": 1219,
+            "right": 1430
+          },
+          {
+            "id": "n7",
+            "left": 1219,
+            "right": 1430
+          },
+          {
+            "id": "n8",
+            "left": 1219,
+            "right": 1430
+          },
+          {
+            "id": "n9",
+            "left": 1219,
+            "right": 1430
+          },
+          {
+            "id": "n10",
+            "left": 1219,
+            "right": 1430
+          }
+        ],
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "联动双窗连线层级：仅当前 n1 加粗高亮；可见的其余线更细更低对比，任一端离屏的未选线暂时隐藏但路径仍保留",
+      "pass": true,
+      "detail": {
+        "selected": {
+          "id": "n1",
+          "cls": "connector-path is-selected",
+          "startX": 147.953125,
+          "startY": 115.546875,
+          "endX": 418,
+          "endY": 156.625,
+          "stroke": "rgb(165, 200, 255)",
+          "strokeWidth": "2.6px",
+          "dash": "none",
+          "opacity": "1"
+        },
+        "muted": [
+          {
+            "id": "n2",
+            "width": "1px",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n3",
+            "width": "1px",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n4",
+            "width": "1px",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n5",
+            "width": "1px",
+            "opacity": "0.32"
+          }
+        ],
+        "offscreen": [
+          {
+            "id": "n6",
+            "opacity": "0"
+          },
+          {
+            "id": "n7",
+            "opacity": "0"
+          },
+          {
+            "id": "n8",
+            "opacity": "0"
+          },
+          {
+            "id": "n9",
+            "opacity": "0"
+          },
+          {
+            "id": "n10",
+            "opacity": "0"
+          }
+        ]
+      }
+    },
+    {
+      "name": "联动双窗点索引第 10 条：10 张卡片与 10 条连线仍全部保留；仅把 n10 卡片滚到吸顶索引下方，同时把页脚锚点带回正文视窗",
+      "pass": true,
+      "detail": {
+        "selectedId": "n10",
+        "cardCount": 10,
+        "n10Card": {
+          "left": 1219,
+          "top": 858.8,
+          "right": 1430,
+          "bottom": 995.94,
+          "width": 211,
+          "height": 137.14
+        },
+        "index": {
+          "left": 1209,
+          "top": 132,
+          "right": 1440,
+          "bottom": 258.63,
+          "width": 231,
+          "height": 126.63
+        },
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 232,
+          "height": 872
+        },
+        "railScrollTop": 692,
+        "docScrollTop": 0,
+        "footnote": {
+          "left": 831,
+          "top": 925.36,
+          "right": 1020,
+          "bottom": 940.36,
+          "width": 189,
+          "height": 15
+        },
+        "doc": {
+          "left": 801,
+          "top": 132,
+          "right": 1208,
+          "bottom": 1004,
+          "width": 407,
+          "height": 872
+        },
+        "chipsSelected": [
+          "n10"
+        ],
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "联动双窗第 10 条次级菜单完整可见：菜单不被右栏滚动容器裁切，必要时向上翻转",
+      "pass": true,
+      "detail": {
+        "menuBox": {
+          "left": 1268,
+          "top": 837.94,
+          "right": 1422,
+          "bottom": 951.94,
+          "width": 154,
+          "height": 114
+        },
+        "moreBox": {
+          "left": 1389,
+          "top": 956.94,
+          "right": 1422,
+          "bottom": 981.94,
+          "width": 33,
+          "height": 25
+        },
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 232,
+          "height": 872
+        },
+        "body": {
+          "left": 801,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 639,
+          "height": 872
+        },
+        "inner": [
+          1440,
+          1048
+        ],
+        "open": true,
+        "expanded": "true"
+      }
+    },
+    {
+      "name": "联动双窗把第 10 条移出本批：10 张卡片与 10 条连线全部保留，n10 仍选中，卡片/锚点/连线转为弱化态",
+      "pass": true,
+      "detail": {
+        "selectedId": "n10",
+        "card": {
+          "id": "n10",
+          "noteId": "n10",
+          "composer": false,
+          "number": "10",
+          "status": "不纳入本批",
+          "selected": true,
+          "included": "false",
+          "comment": "把“不承诺”改成“以下为方法建议，收入结果另行评估”，语气更专业。",
+          "contentLength": 33,
+          "value": null,
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "actions": [
+            "note-menu",
+            "toggle-included",
+            "edit-note",
+            "delete-note"
+          ],
+          "menuItems": [
+            {
+              "action": "toggle-included",
+              "text": "纳入本批"
+            },
+            {
+              "action": "edit-note",
+              "text": "编辑"
+            },
+            {
+              "action": "delete-note",
+              "text": "删除"
+            }
+          ],
+          "menuOpen": false,
+          "menuBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "moreBox": {
+            "left": 1389,
+            "top": 956.94,
+            "right": 1422,
+            "bottom": 981.94,
+            "width": 33,
+            "height": 25
+          },
+          "moreExpanded": "false",
+          "moreLabel": "更多操作：批注 10",
+          "box": {
+            "left": 1219,
+            "top": 850.8,
+            "right": 1430,
+            "bottom": 987.94,
+            "width": 211,
+            "height": 137.14
+          },
+          "contentBox": {
+            "left": 1231,
+            "top": 887.8,
+            "right": 1418,
+            "bottom": 950.94,
+            "width": 187,
+            "height": 63.14
+          },
+          "clipped": false,
+          "overflow": "visible",
+          "textOverflow": "clip",
+          "whiteSpace": "pre-wrap",
+          "fontSize": "13px",
+          "lineHeight": "21.06px",
+          "color": "rgb(155, 155, 162)",
+          "background": "rgb(30, 47, 75)",
+          "borderColor": "rgb(167, 200, 255)",
+          "borderStyle": "dashed",
+          "boxShadow": "rgb(167, 200, 255) 0px 0px 0px 2px, rgba(122, 170, 255, 0.42) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(167, 200, 255) 4px 0px 0px 0px inset"
+        },
+        "selectedAnchors": [
+          "footnote"
+        ],
+        "connectors": [
+          {
+            "id": "n1",
+            "cls": "connector-path is-offscreen",
+            "startX": 147.953125,
+            "startY": 115.546875,
+            "endX": 418,
+            "endY": -543.375,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1.25px",
+            "dash": "none",
+            "opacity": "0"
+          },
+          {
+            "id": "n2",
+            "cls": "connector-path is-offscreen",
+            "startX": 166.5,
+            "startY": 230.890625,
+            "endX": 418,
+            "endY": -375.1875,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1.25px",
+            "dash": "none",
+            "opacity": "0"
+          },
+          {
+            "id": "n3",
+            "cls": "connector-path is-offscreen",
+            "startX": 381,
+            "startY": 330.578125,
+            "endX": 418,
+            "endY": -207,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1.25px",
+            "dash": "none",
+            "opacity": "0"
+          },
+          {
+            "id": "n4",
+            "cls": "connector-path",
+            "startX": 371.171875,
+            "startY": 514.5625,
+            "endX": 418,
+            "endY": -59.859375,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n5",
+            "cls": "connector-path",
+            "startX": 205,
+            "startY": 550.109375,
+            "endX": 418,
+            "endY": 66.234375,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n6",
+            "cls": "connector-path",
+            "startX": 243.234375,
+            "startY": 610.359375,
+            "endX": 418,
+            "endY": 213.375,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n7",
+            "cls": "connector-path",
+            "startX": 240,
+            "startY": 641.109375,
+            "endX": 418,
+            "endY": 339.46875,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n8",
+            "cls": "connector-path",
+            "startX": 266,
+            "startY": 671.859375,
+            "endX": 418,
+            "endY": 465.5625,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n9",
+            "cls": "connector-path",
+            "startX": 301,
+            "startY": 748.609375,
+            "endX": 418,
+            "endY": 591.65625,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n10",
+            "cls": "connector-path is-selected is-excluded",
+            "startX": 223,
+            "startY": 800.859375,
+            "endX": 418,
+            "endY": 738.796875,
+            "stroke": "rgb(165, 200, 255)",
+            "strokeWidth": "2.6px",
+            "dash": "1px, 4px",
+            "opacity": "0.55"
+          }
+        ],
+        "primary": {
+          "label": "添加到对话",
+          "disabled": false,
+          "box": {
+            "left": 1336.5,
+            "top": 1011.5,
+            "right": 1427,
+            "bottom": 1041.5,
+            "width": 90.5,
+            "height": 30
+          },
+          "bg": "rgb(122, 170, 255)",
+          "color": "rgb(13, 19, 29)",
+          "fontSize": "12.5px",
+          "title": "只把目标与批注写入对话输入框，不会自动发送。"
+        },
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "联动双窗重新纳入第 10 条：卡片、锚点与连线恢复实线，当前选择与 10 张卡片不变",
+      "pass": true,
+      "detail": {
+        "card": {
+          "id": "n10",
+          "noteId": "n10",
+          "composer": false,
+          "number": "10",
+          "status": "待添加",
+          "selected": true,
+          "included": "true",
+          "comment": "把“不承诺”改成“以下为方法建议，收入结果另行评估”，语气更专业。",
+          "contentLength": 33,
+          "value": null,
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "actions": [
+            "note-menu",
+            "toggle-included",
+            "edit-note",
+            "delete-note"
+          ],
+          "menuItems": [
+            {
+              "action": "toggle-included",
+              "text": "不纳入本批"
+            },
+            {
+              "action": "edit-note",
+              "text": "编辑"
+            },
+            {
+              "action": "delete-note",
+              "text": "删除"
+            }
+          ],
+          "menuOpen": false,
+          "menuBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "moreBox": {
+            "left": 1389,
+            "top": 956.94,
+            "right": 1422,
+            "bottom": 981.94,
+            "width": 33,
+            "height": 25
+          },
+          "moreExpanded": "false",
+          "moreLabel": "更多操作：批注 10",
+          "box": {
+            "left": 1219,
+            "top": 850.8,
+            "right": 1430,
+            "bottom": 987.94,
+            "width": 211,
+            "height": 137.14
+          },
+          "contentBox": {
+            "left": 1231,
+            "top": 887.8,
+            "right": 1418,
+            "bottom": 950.94,
+            "width": 187,
+            "height": 63.14
+          },
+          "clipped": false,
+          "overflow": "visible",
+          "textOverflow": "clip",
+          "whiteSpace": "pre-wrap",
+          "fontSize": "13px",
+          "lineHeight": "21.06px",
+          "color": "rgb(243, 243, 244)",
+          "background": "rgb(30, 47, 75)",
+          "borderColor": "rgb(167, 200, 255)",
+          "borderStyle": "solid",
+          "boxShadow": "rgb(167, 200, 255) 0px 0px 0px 2px, rgba(122, 170, 255, 0.42) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(167, 200, 255) 4px 0px 0px 0px inset"
+        },
+        "selectedId": "n10",
+        "connectors": [
+          {
+            "id": "n1",
+            "cls": "connector-path is-offscreen",
+            "startX": 147.953125,
+            "startY": 115.546875,
+            "endX": 418,
+            "endY": -543.375,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1.25px",
+            "dash": "none",
+            "opacity": "0"
+          },
+          {
+            "id": "n2",
+            "cls": "connector-path is-offscreen",
+            "startX": 166.5,
+            "startY": 230.890625,
+            "endX": 418,
+            "endY": -375.1875,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1.25px",
+            "dash": "none",
+            "opacity": "0"
+          },
+          {
+            "id": "n3",
+            "cls": "connector-path is-offscreen",
+            "startX": 381,
+            "startY": 330.578125,
+            "endX": 418,
+            "endY": -207,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1.25px",
+            "dash": "none",
+            "opacity": "0"
+          },
+          {
+            "id": "n4",
+            "cls": "connector-path",
+            "startX": 371.171875,
+            "startY": 514.5625,
+            "endX": 418,
+            "endY": -59.859375,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n5",
+            "cls": "connector-path",
+            "startX": 205,
+            "startY": 550.109375,
+            "endX": 418,
+            "endY": 66.234375,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n6",
+            "cls": "connector-path",
+            "startX": 243.234375,
+            "startY": 610.359375,
+            "endX": 418,
+            "endY": 213.375,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n7",
+            "cls": "connector-path",
+            "startX": 240,
+            "startY": 641.109375,
+            "endX": 418,
+            "endY": 339.46875,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n8",
+            "cls": "connector-path",
+            "startX": 266,
+            "startY": 671.859375,
+            "endX": 418,
+            "endY": 465.5625,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n9",
+            "cls": "connector-path",
+            "startX": 301,
+            "startY": 748.609375,
+            "endX": 418,
+            "endY": 591.65625,
+            "stroke": "rgba(122, 170, 255, 0.58)",
+            "strokeWidth": "1px",
+            "dash": "none",
+            "opacity": "0.32"
+          },
+          {
+            "id": "n10",
+            "cls": "connector-path is-selected",
+            "startX": 223,
+            "startY": 800.859375,
+            "endX": 418,
+            "endY": 738.796875,
+            "stroke": "rgb(165, 200, 255)",
+            "strokeWidth": "2.6px",
+            "dash": "none",
+            "opacity": "1"
+          }
+        ],
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "联动双窗点右栏第 7 张卡片：正文定位到 step2 锚点并高亮，卡片保持选中、n7 连线加粗，其余 9 张卡片不消失",
+      "pass": true,
+      "detail": {
+        "selectedId": "n7",
+        "n7Card": {
+          "left": 1219,
+          "top": 509.47,
+          "right": 1430,
+          "bottom": 625.56,
+          "width": 211,
+          "height": 116.09
+        },
+        "index": {
+          "left": 1209,
+          "top": 132,
+          "right": 1440,
+          "bottom": 258.63,
+          "width": 231,
+          "height": 126.63
+        },
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 232,
+          "height": 872
+        },
+        "docBeforeCardClick": 0,
+        "docScrollTop": 0,
+        "step2": {
+          "left": 853,
+          "top": 764.11,
+          "right": 1037,
+          "bottom": 782.11,
+          "width": 184,
+          "height": 18
+        },
+        "doc": {
+          "left": 801,
+          "top": 132,
+          "right": 1208,
+          "bottom": 1004,
+          "width": 407,
+          "height": 872
+        },
+        "chipsSelected": [
+          "n7"
+        ],
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "联动双窗就地编辑第 7 条：卡片内出现带原批注全文的输入框，其余 9 张卡片与索引不消失",
+      "pass": true,
+      "detail": {
+        "selectedId": "n7",
+        "cards": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6",
+          "n7",
+          "n8",
+          "n9",
+          "n10"
+        ],
+        "n7": {
+          "box": {
+            "left": 1219,
+            "top": 470.47,
+            "right": 1430,
+            "bottom": 646.66,
+            "width": 211,
+            "height": 176.19
+          },
+          "value": "“客户名单”由谁维护、多久更新一次？写成具体动作更好执行。",
+          "ariaInvalid": "false"
+        },
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 232,
+          "height": 872
+        },
+        "connectors": 10,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "联动双窗保存编辑：n7 正文就地更新、仍选中，10 张卡片与 10 条编号/连线全部保留，连线仍对齐",
+      "pass": true,
+      "detail": {
+        "selectedId": "n7",
+        "note": {
+          "id": "n7",
+          "number": 7,
+          "target": "step2",
+          "status": "draft",
+          "dirty": false,
+          "included": true,
+          "comment": "“客户名单”由谁维护、多久更新一次？写成具体动作更好执行。（联动编辑）"
+        },
+        "card": {
+          "id": "n7",
+          "noteId": "n7",
+          "composer": false,
+          "number": "7",
+          "status": "待添加",
+          "selected": true,
+          "included": "true",
+          "comment": "“客户名单”由谁维护、多久更新一次？写成具体动作更好执行。（联动编辑）",
+          "contentLength": 35,
+          "value": null,
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "actions": [
+            "note-menu",
+            "toggle-included",
+            "edit-note",
+            "delete-note"
+          ],
+          "menuItems": [
+            {
+              "action": "toggle-included",
+              "text": "不纳入本批"
+            },
+            {
+              "action": "edit-note",
+              "text": "编辑"
+            },
+            {
+              "action": "delete-note",
+              "text": "删除"
+            }
+          ],
+          "menuOpen": false,
+          "menuBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "moreBox": {
+            "left": 1389,
+            "top": 536.61,
+            "right": 1422,
+            "bottom": 561.61,
+            "width": 33,
+            "height": 25
+          },
+          "moreExpanded": "false",
+          "moreLabel": "更多操作：批注 7",
+          "box": {
+            "left": 1219,
+            "top": 430.47,
+            "right": 1430,
+            "bottom": 567.61,
+            "width": 211,
+            "height": 137.14
+          },
+          "contentBox": {
+            "left": 1231,
+            "top": 467.47,
+            "right": 1418,
+            "bottom": 530.61,
+            "width": 187,
+            "height": 63.14
+          },
+          "clipped": false,
+          "overflow": "visible",
+          "textOverflow": "clip",
+          "whiteSpace": "pre-wrap",
+          "fontSize": "13px",
+          "lineHeight": "21.06px",
+          "color": "rgb(243, 243, 244)",
+          "background": "rgb(30, 47, 75)",
+          "borderColor": "rgb(167, 200, 255)",
+          "borderStyle": "solid",
+          "boxShadow": "rgb(167, 200, 255) 0px 0px 0px 2px, rgba(122, 170, 255, 0.42) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(167, 200, 255) 4px 0px 0px 0px inset"
+        },
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 232,
+          "height": 872
+        },
+        "connectors": 10,
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "联动双窗点正文 risk 锚点：右栏定位到 n9 卡片并高亮，锚点与选中连线同步，卡片总数仍为 10、连线仍为 10",
+      "pass": true,
+      "detail": {
+        "selectedId": "n9",
+        "n9Card": {
+          "left": 1219,
+          "top": 703.7,
+          "right": 1430,
+          "bottom": 840.84,
+          "width": 211,
+          "height": 137.14
+        },
+        "index": {
+          "left": 1209,
+          "top": 132,
+          "right": 1440,
+          "bottom": 258.63,
+          "width": 231,
+          "height": 126.63
+        },
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 232,
+          "height": 872
+        },
+        "risk": {
+          "left": 849,
+          "top": 871.61,
+          "right": 1098,
+          "bottom": 889.61,
+          "width": 249,
+          "height": 18
+        },
+        "doc": {
+          "left": 801,
+          "top": 132,
+          "right": 1208,
+          "bottom": 1004,
+          "width": 407,
+          "height": 872
+        },
+        "docScrollTop": 0,
+        "chipsSelected": [
+          "n9"
+        ],
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "切到「索引聚焦」：10 条批注只完整展开当前 n9，其余只留编号；正文单栏滚动、右栏固定为正文视口高度",
+      "pass": true,
+      "detail": {
+        "cards": [
+          "n9"
+        ],
+        "chips": 10,
+        "selected": "n9",
+        "layout": [
+          "focus"
+        ],
+        "body": {
+          "box": {
+            "left": 801,
+            "top": 132,
+            "right": 1440,
+            "bottom": 1004,
+            "width": 639,
+            "height": 872
+          },
+          "clientHeight": 872,
+          "scrollHeight": 872,
+          "clientWidth": 639,
+          "scrollWidth": 639,
+          "scrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "hidden",
+          "layerHeight": 872
+        },
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 232,
+          "height": 872
+        },
+        "pane": {
+          "box": {
+            "left": 800,
+            "top": 48,
+            "right": 1440,
+            "bottom": 1048,
+            "width": 640,
+            "height": 1000
+          },
+          "chatBox": {
+            "left": 248,
+            "top": 48,
+            "right": 800,
+            "bottom": 1048,
+            "width": 552,
+            "height": 1000
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "none",
+          "narrowHeadBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "docOverflowY": "visible",
+          "railOverflowY": "auto",
+          "railPosition": "sticky",
+          "railTop": 132,
+          "railHeight": 872,
+          "railScrollHeight": 872,
+          "railMode": "focus",
+          "indexBox": {
+            "left": 1219,
+            "top": 144,
+            "right": 1430,
+            "bottom": 251.63,
+            "width": 211,
+            "height": 107.63
+          },
+          "docScrollTop": 0,
+          "docClientHeight": 872,
+          "docScrollHeight": 872,
+          "railScrollTop": 0
+        },
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "索引聚焦点第 10 条：当前完整气泡、锚点高亮与唯一连线一起切到第 10 条，其余 9 条只留编号不丢批注",
+      "pass": true,
+      "detail": {
+        "selectedId": "n10",
+        "cards": [
+          "n10"
+        ],
+        "chips": [
+          {
+            "id": "n1",
+            "selected": false
+          },
+          {
+            "id": "n2",
+            "selected": false
+          },
+          {
+            "id": "n3",
+            "selected": false
+          },
+          {
+            "id": "n4",
+            "selected": false
+          },
+          {
+            "id": "n5",
+            "selected": false
+          },
+          {
+            "id": "n6",
+            "selected": false
+          },
+          {
+            "id": "n7",
+            "selected": false
+          },
+          {
+            "id": "n8",
+            "selected": false
+          },
+          {
+            "id": "n9",
+            "selected": false
+          },
+          {
+            "id": "n10",
+            "selected": true
+          }
+        ],
+        "selectedAnchors": [
+          "footnote"
+        ],
+        "connectors": [
+          "n10"
+        ],
+        "body": {
+          "box": {
+            "left": 801,
+            "top": 132,
+            "right": 1440,
+            "bottom": 1004,
+            "width": 639,
+            "height": 872
+          },
+          "clientHeight": 872,
+          "scrollHeight": 872,
+          "clientWidth": 639,
+          "scrollWidth": 639,
+          "scrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "hidden",
+          "layerHeight": 872
+        },
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "索引聚焦下第 10 条的次级菜单仍完整可见，必要时自动向上翻转而不是被滚动容器裁掉",
+      "pass": true,
+      "detail": {
+        "menuBox": {
+          "left": 1268,
+          "top": 397.77,
+          "right": 1422,
+          "bottom": 511.77,
+          "width": 154,
+          "height": 114
+        },
+        "moreBox": {
+          "left": 1389,
+          "top": 367.77,
+          "right": 1422,
+          "bottom": 392.77,
+          "width": 33,
+          "height": 25
+        },
+        "body": {
+          "left": 801,
+          "top": 132,
+          "right": 1440,
+          "bottom": 1004,
+          "width": 639,
+          "height": 872
+        },
+        "inner": [
+          1440,
+          1048
+        ],
+        "open": true
+      }
+    },
+    {
+      "name": "索引聚焦下把第 10 条移出本批：仍选中并完整显示 n10，锚点与唯一连线转为弱化虚线",
+      "pass": true,
+      "detail": {
+        "selectedId": "n10",
+        "card": {
+          "id": "n10",
+          "noteId": "n10",
+          "composer": false,
+          "number": "10",
+          "status": "不纳入本批",
+          "selected": true,
+          "included": "false",
+          "comment": "把“不承诺”改成“以下为方法建议，收入结果另行评估”，语气更专业。",
+          "contentLength": 33,
+          "value": null,
+          "error": "",
+          "errorRole": null,
+          "ariaInvalid": null,
+          "actions": [
+            "note-menu",
+            "toggle-included",
+            "edit-note",
+            "delete-note"
+          ],
+          "menuItems": [
+            {
+              "action": "toggle-included",
+              "text": "纳入本批"
+            },
+            {
+              "action": "edit-note",
+              "text": "编辑"
+            },
+            {
+              "action": "delete-note",
+              "text": "删除"
+            }
+          ],
+          "menuOpen": false,
+          "menuBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "moreBox": {
+            "left": 1389,
+            "top": 367.77,
+            "right": 1422,
+            "bottom": 392.77,
+            "width": 33,
+            "height": 25
+          },
+          "moreExpanded": "false",
+          "moreLabel": "更多操作：批注 10",
+          "box": {
+            "left": 1219,
+            "top": 261.63,
+            "right": 1430,
+            "bottom": 398.77,
+            "width": 211,
+            "height": 137.14
+          },
+          "contentBox": {
+            "left": 1231,
+            "top": 298.63,
+            "right": 1418,
+            "bottom": 361.77,
+            "width": 187,
+            "height": 63.14
+          },
+          "clipped": false,
+          "overflow": "visible",
+          "textOverflow": "clip",
+          "whiteSpace": "pre-wrap",
+          "fontSize": "13px",
+          "lineHeight": "21.06px",
+          "color": "rgb(155, 155, 162)",
+          "background": "rgb(30, 47, 75)",
+          "borderColor": "rgb(167, 200, 255)",
+          "borderStyle": "dashed",
+          "boxShadow": "rgb(167, 200, 255) 0px 0px 0px 2px, rgba(122, 170, 255, 0.42) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(167, 200, 255) 4px 0px 0px 0px inset"
+        },
+        "connectors": [
+          {
+            "id": "n10",
+            "cls": "connector-path is-selected is-excluded",
+            "startX": 223,
+            "startY": 800.859375,
+            "endX": 418,
+            "endY": 149.625,
+            "stroke": "rgb(165, 200, 255)",
+            "strokeWidth": "1.9px",
+            "dash": "1px, 4px",
+            "opacity": "0.78"
+          }
+        ],
+        "aligned": true,
+        "status": "第 10/10 条 · 9 条批注 · 待添加到对话"
+      }
+    },
+    {
+      "name": "重新纳入第 10 条：当前气泡与连线恢复实线，主按钮回到待添加",
+      "pass": true,
+      "detail": {
+        "note": {
+          "id": "n10",
+          "number": 10,
+          "target": "footnote",
+          "status": "draft",
+          "dirty": false,
+          "included": true,
+          "comment": "把“不承诺”改成“以下为方法建议，收入结果另行评估”，语气更专业。"
+        },
+        "status": "第 10/10 条 · 10 条批注 · 待添加到对话",
+        "connectors": [
+          {
+            "id": "n10",
+            "cls": "connector-path is-selected",
+            "startX": 223,
+            "startY": 800.859375,
+            "endX": 418,
+            "endY": 149.625,
+            "stroke": "rgb(165, 200, 255)",
+            "strokeWidth": "1.9px",
+            "dash": "none",
+            "opacity": "0.78"
+          }
+        ]
+      }
+    },
+    {
+      "name": "正文变矮后聚焦栏仍不撑高页面：右栏与正文视口同高，索引和当前气泡完整留在栏内，只有正文产生滚动",
+      "pass": true,
+      "detail": {
+        "body": {
+          "left": 801,
+          "top": 132,
+          "right": 1440,
+          "bottom": 724,
+          "width": 639,
+          "height": 592
+        },
+        "workbenchBody": {
+          "box": {
+            "left": 801,
+            "top": 132,
+            "right": 1440,
+            "bottom": 724,
+            "width": 639,
+            "height": 592
+          },
+          "clientHeight": 592,
+          "scrollHeight": 843,
+          "clientWidth": 639,
+          "scrollWidth": 639,
+          "scrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "hidden",
+          "layerHeight": 843
+        },
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 724,
+          "width": 232,
+          "height": 592
+        },
+        "pane": {
+          "box": {
+            "left": 800,
+            "top": 48,
+            "right": 1440,
+            "bottom": 768,
+            "width": 640,
+            "height": 720
+          },
+          "chatBox": {
+            "left": 248,
+            "top": 48,
+            "right": 800,
+            "bottom": 768,
+            "width": 552,
+            "height": 720
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "none",
+          "narrowHeadBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "docOverflowY": "visible",
+          "railOverflowY": "auto",
+          "railPosition": "sticky",
+          "railTop": 132,
+          "railHeight": 592,
+          "railScrollHeight": 592,
+          "railMode": "focus",
+          "indexBox": {
+            "left": 1219,
+            "top": 144,
+            "right": 1430,
+            "bottom": 251.63,
+            "width": 211,
+            "height": 107.63
+          },
+          "docScrollTop": 0,
+          "docClientHeight": 592,
+          "docScrollHeight": 843,
+          "railScrollTop": 0
+        },
+        "card": {
+          "left": 1219,
+          "top": 261.63,
+          "right": 1430,
+          "bottom": 398.77,
+          "width": 211,
+          "height": 137.14
+        },
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "短视口把正文滚到底：右栏固定在视口顶部不离开视野，第 10 条气泡、索引和连线仍完整贴合",
+      "pass": true,
+      "detail": {
+        "max": 251,
+        "scrollTop": 251,
+        "body": {
+          "left": 801,
+          "top": 132,
+          "right": 1440,
+          "bottom": 724,
+          "width": 639,
+          "height": 592
+        },
+        "rail": {
+          "left": 1208,
+          "top": 132,
+          "right": 1440,
+          "bottom": 724,
+          "width": 232,
+          "height": 592
+        },
+        "pane": {
+          "box": {
+            "left": 800,
+            "top": 48,
+            "right": 1440,
+            "bottom": 768,
+            "width": 640,
+            "height": 720
+          },
+          "chatBox": {
+            "left": 248,
+            "top": 48,
+            "right": 800,
+            "bottom": 768,
+            "width": 552,
+            "height": 720
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "none",
+          "narrowHeadBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "docOverflowY": "visible",
+          "railOverflowY": "auto",
+          "railPosition": "sticky",
+          "railTop": 132,
+          "railHeight": 592,
+          "railScrollHeight": 592,
+          "railMode": "focus",
+          "indexBox": {
+            "left": 1219,
+            "top": 144,
+            "right": 1430,
+            "bottom": 251.63,
+            "width": 211,
+            "height": 107.63
+          },
+          "docScrollTop": 0,
+          "docClientHeight": 592,
+          "docScrollHeight": 843,
+          "railScrollTop": 0
+        },
+        "card": {
+          "left": 1219,
+          "top": 261.63,
+          "right": 1430,
+          "bottom": 398.77,
+          "width": 211,
+          "height": 137.14
+        },
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "索引聚焦下在正文底部点第 1 条：正文自动带回标题锚点，当前气泡切回 n1，索引仍固定在视口内",
+      "pass": true,
+      "detail": {
+        "selectedId": "n1",
+        "scrollTop": 0,
+        "max": 251,
+        "card": {
+          "left": 1219,
+          "top": 261.63,
+          "right": 1430,
+          "bottom": 419.81,
+          "width": 211,
+          "height": 158.19
+        },
+        "selectedAnchors": [
+          "headline"
+        ],
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "切回联动双窗：n1 仍选中，10 张卡片、10 个编号与 10 条连线全部恢复，正文与右栏各自滚动",
+      "pass": true,
+      "detail": {
+        "layout": [
+          "linked"
+        ],
+        "cards": 10,
+        "chips": 10,
+        "connectors": 10,
+        "pane": {
+          "box": {
+            "left": 800,
+            "top": 48,
+            "right": 1440,
+            "bottom": 768,
+            "width": 640,
+            "height": 720
+          },
+          "chatBox": {
+            "left": 248,
+            "top": 48,
+            "right": 800,
+            "bottom": 768,
+            "width": 552,
+            "height": 720
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "none",
+          "narrowHeadBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "docOverflowY": "auto",
+          "railOverflowY": "auto",
+          "railPosition": "sticky",
+          "railTop": 132,
+          "railHeight": 592,
+          "railScrollHeight": 1593,
+          "railMode": "linked",
+          "indexBox": {
+            "left": 1209,
+            "top": 132,
+            "right": 1440,
+            "bottom": 258.63,
+            "width": 231,
+            "height": 126.63
+          },
+          "docScrollTop": 0,
+          "docClientHeight": 592,
+          "docScrollHeight": 843,
+          "railScrollTop": 0
+        },
+        "body": {
+          "box": {
+            "left": 801,
+            "top": 132,
+            "right": 1440,
+            "bottom": 724,
+            "width": 639,
+            "height": 592
+          },
+          "clientHeight": 592,
+          "scrollHeight": 592,
+          "clientWidth": 639,
+          "scrollWidth": 639,
+          "scrollTop": 0,
+          "overflowY": "hidden",
+          "overflowX": "hidden",
+          "layerHeight": 592
+        },
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "联动双窗短视口点右栏第 7 张卡片：正文自动滚到 step2 锚点，n7 卡片留在吸顶索引下方，10 条连线随两端重算",
+      "pass": true,
+      "detail": {
+        "docBeforeLinkedCard": 0,
+        "docScrollTop": 78,
+        "step2": {
+          "left": 853,
+          "top": 678.11,
+          "right": 1037,
+          "bottom": 696.11,
+          "width": 184,
+          "height": 18
+        },
+        "doc": {
+          "left": 801,
+          "top": 124,
+          "right": 1208,
+          "bottom": 716,
+          "width": 407,
+          "height": 592
+        },
+        "n7": {
+          "left": 1219,
+          "top": 351.47,
+          "right": 1430,
+          "bottom": 488.61,
+          "width": 211,
+          "height": 137.14
+        },
+        "index": {
+          "left": 1209,
+          "top": 124,
+          "right": 1440,
+          "bottom": 250.63,
+          "width": 231,
+          "height": 126.63
+        },
+        "rail": {
+          "left": 1208,
+          "top": 124,
+          "right": 1440,
+          "bottom": 716,
+          "width": 232,
+          "height": 592
+        },
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "阈值边界 4 条：不进入多批注布局，回到逐条随锚点堆叠；索引与形态切换隐藏，正文恢复单栏滚动",
+      "pass": true,
+      "detail": {
+        "railMode": "stack",
+        "layout": [
+          "linked"
+        ],
+        "groupHidden": true,
+        "body": {
+          "box": {
+            "left": 801,
+            "top": 124,
+            "right": 1440,
+            "bottom": 716,
+            "width": 639,
+            "height": 592
+          },
+          "clientHeight": 592,
+          "scrollHeight": 843,
+          "clientWidth": 639,
+          "scrollWidth": 639,
+          "scrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "hidden",
+          "layerHeight": 843
+        },
+        "pane": {
+          "box": {
+            "left": 800,
+            "top": 40,
+            "right": 1440,
+            "bottom": 760,
+            "width": 640,
+            "height": 720
+          },
+          "chatBox": {
+            "left": 248,
+            "top": 40,
+            "right": 800,
+            "bottom": 760,
+            "width": 552,
+            "height": 720
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "none",
+          "narrowHeadBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "docOverflowY": "visible",
+          "railOverflowY": "visible",
+          "railPosition": "relative",
+          "railTop": 124,
+          "railHeight": 592,
+          "railScrollHeight": 686,
+          "railMode": "stack",
+          "indexBox": null,
+          "docScrollTop": 0,
+          "docClientHeight": 592,
+          "docScrollHeight": 843,
+          "railScrollTop": 0
+        },
+        "cards": [
+          {
+            "left": 1219,
+            "top": 217,
+            "right": 1430,
+            "bottom": 375.19,
+            "width": 211,
+            "height": 158.19
+          },
+          {
+            "left": 1219,
+            "top": 383,
+            "right": 1430,
+            "bottom": 541.19,
+            "width": 211,
+            "height": 158.19
+          },
+          {
+            "left": 1219,
+            "top": 549,
+            "right": 1430,
+            "bottom": 686.14,
+            "width": 211,
+            "height": 137.14
+          },
+          {
+            "left": 1219,
+            "top": 694,
+            "right": 1430,
+            "bottom": 810.09,
+            "width": 211,
+            "height": 116.09
+          }
+        ],
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "阈值边界 5 条：第 5 条起自动进入联动双窗；5 张卡片、5 个编号、5 条连线，右栏独立滚动且整页不被撑高",
+      "pass": true,
+      "detail": {
+        "railMode": "linked",
+        "layout": [
+          "linked"
+        ],
+        "groupHidden": false,
+        "body": {
+          "box": {
+            "left": 801,
+            "top": 124,
+            "right": 1440,
+            "bottom": 716,
+            "width": 639,
+            "height": 592
+          },
+          "clientHeight": 592,
+          "scrollHeight": 592,
+          "clientWidth": 639,
+          "scrollWidth": 639,
+          "scrollTop": 0,
+          "overflowY": "hidden",
+          "overflowX": "hidden",
+          "layerHeight": 592
+        },
+        "pane": {
+          "box": {
+            "left": 800,
+            "top": 40,
+            "right": 1440,
+            "bottom": 760,
+            "width": 640,
+            "height": 720
+          },
+          "chatBox": {
+            "left": 248,
+            "top": 40,
+            "right": 800,
+            "bottom": 760,
+            "width": 552,
+            "height": 720
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "none",
+          "narrowHeadBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "docOverflowY": "auto",
+          "railOverflowY": "auto",
+          "railPosition": "sticky",
+          "railTop": 124,
+          "railHeight": 592,
+          "railScrollHeight": 865,
+          "railMode": "linked",
+          "indexBox": {
+            "left": 1209,
+            "top": 124,
+            "right": 1440,
+            "bottom": 216.63,
+            "width": 231,
+            "height": 92.63
+          },
+          "docScrollTop": 0,
+          "docClientHeight": 592,
+          "docScrollHeight": 843,
+          "railScrollTop": 0
+        },
+        "cards": [
+          {
+            "left": 1219,
+            "top": 226.63,
+            "right": 1430,
+            "bottom": 384.81,
+            "width": 211,
+            "height": 158.19
+          },
+          {
+            "left": 1219,
+            "top": 394.81,
+            "right": 1430,
+            "bottom": 553,
+            "width": 211,
+            "height": 158.19
+          },
+          {
+            "left": 1219,
+            "top": 563,
+            "right": 1430,
+            "bottom": 700.14,
+            "width": 211,
+            "height": 137.14
+          },
+          {
+            "left": 1219,
+            "top": 710.14,
+            "right": 1430,
+            "bottom": 826.23,
+            "width": 211,
+            "height": 116.09
+          },
+          {
+            "left": 1219,
+            "top": 836.23,
+            "right": 1430,
+            "bottom": 973.38,
+            "width": 211,
+            "height": 137.14
+          }
+        ],
+        "chipBoxes": [
+          {
+            "left": 1219,
+            "top": 179.63,
+            "right": 1247,
+            "bottom": 207.63,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 1253,
+            "top": 179.63,
+            "right": 1281,
+            "bottom": 207.63,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 1287,
+            "top": 179.63,
+            "right": 1315,
+            "bottom": 207.63,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 1321,
+            "top": 179.63,
+            "right": 1349,
+            "bottom": 207.63,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 1355,
+            "top": 179.63,
+            "right": 1383,
+            "bottom": 207.63,
+            "width": 28,
+            "height": 28
+          }
+        ],
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "联动双窗实际删除 1 条、由 5 条降到 4 条：立即退回堆叠布局，索引与形态切换隐藏，剩余 4 张卡片和 4 条连线完整",
+      "pass": true,
+      "detail": {
+        "notes": [
+          "n2",
+          "n3",
+          "n4",
+          "n5"
+        ],
+        "cards": [
+          "n2",
+          "n3",
+          "n4",
+          "n5"
+        ],
+        "selectedId": "n2",
+        "chips": 0,
+        "connectors": 4,
+        "pane": {
+          "box": {
+            "left": 800,
+            "top": 40,
+            "right": 1440,
+            "bottom": 760,
+            "width": 640,
+            "height": 720
+          },
+          "chatBox": {
+            "left": 248,
+            "top": 40,
+            "right": 800,
+            "bottom": 760,
+            "width": 552,
+            "height": 720
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "none",
+          "narrowHeadBox": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "docOverflowY": "visible",
+          "railOverflowY": "visible",
+          "railPosition": "relative",
+          "railTop": 124,
+          "railHeight": 592,
+          "railScrollHeight": 777,
+          "railMode": "stack",
+          "indexBox": null,
+          "docScrollTop": 0,
+          "docClientHeight": 592,
+          "docScrollHeight": 843,
+          "railScrollTop": 0
+        },
+        "body": {
+          "box": {
+            "left": 801,
+            "top": 124,
+            "right": 1440,
+            "bottom": 716,
+            "width": 639,
+            "height": 592
+          },
+          "clientHeight": 592,
+          "scrollHeight": 843,
+          "clientWidth": 639,
+          "scrollWidth": 639,
+          "scrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "hidden",
+          "layerHeight": 843
+        },
+        "groupHidden": true,
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "关闭多条演示后恢复 2 条：补充内容隐藏、滚动回到顶部、旧连线高度不残留、主按钮回到待添加",
+      "pass": true,
+      "detail": {
+        "cards": 2,
+        "extraHidden": true,
+        "body": {
+          "box": {
+            "left": 801,
+            "top": 132,
+            "right": 1440,
+            "bottom": 1004,
+            "width": 639,
+            "height": 872
+          },
+          "clientHeight": 872,
+          "scrollHeight": 872,
+          "clientWidth": 639,
+          "scrollWidth": 639,
+          "scrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "hidden",
+          "layerHeight": 872
+        },
+        "connectors": 2,
+        "primary": {
+          "label": "添加到对话",
+          "disabled": false,
+          "box": {
+            "left": 1336.5,
+            "top": 1011.5,
+            "right": 1427,
+            "bottom": 1041.5,
+            "width": 90.5,
+            "height": 30
+          },
+          "bg": "rgb(122, 170, 255)",
+          "color": "rgb(13, 19, 29)",
+          "fontSize": "12.5px",
+          "title": "只把目标与批注写入对话输入框，不会自动发送。"
+        }
+      }
+    },
+    {
+      "name": "900 窄屏取消隐藏对话区：成果在上、输入区贴底同屏，不再出现横向溢出；浅色主题仍保持",
+      "pass": true,
+      "detail": {
+        "chat": {
+          "box": {
+            "left": 0,
+            "top": 48,
+            "right": 900,
+            "bottom": 688,
+            "width": 900,
+            "height": 640
+          },
+          "chatBox": {
+            "left": 0,
+            "top": 688,
+            "right": 900,
+            "bottom": 900,
+            "width": 900,
+            "height": 212
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "flex",
+          "narrowHeadBox": {
+            "left": 12,
+            "top": 844.81,
+            "right": 87.11,
+            "bottom": 890,
+            "width": 75.11,
+            "height": 45.19
+          },
+          "docOverflowY": "visible",
+          "railOverflowY": "visible",
+          "railPosition": "relative",
+          "railTop": 132,
+          "railHeight": 512,
+          "railScrollHeight": 512,
+          "railMode": "stack",
+          "indexBox": null,
+          "docScrollTop": 0,
+          "docClientHeight": 512,
+          "docScrollHeight": 512,
+          "railScrollTop": 0
+        },
+        "workbench": {
+          "left": 0,
+          "top": 88,
+          "right": 900,
+          "bottom": 688,
+          "width": 900,
+          "height": 600
+        },
+        "narrowHead": {
+          "left": 12,
+          "top": 844.81,
+          "right": 87.11,
+          "bottom": 890,
+          "width": 75.11,
+          "height": 45.19
+        },
+        "chatText": {
+          "value": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，比如“查看下季度行动清单”。",
+          "length": 148,
+          "lines": 6,
+          "box": {
+            "left": 98.11,
+            "top": 698,
+            "right": 887,
+            "bottom": 855,
+            "width": 788.89,
+            "height": 157
+          },
+          "composer": {
+            "left": 97.11,
+            "top": 697,
+            "right": 888,
+            "bottom": 890,
+            "width": 790.89,
+            "height": 193
+          },
+          "fontSize": "14px",
+          "lineHeight": "24.08px",
+          "clientHeight": 157,
+          "scrollHeight": 157,
+          "welcomeDisplay": "none",
+          "hasDraft": true,
+          "color": "rgb(16, 18, 22)",
+          "bg": "rgb(255, 255, 255)",
+          "lineUnits": 52
+        },
+        "inner": [
+          900,
+          900
+        ],
+        "overflowX": false
+      }
+    },
+    {
+      "name": "768 窄屏 10 条：默认联动双窗；对话仍显示并贴底，正文与批注等高各自滚动，整页不被撑高",
+      "pass": true,
+      "detail": {
+        "cards": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5",
+          "n6",
+          "n7",
+          "n8",
+          "n9",
+          "n10"
+        ],
+        "chips": 10,
+        "chat": {
+          "box": {
+            "left": 0,
+            "top": 48,
+            "right": 768,
+            "bottom": 699,
+            "width": 768,
+            "height": 651
+          },
+          "chatBox": {
+            "left": 0,
+            "top": 699,
+            "right": 768,
+            "bottom": 820,
+            "width": 768,
+            "height": 121
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "flex",
+          "narrowHeadBox": {
+            "left": 12,
+            "top": 764.81,
+            "right": 87.11,
+            "bottom": 810,
+            "width": 75.11,
+            "height": 45.19
+          },
+          "docOverflowY": "auto",
+          "railOverflowY": "auto",
+          "railPosition": "sticky",
+          "railTop": 132,
+          "railHeight": 523,
+          "railScrollHeight": 1635,
+          "railMode": "linked",
+          "indexBox": {
+            "left": 547,
+            "top": 132,
+            "right": 768,
+            "bottom": 258.63,
+            "width": 221,
+            "height": 126.63
+          },
+          "docScrollTop": 0,
+          "docClientHeight": 523,
+          "docScrollHeight": 760,
+          "railScrollTop": 0
+        },
+        "doc": {
+          "left": 0,
+          "top": 132,
+          "right": 546,
+          "bottom": 655,
+          "width": 546,
+          "height": 523
+        },
+        "rail": {
+          "left": 546,
+          "top": 132,
+          "right": 768,
+          "bottom": 655,
+          "width": 222,
+          "height": 523
+        },
+        "workbenchBody": {
+          "box": {
+            "left": 0,
+            "top": 132,
+            "right": 768,
+            "bottom": 655,
+            "width": 768,
+            "height": 523
+          },
+          "clientHeight": 523,
+          "scrollHeight": 523,
+          "clientWidth": 768,
+          "scrollWidth": 768,
+          "scrollTop": 0,
+          "overflowY": "hidden",
+          "overflowX": "hidden",
+          "layerHeight": 523
+        },
+        "index": {
+          "left": 547,
+          "top": 132,
+          "right": 768,
+          "bottom": 258.63,
+          "width": 221,
+          "height": 126.63
+        },
+        "overflowX": false,
+        "inner": [
+          768,
+          820
+        ]
+      }
+    },
+    {
+      "name": "768 窄屏独立滚动正文与批注：顶部吸顶索引与贴底对话区都不动，10 条连线随正文/卡片两端位置重算",
+      "pass": true,
+      "detail": {
+        "max": {
+          "docMax": 237,
+          "railMax": 1112
+        },
+        "docScrollTop": 237,
+        "railScrollTop": 420,
+        "chatBefore": {
+          "left": 0,
+          "top": 699,
+          "right": 768,
+          "bottom": 820,
+          "width": 768,
+          "height": 121
+        },
+        "chatAfter": {
+          "left": 0,
+          "top": 699,
+          "right": 768,
+          "bottom": 820,
+          "width": 768,
+          "height": 121
+        },
+        "railTop": 132,
+        "body": {
+          "left": 0,
+          "top": 132,
+          "right": 768,
+          "bottom": 655,
+          "width": 768,
+          "height": 523
+        },
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "768 窄屏点索引第 10 条：正文把页脚锚点、右栏把 n10 卡片分别带到各自视窗；对话区位置不动，10 条连线仍对齐",
+      "pass": true,
+      "detail": {
+        "selectedId": "n10",
+        "footnote": {
+          "left": 26,
+          "top": 605.61,
+          "right": 215,
+          "bottom": 620.61,
+          "width": 189,
+          "height": 15
+        },
+        "doc": {
+          "left": 0,
+          "top": 132,
+          "right": 546,
+          "bottom": 655,
+          "width": 546,
+          "height": 523
+        },
+        "docScrollTop": 237,
+        "n10": {
+          "left": 557,
+          "top": 509.94,
+          "right": 758,
+          "bottom": 647.08,
+          "width": 201,
+          "height": 137.14
+        },
+        "index": {
+          "left": 547,
+          "top": 132,
+          "right": 768,
+          "bottom": 258.63,
+          "width": 221,
+          "height": 126.63
+        },
+        "rail": {
+          "left": 546,
+          "top": 132,
+          "right": 768,
+          "bottom": 655,
+          "width": 222,
+          "height": 523
+        },
+        "railScrollTop": 1104,
+        "chat": {
+          "left": 0,
+          "top": 699,
+          "right": 768,
+          "bottom": 820,
+          "width": 768,
+          "height": 121
+        },
+        "aligned": true,
+        "overflowX": false
+      }
+    },
+    {
+      "name": "560 窄屏 10 条：仍保持联动双窗；成果与批注并排且不横向溢出，编号索引全部可点，对话区完整贴底",
+      "pass": true,
+      "detail": {
+        "chat": {
+          "box": {
+            "left": 0,
+            "top": 48,
+            "right": 560,
+            "bottom": 701,
+            "width": 560,
+            "height": 653
+          },
+          "chatBox": {
+            "left": 0,
+            "top": 701,
+            "right": 560,
+            "bottom": 820,
+            "width": 560,
+            "height": 119
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "flex",
+          "narrowHeadBox": {
+            "left": 8,
+            "top": 767.16,
+            "right": 78.38,
+            "bottom": 811,
+            "width": 70.38,
+            "height": 43.84
+          },
+          "docOverflowY": "auto",
+          "railOverflowY": "auto",
+          "railPosition": "sticky",
+          "railTop": 132,
+          "railHeight": 525,
+          "railScrollHeight": 1693,
+          "railMode": "linked",
+          "indexBox": {
+            "left": 365,
+            "top": 132,
+            "right": 560,
+            "bottom": 274.56,
+            "width": 195,
+            "height": 142.56
+          },
+          "docScrollTop": 237,
+          "docClientHeight": 525,
+          "docScrollHeight": 840,
+          "railScrollTop": 1162
+        },
+        "workbench": {
+          "left": 0,
+          "top": 88,
+          "right": 560,
+          "bottom": 701,
+          "width": 560,
+          "height": 613
+        },
+        "rail": {
+          "left": 364,
+          "top": 132,
+          "right": 560,
+          "bottom": 657,
+          "width": 196,
+          "height": 525
+        },
+        "doc": {
+          "left": 0,
+          "top": 132,
+          "right": 364,
+          "bottom": 657,
+          "width": 364,
+          "height": 525
+        },
+        "narrowHead": {
+          "left": 8,
+          "top": 767.16,
+          "right": 78.38,
+          "bottom": 811,
+          "width": 70.38,
+          "height": 43.84
+        },
+        "index": {
+          "left": 365,
+          "top": 132,
+          "right": 560,
+          "bottom": 274.56,
+          "width": 195,
+          "height": 142.56
+        },
+        "overflowX": false,
+        "inner": [
+          560,
+          820
+        ]
+      }
+    },
+    {
+      "name": "560 窄屏关闭多条后：恢复 2 条插入态批注，对话区仍完整可见并固定在底部，页脚与输入区不重叠，形态切换隐藏",
+      "pass": true,
+      "detail": {
+        "cards": 2,
+        "chat": {
+          "box": {
+            "left": 0,
+            "top": 48,
+            "right": 560,
+            "bottom": 561,
+            "width": 560,
+            "height": 513
+          },
+          "chatBox": {
+            "left": 0,
+            "top": 561,
+            "right": 560,
+            "bottom": 820,
+            "width": 560,
+            "height": 259
+          },
+          "chatDisplay": "flex",
+          "chatTop": "auto",
+          "chatPosition": "static",
+          "narrowHeadDisplay": "flex",
+          "narrowHeadBox": {
+            "left": 8,
+            "top": 767.16,
+            "right": 78.38,
+            "bottom": 811,
+            "width": 70.38,
+            "height": 43.84
+          },
+          "docOverflowY": "visible",
+          "railOverflowY": "visible",
+          "railPosition": "relative",
+          "railTop": 132,
+          "railHeight": 385,
+          "railScrollHeight": 402,
+          "railMode": "stack",
+          "indexBox": null,
+          "docScrollTop": 0,
+          "docClientHeight": 385,
+          "docScrollHeight": 437,
+          "railScrollTop": 0
+        },
+        "workbench": {
+          "left": 0,
+          "top": 88,
+          "right": 560,
+          "bottom": 561,
+          "width": 560,
+          "height": 473
+        },
+        "rail": {
+          "left": 364,
+          "top": 132,
+          "right": 560,
+          "bottom": 517,
+          "width": 196,
+          "height": 385
+        },
+        "doc": {
+          "left": 0,
+          "top": 132,
+          "right": 364,
+          "bottom": 517,
+          "width": 364,
+          "height": 385
+        },
+        "narrowHead": {
+          "left": 8,
+          "top": 767.16,
+          "right": 78.38,
+          "bottom": 811,
+          "width": 70.38,
+          "height": 43.84
+        },
+        "layout": [
+          "linked"
+        ],
+        "groupHidden": true,
+        "overflowX": false,
+        "inner": [
+          560,
+          820
+        ]
+      }
+    },
+    {
+      "name": "全程没有页面脚本异常、console.error/warning 或资源加载失败",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "原型没有改动生产页面：仅 docs/prototypes 与 docs/evidence/m6h；页面自身不加载生产脚本或远端资源",
+      "pass": true,
+      "detail": {
+        "dock": false,
+        "drawer": false,
+        "pinnedOrange": false
+      }
+    }
+  ]
+}

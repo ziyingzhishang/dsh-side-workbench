@@ -1,0 +1,1885 @@
+{
+  "startedAt": "2026-12-26T10:25:00.027Z",
+  "suite": "dsh-workbench M6h 隔离真机验收（常驻批注栏 + 跨帧连线 + 页脚唯一主操作 + 索引聚焦）",
+  "ok": true,
+  "environment": {
+    "dshPort": 62752,
+    "wbPort": 62754,
+    "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6h-wfKd6v/workspace",
+    "fixture": "review-fixture.html",
+    "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6h-wfKd6v/home",
+    "realCredentialsCopied": false
+  },
+  "origin": "http://127.0.0.1:62752",
+  "entry": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "presented": true,
+      "replaced": false,
+      "refocused": false,
+      "created": true,
+      "artifactId": "wb-6b9d38ff",
+      "title": "review-fixture.html",
+      "entry": "review-fixture.html",
+      "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+      "type": "html",
+      "adapterId": "html-direct",
+      "viewerId": "html-iframe",
+      "layout": "sidebar-right",
+      "revisionChanged": true
+    }
+  },
+  "initial": {
+    "shell": {
+      "modeButtons": [
+        {
+          "mode": "browse",
+          "pressed": "true"
+        },
+        {
+          "mode": "annotate",
+          "pressed": "false"
+        }
+      ],
+      "workbenchMode": "browse",
+      "theme": "dark",
+      "htmlTheme": "dark",
+      "hasAnnotations": "false",
+      "oldTriggerCount": 0,
+      "legacyEntryCount": 0,
+      "toolbar": {
+        "hidden": true,
+        "open": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "count": "0",
+        "summary": "待添加 0",
+        "addText": "添加到对话",
+        "addDisabled": true,
+        "addTitle": "当前没有可添加到对话的批注",
+        "addRect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "listLabel": "查看批注列表，0 条批注"
+      },
+      "addButtonCount": 1,
+      "dockOpen": false,
+      "controlClusterHidden": false,
+      "artifactRect": {
+        "x": 0,
+        "y": 0,
+        "w": 418,
+        "h": 912,
+        "right": 418,
+        "bottom": 912
+      },
+      "callouts": [],
+      "ranges": [],
+      "composer": {
+        "hidden": true
+      }
+    },
+    "host": {
+      "rootCount": 1,
+      "theme": "dark",
+      "footerVisible": true,
+      "footerHint": "在左侧点选元素或文字，批注会常驻右侧。",
+      "button": {
+        "text": "添加到对话",
+        "label": "添加到对话",
+        "disabled": true,
+        "title": "当前没有可加入对话的批注",
+        "rect": {
+          "x": 1340,
+          "y": 960,
+          "w": 86,
+          "h": 31,
+          "right": 1426,
+          "bottom": 991
+        },
+        "background": "rgb(42, 42, 46)",
+        "color": "rgb(165, 165, 172)"
+      },
+      "rail": {
+        "rect": {
+          "x": 1211,
+          "y": 38,
+          "w": 229,
+          "h": 912,
+          "right": 1440,
+          "bottom": 950
+        },
+        "width": 229
+      },
+      "stage": {
+        "x": 793,
+        "y": 38,
+        "w": 647,
+        "h": 912,
+        "right": 1440,
+        "bottom": 950
+      },
+      "layout": "split",
+      "artifact": {
+        "x": 793,
+        "y": 38,
+        "w": 418,
+        "h": 912,
+        "right": 1211,
+        "bottom": 950
+      },
+      "reviewFrame": {
+        "x": 1212,
+        "y": 38,
+        "w": 228,
+        "h": 912,
+        "right": 1440,
+        "bottom": 950
+      },
+      "connectors": [],
+      "connectorSvg": false,
+      "layerCount": 0,
+      "oldCalloutCount": 0,
+      "oldToolbarVisible": false,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "rightPanelFullscreen": false,
+      "rightPanelMode": "push"
+    },
+    "review": {
+      "ready": true,
+      "selectedId": null,
+      "notices": "",
+      "editingId": null,
+      "cards": [],
+      "summaryChips": [],
+      "cardOverflowRight": 0,
+      "scrollWidth": 228,
+      "clientWidth": 228,
+      "editor": null,
+      "batches": [],
+      "addBatchVisible": false,
+      "addBatchText": "",
+      "controlsHidden": true,
+      "indexHidden": true,
+      "indexItems": [],
+      "modeButtons": [
+        {
+          "mode": "linked",
+          "pressed": "true"
+        },
+        {
+          "mode": "focus",
+          "pressed": "false"
+        }
+      ],
+      "railList": {
+        "scrollHeight": 857,
+        "clientHeight": 857,
+        "scrollTop": 0
+      },
+      "documentScroll": {
+        "scrollHeight": 912,
+        "clientHeight": 912
+      },
+      "theme": "dark",
+      "htmlTheme": "dark"
+    },
+    "theme": {
+      "host": {
+        "bodyDark": true,
+        "bodyBg": "rgb(21, 21, 23)",
+        "bodyColor": "rgb(249, 250, 251)",
+        "rootTheme": "dark"
+      },
+      "shell": {
+        "htmlTheme": "dark",
+        "workbenchTheme": "dark",
+        "workbenchBg": "rgb(17, 22, 30)",
+        "toolbarBg": "rgba(16, 21, 29, 0.94)",
+        "composerColor": "rgb(240, 244, 250)",
+        "colorScheme": "dark"
+      },
+      "review": {
+        "htmlTheme": "dark",
+        "shellTheme": "dark",
+        "bodyBg": "rgb(10, 16, 22)",
+        "shellBg": "rgba(0, 0, 0, 0)",
+        "cardBg": null,
+        "cardColor": null,
+        "colorScheme": "dark"
+      }
+    }
+  },
+  "existingDraft": {
+    "picked": {
+      "index": 1,
+      "tag": "DIV",
+      "id": "",
+      "role": "textbox",
+      "aria": "描述你想要构建的内容, / 调用指令, @ 文件或对话",
+      "placeholder": "",
+      "marked": false,
+      "text": "",
+      "rect": {
+        "x": 296,
+        "y": 500,
+        "w": 469,
+        "h": 52,
+        "bottom": 552
+      }
+    },
+    "after": [
+      {
+        "index": 1,
+        "tag": "DIV",
+        "id": "",
+        "role": "textbox",
+        "aria": "描述你想要构建的内容, / 调用指令, @ 文件或对话",
+        "placeholder": "",
+        "marked": true,
+        "text": "【M6h 隔离真机：用户已有草稿】",
+        "rect": {
+          "x": 296,
+          "y": 500,
+          "w": 469,
+          "h": 52,
+          "bottom": 552
+        }
+      }
+    ]
+  },
+  "manualEdit": {
+    "before": "【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\n\n1. 文字「季度增长」\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\n   的铺垫。\n2. 按钮「查看下季度行动」\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\n   结果的短语。\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\n   这段导语可以再短一些，先交代这份底稿要决定什么。\n4. 元素「+37%」\n   这个数字应补上统计口径和时间范围。\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行动项需要明确负责人和截止时间。",
+    "after": "【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\n\n1. 文字「季度增长」\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\n   的铺垫。\n2. 按钮「查看下季度行动」\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\n   结果的短语。\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\n   这段导语可以再短一些，先交代这份底稿要决定什么。\n4. 元素「+37%」\n   这个数字应补上统计口径和时间范围。\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】",
+    "mark": "【M6h 用户手动追加】"
+  },
+  "desktop1024": {
+    "ui": {
+      "host": {
+        "rootCount": 1,
+        "theme": "light",
+        "footerVisible": true,
+        "footerHint": "5 条批注已发送、冻结或待确认，不再支持编辑。",
+        "button": {
+          "text": "已冻结",
+          "label": "已冻结",
+          "disabled": true,
+          "title": "当前没有可加入对话的批注",
+          "rect": {
+            "x": 948,
+            "y": 959,
+            "w": 62,
+            "h": 31,
+            "right": 1010,
+            "bottom": 990
+          },
+          "background": "rgb(238, 240, 243)",
+          "color": "rgb(95, 102, 115)"
+        },
+        "rail": {
+          "rect": {
+            "x": 681,
+            "y": 568,
+            "w": 343,
+            "h": 380,
+            "right": 1024,
+            "bottom": 948
+          },
+          "width": 343
+        },
+        "stage": {
+          "x": 681,
+          "y": 38,
+          "w": 343,
+          "h": 910,
+          "right": 1024,
+          "bottom": 948
+        },
+        "layout": "stacked",
+        "artifact": {
+          "x": 681,
+          "y": 38,
+          "w": 343,
+          "h": 530,
+          "right": 1024,
+          "bottom": 568
+        },
+        "reviewFrame": {
+          "x": 681,
+          "y": 569,
+          "w": 343,
+          "h": 379,
+          "right": 1024,
+          "bottom": 948
+        },
+        "connectors": [
+          {
+            "id": "n-1-1",
+            "selected": "true",
+            "d": "M 179 94 C 179 313, 4 313, 4 531 L 4 681 L 9 681",
+            "stroke": "#2f63d6",
+            "width": "2.6"
+          },
+          {
+            "id": "n-1-2",
+            "selected": "false",
+            "d": "M 179 349 C 179 440, 4 440, 4 531 L 4 832 L 9 832",
+            "stroke": "rgba(47,100,210,0.32)",
+            "width": "1"
+          }
+        ],
+        "connectorSvg": true,
+        "layerCount": 0,
+        "oldCalloutCount": 0,
+        "oldToolbarVisible": false,
+        "viewport": {
+          "w": 1024,
+          "h": 1000
+        },
+        "docScrollWidth": 1024,
+        "docClientWidth": 1024,
+        "bodyScrollWidth": 1024,
+        "rightPanelFullscreen": false,
+        "rightPanelMode": "push"
+      },
+      "input": {
+        "index": 1,
+        "tag": "DIV",
+        "id": "",
+        "role": "textbox",
+        "aria": "描述你想要构建的内容, / 调用指令, @ 文件或对话",
+        "placeholder": "",
+        "marked": true,
+        "text": "【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\n\n1. 文字「季度增长」\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\n   的铺垫。\n2. 按钮「查看下季度行动」\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\n   结果的短语。\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\n   这段导语可以再短一些，先交代这份底稿要决定什么。\n4. 元素「+37%」\n   这个数字应补上统计口径和时间范围。\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】",
+        "rect": {
+          "x": 296,
+          "y": 310,
+          "w": 352,
+          "h": 508,
+          "bottom": 818
+        }
+      },
+      "inputHit": {
+        "ok": true,
+        "hitInside": true,
+        "hit": "P",
+        "x": 472,
+        "y": 564
+      },
+      "conversationInputVisible": true,
+      "footerInViewport": true,
+      "artifactInViewport": true,
+      "railInViewport": true,
+      "noHorizontalOverflow": true
+    },
+    "review": {
+      "ready": true,
+      "selectedId": "n-1-1",
+      "notices": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+      "editingId": null,
+      "cards": [
+        {
+          "id": "n-1-1",
+          "number": "1",
+          "status": "frozen",
+          "comment": "标题开头请直接给出增长结论，不要先铺背景。",
+          "selected": true,
+          "actions": [
+            "locate"
+          ],
+          "waiting": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+          "rect": {
+            "x": 9,
+            "y": 130,
+            "w": 314,
+            "h": 142.78125,
+            "right": 323,
+            "bottom": 272.78125
+          },
+          "background": "rgb(232, 241, 255)",
+          "borderColor": "rgb(47, 99, 214)",
+          "boxShadow": "rgb(47, 99, 214) 0px 0px 0px 2px, rgba(59, 112, 222, 0.28) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(47, 99, 214) 4px 0px 0px 0px inset"
+        },
+        {
+          "id": "n-1-2",
+          "number": "2",
+          "status": "frozen",
+          "comment": "这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。",
+          "selected": false,
+          "actions": [
+            "locate"
+          ],
+          "waiting": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+          "rect": {
+            "x": 9,
+            "y": 280.78125,
+            "w": 314,
+            "h": 163.03125,
+            "right": 323,
+            "bottom": 443.8125
+          },
+          "background": "rgb(246, 247, 249)",
+          "borderColor": "rgb(231, 233, 237)",
+          "boxShadow": "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
+        },
+        {
+          "id": "n-1-3",
+          "number": "3",
+          "status": "frozen",
+          "comment": "这段导语可以再短一些，先交代这份底稿要决定什么。",
+          "selected": false,
+          "actions": [
+            "locate"
+          ],
+          "waiting": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+          "rect": {
+            "x": 9,
+            "y": 451.8125,
+            "w": 314,
+            "h": 163.03125,
+            "right": 323,
+            "bottom": 614.84375
+          },
+          "background": "rgb(246, 247, 249)",
+          "borderColor": "rgb(231, 233, 237)",
+          "boxShadow": "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
+        },
+        {
+          "id": "n-1-4",
+          "number": "4",
+          "status": "frozen",
+          "comment": "这个数字应补上统计口径和时间范围。",
+          "selected": false,
+          "actions": [
+            "locate"
+          ],
+          "waiting": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+          "rect": {
+            "x": 9,
+            "y": 622.84375,
+            "w": 314,
+            "h": 142.78125,
+            "right": 323,
+            "bottom": 765.625
+          },
+          "background": "rgb(246, 247, 249)",
+          "borderColor": "rgb(231, 233, 237)",
+          "boxShadow": "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
+        },
+        {
+          "id": "n-1-5",
+          "number": "5",
+          "status": "frozen",
+          "comment": "这里的行动项需要明确负责人和截止时间。",
+          "selected": false,
+          "actions": [
+            "locate"
+          ],
+          "waiting": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+          "rect": {
+            "x": 9,
+            "y": 773.625,
+            "w": 314,
+            "h": 142.78125,
+            "right": 323,
+            "bottom": 916.40625
+          },
+          "background": "rgb(246, 247, 249)",
+          "borderColor": "rgb(231, 233, 237)",
+          "boxShadow": "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
+        }
+      ],
+      "summaryChips": [
+        {
+          "text": "已手动改动 5",
+          "color": "rgb(108, 114, 128)",
+          "dot": "rgb(108, 114, 128)",
+          "dotRadius": "50%"
+        }
+      ],
+      "cardOverflowRight": 0,
+      "scrollWidth": 343,
+      "clientWidth": 343,
+      "editor": null,
+      "batches": [
+        {
+          "id": "b-1",
+          "number": 1,
+          "status": "frozen",
+          "noteIds": [
+            "n-1-1",
+            "n-1-2",
+            "n-1-3",
+            "n-1-4",
+            "n-1-5"
+          ],
+          "message": "关于《review-fixture.html》，我想调整这几处：\n\n1. 文字「季度增长」\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\n   的铺垫。\n2. 按钮「查看下季度行动」\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\n   结果的短语。\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\n   这段导语可以再短一些，先交代这份底稿要决定什么。\n4. 元素「+37%」\n   这个数字应补上统计口径和时间范围。\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行动项需要明确负责人和截止时间。",
+          "error": "输入框里的这一批已被手动修改，已冻结；不会再覆盖你的文字",
+          "pendingMessage": ""
+        }
+      ],
+      "addBatchVisible": false,
+      "addBatchText": "",
+      "controlsHidden": false,
+      "indexHidden": false,
+      "indexItems": [
+        {
+          "noteId": "n-1-1",
+          "selected": true,
+          "text": "1"
+        },
+        {
+          "noteId": "n-1-2",
+          "selected": false,
+          "text": "2"
+        },
+        {
+          "noteId": "n-1-3",
+          "selected": false,
+          "text": "3"
+        },
+        {
+          "noteId": "n-1-4",
+          "selected": false,
+          "text": "4"
+        },
+        {
+          "noteId": "n-1-5",
+          "selected": false,
+          "text": "5"
+        }
+      ],
+      "modeButtons": [
+        {
+          "mode": "linked",
+          "pressed": "true"
+        },
+        {
+          "mode": "focus",
+          "pressed": "false"
+        }
+      ],
+      "railList": {
+        "scrollHeight": 798,
+        "clientHeight": 235,
+        "scrollTop": 0
+      },
+      "documentScroll": {
+        "scrollHeight": 379,
+        "clientHeight": 379
+      },
+      "theme": "light",
+      "htmlTheme": "light"
+    },
+    "shell": {
+      "modeButtons": [
+        {
+          "mode": "browse",
+          "pressed": "false"
+        },
+        {
+          "mode": "annotate",
+          "pressed": "true"
+        }
+      ],
+      "workbenchMode": "annotate",
+      "theme": "light",
+      "htmlTheme": "light",
+      "hasAnnotations": "true",
+      "oldTriggerCount": 0,
+      "legacyEntryCount": 0,
+      "toolbar": {
+        "hidden": false,
+        "open": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "count": "5",
+        "summary": "已冻结 5 条 · 请到主窗编辑",
+        "addText": "已冻结",
+        "addDisabled": true,
+        "addTitle": "输入框里的批次已被手动修改，不再自动更新；请直接在主窗编辑并发送",
+        "addRect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "listLabel": "查看批注列表，5 条批注"
+      },
+      "addButtonCount": 0,
+      "dockOpen": false,
+      "controlClusterHidden": false,
+      "artifactRect": {
+        "x": 0,
+        "y": 0,
+        "w": 343,
+        "h": 530,
+        "right": 343,
+        "bottom": 530
+      },
+      "callouts": [],
+      "ranges": [
+        {
+          "status": "frozen",
+          "kind": "text",
+          "selected": true,
+          "rect": {
+            "x": 32,
+            "y": 80.59375,
+            "w": 148.96875,
+            "h": 45,
+            "right": 180.96875,
+            "bottom": 125.59375
+          },
+          "background": "rgba(59, 112, 222, 0.23)",
+          "borderBottomColor": "rgb(47, 99, 214)",
+          "boxShadow": "rgb(47, 99, 214) 0px 0px 0px 1px inset, rgba(59, 112, 222, 0.28) 0px 0px 0px 3px"
+        },
+        {
+          "status": "frozen",
+          "kind": "element",
+          "selected": false,
+          "rect": {
+            "x": 32,
+            "y": 335.640625,
+            "w": 149,
+            "h": 43,
+            "right": 181,
+            "bottom": 378.640625
+          },
+          "background": "rgba(0, 0, 0, 0)",
+          "borderBottomColor": "rgba(47, 100, 210, 0.56)",
+          "boxShadow": "none"
+        },
+        {
+          "status": "frozen",
+          "kind": "element",
+          "selected": false,
+          "rect": {
+            "x": 32,
+            "y": 228.078125,
+            "w": 264,
+            "h": 81.5625,
+            "right": 296,
+            "bottom": 309.640625
+          },
+          "background": "rgba(0, 0, 0, 0)",
+          "borderBottomColor": "rgba(47, 100, 210, 0.56)",
+          "boxShadow": "none"
+        },
+        {
+          "status": "frozen",
+          "kind": "element",
+          "selected": false,
+          "rect": {
+            "x": 57,
+            "y": 430.640625,
+            "w": 82.625,
+            "h": 42,
+            "right": 139.625,
+            "bottom": 472.640625
+          },
+          "background": "rgba(0, 0, 0, 0)",
+          "borderBottomColor": "rgba(47, 100, 210, 0.56)",
+          "boxShadow": "none"
+        },
+        {
+          "status": "frozen",
+          "kind": "element",
+          "selected": false,
+          "rect": {
+            "x": 57,
+            "y": 486.234375,
+            "w": 214,
+            "h": 51.1875,
+            "right": 271,
+            "bottom": 537.421875
+          },
+          "background": "rgba(0, 0, 0, 0)",
+          "borderBottomColor": "rgba(47, 100, 210, 0.56)",
+          "boxShadow": "none"
+        }
+      ],
+      "composer": {
+        "hidden": true
+      }
+    }
+  },
+  "darkTheme": {
+    "dark": {
+      "host": {
+        "bodyDark": true,
+        "bodyBg": "rgb(21, 21, 23)",
+        "bodyColor": "rgb(249, 250, 251)",
+        "rootTheme": "dark"
+      },
+      "shell": {
+        "htmlTheme": "dark",
+        "workbenchTheme": "dark",
+        "workbenchBg": "rgb(17, 22, 30)",
+        "toolbarBg": "rgba(16, 21, 29, 0.94)",
+        "composerColor": "rgb(240, 244, 250)",
+        "colorScheme": "dark"
+      },
+      "review": {
+        "htmlTheme": "dark",
+        "shellTheme": "dark",
+        "bodyBg": "rgb(10, 16, 22)",
+        "shellBg": "rgba(0, 0, 0, 0)",
+        "cardBg": "rgb(30, 47, 75)",
+        "cardColor": "rgb(243, 243, 244)",
+        "colorScheme": "dark"
+      }
+    },
+    "initial": "dark",
+    "lightBaseline": {
+      "host": {
+        "bodyDark": false,
+        "bodyBg": "rgb(255, 255, 255)",
+        "bodyColor": "rgb(15, 17, 21)",
+        "rootTheme": "light"
+      },
+      "shell": {
+        "htmlTheme": "light",
+        "workbenchTheme": "light",
+        "workbenchBg": "rgb(244, 244, 240)",
+        "toolbarBg": "rgba(255, 255, 255, 0.96)",
+        "composerColor": "rgb(240, 244, 250)",
+        "colorScheme": "light"
+      },
+      "review": {
+        "htmlTheme": "light",
+        "shellTheme": "light",
+        "bodyBg": "rgb(244, 244, 240)",
+        "shellBg": "rgba(0, 0, 0, 0)",
+        "cardBg": null,
+        "cardColor": null,
+        "colorScheme": "light"
+      }
+    },
+    "restoredLight": {
+      "host": {
+        "bodyDark": false,
+        "bodyBg": "rgb(255, 255, 255)",
+        "bodyColor": "rgb(15, 17, 21)",
+        "rootTheme": "light"
+      },
+      "shell": {
+        "htmlTheme": "light",
+        "workbenchTheme": "light",
+        "workbenchBg": "rgb(244, 244, 240)",
+        "toolbarBg": "rgba(255, 255, 255, 0.96)",
+        "composerColor": "rgb(240, 244, 250)",
+        "colorScheme": "light"
+      },
+      "review": {
+        "htmlTheme": "light",
+        "shellTheme": "light",
+        "bodyBg": "rgb(244, 244, 240)",
+        "shellBg": "rgba(0, 0, 0, 0)",
+        "cardBg": "rgb(232, 241, 255)",
+        "cardColor": "rgb(16, 18, 22)",
+        "colorScheme": "light"
+      }
+    },
+    "beforeCardBg": "rgb(232, 241, 255)"
+  },
+  "narrow": {
+    "560": {
+      "host": {
+        "rootCount": 1,
+        "theme": "light",
+        "footerVisible": true,
+        "footerHint": "5 条批注已发送、冻结或待确认，不再支持编辑。",
+        "button": {
+          "text": "已冻结",
+          "label": "已冻结",
+          "disabled": true,
+          "title": "当前没有可加入对话的批注",
+          "rect": {
+            "x": 484,
+            "y": 960,
+            "w": 62,
+            "h": 31,
+            "right": 546,
+            "bottom": 991
+          },
+          "background": "rgb(238, 240, 243)",
+          "color": "rgb(95, 102, 115)"
+        },
+        "rail": {
+          "rect": {
+            "x": 347,
+            "y": 38,
+            "w": 213,
+            "h": 912,
+            "right": 560,
+            "bottom": 950
+          },
+          "width": 213
+        },
+        "stage": {
+          "x": 0,
+          "y": 38,
+          "w": 560,
+          "h": 912,
+          "right": 560,
+          "bottom": 950
+        },
+        "layout": "split",
+        "artifact": {
+          "x": 0,
+          "y": 38,
+          "w": 347,
+          "h": 912,
+          "right": 347,
+          "bottom": 950
+        },
+        "reviewFrame": {
+          "x": 348,
+          "y": 38,
+          "w": 212,
+          "h": 912,
+          "right": 560,
+          "bottom": 950
+        },
+        "connectors": [
+          {
+            "id": "n-1-1",
+            "selected": "true",
+            "d": "M 179 94 C 326 94, 326 150, 348 150 L 357 150",
+            "stroke": "#2f63d6",
+            "width": "2.6"
+          },
+          {
+            "id": "n-1-2",
+            "selected": "false",
+            "d": "M 179 349 C 326 349, 326 354, 348 354 L 357 354",
+            "stroke": "rgba(47,100,210,0.32)",
+            "width": "1"
+          },
+          {
+            "id": "n-1-3",
+            "selected": "false",
+            "d": "M 313 241 C 326 241, 326 577, 348 577 L 357 577",
+            "stroke": "rgba(47,100,210,0.32)",
+            "width": "1"
+          },
+          {
+            "id": "n-1-4",
+            "selected": "false",
+            "d": "M 138 444 C 326 444, 326 781, 348 781 L 357 781",
+            "stroke": "rgba(47,100,210,0.32)",
+            "width": "1"
+          }
+        ],
+        "connectorSvg": true,
+        "layerCount": 0,
+        "oldCalloutCount": 0,
+        "oldToolbarVisible": false,
+        "viewport": {
+          "w": 560,
+          "h": 1000
+        },
+        "docScrollWidth": 560,
+        "docClientWidth": 560,
+        "bodyScrollWidth": 560,
+        "rightPanelFullscreen": true,
+        "rightPanelMode": "fullscreen"
+      },
+      "input": {
+        "index": 0,
+        "tag": "DIV",
+        "id": "",
+        "role": "textbox",
+        "aria": "描述你想要构建的内容, / 调用指令, @ 文件或对话",
+        "placeholder": "",
+        "marked": true,
+        "text": "【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\n\n1. 文字「季度增长」\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\n   的铺垫。\n2. 按钮「查看下季度行动」\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\n   结果的短语。\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\n   这段导语可以再短一些，先交代这份底稿要决定什么。\n4. 元素「+37%」\n   这个数字应补上统计口径和时间范围。\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】",
+        "rect": {
+          "x": 16,
+          "y": 310,
+          "w": 512,
+          "h": 388,
+          "bottom": 698
+        }
+      },
+      "inputHit": {
+        "ok": true,
+        "hitInside": false,
+        "hit": "IFRAME",
+        "x": 272,
+        "y": 504
+      },
+      "conversationInputVisible": false,
+      "footerInViewport": true,
+      "artifactInViewport": true,
+      "railInViewport": true,
+      "noHorizontalOverflow": true
+    },
+    "768": {
+      "host": {
+        "rootCount": 1,
+        "theme": "light",
+        "footerVisible": true,
+        "footerHint": "5 条批注已发送、冻结或待确认，不再支持编辑。",
+        "button": {
+          "text": "已冻结",
+          "label": "已冻结",
+          "disabled": true,
+          "title": "当前没有可加入对话的批注",
+          "rect": {
+            "x": 692,
+            "y": 959,
+            "w": 62,
+            "h": 31,
+            "right": 754,
+            "bottom": 990
+          },
+          "background": "rgb(238, 240, 243)",
+          "color": "rgb(95, 102, 115)"
+        },
+        "rail": {
+          "rect": {
+            "x": 457,
+            "y": 568,
+            "w": 311,
+            "h": 380,
+            "right": 768,
+            "bottom": 948
+          },
+          "width": 311
+        },
+        "stage": {
+          "x": 457,
+          "y": 38,
+          "w": 311,
+          "h": 910,
+          "right": 768,
+          "bottom": 948
+        },
+        "layout": "stacked",
+        "artifact": {
+          "x": 457,
+          "y": 38,
+          "w": 311,
+          "h": 530,
+          "right": 768,
+          "bottom": 568
+        },
+        "reviewFrame": {
+          "x": 457,
+          "y": 569,
+          "w": 311,
+          "h": 379,
+          "right": 768,
+          "bottom": 948
+        },
+        "connectors": [
+          {
+            "id": "n-1-1",
+            "selected": "true",
+            "d": "M 179 94 C 179 313, 4 313, 4 531 L 4 681 L 9 681",
+            "stroke": "#2f63d6",
+            "width": "2.6"
+          },
+          {
+            "id": "n-1-2",
+            "selected": "false",
+            "d": "M 179 349 C 179 440, 4 440, 4 531 L 4 852 L 9 852",
+            "stroke": "rgba(47,100,210,0.32)",
+            "width": "1"
+          }
+        ],
+        "connectorSvg": true,
+        "layerCount": 0,
+        "oldCalloutCount": 0,
+        "oldToolbarVisible": false,
+        "viewport": {
+          "w": 768,
+          "h": 1000
+        },
+        "docScrollWidth": 768,
+        "docClientWidth": 768,
+        "bodyScrollWidth": 768,
+        "rightPanelFullscreen": false,
+        "rightPanelMode": "push"
+      },
+      "input": {
+        "index": 0,
+        "tag": "DIV",
+        "id": "",
+        "role": "textbox",
+        "aria": "描述你想要构建的内容, / 调用指令, @ 文件或对话",
+        "placeholder": "",
+        "marked": true,
+        "text": "【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\n\n1. 文字「季度增长」\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\n   的铺垫。\n2. 按钮「查看下季度行动」\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\n   结果的短语。\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\n   这段导语可以再短一些，先交代这份底稿要决定什么。\n4. 元素「+37%」\n   这个数字应补上统计口径和时间范围。\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】",
+        "rect": {
+          "x": 72,
+          "y": 310,
+          "w": 352,
+          "h": 508,
+          "bottom": 818
+        }
+      },
+      "inputHit": {
+        "ok": true,
+        "hitInside": true,
+        "hit": "P",
+        "x": 248,
+        "y": 564
+      },
+      "conversationInputVisible": true,
+      "footerInViewport": true,
+      "artifactInViewport": true,
+      "railInViewport": true,
+      "noHorizontalOverflow": true
+    },
+    "900": {
+      "host": {
+        "rootCount": 1,
+        "theme": "light",
+        "footerVisible": true,
+        "footerHint": "5 条批注已发送、冻结或待确认，不再支持编辑。",
+        "button": {
+          "text": "已冻结",
+          "label": "已冻结",
+          "disabled": true,
+          "title": "当前没有可加入对话的批注",
+          "rect": {
+            "x": 824,
+            "y": 960,
+            "w": 62,
+            "h": 31,
+            "right": 886,
+            "bottom": 991
+          },
+          "background": "rgb(238, 240, 243)",
+          "color": "rgb(95, 102, 115)"
+        },
+        "rail": {
+          "rect": {
+            "x": 457,
+            "y": 570,
+            "w": 443,
+            "h": 380,
+            "right": 900,
+            "bottom": 950
+          },
+          "width": 443
+        },
+        "stage": {
+          "x": 457,
+          "y": 38,
+          "w": 443,
+          "h": 912,
+          "right": 900,
+          "bottom": 950
+        },
+        "layout": "stacked",
+        "artifact": {
+          "x": 457,
+          "y": 38,
+          "w": 443,
+          "h": 532,
+          "right": 900,
+          "bottom": 570
+        },
+        "reviewFrame": {
+          "x": 457,
+          "y": 571,
+          "w": 443,
+          "h": 379,
+          "right": 900,
+          "bottom": 950
+        },
+        "connectors": [
+          {
+            "id": "n-1-1",
+            "selected": "true",
+            "d": "M 179 94 C 179 314, 4 314, 4 533 L 4 683 L 9 683",
+            "stroke": "#2f63d6",
+            "width": "2.6"
+          },
+          {
+            "id": "n-1-2",
+            "selected": "false",
+            "d": "M 179 277 C 179 405, 4 405, 4 533 L 4 834 L 9 834",
+            "stroke": "rgba(47,100,210,0.32)",
+            "width": "1"
+          }
+        ],
+        "connectorSvg": true,
+        "layerCount": 0,
+        "oldCalloutCount": 0,
+        "oldToolbarVisible": false,
+        "viewport": {
+          "w": 900,
+          "h": 1000
+        },
+        "docScrollWidth": 900,
+        "docClientWidth": 900,
+        "bodyScrollWidth": 900,
+        "rightPanelFullscreen": false,
+        "rightPanelMode": "push"
+      },
+      "input": {
+        "index": 0,
+        "tag": "DIV",
+        "id": "",
+        "role": "textbox",
+        "aria": "描述你想要构建的内容, / 调用指令, @ 文件或对话",
+        "placeholder": "",
+        "marked": true,
+        "text": "【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\n\n1. 文字「季度增长」\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\n   的铺垫。\n2. 按钮「查看下季度行动」\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\n   结果的短语。\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\n   这段导语可以再短一些，先交代这份底稿要决定什么。\n4. 元素「+37%」\n   这个数字应补上统计口径和时间范围。\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】",
+        "rect": {
+          "x": 72,
+          "y": 310,
+          "w": 352,
+          "h": 508,
+          "bottom": 818
+        }
+      },
+      "inputHit": {
+        "ok": true,
+        "hitInside": true,
+        "hit": "P",
+        "x": 248,
+        "y": 564
+      },
+      "conversationInputVisible": true,
+      "footerInViewport": true,
+      "artifactInViewport": true,
+      "railInViewport": true,
+      "noHorizontalOverflow": true
+    }
+  },
+  "narrowLimitations": [
+    "560px：DSH 宿主自动将右栏以 fullscreen 呈现并覆盖主对话区，未实现设计稿的“成果在上、对话固定底部”；插件无法控制宿主主栏布局。"
+  ],
+  "theme": {
+    "initial": "dark",
+    "lightBaseline": {
+      "host": {
+        "bodyDark": false,
+        "bodyBg": "rgb(255, 255, 255)",
+        "bodyColor": "rgb(15, 17, 21)",
+        "rootTheme": "light"
+      },
+      "shell": {
+        "htmlTheme": "light",
+        "workbenchTheme": "light",
+        "workbenchBg": "rgb(244, 244, 240)",
+        "toolbarBg": "rgba(255, 255, 255, 0.96)",
+        "composerColor": "rgb(240, 244, 250)",
+        "colorScheme": "light"
+      },
+      "review": {
+        "htmlTheme": "light",
+        "shellTheme": "light",
+        "bodyBg": "rgb(244, 244, 240)",
+        "shellBg": "rgba(0, 0, 0, 0)",
+        "cardBg": null,
+        "cardColor": null,
+        "colorScheme": "light"
+      }
+    }
+  },
+  "final": {
+    "parent": {
+      "notes": [
+        {
+          "id": "n-1-1",
+          "number": 1,
+          "status": "frozen",
+          "include": true,
+          "comment": "标题开头请直接给出增长结论，不要先铺背景。",
+          "reply": null,
+          "anchor": {
+            "selector": "#headline",
+            "tag": "",
+            "label": "季度增长",
+            "excerpt": "季度增长",
+            "kind": "text",
+            "textStart": 0,
+            "textEnd": 4
+          }
+        },
+        {
+          "id": "n-1-2",
+          "number": 2,
+          "status": "frozen",
+          "include": true,
+          "comment": "这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。",
+          "reply": null,
+          "anchor": {
+            "selector": "#cta",
+            "tag": "button",
+            "label": "查看下季度行动",
+            "excerpt": "",
+            "kind": "element",
+            "textStart": null,
+            "textEnd": null
+          }
+        },
+        {
+          "id": "n-1-3",
+          "number": 3,
+          "status": "frozen",
+          "include": true,
+          "comment": "这段导语可以再短一些，先交代这份底稿要决定什么。",
+          "reply": null,
+          "anchor": {
+            "selector": "#lede",
+            "tag": "p",
+            "label": "这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。",
+            "excerpt": "",
+            "kind": "element",
+            "textStart": null,
+            "textEnd": null
+          }
+        },
+        {
+          "id": "n-1-4",
+          "number": 4,
+          "status": "frozen",
+          "include": true,
+          "comment": "这个数字应补上统计口径和时间范围。",
+          "reply": null,
+          "anchor": {
+            "selector": "#metric-number",
+            "tag": "strong",
+            "label": "+37%",
+            "excerpt": "",
+            "kind": "element",
+            "textStart": null,
+            "textEnd": null
+          }
+        },
+        {
+          "id": "n-1-5",
+          "number": 5,
+          "status": "frozen",
+          "include": true,
+          "comment": "这里的行动项需要明确负责人和截止时间。",
+          "reply": null,
+          "anchor": {
+            "selector": "#metric-note",
+            "tag": "p",
+            "label": "来自现有客户的复购增长，交付周期缩短是主要驱动力。",
+            "excerpt": "",
+            "kind": "element",
+            "textStart": null,
+            "textEnd": null
+          }
+        }
+      ],
+      "batches": [
+        {
+          "id": "b-1",
+          "number": 1,
+          "status": "frozen",
+          "noteIds": [
+            "n-1-1",
+            "n-1-2",
+            "n-1-3",
+            "n-1-4",
+            "n-1-5"
+          ],
+          "messageLength": 305,
+          "message": "关于《review-fixture.html》，我想调整这几处：\n\n1. 文字「季度增长」\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\n   的铺垫。\n2. 按钮「查看下季度行动」\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\n   结果的短语。\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\n   这段导语可以再短一些，先交代这份底稿要决定什么。\n4. 元素「+37%」\n   这个数字应补上统计口径和时间范围。\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行动项需要明确负责人和截止时间。",
+          "error": "输入框里的这一批已被手动修改，已冻结；不会再覆盖你的文字"
+        }
+      ],
+      "selectedId": "n-1-1",
+      "writeback": {
+        "canUndo": false,
+        "last": null
+      }
+    },
+    "host": {
+      "rootCount": 1,
+      "theme": "light",
+      "footerVisible": true,
+      "footerHint": "5 条批注已发送、冻结或待确认，不再支持编辑。",
+      "button": {
+        "text": "已冻结",
+        "label": "已冻结",
+        "disabled": true,
+        "title": "当前没有可加入对话的批注",
+        "rect": {
+          "x": 1364,
+          "y": 960,
+          "w": 62,
+          "h": 31,
+          "right": 1426,
+          "bottom": 991
+        },
+        "background": "rgb(238, 240, 243)",
+        "color": "rgb(95, 102, 115)"
+      },
+      "rail": {
+        "rect": {
+          "x": 1211,
+          "y": 38,
+          "w": 229,
+          "h": 912,
+          "right": 1440,
+          "bottom": 950
+        },
+        "width": 229
+      },
+      "stage": {
+        "x": 793,
+        "y": 38,
+        "w": 647,
+        "h": 912,
+        "right": 1440,
+        "bottom": 950
+      },
+      "layout": "split",
+      "artifact": {
+        "x": 793,
+        "y": 38,
+        "w": 418,
+        "h": 912,
+        "right": 1211,
+        "bottom": 950
+      },
+      "reviewFrame": {
+        "x": 1212,
+        "y": 38,
+        "w": 228,
+        "h": 912,
+        "right": 1440,
+        "bottom": 950
+      },
+      "connectors": [
+        {
+          "id": "n-1-1",
+          "selected": "true",
+          "d": "M 179 94 C 397 94, 397 150, 419 150 L 428 150",
+          "stroke": "#2f63d6",
+          "width": "2.6"
+        },
+        {
+          "id": "n-1-2",
+          "selected": "false",
+          "d": "M 179 277 C 397 277, 397 337, 419 337 L 428 337",
+          "stroke": "rgba(47,100,210,0.32)",
+          "width": "1"
+        },
+        {
+          "id": "n-1-3",
+          "selected": "false",
+          "d": "M 384 196 C 397 196, 397 545, 419 545 L 428 545",
+          "stroke": "rgba(47,100,210,0.32)",
+          "width": "1"
+        },
+        {
+          "id": "n-1-4",
+          "selected": "false",
+          "d": "M 138 372 C 397 372, 397 732, 419 732 L 428 732",
+          "stroke": "rgba(47,100,210,0.32)",
+          "width": "1"
+        }
+      ],
+      "connectorSvg": true,
+      "layerCount": 0,
+      "oldCalloutCount": 0,
+      "oldToolbarVisible": false,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      },
+      "docScrollWidth": 1440,
+      "docClientWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "rightPanelFullscreen": false,
+      "rightPanelMode": "push"
+    },
+    "shell": {
+      "modeButtons": [
+        {
+          "mode": "browse",
+          "pressed": "false"
+        },
+        {
+          "mode": "annotate",
+          "pressed": "true"
+        }
+      ],
+      "workbenchMode": "annotate",
+      "theme": "light",
+      "htmlTheme": "light",
+      "hasAnnotations": "true",
+      "oldTriggerCount": 0,
+      "legacyEntryCount": 0,
+      "toolbar": {
+        "hidden": false,
+        "open": "false",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "count": "5",
+        "summary": "已冻结 5 条 · 请到主窗编辑",
+        "addText": "已冻结",
+        "addDisabled": true,
+        "addTitle": "输入框里的批次已被手动修改，不再自动更新；请直接在主窗编辑并发送",
+        "addRect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "listLabel": "查看批注列表，5 条批注"
+      },
+      "addButtonCount": 0,
+      "dockOpen": false,
+      "controlClusterHidden": false,
+      "artifactRect": {
+        "x": 0,
+        "y": 0,
+        "w": 418,
+        "h": 912,
+        "right": 418,
+        "bottom": 912
+      },
+      "callouts": [],
+      "ranges": [
+        {
+          "status": "frozen",
+          "kind": "text",
+          "selected": true,
+          "rect": {
+            "x": 32,
+            "y": 80.59375,
+            "w": 148.96875,
+            "h": 45,
+            "right": 180.96875,
+            "bottom": 125.59375
+          },
+          "background": "rgba(59, 112, 222, 0.23)",
+          "borderBottomColor": "rgb(47, 99, 214)",
+          "boxShadow": "rgb(47, 99, 214) 0px 0px 0px 1px inset, rgba(59, 112, 222, 0.28) 0px 0px 0px 3px"
+        },
+        {
+          "status": "frozen",
+          "kind": "element",
+          "selected": false,
+          "rect": {
+            "x": 32,
+            "y": 263.625,
+            "w": 149,
+            "h": 43,
+            "right": 181,
+            "bottom": 306.625
+          },
+          "background": "rgba(0, 0, 0, 0)",
+          "borderBottomColor": "rgba(47, 100, 210, 0.56)",
+          "boxShadow": "none"
+        },
+        {
+          "status": "frozen",
+          "kind": "element",
+          "selected": false,
+          "rect": {
+            "x": 32,
+            "y": 183.25,
+            "w": 354,
+            "h": 54.375,
+            "right": 386,
+            "bottom": 237.625
+          },
+          "background": "rgba(0, 0, 0, 0)",
+          "borderBottomColor": "rgba(47, 100, 210, 0.56)",
+          "boxShadow": "none"
+        },
+        {
+          "status": "frozen",
+          "kind": "element",
+          "selected": false,
+          "rect": {
+            "x": 57,
+            "y": 358.625,
+            "w": 82.625,
+            "h": 42,
+            "right": 139.625,
+            "bottom": 400.625
+          },
+          "background": "rgba(0, 0, 0, 0)",
+          "borderBottomColor": "rgba(47, 100, 210, 0.56)",
+          "boxShadow": "none"
+        },
+        {
+          "status": "frozen",
+          "kind": "element",
+          "selected": false,
+          "rect": {
+            "x": 57,
+            "y": 414.21875,
+            "w": 304,
+            "h": 51.1875,
+            "right": 361,
+            "bottom": 465.40625
+          },
+          "background": "rgba(0, 0, 0, 0)",
+          "borderBottomColor": "rgba(47, 100, 210, 0.56)",
+          "boxShadow": "none"
+        }
+      ],
+      "composer": {
+        "hidden": true
+      }
+    },
+    "review": {
+      "ready": true,
+      "selectedId": "n-1-1",
+      "notices": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+      "editingId": null,
+      "cards": [
+        {
+          "id": "n-1-1",
+          "number": "1",
+          "status": "frozen",
+          "comment": "标题开头请直接给出增长结论，不要先铺背景。",
+          "selected": true,
+          "actions": [
+            "locate"
+          ],
+          "waiting": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+          "rect": {
+            "x": 9,
+            "y": 130,
+            "w": 199,
+            "h": 179.296875,
+            "right": 208,
+            "bottom": 309.296875
+          },
+          "background": "rgb(232, 241, 255)",
+          "borderColor": "rgb(47, 99, 214)",
+          "boxShadow": "rgb(47, 99, 214) 0px 0px 0px 2px, rgba(59, 112, 222, 0.28) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(47, 99, 214) 4px 0px 0px 0px inset"
+        },
+        {
+          "id": "n-1-2",
+          "number": "2",
+          "status": "frozen",
+          "comment": "这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。",
+          "selected": false,
+          "actions": [
+            "locate"
+          ],
+          "waiting": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+          "rect": {
+            "x": 9,
+            "y": 317.296875,
+            "w": 199,
+            "h": 199.546875,
+            "right": 208,
+            "bottom": 516.84375
+          },
+          "background": "rgb(246, 247, 249)",
+          "borderColor": "rgb(231, 233, 237)",
+          "boxShadow": "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
+        },
+        {
+          "id": "n-1-3",
+          "number": "3",
+          "status": "frozen",
+          "comment": "这段导语可以再短一些，先交代这份底稿要决定什么。",
+          "selected": false,
+          "actions": [
+            "locate"
+          ],
+          "waiting": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+          "rect": {
+            "x": 9,
+            "y": 524.84375,
+            "w": 199,
+            "h": 179.296875,
+            "right": 208,
+            "bottom": 704.140625
+          },
+          "background": "rgb(246, 247, 249)",
+          "borderColor": "rgb(231, 233, 237)",
+          "boxShadow": "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
+        },
+        {
+          "id": "n-1-4",
+          "number": "4",
+          "status": "frozen",
+          "comment": "这个数字应补上统计口径和时间范围。",
+          "selected": false,
+          "actions": [
+            "locate"
+          ],
+          "waiting": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+          "rect": {
+            "x": 9,
+            "y": 712.140625,
+            "w": 199,
+            "h": 179.296875,
+            "right": 208,
+            "bottom": 891.4375
+          },
+          "background": "rgb(246, 247, 249)",
+          "borderColor": "rgb(231, 233, 237)",
+          "boxShadow": "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
+        },
+        {
+          "id": "n-1-5",
+          "number": "5",
+          "status": "frozen",
+          "comment": "这里的行动项需要明确负责人和截止时间。",
+          "selected": false,
+          "actions": [
+            "locate"
+          ],
+          "waiting": "输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。",
+          "rect": {
+            "x": 9,
+            "y": 899.4375,
+            "w": 199,
+            "h": 179.296875,
+            "right": 208,
+            "bottom": 1078.734375
+          },
+          "background": "rgb(246, 247, 249)",
+          "borderColor": "rgb(231, 233, 237)",
+          "boxShadow": "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px"
+        }
+      ],
+      "summaryChips": [
+        {
+          "text": "已手动改动 5",
+          "color": "rgb(108, 114, 128)",
+          "dot": "rgb(108, 114, 128)",
+          "dotRadius": "50%"
+        }
+      ],
+      "cardOverflowRight": 0,
+      "scrollWidth": 228,
+      "clientWidth": 228,
+      "editor": null,
+      "batches": [
+        {
+          "id": "b-1",
+          "number": 1,
+          "status": "frozen",
+          "noteIds": [
+            "n-1-1",
+            "n-1-2",
+            "n-1-3",
+            "n-1-4",
+            "n-1-5"
+          ],
+          "message": "关于《review-fixture.html》，我想调整这几处：\n\n1. 文字「季度增长」\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\n   的铺垫。\n2. 按钮「查看下季度行动」\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\n   结果的短语。\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\n   这段导语可以再短一些，先交代这份底稿要决定什么。\n4. 元素「+37%」\n   这个数字应补上统计口径和时间范围。\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行动项需要明确负责人和截止时间。",
+          "error": "输入框里的这一批已被手动修改，已冻结；不会再覆盖你的文字",
+          "pendingMessage": ""
+        }
+      ],
+      "addBatchVisible": false,
+      "addBatchText": "",
+      "controlsHidden": false,
+      "indexHidden": false,
+      "indexItems": [
+        {
+          "noteId": "n-1-1",
+          "selected": true,
+          "text": "1"
+        },
+        {
+          "noteId": "n-1-2",
+          "selected": false,
+          "text": "2"
+        },
+        {
+          "noteId": "n-1-3",
+          "selected": false,
+          "text": "3"
+        },
+        {
+          "noteId": "n-1-4",
+          "selected": false,
+          "text": "4"
+        },
+        {
+          "noteId": "n-1-5",
+          "selected": false,
+          "text": "5"
+        }
+      ],
+      "modeButtons": [
+        {
+          "mode": "linked",
+          "pressed": "true"
+        },
+        {
+          "mode": "focus",
+          "pressed": "false"
+        }
+      ],
+      "railList": {
+        "scrollHeight": 961,
+        "clientHeight": 768,
+        "scrollTop": 0
+      },
+      "documentScroll": {
+        "scrollHeight": 912,
+        "clientHeight": 912
+      },
+      "theme": "light",
+      "htmlTheme": "light"
+    }
+  },
+  "checks": [
+    {
+      "id": "M6H-1",
+      "label": "初始只有浏览/批注两种模式；无旧右上批注触发器与旧抽屉；右栏与页脚常驻，无批注时页脚主操作禁用，只有一张共享案台",
+      "pass": true,
+      "detail": "{\"modeButtons\":[{\"mode\":\"browse\",\"pressed\":\"true\"},{\"mode\":\"annotate\",\"pressed\":\"false\"}],\"host\":{\"rootCount\":1,\"theme\":\"dark\",\"footerVisible\":true,\"footerHint\":\"在左侧点选元素或文字，批注会常驻右侧。\",\"button\":{\"text\":\"添加到对话\",\"label\":\"添加到对话\",\"disabled\":true,\"title\":\"当前没有可加入对话的批注\",\"rect\":{\"x\":1340,\"y\":960,\"w\":86,\"h\":31,\"right\":1426,\"bottom\":991},\"background\":\"rgb(42, 42, 46)\",\"color\":\"rgb(165, 165, 172)\"},\"rail\":{\"rect\":{\"x\":1211,\"y\":38,\"w\":229,\"h\":912,\"right\":1440,\"bottom\":950},\"width\":229},\"stage\":{\"x\":793,\"y\":38,\"w\":647,\"h\":912,\"right\":1440,\"bottom\":950},\"layout\":\"split\",\"artifact\":{\"x\":793,\"y\":38,\"w\":418,\"h\":912,\"right\":1211,\"bottom\":950},\"reviewFrame\":{\"x\":1212,\"y\":38,\"w\":228,\"h\":912,\"right\":1440,\"bottom\":950},\"connectors\":[],\"connectorSvg\":false,\"layerCount\":0,\"oldCalloutCount\":0,\"oldToolbarVisible\":false,\"viewport\":{\"w\":1440,\"h\":1000},\"docScrollWidth\":1440,\"docClientWidth\":1440,\"bodyScrollWidth\":1440,\"rightPanelFullscreen\":false,\"rightPanelMode\":\"push\"},\"review\":{\"ready\":true,\"cards\":0,\"addBatchVisible\":false}}"
+    },
+    {
+      "id": "M6H-2",
+      "label": "宿主 body 主题属性、共享案台根 data-m2-theme、m3 工作台与批注评审壳初始主题一致；初始主题来自真实宿主而非写死",
+      "pass": true,
+      "detail": "{\"host\":{\"bodyDark\":true,\"bodyBg\":\"rgb(21, 21, 23)\",\"bodyColor\":\"rgb(249, 250, 251)\",\"rootTheme\":\"dark\"},\"shell\":{\"htmlTheme\":\"dark\",\"workbenchTheme\":\"dark\",\"workbenchBg\":\"rgb(17, 22, 30)\",\"toolbarBg\":\"rgba(16, 21, 29, 0.94)\",\"composerColor\":\"rgb(240, 244, 250)\",\"colorScheme\":\"dark\"},\"review\":{\"htmlTheme\":\"dark\",\"shellTheme\":\"dark\",\"bodyBg\":\"rgb(10, 16, 22)\",\"shellBg\":\"rgba(0, 0, 0, 0)\",\"cardBg\":null,\"cardColor\":null,\"colorScheme\":\"dark\"}}"
+    },
+    {
+      "id": "M6H-3",
+      "label": "真实主窗输入框可建立已有草稿基线，聊天流尚未新增消息，后续可核对不覆盖、不自动发送",
+      "pass": true,
+      "detail": "{\"marked\":[{\"index\":1,\"tag\":\"DIV\",\"id\":\"\",\"role\":\"textbox\",\"aria\":\"描述你想要构建的内容, / 调用指令, @ 文件或对话\",\"placeholder\":\"\",\"marked\":true,\"text\":\"【M6h 隔离真机：用户已有草稿】\",\"rect\":{\"x\":296,\"y\":500,\"w\":469,\"h\":52,\"bottom\":552}}],\"flowBaseline\":0}"
+    },
+    {
+      "id": "M6H-4",
+      "label": "在批注态真实拖选并保存文字批注：锚点准确；批注常驻右栏并产生一条跨帧连线；旧 callout 与旧工具条均不存在",
+      "pass": true,
+      "detail": "{\"anchor\":{\"selector\":\"#headline\",\"tag\":\"\",\"label\":\"季度增长\",\"excerpt\":\"季度增长\",\"kind\":\"text\",\"textStart\":0,\"textEnd\":4},\"expected\":{\"start\":0,\"end\":4},\"host\":{\"rootCount\":1,\"theme\":\"light\",\"footerVisible\":true,\"footerHint\":\"1 条可编辑 · 只加入输入框，不自动发送\",\"button\":{\"text\":\"添加到对话\",\"label\":\"添加到对话\",\"disabled\":false,\"title\":\"把全部可编辑批注加入主窗输入框（不会自动发送）\",\"rect\":{\"x\":1340,\"y\":960,\"w\":86,\"h\":31,\"right\":1426,\"bottom\":991},\"background\":\"rgb(59, 112, 222)\",\"color\":\"rgb(255, 255, 255)\"},\"rail\":{\"rect\":{\"x\":1211,\"y\":38,\"w\":229,\"h\":912,\"right\":1440,\"bottom\":950},\"width\":229},\"stage\":{\"x\":793,\"y\":38,\"w\":647,\"h\":912,\"right\":1440,\"bottom\":950},\"layout\":\"split\",\"artifact\":{\"x\":793,\"y\":38,\"w\":418,\"h\":912,\"right\":1211,\"bottom\":950},\"reviewFrame\":{\"x\":1212,\"y\":38,\"w\":228,\"h\":912,\"right\":1440,\"bottom\":950},\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"true\",\"d\":\"M 179 94 C 397 94, 397 77, 419 77 L 428 77\",\"stroke\":\"#2f63d6\",\"width\":\"2\"}],\"connectorSvg\":true,\"layerCount\":0,\"oldCalloutCount\":0,\"oldToolbarVisible\":false,\"viewport\":{\"w\":1440,\"h\":1000},\"docScrollWidth\":1440,\"docClientWidth\":1440,\"bodyScrollWidth\":1440,\"rightPanelFullscreen\":false,\"rightPanelMode\":\"push\"},\"review\":{\"cards\":[{\"id\":\"n-1-1\",\"number\":\"1\",\"status\":\"draft\",\"comment\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"selected\":true,\"actions\":[\"locate\",\"toggle-include\",\"edit-note\",\"delete-note\"],\"waiting\":\"\",\"rect\":{\"x\":9,\"y\":56.78125,\"w\":210,\"h\":152,\"right\":219,\"bottom\":208.78125},\"background\":\"rgb(232, 241, 255)\",\"borderColor\":\"rgb(47, 99, 214)\",\"boxShadow\":\"rgb(47, 99, 214) 0px 0px 0px 2px, rgba(59, 112, 222, 0.28) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(47, 99, 214) 4px 0px 0px 0px inset\"}],\"addBatchVisible\":false,\"scrollWidth\":228,\"clientWidth\":228,\"cardOverflowRight\":0},\"shell\":{\"ranges\":[{\"status\":\"draft\",\"kind\":\"text\",\"selected\":true,\"rect\":{\"x\":32,\"y\":80.59375,\"w\":148.96875,\"h\":45,\"right\":180.96875,\"bottom\":125.59375},\"background\":\"rgba(59, 112, 222, 0.23)\",\"borderBottomColor\":\"rgb(47, 99, 214)\",\"boxShadow\":\"rgb(47, 99, 214) 0px 0px 0px 1px inset, rgba(59, 112, 222, 0.28) 0px 0px 0px 3px\"}],\"callouts\":[]}}"
+    },
+    {
+      "id": "M6H-5",
+      "label": "第二条元素批注与文字批注共存；两条连线分别指向对应锚点，右栏在 ≤4 条时仍为联动态且不显示索引聚焦控件",
+      "pass": true,
+      "detail": "{\"elementAnchor\":{\"selector\":\"#cta\",\"tag\":\"button\",\"label\":\"查看下季度行动\",\"excerpt\":\"\",\"kind\":\"element\",\"textStart\":null,\"textEnd\":null},\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"false\",\"d\":\"M 179 94 C 397 94, 397 77, 419 77 L 428 77\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-2\",\"selected\":\"true\",\"d\":\"M 179 277 C 397 277, 397 237, 419 237 L 428 237\",\"stroke\":\"#2f63d6\",\"width\":\"2\"}],\"footer\":{\"text\":\"添加到对话\",\"label\":\"添加到对话\",\"disabled\":false,\"title\":\"把全部可编辑批注加入主窗输入框（不会自动发送）\",\"rect\":{\"x\":1340,\"y\":960,\"w\":86,\"h\":31,\"right\":1426,\"bottom\":991},\"background\":\"rgb(59, 112, 222)\",\"color\":\"rgb(255, 255, 255)\"},\"footerHint\":\"2 条可编辑 · 只加入输入框，不自动发送\",\"review\":{\"ready\":true,\"selectedId\":\"n-1-2\",\"notices\":\"\",\"editingId\":null,\"cards\":[{\"id\":\"n-1-1\",\"number\":\"1\",\"status\":\"draft\",\"comment\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"selected\":false,\"actions\":[\"locate\",\"toggle-include\",\"edit-note\",\"delete-note\"],\"waiting\":\"\",\"rect\":{\"x\":9,\"y\":56.78125,\"w\":210,\"h\":152,\"right\":219,\"bottom\":208.78125},\"background\":\"rgb(255, 255, 255)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"},{\"id\":\"n-1-2\",\"number\":\"2\",\"status\":\"draft\",\"comment\":\"这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。\",\"selected\":true,\"actions\":[\"locate\",\"toggle-include\",\"edit-note\",\"delete-note\"],\"waiting\":\"\",\"rect\":{\"x\":9,\"y\":216.78125,\"w\":210,\"h\":131.75,\"right\":219,\"bottom\":348.53125},\"background\":\"rgb(232, 241, 255)\",\"borderColor\":\"rgb(47, 99, 214)\",\"boxShadow\":\"rgb(47, 99, 214) 0px 0px 0px 2px, rgba(59, 112, 222, 0.28) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(47, 99, 214) 4px 0px 0px 0px inset\"}],\"summaryChips\":[{\"text\":\"待添加 2\",\"color\":\"rgb(108, 114, 128)\",\"dot\":\"rgb(108, 114, 128)\",\"dotRadius\":\"50%\"}],\"cardOverflowRight\":0,\"scrollWidth\":228,\"clientWidth\":228,\"editor\":null,\"batches\":[],\"addBatchVisible\":false,\"addBatchText\":\"\",\"controlsHidden\":true,\"indexHidden\":true,\"indexItems\":[],\"modeButtons\":[{\"mode\":\"linked\",\"pressed\":\"true\"},{\"mode\":\"focus\",\"pressed\":\"false\"}],\"railList\":{\"scrollHeight\":841,\"clientHeight\":841,\"scrollTop\":0},\"documentScroll\":{\"scrollHeight\":912,\"clientHeight\":912},\"theme\":\"light\",\"htmlTheme\":\"light\"}}"
+    },
+    {
+      "id": "M6H-6",
+      "label": "超过 4 条后索引聚焦控件出现：五条批注全部常驻右栏、五条连线、页脚常驻，索引只显示编号，卡片无横向裁切",
+      "pass": true,
+      "detail": "{\"review\":{\"controlsHidden\":false,\"indexHidden\":false,\"indexItems\":[{\"noteId\":\"n-1-1\",\"selected\":false,\"text\":\"1\"},{\"noteId\":\"n-1-2\",\"selected\":false,\"text\":\"2\"},{\"noteId\":\"n-1-3\",\"selected\":false,\"text\":\"3\"},{\"noteId\":\"n-1-4\",\"selected\":false,\"text\":\"4\"},{\"noteId\":\"n-1-5\",\"selected\":true,\"text\":\"5\"}],\"modeButtons\":[{\"mode\":\"linked\",\"pressed\":\"true\"},{\"mode\":\"focus\",\"pressed\":\"false\"}],\"summaryChips\":[{\"text\":\"待添加 5\",\"color\":\"rgb(108, 114, 128)\",\"dot\":\"rgb(108, 114, 128)\",\"dotRadius\":\"50%\"}]},\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"false\",\"d\":\"M 179 94 C 397 94, 397 150, 419 150 L 428 150\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-2\",\"selected\":\"false\",\"d\":\"M 179 277 C 397 277, 397 310, 419 310 L 428 310\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-3\",\"selected\":\"false\",\"d\":\"M 384 196 C 397 196, 397 450, 419 450 L 428 450\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-4\",\"selected\":\"false\",\"d\":\"M 138 372 C 397 372, 397 569, 419 569 L 428 569\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-5\",\"selected\":\"true\",\"d\":\"M 359 427 C 397 427, 397 689, 419 689 L 428 689\",\"stroke\":\"#2f63d6\",\"width\":\"2.6\"}],\"footer\":{\"text\":\"添加到对话\",\"label\":\"添加到对话\",\"disabled\":false,\"title\":\"把全部可编辑批注加入主窗输入框（不会自动发送）\",\"rect\":{\"x\":1340,\"y\":960,\"w\":86,\"h\":31,\"right\":1426,\"bottom\":991},\"background\":\"rgb(59, 112, 222)\",\"color\":\"rgb(255, 255, 255)\"},\"footerHint\":\"5 条可编辑 · 只加入输入框，不自动发送\"}"
+    },
+    {
+      "id": "M6H-17",
+      "label": "10 条批注仍为联动双窗：索引 10 项、卡片 10 张全部常驻右栏、右栏独立滚动无横向裁切，10 个画布锚点与可见连线对应",
+      "pass": true,
+      "detail": "{\"count\":10,\"cards\":10,\"indexItems\":[{\"noteId\":\"n-1-1\",\"selected\":false,\"text\":\"1\"},{\"noteId\":\"n-1-2\",\"selected\":false,\"text\":\"2\"},{\"noteId\":\"n-1-3\",\"selected\":false,\"text\":\"3\"},{\"noteId\":\"n-1-4\",\"selected\":false,\"text\":\"4\"},{\"noteId\":\"n-1-5\",\"selected\":false,\"text\":\"5\"},{\"noteId\":\"n-1-6\",\"selected\":false,\"text\":\"6\"},{\"noteId\":\"n-1-7\",\"selected\":false,\"text\":\"7\"},{\"noteId\":\"n-1-8\",\"selected\":false,\"text\":\"8\"},{\"noteId\":\"n-1-9\",\"selected\":false,\"text\":\"9\"},{\"noteId\":\"n-1-10\",\"selected\":true,\"text\":\"10\"}],\"railList\":{\"scrollHeight\":1179,\"clientHeight\":734,\"scrollTop\":0},\"documentScroll\":{\"scrollHeight\":912,\"clientHeight\":912},\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"false\",\"d\":\"M 179 94 C 397 94, 397 184, 419 184 L 428 184\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-2\",\"selected\":\"false\",\"d\":\"M 179 277 C 397 277, 397 344, 419 344 L 428 344\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-3\",\"selected\":\"false\",\"d\":\"M 384 196 C 397 196, 397 484, 419 484 L 428 484\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-4\",\"selected\":\"false\",\"d\":\"M 138 372 C 397 372, 397 603, 419 603 L 428 603\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-5\",\"selected\":\"false\",\"d\":\"M 359 427 C 397 427, 397 723, 419 723 L 428 723\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-6\",\"selected\":\"false\",\"d\":\"M 168 52 C 397 52, 397 842, 419 842 L 428 842\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"}],\"shellRanges\":10,\"footerHint\":\"10 条可编辑 · 只加入输入框，不自动发送\"}"
+    },
+    {
+      "id": "M6H-7",
+      "label": "索引聚焦可切换：focus 态仅显示一张批注卡，点索引另一项后卡片、连线选中态与画布锚点高亮同步",
+      "pass": true,
+      "detail": "{\"focusId\":\"n-1-5\",\"switchedTo\":\"n-1-1\",\"cards\":[{\"id\":\"n-1-1\",\"number\":\"1\",\"status\":\"draft\",\"comment\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"selected\":true,\"actions\":[\"locate\",\"toggle-include\",\"edit-note\",\"delete-note\"],\"waiting\":\"\",\"rect\":{\"x\":9,\"y\":130,\"w\":210,\"h\":152,\"right\":219,\"bottom\":282},\"background\":\"rgb(232, 241, 255)\",\"borderColor\":\"rgb(47, 99, 214)\",\"boxShadow\":\"rgb(47, 99, 214) 0px 0px 0px 2px, rgba(59, 112, 222, 0.28) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(47, 99, 214) 4px 0px 0px 0px inset\"}],\"indexItems\":[{\"noteId\":\"n-1-1\",\"selected\":true,\"text\":\"1\"},{\"noteId\":\"n-1-2\",\"selected\":false,\"text\":\"2\"},{\"noteId\":\"n-1-3\",\"selected\":false,\"text\":\"3\"},{\"noteId\":\"n-1-4\",\"selected\":false,\"text\":\"4\"},{\"noteId\":\"n-1-5\",\"selected\":false,\"text\":\"5\"}],\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"true\",\"d\":\"M 179 94 C 397 94, 397 150, 419 150 L 428 150\",\"stroke\":\"rgba(47,100,210,0.78)\",\"width\":\"1.9\"}],\"ranges\":[{\"status\":\"draft\",\"kind\":\"text\",\"selected\":true,\"rect\":{\"x\":32,\"y\":80.59375,\"w\":148.96875,\"h\":45,\"right\":180.96875,\"bottom\":125.59375},\"background\":\"rgba(59, 112, 222, 0.23)\",\"borderBottomColor\":\"rgb(47, 99, 214)\",\"boxShadow\":\"rgb(47, 99, 214) 0px 0px 0px 1px inset, rgba(59, 112, 222, 0.28) 0px 0px 0px 3px\"},{\"status\":\"draft\",\"kind\":\"element\",\"selected\":false,\"rect\":{\"x\":32,\"y\":263.625,\"w\":149,\"h\":43,\"right\":181,\"bottom\":306.625},\"background\":\"rgba(0, 0, 0, 0)\",\"borderBottomColor\":\"rgba(47, 100, 210, 0.56)\",\"boxShadow\":\"none\"},{\"status\":\"draft\",\"kind\":\"element\",\"selected\":false,\"rect\":{\"x\":32,\"y\":183.25,\"w\":354,\"h\":54.375,\"right\":386,\"bottom\":237.625},\"background\":\"rgba(0, 0, 0, 0)\",\"borderBottomColor\":\"rgba(47, 100, 210, 0.56)\",\"boxShadow\":\"none\"},{\"status\":\"draft\",\"kind\":\"element\",\"selected\":false,\"rect\":{\"x\":57,\"y\":358.625,\"w\":82.625,\"h\":42,\"right\":139.625,\"bottom\":400.625},\"background\":\"rgba(0, 0, 0, 0)\",\"borderBottomColor\":\"rgba(47, 100, 210, 0.56)\",\"boxShadow\":\"none\"},{\"status\":\"draft\",\"kind\":\"element\",\"selected\":false,\"rect\":{\"x\":57,\"y\":414.21875,\"w\":304,\"h\":51.1875,\"right\":361,\"bottom\":465.40625},\"background\":\"rgba(0, 0, 0, 0)\",\"borderBottomColor\":\"rgba(47, 100, 210, 0.56)\",\"boxShadow\":\"none\"}]}"
+    },
+    {
+      "id": "M6H-8",
+      "label": "页脚「添加到对话」把五条批注作为自然语言追加到真实主窗输入框并保留已有草稿；不自动发送；按钮转为「更新到对话」",
+      "pass": true,
+      "detail": "{\"batchChunk\":\"关于《review-fixture.html》，我想调整这几处：\\n\\n1. 文字「季度增长」\\n   标题开头的结论应该再明确一些，让读者一眼就知道这一\\n   季度真正要强调的增长判断，而不是读完标题后才慢慢\\n   理解。\\n2. 按钮「查看下季度行动」\\n   这个按钮没有说清下一步会发生什么，请把文案改成直接\\n   表达动作和结果的短语。\\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\\n   这段导语可以再短一些，先交代这份底稿要决定什么。\\n4. 元素「+37%」\\n   这个数字应补\",\"noteCount\":5,\"inputTail\":\"关于《review-fixture.html》，我想调整这几处：\\n\\n1. 文字「季度增长」\\n   标题开头的结论应该再明确一些，让读者一眼就知道这一\\n   季度真正要强调的增长判断，而不是读完标题后才慢慢\\n   理解。\\n2. 按钮「查看下季度行动」\\n   这个按钮没有说清下一步会发生什么，请把文案改成直接\\n   表达动作和结果的短语。\\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\\n   这段导语可以再短一些，先交代这份底稿要决定什么。\\n4. 元素「+37%」\\n   这个数字应补上统计口径和时间范围。\\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\\n   这里的行动项需要明确负责人和截止时间。\",\"flows\":0,\"footer\":{\"text\":\"更新到对话\",\"label\":\"更新到对话\",\"disabled\":false,\"title\":\"把当前可编辑批注同步到主窗输入框（不会自动发送）\",\"rect\":{\"x\":1340,\"y\":960,\"w\":86,\"h\":31,\"right\":1426,\"bottom\":991},\"background\":\"rgb(59, 112, 222)\",\"color\":\"rgb(255, 255, 255)\"},\"review\":[{\"id\":\"n-1-1\",\"number\":\"1\",\"status\":\"inserted\",\"comment\":\"标题开头的结论应该再明确一些，让读者一眼就知道这一季度真正要强调的增长判断，而不是读完标题后才慢慢理解。\",\"selected\":true,\"actions\":[\"locate\",\"toggle-include\",\"edit-note\",\"delete-note\"],\"waiting\":\"已放入主窗输入框，尚未发送；可继续编辑、删除或调整选区，再用底部「更新到对话」同步。\",\"rect\":{\"x\":9,\"y\":130,\"w\":199,\"h\":219.796875,\"right\":208,\"bottom\":349.796875},\"background\":\"rgb(232, 241, 255)\",\"borderColor\":\"rgb(47, 99, 214)\",\"boxShadow\":\"rgb(47, 99, 214) 0px 0px 0px 2px, rgba(59, 112, 222, 0.28) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(47, 99, 214) 4px 0px 0px 0px inset\"},{\"id\":\"n-1-2\",\"number\":\"2\",\"status\":\"inserted\",\"comment\":\"这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。\",\"selected\":false,\"actions\":[\"locate\",\"toggle-include\",\"edit-note\",\"delete-note\"],\"waiting\":\"已放入主窗输入框，尚未发送；可继续编辑、删除或调整选区，再用底部「更新到对话」同步。\",\"rect\":{\"x\":9,\"y\":357.796875,\"w\":199,\"h\":199.546875,\"right\":208,\"bottom\":557.34375},\"background\":\"rgb(255, 255, 255)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"},{\"id\":\"n-1-3\",\"number\":\"3\",\"status\":\"inserted\",\"comment\":\"这段导语可以再短一些，先交代这份底稿要决定什么。\",\"selected\":false,\"actions\":[\"locate\",\"toggle-include\",\"edit-note\",\"delete-note\"],\"waiting\":\"已放入主窗输入框，尚未发送；可继续编辑、删除或调整选区，再用底部「更新到对话」同步。\",\"rect\":{\"x\":9,\"y\":565.34375,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":744.640625},\"background\":\"rgb(255, 255, 255)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"},{\"id\":\"n-1-4\",\"number\":\"4\",\"status\":\"inserted\",\"comment\":\"这个数字应补上统计口径和时间范围。\",\"selected\":false,\"actions\":[\"locate\",\"toggle-include\",\"edit-note\",\"delete-note\"],\"waiting\":\"已放入主窗输入框，尚未发送；可继续编辑、删除或调整选区，再用底部「更新到对话」同步。\",\"rect\":{\"x\":9,\"y\":752.640625,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":931.9375},\"background\":\"rgb(255, 255, 255)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"},{\"id\":\"n-1-5\",\"number\":\"5\",\"status\":\"inserted\",\"comment\":\"这里的行动项需要明确负责人和截止时间。\",\"selected\":false,\"actions\":[\"locate\",\"toggle-include\",\"edit-note\",\"delete-note\"],\"waiting\":\"已放入主窗输入框，尚未发送；可继续编辑、删除或调整选区，再用底部「更新到对话」同步。\",\"rect\":{\"x\":9,\"y\":939.9375,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":1119.234375},\"background\":\"rgb(255, 255, 255)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"}],\"summaryChips\":[{\"text\":\"已入框 5\",\"color\":\"rgb(108, 114, 128)\",\"dot\":\"rgb(108, 114, 128)\",\"dotRadius\":\"50%\"}]}"
+    },
+    {
+      "id": "M6H-9",
+      "label": "已入框但未发送的批注仍可编辑；保存修改后状态仍为已入框，输入框与聊天流保持原样，页脚主按钮为显式「更新到对话」",
+      "pass": true,
+      "detail": "{\"notes\":[{\"id\":\"n-1-1\",\"status\":\"inserted\"},{\"id\":\"n-1-2\",\"status\":\"inserted\"},{\"id\":\"n-1-3\",\"status\":\"inserted\"},{\"id\":\"n-1-4\",\"status\":\"inserted\"},{\"id\":\"n-1-5\",\"status\":\"inserted\"}],\"footer\":{\"text\":\"更新到对话\",\"label\":\"更新到对话\",\"disabled\":false,\"title\":\"把当前可编辑批注同步到主窗输入框（不会自动发送）\",\"rect\":{\"x\":1340,\"y\":960,\"w\":86,\"h\":31,\"right\":1426,\"bottom\":991},\"background\":\"rgb(59, 112, 222)\",\"color\":\"rgb(255, 255, 255)\"},\"inputStillOld\":true,\"flows\":0}"
+    },
+    {
+      "id": "M6H-10",
+      "label": "「更新到对话」只在原位置替换这一批，已有草稿与批次外文字保留；更新后的自然消息含新批注不含旧文字，不发送、不追加重复批次",
+      "pass": true,
+      "detail": "{\"batchChunk\":\"关于《review-fixture.html》，我想调整这几处：\\n\\n1. 文字「季度增长」\\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\\n   的铺垫。\\n2. 按钮「查看下季度行动」\\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\\n   结果的短语。\\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\\n   这段导语可以再短一些，先交代这份底稿要决定什么。\\n4. 元素「+37%」\\n   这个数字应补上统计口径和时间范围。\\n5. 段落「来自现有\",\"inputTail\":\"关于《review-fixture.html》，我想调整这几处：\\n\\n1. 文字「季度增长」\\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\\n   的铺垫。\\n2. 按钮「查看下季度行动」\\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\\n   结果的短语。\\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\\n   这段导语可以再短一些，先交代这份底稿要决定什么。\\n4. 元素「+37%」\\n   这个数字应补上统计口径和时间范围。\\n5. 段落「来自现有\",\"sentinelPreserved\":true,\"batchHeaderCount\":1,\"flows\":0}"
+    },
+    {
+      "id": "M6H-11",
+      "label": "已入框批次被用户在真实输入框末尾手动追加后，点击「更新到对话」触发 manual-edit：整批与全部批注冻结只读，输入框逐字保持用户手动版本且不被新评论覆盖，不发送",
+      "pass": true,
+      "detail": "{\"batchStatus\":\"frozen\",\"inputUnchanged\":true,\"flows\":0,\"footer\":{\"text\":\"已冻结\",\"label\":\"已冻结\",\"disabled\":true,\"title\":\"当前没有可加入对话的批注\",\"rect\":{\"x\":1364,\"y\":960,\"w\":62,\"h\":31,\"right\":1426,\"bottom\":991},\"background\":\"rgb(238, 240, 243)\",\"color\":\"rgb(95, 102, 115)\"},\"footerHint\":\"5 条批注已发送、冻结或待确认，不再支持编辑。\",\"cards\":[{\"id\":\"n-1-1\",\"number\":\"1\",\"status\":\"frozen\",\"comment\":\"标题开头请直接给出增长结论，不要先铺背景。\",\"selected\":true,\"actions\":[\"locate\"],\"waiting\":\"输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。\",\"rect\":{\"x\":9,\"y\":130,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":309.296875},\"background\":\"rgb(232, 241, 255)\",\"borderColor\":\"rgb(47, 99, 214)\",\"boxShadow\":\"rgb(47, 99, 214) 0px 0px 0px 2px, rgba(59, 112, 222, 0.28) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(47, 99, 214) 4px 0px 0px 0px inset\"},{\"id\":\"n-1-2\",\"number\":\"2\",\"status\":\"frozen\",\"comment\":\"这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。\",\"selected\":false,\"actions\":[\"locate\"],\"waiting\":\"输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。\",\"rect\":{\"x\":9,\"y\":317.296875,\"w\":199,\"h\":199.546875,\"right\":208,\"bottom\":516.84375},\"background\":\"rgb(246, 247, 249)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"},{\"id\":\"n-1-3\",\"number\":\"3\",\"status\":\"frozen\",\"comment\":\"这段导语可以再短一些，先交代这份底稿要决定什么。\",\"selected\":false,\"actions\":[\"locate\"],\"waiting\":\"输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。\",\"rect\":{\"x\":9,\"y\":524.84375,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":704.140625},\"background\":\"rgb(246, 247, 249)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"},{\"id\":\"n-1-4\",\"number\":\"4\",\"status\":\"frozen\",\"comment\":\"这个数字应补上统计口径和时间范围。\",\"selected\":false,\"actions\":[\"locate\"],\"waiting\":\"输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。\",\"rect\":{\"x\":9,\"y\":712.140625,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":891.4375},\"background\":\"rgb(246, 247, 249)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"},{\"id\":\"n-1-5\",\"number\":\"5\",\"status\":\"frozen\",\"comment\":\"这里的行动项需要明确负责人和截止时间。\",\"selected\":false,\"actions\":[\"locate\"],\"waiting\":\"输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。\",\"rect\":{\"x\":9,\"y\":899.4375,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":1078.734375},\"background\":\"rgb(246, 247, 249)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"}],\"expectedNewComment\":\"标题开头请直接给出增长结论，不要先铺背景。\"}"
+    },
+    {
+      "id": "M6H-12",
+      "label": "整条流程不写回成果：入口 HTML、CSS、JS 字节和权限保持原样，没有触发 writeback 凭据",
+      "pass": true,
+      "detail": "{\"entryUnchanged\":true,\"styleUnchanged\":true,\"scriptUnchanged\":true,\"modeUnchanged\":true,\"writeback\":{\"canUndo\":false,\"last\":null}}"
+    },
+    {
+      "id": "M6H-13",
+      "label": "整个隔离真机流程无未捕获页面异常；最终仍只有一张共享案台、常驻右栏与页脚，旧 callout/工具条不存在，冻结卡片与连线状态一致",
+      "pass": true,
+      "detail": "{\"exceptions\":[],\"host\":{\"rootCount\":1,\"theme\":\"light\",\"footerVisible\":true,\"footerHint\":\"5 条批注已发送、冻结或待确认，不再支持编辑。\",\"button\":{\"text\":\"已冻结\",\"label\":\"已冻结\",\"disabled\":true,\"title\":\"当前没有可加入对话的批注\",\"rect\":{\"x\":1364,\"y\":960,\"w\":62,\"h\":31,\"right\":1426,\"bottom\":991},\"background\":\"rgb(238, 240, 243)\",\"color\":\"rgb(95, 102, 115)\"},\"rail\":{\"rect\":{\"x\":1211,\"y\":38,\"w\":229,\"h\":912,\"right\":1440,\"bottom\":950},\"width\":229},\"stage\":{\"x\":793,\"y\":38,\"w\":647,\"h\":912,\"right\":1440,\"bottom\":950},\"layout\":\"split\",\"artifact\":{\"x\":793,\"y\":38,\"w\":418,\"h\":912,\"right\":1211,\"bottom\":950},\"reviewFrame\":{\"x\":1212,\"y\":38,\"w\":228,\"h\":912,\"right\":1440,\"bottom\":950},\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"true\",\"d\":\"M 179 94 C 397 94, 397 150, 419 150 L 428 150\",\"stroke\":\"#2f63d6\",\"width\":\"2.6\"},{\"id\":\"n-1-2\",\"selected\":\"false\",\"d\":\"M 179 277 C 397 277, 397 337, 419 337 L 428 337\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-3\",\"selected\":\"false\",\"d\":\"M 384 196 C 397 196, 397 545, 419 545 L 428 545\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-4\",\"selected\":\"false\",\"d\":\"M 138 372 C 397 372, 397 732, 419 732 L 428 732\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"}],\"connectorSvg\":true,\"layerCount\":0,\"oldCalloutCount\":0,\"oldToolbarVisible\":false,\"viewport\":{\"w\":1440,\"h\":1000},\"docScrollWidth\":1440,\"docClientWidth\":1440,\"bodyScrollWidth\":1440,\"rightPanelFullscreen\":false,\"rightPanelMode\":\"push\"},\"shell\":{\"ranges\":[{\"status\":\"frozen\",\"kind\":\"text\",\"selected\":true,\"rect\":{\"x\":32,\"y\":80.59375,\"w\":148.96875,\"h\":45,\"right\":180.96875,\"bottom\":125.59375},\"background\":\"rgba(59, 112, 222, 0.23)\",\"borderBottomColor\":\"rgb(47, 99, 214)\",\"boxShadow\":\"rgb(47, 99, 214) 0px 0px 0px 1px inset, rgba(59, 112, 222, 0.28) 0px 0px 0px 3px\"},{\"status\":\"frozen\",\"kind\":\"element\",\"selected\":false,\"rect\":{\"x\":32,\"y\":263.625,\"w\":149,\"h\":43,\"right\":181,\"bottom\":306.625},\"background\":\"rgba(0, 0, 0, 0)\",\"borderBottomColor\":\"rgba(47, 100, 210, 0.56)\",\"boxShadow\":\"none\"},{\"status\":\"frozen\",\"kind\":\"element\",\"selected\":false,\"rect\":{\"x\":32,\"y\":183.25,\"w\":354,\"h\":54.375,\"right\":386,\"bottom\":237.625},\"background\":\"rgba(0, 0, 0, 0)\",\"borderBottomColor\":\"rgba(47, 100, 210, 0.56)\",\"boxShadow\":\"none\"},{\"status\":\"frozen\",\"kind\":\"element\",\"selected\":false,\"rect\":{\"x\":57,\"y\":358.625,\"w\":82.625,\"h\":42,\"right\":139.625,\"bottom\":400.625},\"background\":\"rgba(0, 0, 0, 0)\",\"borderBottomColor\":\"rgba(47, 100, 210, 0.56)\",\"boxShadow\":\"none\"},{\"status\":\"frozen\",\"kind\":\"element\",\"selected\":false,\"rect\":{\"x\":57,\"y\":414.21875,\"w\":304,\"h\":51.1875,\"right\":361,\"bottom\":465.40625},\"background\":\"rgba(0, 0, 0, 0)\",\"borderBottomColor\":\"rgba(47, 100, 210, 0.56)\",\"boxShadow\":\"none\"}],\"callouts\":[]},\"cards\":[{\"id\":\"n-1-1\",\"number\":\"1\",\"status\":\"frozen\",\"comment\":\"标题开头请直接给出增长结论，不要先铺背景。\",\"selected\":true,\"actions\":[\"locate\"],\"waiting\":\"输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。\",\"rect\":{\"x\":9,\"y\":130,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":309.296875},\"background\":\"rgb(232, 241, 255)\",\"borderColor\":\"rgb(47, 99, 214)\",\"boxShadow\":\"rgb(47, 99, 214) 0px 0px 0px 2px, rgba(59, 112, 222, 0.28) 0px 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 8px 22px 0px, rgb(47, 99, 214) 4px 0px 0px 0px inset\"},{\"id\":\"n-1-2\",\"number\":\"2\",\"status\":\"frozen\",\"comment\":\"这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。\",\"selected\":false,\"actions\":[\"locate\"],\"waiting\":\"输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。\",\"rect\":{\"x\":9,\"y\":317.296875,\"w\":199,\"h\":199.546875,\"right\":208,\"bottom\":516.84375},\"background\":\"rgb(246, 247, 249)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"},{\"id\":\"n-1-3\",\"number\":\"3\",\"status\":\"frozen\",\"comment\":\"这段导语可以再短一些，先交代这份底稿要决定什么。\",\"selected\":false,\"actions\":[\"locate\"],\"waiting\":\"输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。\",\"rect\":{\"x\":9,\"y\":524.84375,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":704.140625},\"background\":\"rgb(246, 247, 249)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"},{\"id\":\"n-1-4\",\"number\":\"4\",\"status\":\"frozen\",\"comment\":\"这个数字应补上统计口径和时间范围。\",\"selected\":false,\"actions\":[\"locate\"],\"waiting\":\"输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。\",\"rect\":{\"x\":9,\"y\":712.140625,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":891.4375},\"background\":\"rgb(246, 247, 249)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"},{\"id\":\"n-1-5\",\"number\":\"5\",\"status\":\"frozen\",\"comment\":\"这里的行动项需要明确负责人和截止时间。\",\"selected\":false,\"actions\":[\"locate\"],\"waiting\":\"输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。\",\"rect\":{\"x\":9,\"y\":899.4375,\"w\":199,\"h\":179.296875,\"right\":208,\"bottom\":1078.734375},\"background\":\"rgb(246, 247, 249)\",\"borderColor\":\"rgb(231, 233, 237)\",\"boxShadow\":\"rgba(0, 0, 0, 0.1) 0px 1px 2px 0px\"}]}"
+    },
+    {
+      "id": "M6H-18",
+      "label": "1024px：右栏窄于 520px 时成果与批注栏上下堆叠，成果约 343px 可用、保留 5 条冻结批注与跨帧连线，无横向溢出，对话输入与页脚在视口内",
+      "pass": true,
+      "detail": "{\"viewport\":{\"w\":1024,\"h\":1000},\"layout\":\"stacked\",\"stage\":{\"x\":681,\"y\":38,\"w\":343,\"h\":910,\"right\":1024,\"bottom\":948},\"artifact\":{\"x\":681,\"y\":38,\"w\":343,\"h\":530,\"right\":1024,\"bottom\":568},\"rail\":{\"rect\":{\"x\":681,\"y\":568,\"w\":343,\"h\":380,\"right\":1024,\"bottom\":948},\"width\":343},\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"true\",\"d\":\"M 179 94 C 179 313, 4 313, 4 531 L 4 681 L 9 681\",\"stroke\":\"#2f63d6\",\"width\":\"2.6\"},{\"id\":\"n-1-2\",\"selected\":\"false\",\"d\":\"M 179 349 C 179 440, 4 440, 4 531 L 4 832 L 9 832\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"}],\"input\":{\"index\":1,\"tag\":\"DIV\",\"id\":\"\",\"role\":\"textbox\",\"aria\":\"描述你想要构建的内容, / 调用指令, @ 文件或对话\",\"placeholder\":\"\",\"marked\":true,\"text\":\"【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\\n\\n1. 文字「季度增长」\\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\\n   的铺垫。\\n2. 按钮「查看下季度行动」\\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\\n   结果的短语。\\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\\n   这段导语可以再短一些，先交代这份底稿要决定什么。\\n4. 元素「+37%」\\n   这个数字应补上统计口径和时间范围。\\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】\",\"rect\":{\"x\":296,\"y\":310,\"w\":352,\"h\":508,\"bottom\":818}},\"inputHit\":{\"ok\":true,\"hitInside\":true,\"hit\":\"P\",\"x\":472,\"y\":564},\"conversationInputVisible\":true,\"review\":{\"cards\":5,\"overflow\":0,\"scrollWidth\":343,\"clientWidth\":343},\"ranges\":5}"
+    },
+    {
+      "id": "M6H-19",
+      "label": "宿主切到深色后：m3 工作台、批注评审壳与 m2 根主题同步为 dark，卡片/工具条实际背景随主题改变，5 条冻结批注与对话输入仍可用",
+      "pass": true,
+      "detail": "{\"theme\":{\"host\":{\"bodyDark\":true,\"bodyBg\":\"rgb(21, 21, 23)\",\"bodyColor\":\"rgb(249, 250, 251)\",\"rootTheme\":\"dark\"},\"shell\":{\"htmlTheme\":\"dark\",\"workbenchTheme\":\"dark\",\"workbenchBg\":\"rgb(17, 22, 30)\",\"toolbarBg\":\"rgba(16, 21, 29, 0.94)\",\"composerColor\":\"rgb(240, 244, 250)\",\"colorScheme\":\"dark\"},\"review\":{\"htmlTheme\":\"dark\",\"shellTheme\":\"dark\",\"bodyBg\":\"rgb(10, 16, 22)\",\"shellBg\":\"rgba(0, 0, 0, 0)\",\"cardBg\":\"rgb(30, 47, 75)\",\"cardColor\":\"rgb(243, 243, 244)\",\"colorScheme\":\"dark\"}},\"beforeCardBg\":\"rgb(232, 241, 255)\",\"cards\":[{\"id\":\"n-1-1\",\"status\":\"frozen\",\"background\":\"rgb(30, 47, 75)\"},{\"id\":\"n-1-2\",\"status\":\"frozen\",\"background\":\"rgb(27, 27, 30)\"},{\"id\":\"n-1-3\",\"status\":\"frozen\",\"background\":\"rgb(27, 27, 30)\"},{\"id\":\"n-1-4\",\"status\":\"frozen\",\"background\":\"rgb(27, 27, 30)\"},{\"id\":\"n-1-5\",\"status\":\"frozen\",\"background\":\"rgb(27, 27, 30)\"}],\"summaryChips\":[{\"text\":\"已手动改动 5\",\"color\":\"rgb(155, 155, 162)\",\"dot\":\"rgb(155, 155, 162)\",\"dotRadius\":\"50%\"}],\"host\":{\"rail\":{\"rect\":{\"x\":1211,\"y\":38,\"w\":229,\"h\":912,\"right\":1440,\"bottom\":950},\"width\":229},\"artifact\":{\"x\":793,\"y\":38,\"w\":418,\"h\":912,\"right\":1211,\"bottom\":950},\"footer\":{\"text\":\"已冻结\",\"label\":\"已冻结\",\"disabled\":true,\"title\":\"当前没有可加入对话的批注\",\"rect\":{\"x\":1364,\"y\":960,\"w\":62,\"h\":31,\"right\":1426,\"bottom\":991},\"background\":\"rgb(42, 42, 46)\",\"color\":\"rgb(165, 165, 172)\"}},\"input\":{\"index\":1,\"tag\":\"DIV\",\"id\":\"\",\"role\":\"textbox\",\"aria\":\"描述你想要构建的内容, / 调用指令, @ 文件或对话\",\"placeholder\":\"\",\"marked\":true,\"text\":\"【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\\n\\n1. 文字「季度增长」\\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\\n   的铺垫。\\n2. 按钮「查看下季度行动」\\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\\n   结果的短语。\\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\\n   这段导语可以再短一些，先交代这份底稿要决定什么。\\n4. 元素「+37%」\\n   这个数字应补上统计口径和时间范围。\\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】\",\"rect\":{\"x\":296,\"y\":310,\"w\":464,\"h\":388,\"bottom\":698}},\"conversationInputVisible\":true}"
+    },
+    {
+      "id": "M6H-14",
+      "label": "900px 窄屏：右栏窄于 520px 时成果与批注栏上下堆叠（成果≥280px），页脚不被挤出、对话输入仍可见且无横向溢出",
+      "pass": true,
+      "detail": "{\"width\":900,\"host\":{\"rootCount\":1,\"theme\":\"light\",\"footerVisible\":true,\"footerHint\":\"5 条批注已发送、冻结或待确认，不再支持编辑。\",\"button\":{\"text\":\"已冻结\",\"label\":\"已冻结\",\"disabled\":true,\"title\":\"当前没有可加入对话的批注\",\"rect\":{\"x\":824,\"y\":960,\"w\":62,\"h\":31,\"right\":886,\"bottom\":991},\"background\":\"rgb(238, 240, 243)\",\"color\":\"rgb(95, 102, 115)\"},\"rail\":{\"rect\":{\"x\":457,\"y\":570,\"w\":443,\"h\":380,\"right\":900,\"bottom\":950},\"width\":443},\"stage\":{\"x\":457,\"y\":38,\"w\":443,\"h\":912,\"right\":900,\"bottom\":950},\"layout\":\"stacked\",\"artifact\":{\"x\":457,\"y\":38,\"w\":443,\"h\":532,\"right\":900,\"bottom\":570},\"reviewFrame\":{\"x\":457,\"y\":571,\"w\":443,\"h\":379,\"right\":900,\"bottom\":950},\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"true\",\"d\":\"M 179 94 C 179 314, 4 314, 4 533 L 4 683 L 9 683\",\"stroke\":\"#2f63d6\",\"width\":\"2.6\"},{\"id\":\"n-1-2\",\"selected\":\"false\",\"d\":\"M 179 277 C 179 405, 4 405, 4 533 L 4 834 L 9 834\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"}],\"connectorSvg\":true,\"layerCount\":0,\"oldCalloutCount\":0,\"oldToolbarVisible\":false,\"viewport\":{\"w\":900,\"h\":1000},\"docScrollWidth\":900,\"docClientWidth\":900,\"bodyScrollWidth\":900,\"rightPanelFullscreen\":false,\"rightPanelMode\":\"push\"},\"layout\":\"stacked\",\"input\":{\"index\":0,\"tag\":\"DIV\",\"id\":\"\",\"role\":\"textbox\",\"aria\":\"描述你想要构建的内容, / 调用指令, @ 文件或对话\",\"placeholder\":\"\",\"marked\":true,\"text\":\"【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\\n\\n1. 文字「季度增长」\\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\\n   的铺垫。\\n2. 按钮「查看下季度行动」\\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\\n   结果的短语。\\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\\n   这段导语可以再短一些，先交代这份底稿要决定什么。\\n4. 元素「+37%」\\n   这个数字应补上统计口径和时间范围。\\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】\",\"rect\":{\"x\":72,\"y\":310,\"w\":352,\"h\":508,\"bottom\":818}},\"inputHit\":{\"ok\":true,\"hitInside\":true,\"hit\":\"P\",\"x\":248,\"y\":564},\"conversationInputVisible\":true,\"footerInViewport\":true,\"artifactInViewport\":true,\"railInViewport\":true,\"noHorizontalOverflow\":true}"
+    },
+    {
+      "id": "M6H-15",
+      "label": "768px 窄屏：右栏窄于 520px 时成果与批注栏上下堆叠（成果≥280px），页脚不被挤出、对话输入仍可见且无横向溢出",
+      "pass": true,
+      "detail": "{\"width\":768,\"host\":{\"rootCount\":1,\"theme\":\"light\",\"footerVisible\":true,\"footerHint\":\"5 条批注已发送、冻结或待确认，不再支持编辑。\",\"button\":{\"text\":\"已冻结\",\"label\":\"已冻结\",\"disabled\":true,\"title\":\"当前没有可加入对话的批注\",\"rect\":{\"x\":692,\"y\":959,\"w\":62,\"h\":31,\"right\":754,\"bottom\":990},\"background\":\"rgb(238, 240, 243)\",\"color\":\"rgb(95, 102, 115)\"},\"rail\":{\"rect\":{\"x\":457,\"y\":568,\"w\":311,\"h\":380,\"right\":768,\"bottom\":948},\"width\":311},\"stage\":{\"x\":457,\"y\":38,\"w\":311,\"h\":910,\"right\":768,\"bottom\":948},\"layout\":\"stacked\",\"artifact\":{\"x\":457,\"y\":38,\"w\":311,\"h\":530,\"right\":768,\"bottom\":568},\"reviewFrame\":{\"x\":457,\"y\":569,\"w\":311,\"h\":379,\"right\":768,\"bottom\":948},\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"true\",\"d\":\"M 179 94 C 179 313, 4 313, 4 531 L 4 681 L 9 681\",\"stroke\":\"#2f63d6\",\"width\":\"2.6\"},{\"id\":\"n-1-2\",\"selected\":\"false\",\"d\":\"M 179 349 C 179 440, 4 440, 4 531 L 4 852 L 9 852\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"}],\"connectorSvg\":true,\"layerCount\":0,\"oldCalloutCount\":0,\"oldToolbarVisible\":false,\"viewport\":{\"w\":768,\"h\":1000},\"docScrollWidth\":768,\"docClientWidth\":768,\"bodyScrollWidth\":768,\"rightPanelFullscreen\":false,\"rightPanelMode\":\"push\"},\"layout\":\"stacked\",\"input\":{\"index\":0,\"tag\":\"DIV\",\"id\":\"\",\"role\":\"textbox\",\"aria\":\"描述你想要构建的内容, / 调用指令, @ 文件或对话\",\"placeholder\":\"\",\"marked\":true,\"text\":\"【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\\n\\n1. 文字「季度增长」\\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\\n   的铺垫。\\n2. 按钮「查看下季度行动」\\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\\n   结果的短语。\\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\\n   这段导语可以再短一些，先交代这份底稿要决定什么。\\n4. 元素「+37%」\\n   这个数字应补上统计口径和时间范围。\\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】\",\"rect\":{\"x\":72,\"y\":310,\"w\":352,\"h\":508,\"bottom\":818}},\"inputHit\":{\"ok\":true,\"hitInside\":true,\"hit\":\"P\",\"x\":248,\"y\":564},\"conversationInputVisible\":true,\"footerInViewport\":true,\"artifactInViewport\":true,\"railInViewport\":true,\"noHorizontalOverflow\":true}"
+    },
+    {
+      "id": "M6H-16",
+      "label": "560px 窄屏（宿主全屏右栏边界）：宿主自动全屏右栏并覆盖主对话区；批注台保持左右分栏、满宽可用、页脚与批注栏均在视口内且无横向溢出",
+      "pass": true,
+      "detail": "{\"width\":560,\"host\":{\"rootCount\":1,\"theme\":\"light\",\"footerVisible\":true,\"footerHint\":\"5 条批注已发送、冻结或待确认，不再支持编辑。\",\"button\":{\"text\":\"已冻结\",\"label\":\"已冻结\",\"disabled\":true,\"title\":\"当前没有可加入对话的批注\",\"rect\":{\"x\":484,\"y\":960,\"w\":62,\"h\":31,\"right\":546,\"bottom\":991},\"background\":\"rgb(238, 240, 243)\",\"color\":\"rgb(95, 102, 115)\"},\"rail\":{\"rect\":{\"x\":347,\"y\":38,\"w\":213,\"h\":912,\"right\":560,\"bottom\":950},\"width\":213},\"stage\":{\"x\":0,\"y\":38,\"w\":560,\"h\":912,\"right\":560,\"bottom\":950},\"layout\":\"split\",\"artifact\":{\"x\":0,\"y\":38,\"w\":347,\"h\":912,\"right\":347,\"bottom\":950},\"reviewFrame\":{\"x\":348,\"y\":38,\"w\":212,\"h\":912,\"right\":560,\"bottom\":950},\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"true\",\"d\":\"M 179 94 C 326 94, 326 150, 348 150 L 357 150\",\"stroke\":\"#2f63d6\",\"width\":\"2.6\"},{\"id\":\"n-1-2\",\"selected\":\"false\",\"d\":\"M 179 349 C 326 349, 326 354, 348 354 L 357 354\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-3\",\"selected\":\"false\",\"d\":\"M 313 241 C 326 241, 326 577, 348 577 L 357 577\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-4\",\"selected\":\"false\",\"d\":\"M 138 444 C 326 444, 326 781, 348 781 L 357 781\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"}],\"connectorSvg\":true,\"layerCount\":0,\"oldCalloutCount\":0,\"oldToolbarVisible\":false,\"viewport\":{\"w\":560,\"h\":1000},\"docScrollWidth\":560,\"docClientWidth\":560,\"bodyScrollWidth\":560,\"rightPanelFullscreen\":true,\"rightPanelMode\":\"fullscreen\"},\"layout\":\"split\",\"input\":{\"index\":0,\"tag\":\"DIV\",\"id\":\"\",\"role\":\"textbox\",\"aria\":\"描述你想要构建的内容, / 调用指令, @ 文件或对话\",\"placeholder\":\"\",\"marked\":true,\"text\":\"【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\\n\\n1. 文字「季度增长」\\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\\n   的铺垫。\\n2. 按钮「查看下季度行动」\\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\\n   结果的短语。\\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\\n   这段导语可以再短一些，先交代这份底稿要决定什么。\\n4. 元素「+37%」\\n   这个数字应补上统计口径和时间范围。\\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】\",\"rect\":{\"x\":16,\"y\":310,\"w\":512,\"h\":388,\"bottom\":698}},\"inputHit\":{\"ok\":true,\"hitInside\":false,\"hit\":\"IFRAME\",\"x\":272,\"y\":504},\"conversationInputVisible\":false,\"footerInViewport\":true,\"artifactInViewport\":true,\"railInViewport\":true,\"noHorizontalOverflow\":true}"
+    }
+  ],
+  "finishedAt": "2026-12-26T10:25:23.200Z"
+}

@@ -74,6 +74,11 @@
   var annotationTrigger = $('annotationTrigger');
   var annotationTriggerCount = $('annotationTriggerCount');
   var annotationTriggerSep = $('annotationTriggerSep');
+  var annotationToolbar = $('annotationToolbar');
+  var annotationToolbarList = $('annotationToolbarList');
+  var annotationToolbarCount = $('annotationToolbarCount');
+  var annotationToolbarSummary = $('annotationToolbarSummary');
+  var annotationToolbarAdd = $('annotationToolbarAdd');
   var annotationComposer = $('annotationComposer');
   var annotationComposerLabel = $('annotationComposerLabel');
   var annotationComposerExcerpt = $('annotationComposerExcerpt');
@@ -105,7 +110,7 @@
     artifacts: [], paused: false, busy: null, pendingUpdate: null,
     selected: null, stale: null, notice: '', connection: null,
     versions: null, versionPolicy: null, annotations: [], annotationDrawerOpen: false,
-    annotationSelectedId: null,
+    theme: 'dark', annotationSelectedId: null,
   };
   var L = {
     ready: false, mode: 'browse', textPointerDown: false, textPointerMoved: false, pointerX: 0, pointerY: 0, pointerSelection: '',
@@ -138,6 +143,16 @@
     var message = { type: 'action', action: action };
     if (extra) Object.keys(extra).forEach(function (key) { message[key] = extra[key]; });
     post(message);
+  }
+  // M6h：右侧批注索引/卡片选中时，宿主转来定位请求，把成果滚到对应锚点。
+  function revealAnnotation(noteId, selector) {
+    if (!L.ready || !L.childDoc || typeof selector !== 'string' || !selector) return;
+    var node = null;
+    try { node = L.childDoc.querySelector(selector); } catch (e) { node = null; }
+    if (!node) return;
+    try { node.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) { /* 忽略 */ }
+    scheduleOverlay();
+    window.setTimeout(function () { if (L.ready) scheduleOverlay(); }, 80);
   }
   function isConnectionBlocking() { return Boolean(S.connection); }
 
@@ -477,10 +492,7 @@
     if (!annotationLayer || !annotationRanges || !annotationCallouts) return;
     annotationRanges.replaceChildren();
     annotationCallouts.replaceChildren();
-    if (!L.ready || !L.childDoc || L.versionView || !S.annotations.length) return;
-    var availableWidth = window.innerWidth;
-    if (S.annotationDrawerOpen) availableWidth = Math.max(150, availableWidth - Math.min(372, window.innerWidth - 46) - 8);
-    var occupied = [];
+    if (!L.ready || !L.childDoc || L.versionView || !S.annotations.length) { postAnnotationGeometry(); return; }
     S.annotations.forEach(function (note) {
       if (!note || typeof note.selector !== 'string' || !note.selector) return;
       var node = null;
@@ -498,84 +510,62 @@
           && r.x + r.width > 0 && r.y + r.height > 0;
       });
       if (!rects.length) return;
-      var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-      rects.forEach(function (r) {
-        left = Math.min(left, r.x); top = Math.min(top, r.y);
-        right = Math.max(right, r.x + r.width); bottom = Math.max(bottom, r.y + r.height);
-      });
-      if (right <= left || bottom <= top) return;
       rects.forEach(function (r) {
         var box = document.createElement('div');
         box.className = 'annotation-range';
         box.dataset.status = note.status || 'draft';
+        box.dataset.kind = isText ? 'text' : 'element';
+        box.dataset.noteId = note.id;
         if (note.id === S.annotationSelectedId) box.classList.add('is-selected');
         box.style.left = r.x + 'px';
         box.style.top = r.y + 'px';
         box.style.width = r.width + 'px';
         box.style.height = r.height + 'px';
+        box.setAttribute('role', 'button');
+        box.setAttribute('tabindex', '0');
+        box.setAttribute('aria-label', '查看批注 ' + (note.number || '')
+          + (note.label ? '：' + truncate(note.label, 40) : ''));
+        box.addEventListener('click', function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          sendAction('annotation-open', { noteId: note.id });
+        });
+        box.addEventListener('keydown', function (event) {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          event.stopPropagation();
+          sendAction('annotation-open', { noteId: note.id });
+        });
         annotationRanges.appendChild(box);
       });
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'annotation-callout';
-      button.dataset.noteId = note.id;
-      button.dataset.status = note.status || 'draft';
-      if (note.id === S.annotationSelectedId) button.classList.add('is-selected');
-      button.setAttribute('aria-pressed', note.id === S.annotationSelectedId ? 'true' : 'false');
-      var number = document.createElement('span');
-      number.className = 'annotation-callout__num';
-      number.textContent = String(note.number || '');
-      var copy = document.createElement('span');
-      copy.className = 'annotation-callout__copy';
-      var summary = note.comment ? note.comment : (note.label || '批注');
-      copy.textContent = truncate(summary, 32);
-      button.appendChild(number);
-      button.appendChild(copy);
-      var full = note.comment ? truncate(note.comment, 180) : truncate(note.label || '批注', 80);
-      button.title = '批注 ' + (note.number || '') + (note.label ? ' · ' + truncate(note.label, 42) : '') + '：' + full;
-      button.setAttribute('aria-label', '在批注栏查看批注 ' + (note.number || '')
-        + (note.label ? '：' + truncate(note.label, 40) : '') + '。' + full);
-      var noteId = note.id;
-      button.addEventListener('click', function (event) {
-        event.preventDefault();
-        event.stopPropagation();
-        sendAction('annotation-open', { noteId: noteId });
-      });
-      button.style.maxWidth = Math.max(110, Math.min(236, availableWidth - 12)) + 'px';
-      annotationCallouts.appendChild(button);
-      var bw = button.offsetWidth || 120, bh = button.offsetHeight || 30;
-      var gap = 7, margin = 6;
-      var maxX = Math.max(margin, availableWidth - bw - margin);
-      var maxY = Math.max(margin, window.innerHeight - bh - margin);
-      var leftX = Math.max(margin, Math.min(maxX, left));
-      var rightX = Math.max(margin, Math.min(maxX, right - bw));
-      var centerX = Math.max(margin, Math.min(maxX, (left + right - bw) / 2));
-      var candidates = [
-        { x: leftX, y: top - bh - gap },
-        { x: leftX, y: bottom + gap },
-        { x: rightX, y: top - bh - gap },
-        { x: centerX, y: bottom + gap },
-        { x: rightX, y: bottom + gap },
-        { x: centerX, y: top + (bottom - top - bh) / 2 },
-      ];
-      var placed = null;
-      candidates.forEach(function (candidate) {
-        if (placed) return;
-        var box = { x: candidate.x, y: Math.max(margin, Math.min(maxY, candidate.y)), width: bw, height: bh };
-        if (!occupied.some(function (other) { return rectsOverlap(box, other, 4); })) placed = box;
-      });
-      if (!placed) {
-        for (var y = margin; y <= maxY && !placed; y += bh + 6) {
-          var box = { x: leftX, y: y, width: bw, height: bh };
-          if (!occupied.some(function (other) { return rectsOverlap(box, other, 4); })) placed = box;
-        }
-      }
-      if (!placed) placed = { x: leftX, y: Math.max(margin, Math.min(maxY, top - bh - gap)), width: bw, height: bh };
-      occupied.push(placed);
-      button.style.left = Math.round(placed.x) + 'px';
-      button.style.top = Math.round(placed.y) + 'px';
-      button.dataset.placement = placed.y < top ? 'above' : placed.y > bottom ? 'below' : 'inline';
     });
+    postAnnotationGeometry();
+  }
+
+  // M6h：把当前可见批注锚点的坐标交给宿主，用于与右侧常驻批注栏连线。
+  function postAnnotationGeometry() {
+    var cards = [];
+    if (L.ready && L.childDoc && !L.versionView && S.annotations.length && annotationRanges) {
+      var boxes = annotationRanges.querySelectorAll('.annotation-range');
+      var first = {};
+      for (var i = 0; i < boxes.length; i += 1) {
+        var box = boxes[i];
+        var id = box.dataset.noteId;
+        if (!id || first[id] || box.hidden) continue;
+        var rect = box.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        first[id] = {
+          id: id,
+          x: Math.round(rect.right - 2),
+          y: Math.round(rect.top + Math.min(rect.height / 2, 13)),
+          visible: true,
+        };
+      }
+      for (var noteId in first) {
+        if (Object.prototype.hasOwnProperty.call(first, noteId)) cards.push(first[noteId]);
+      }
+    }
+    post({ type: 'annotation-geometry', cards: cards });
   }
 
   // ── 外层叠加层：高亮、悬停框 ─────────────────────────────────────
@@ -787,6 +777,7 @@
     S.versionPolicy = next.versionPolicy && typeof next.versionPolicy === 'object' ? next.versionPolicy : null;
     S.annotations = Array.isArray(next.annotations) ? next.annotations : [];
     S.annotationDrawerOpen = Boolean(next.annotationDrawerOpen);
+    S.theme = next.theme === 'light' ? 'light' : 'dark';
     S.annotationSelectedId = typeof next.annotationSelectedId === 'string' ? next.annotationSelectedId : null;
 
     if (S.stale && L.dismissedStale && L.dismissedStale !== S.stale.receipt) L.dismissedStale = null;
@@ -864,16 +855,45 @@
     launcher.dataset.activeMode = L.mode;
     launcher.setAttribute('aria-label', '打开案台工具，当前' + label);
     launcher.title = '打开案台工具';
-    if (annotationTrigger) {
-      var annotationCount = S.annotations.length;
-      annotationTrigger.hidden = annotationCount === 0;
-      if (annotationTriggerSep) annotationTriggerSep.hidden = annotationCount === 0;
-      annotationTriggerCount.textContent = String(annotationCount);
-      annotationTrigger.dataset.open = S.annotationDrawerOpen ? 'true' : 'false';
-      annotationTrigger.setAttribute('aria-expanded', S.annotationDrawerOpen ? 'true' : 'false');
-      annotationTrigger.title = S.annotationDrawerOpen ? '收起批注列表' : '查看批注列表（' + annotationCount + ' 条）';
-      annotationTrigger.setAttribute('aria-label', (S.annotationDrawerOpen ? '收起批注列表，' : '打开批注列表，')
-        + annotationCount + ' 条批注');
+    // M6g：主题跟随宿主；底部批注工具条显示总数与「添加到对话」，顶部不再保留重复入口。
+    workbench.dataset.theme = S.theme;
+    if (document.documentElement) { document.documentElement.dataset.theme = S.theme; document.documentElement.style.colorScheme = S.theme; }
+    workbench.dataset.annotationDrawer = S.annotationDrawerOpen ? 'true' : 'false';
+    var annotationCount = S.annotations.length;
+    workbench.dataset.hasAnnotations = annotationCount > 0 ? 'true' : 'false';
+    var editableNotes = S.annotations.filter(function (note) {
+      return note && (note.status === 'draft' || note.status === 'inserted');
+    });
+    var insertedCount = editableNotes.filter(function (note) { return note.status === 'inserted'; }).length;
+    var draftCount = editableNotes.length - insertedCount;
+    var frozenCount = S.annotations.filter(function (note) { return note && note.status === 'frozen'; }).length;
+    var allFrozen = editableNotes.length === 0 && frozenCount > 0;
+    if (annotationToolbar) {
+      annotationToolbar.hidden = annotationCount === 0;
+      annotationToolbar.dataset.open = S.annotationDrawerOpen ? 'true' : 'false';
+      annotationToolbarCount.textContent = String(annotationCount);
+      if (annotationToolbarList) {
+        annotationToolbarList.setAttribute('aria-expanded', S.annotationDrawerOpen ? 'true' : 'false');
+        annotationToolbarList.title = S.annotationDrawerOpen ? '收起批注列表' : '查看批注列表';
+        annotationToolbarList.setAttribute('aria-label', (S.annotationDrawerOpen ? '收起批注列表，' : '查看批注列表，') + annotationCount + ' 条批注');
+      }
+      if (annotationToolbarSummary) {
+        annotationToolbarSummary.textContent = allFrozen
+          ? '已冻结 ' + frozenCount + ' 条 · 请到主窗编辑'
+          : insertedCount > 0 && draftCount > 0
+            ? '已入框 ' + insertedCount + ' · 待添加 ' + draftCount
+            : insertedCount > 0 ? '已入框 ' + insertedCount + ' · 未发送' : '待添加 ' + draftCount;
+      }
+      if (annotationToolbarAdd) {
+        var addDisabled = editableNotes.length === 0 || isConnectionBlocking() || Boolean(S.busy);
+        annotationToolbarAdd.disabled = addDisabled;
+        annotationToolbarAdd.textContent = allFrozen ? '已冻结' : (insertedCount > 0 && draftCount === 0 ? '更新到对话' : '添加到对话');
+        annotationToolbarAdd.title = addDisabled
+          ? (allFrozen ? '输入框里的批次已被手动修改，不再自动更新；请直接在主窗编辑并发送' : (editableNotes.length === 0 ? '当前没有可添加到对话的批注' : '正在处理上一批，请稍候'))
+          : (insertedCount > 0 && draftCount === 0
+            ? '修改后可把新文字原地更新到主窗输入框，不会自动发送'
+            : '将待添加与已修改的批注放入主窗输入框，不会自动发送');
+      }
     }
     var current = S.artifacts.filter(function (a) { return a.current; })[0];
     var title = current && current.title ? current.title : (S.entryName || '共享案台');
@@ -2026,6 +2046,18 @@
     clearDockTimer();
     sendAction('annotation-toggle');
   });
+  if (annotationToolbarList) annotationToolbarList.addEventListener('click', function () {
+    if (L.versionPanelOpen) closeVersionPanel(false);
+    clearDockTimer();
+    if (S.annotationDrawerOpen) sendAction('annotation-close');
+    else sendAction('annotation-open');
+  });
+  if (annotationToolbarAdd) annotationToolbarAdd.addEventListener('click', function () {
+    if (!L.ready || Boolean(S.busy) || isConnectionBlocking()) return;
+    if (L.versionPanelOpen) closeVersionPanel(false);
+    clearDockTimer();
+    sendAction('annotation-add-batch');
+  });
   annotationComposerCancel.addEventListener('click', function () { closeAnnotationComposer(true); });
   annotationComposerSave.addEventListener('click', function () { saveAnnotation(); });
   annotationComposerText.addEventListener('input', function () {
@@ -2093,7 +2125,9 @@
   window.addEventListener('message', function (event) {
     if (event.source !== window.parent || window.parent === window) return;
     var data = event.data;
-    if (!data || data.channel !== CHANNEL || data.type !== 'state' || !data.state) return;
+    if (!data || data.channel !== CHANNEL) return;
+    if (data.type === 'reveal-anchor') { revealAnnotation(data.noteId, data.selector); return; }
+    if (data.type !== 'state' || !data.state) return;
     L.parentSeen = true;
     applyState(data.state);
   });

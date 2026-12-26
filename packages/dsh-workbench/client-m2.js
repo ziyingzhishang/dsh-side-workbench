@@ -216,13 +216,53 @@ function targetText(note) {
   return raw.length > 240 ? raw.slice(0, 239) + '…' : raw;
 }
 
+const CHAT_SEGMENTER = typeof Intl !== "undefined" && Intl.Segmenter
+  ? new Intl.Segmenter("zh", { granularity: "word" })
+  : null;
+function chatUnits(text) {
+  return [...String(text)].reduce((sum, ch) => sum + (ch.codePointAt(0) <= 0xff ? 0.55 : 1), 0);
+}
+function wrapForConversation(text, maxUnits = 34) {
+  const budget = Math.max(12, Number.isFinite(maxUnits) ? maxUnits : 34);
+  const closingPunctuation = /^[，。、；：？！）】》」』”’…,.!?;:)]/u;
+  const wrapped = [];
+  for (const paragraph of String(text).split(/\r?\n/)) {
+    if (!paragraph.trim()) { wrapped.push(""); continue; }
+    const pieces = CHAT_SEGMENTER
+      ? [...CHAT_SEGMENTER.segment(paragraph)].map((item) => item.segment)
+      : [...paragraph];
+    let line = "";
+    let width = 0;
+    for (const piece of pieces) {
+      const pieceWidth = chatUnits(piece);
+      if (line && width + pieceWidth > budget) {
+        if (closingPunctuation.test(piece) && width + pieceWidth <= budget + 2.25) {
+          line += piece;
+          width += pieceWidth;
+          continue;
+        }
+        wrapped.push(line.trimEnd());
+        line = "";
+        width = 0;
+      }
+      if (!line && !piece.trim()) continue;
+      line += piece;
+      width += pieceWidth;
+    }
+    if (line.trim()) wrapped.push(line.trimEnd());
+  }
+  return wrapped;
+}
+
 /**
- * 写入主窗输入框的可见批次消息：只含成果、每处目标、用户批注与克制的改动意图。
- * 不放内部编号、哈希、CSS 选择器或回执格式；身份与配对由本地批次记录和文本指纹完成。
+ * 写入主窗输入框的可见批次消息：只含成果、编号目标与用户批注。
+ * 与 review-shell protocol.mjs 保持同步，便于宿主离线验证。
  */
 function buildBatchMessage(batchId, notes, options = {}) {
   const artifact = options.artifact && typeof options.artifact === 'object' ? options.artifact : {};
   const title = options.title || artifact.title || '当前成果';
+  const budget = Number.isFinite(options.chatLineUnits)
+    ? Math.max(16, Math.floor(options.chatLineUnits)) : 34;
   const lines = [];
   lines.push(`关于《${title}》，我想调整${notes.length > 1 ? '这几处' : '这一处'}：`);
   lines.push('');
@@ -231,10 +271,9 @@ function buildBatchMessage(batchId, notes, options = {}) {
     const text = targetText(note);
     const target = targetKindLabel(note) + (text ? `「${text}」` : '（无可见文字）');
     lines.push(`${index + 1}. ${target}`);
-    lines.push(`   我的批注：${String(note.comment || '').replace(/\r?\n/g, '\n   ')}`);
+    const commentLines = wrapForConversation(note.comment || '', budget - 3.2);
+    for (const commentLine of commentLines) lines.push(`   ${commentLine}`);
   }
-  lines.push('');
-  lines.push('请先理解我的意图，只围绕这些位置给出必要的修改建议；不确定时先问我，不要直接改文件。');
   return lines.join('\n');
 }
 
@@ -366,7 +405,91 @@ function useReviewVersion() {
   return reviewVersion;
 }
 function cloneReviewValue(value) { return JSON.parse(JSON.stringify(value)); }
+// M6g：批注界面跟随宿主主题。DSH 在 body 上以 data-ds-dark-theme 标记暗色，属性变化时实时同步。
+function readHostTheme() {
+  if (typeof document === 'undefined' || !document.body) return 'dark';
+  return document.body.hasAttribute('data-ds-dark-theme') ? 'dark' : 'light';
+}
+function useHostTheme() {
+  const [theme, setTheme] = React.useState(readHostTheme);
+  React.useEffect(() => {
+    if (typeof document === 'undefined' || !document.body) return undefined;
+    const body = document.body;
+    const update = () => { const next = readHostTheme(); setTheme((prev) => prev === next ? prev : next); };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] });
+    return () => observer.disconnect();
+  }, []);
+  return theme;
+}
+// M6h：宿主输入框是原生可编辑区，软换行会回到最左边。量它的真实列宽交给批注壳折行；
+// 只读测量，不改输入框；找不到时退回保守列宽，宁可多折一行也不让硬换行被再次打散。
+function measureChatLineUnits() {
+  if (typeof document === "undefined") return 34;
+  let best = null;
+  let bestScore = 0;
+  let candidates = [];
+  try {
+    candidates = [...document.querySelectorAll('textarea, [contenteditable="true"], [role="textbox"]')];
+  } catch { candidates = []; }
+  for (const el of candidates) {
+    if (!el || !el.isConnected) continue;
+    let rect;
+    try { rect = el.getBoundingClientRect(); } catch { continue; }
+    if (!(rect.width >= 180 && rect.height >= 18 && rect.height <= 360)) continue;
+    let style;
+    try { style = window.getComputedStyle(el); } catch { continue; }
+    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") continue;
+    const atBottom = rect.bottom > window.innerHeight * 0.55;
+    const score = rect.width + (atBottom ? window.innerWidth : 0);
+    if (score > bestScore) { bestScore = score; best = { el, rect, style }; }
+  }
+  if (!best) return 34;
+  const padding = (parseFloat(best.style.paddingLeft) || 0) + (parseFloat(best.style.paddingRight) || 0);
+  const border = (parseFloat(best.style.borderLeftWidth) || 0) + (parseFloat(best.style.borderRightWidth) || 0);
+  const contentWidth = Math.max(0, best.rect.width - padding - border);
+  const fontPx = parseFloat(best.style.fontSize) || 14;
+  return Math.max(18, Math.floor(contentWidth / fontPx) - 2);
+}
 const reviewActionsBySession = new Map();
+// M6g：缓存宿主公开的输入快照，用于核对草稿修订号并安全定位已入框批次；不改动其他文字/引用 chip。
+const latestInputSnapshots = new Map();
+// 宿主 insertText 的区间是 detect 坐标：引用 / 命令 / 引文 chip 各占 1 个字符，而公开 draft 是剪贴板文本。
+// occurrences 给出引用 chip 在 draft 中的区间；借此把 draft 上找到的批次区间换算回 detect 坐标，避免误删 chip。
+const insertedBatchBoundaries = new Map();
+function insertedBatchKey(sessionId, artifactId, batchId) {
+  return normalizeReviewSessionId(sessionId) + '\u0000' + (artifactId || '') + '\u0000' + (batchId || '');
+}
+function clipboardOffsetToDetect(snapshot, offset) {
+  let shift = 0;
+  const occurrences = snapshot && Array.isArray(snapshot.occurrences) ? snapshot.occurrences.slice() : [];
+  occurrences.sort((a, b) => Number(a && a.offset) - Number(b && b.offset));
+  for (const occurrence of occurrences) {
+    const start = Number(occurrence && occurrence.offset);
+    const length = Number(occurrence && occurrence.length);
+    if (!Number.isFinite(start) || !Number.isFinite(length) || length < 1) continue;
+    if (start + length <= offset) { shift += length - 1; continue; }
+    if (offset > start && offset < start + length) return null;
+  }
+  return offset - shift;
+}
+// 反向换算：detect 区间边界 -> 公开 draft 的剪贴板坐标。两向换算只用于核对草稿原文与紧邻边界，绝不直接改写 DOM。
+function detectOffsetToClipboard(snapshot, detectOffset) {
+  let shift = 0;
+  const occurrences = snapshot && Array.isArray(snapshot.occurrences) ? snapshot.occurrences.slice() : [];
+  occurrences.sort((a, b) => Number(a && a.offset) - Number(b && b.offset));
+  for (const occurrence of occurrences) {
+    const offset = Number(occurrence && occurrence.offset);
+    const length = Number(occurrence && occurrence.length);
+    if (!Number.isFinite(offset) || !Number.isFinite(length) || length < 1) continue;
+    const start = offset - shift;
+    if (detectOffset <= start) return detectOffset + shift;
+    if (detectOffset < start + 1) return null;
+    shift += length - 1;
+  }
+  return detectOffset + shift;
+}
 function rememberReviewActions(sessionId, actions) {
   const sid = normalizeReviewSessionId(sessionId);
   if (sid && actions && typeof actions.insertText === 'function' && typeof actions.captureInsertion === 'function') {
@@ -490,9 +613,11 @@ function createReviewNote(sessionId, artifactId, anchor, comment) {
   if (!sessionId || !artifactId || !anchor || typeof comment !== 'string' || !comment.trim()) return;
   queueReviewCommand(sessionId, artifactId, { type: 'create-note', anchor, comment: comment.trim().slice(0, 20000) });
 }
-function selectReviewNote(sessionId, artifactId, noteId) {
+function selectReviewNote(sessionId, artifactId, noteId, reveal) {
   if (!noteId) return;
-  queueReviewCommand(sessionId, artifactId, { type: 'select-note', noteId });
+  const command = { type: 'select-note', noteId };
+  if (reveal === 'anchor' || reveal === 'card') command.reveal = reveal;
+  queueReviewCommand(sessionId, artifactId, command);
 }
 async function reviewWritebackPost(url, body) {
   const response = await fetch(url, {
@@ -840,6 +965,7 @@ function useReviewM2State(sessionId) {
 // 批注是共享案台的第二种视图：不再自己轮询或注册页签，由 M2Body 统一供状态。
 function ReviewWorkbenchView(props) {
   const sessionId = normalizeReviewSessionId(props.sessionId);
+  const hostTheme = useHostTheme();
   rememberReviewActions(sessionId, props.inputActions);
   const m2 = props.m2 || null;
   const artifact = (m2 && m2.artifact) || props.artifact || null;
@@ -849,8 +975,9 @@ function ReviewWorkbenchView(props) {
   const artifactId = artifact && typeof artifact.id === 'string' ? artifact.id : '';
   const frameRef = React.useRef(null);
   const [loadCount, setLoadCount] = React.useState(0);
-  const activeRef = React.useRef({ sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback });
-  activeRef.current = { sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, inputActions: props.inputActions };
+  const activeRef = React.useRef({ sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, theme: hostTheme });
+  activeRef.current = { sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, theme: hostTheme, inputActions: props.inputActions,
+    onRailGeometry: props.onRailGeometry, onRevealAnchor: props.onRevealAnchor, onRailMode: props.onRailMode };
   useReviewVersion();
 
   React.useEffect(() => {
@@ -892,8 +1019,21 @@ function ReviewWorkbenchView(props) {
         return;
       }
       if (data.type === 'insert-draft') { handleReviewInsertRequest(data, event.source, origin, current); return; }
+      if (data.type === 'replace-draft') { handleReviewReplaceRequest(data, event.source, origin, current); return; }
       if (data.type === 'writeback-apply') { handleReviewWritebackApply(data, event.source, origin, current); return; }
       if (data.type === 'writeback-undo') { handleReviewWritebackUndo(data, event.source, origin, current); return; }
+      if (data.type === 'rail-geometry') {
+        if (typeof current.onRailGeometry === 'function') current.onRailGeometry(Array.isArray(data.cards) ? data.cards : []);
+        return;
+      }
+      if (data.type === 'rail-mode') {
+        if (typeof current.onRailMode === 'function') current.onRailMode(data.mode === 'focus' ? 'focus' : 'linked');
+        return;
+      }
+      if (data.type === 'reveal-anchor') {
+        if (typeof current.onRevealAnchor === 'function') current.onRevealAnchor(data.noteId, data.selector);
+        return;
+      }
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
@@ -916,9 +1056,40 @@ function ReviewWorkbenchView(props) {
       artifactUrl: contentUrl, versionLabel: reviewVersionLabel(art), snapshot,
     };
     if (current.writeback && typeof current.writeback === 'object') payload.writeback = current.writeback;
+    payload.theme = current.theme || 'dark';
+    payload.chatLineUnits = measureChatLineUnits();
     frame.contentWindow.postMessage(payload, origin);
     return true;
   }
+
+  React.useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || !frame.contentWindow || !reviewSrc) return;
+    let origin;
+    try { origin = new URL(reviewSrc).origin; } catch { return; }
+    try { frame.contentWindow.postMessage({ channel: REVIEW_CHANNEL, type: 'theme', theme: hostTheme, sessionId, artifactId }, origin); } catch { /* ignore */ }
+  }, [hostTheme, reviewSrc, sessionId, artifactId]);
+
+  React.useEffect(() => {
+    if (!reviewSrc || !artifactId) return undefined;
+    let origin;
+    try { origin = new URL(reviewSrc).origin; } catch { return undefined; }
+    const postMetrics = () => {
+      const frame = frameRef.current;
+      if (!frame || !frame.contentWindow) return;
+      try {
+        frame.contentWindow.postMessage({ channel: REVIEW_CHANNEL, type: 'chat-metrics',
+          chatLineUnits: measureChatLineUnits(), sessionId, artifactId }, origin);
+      } catch { /* ignore */ }
+    };
+    postMetrics();
+    window.addEventListener('resize', postMetrics);
+    const timer = window.setInterval(postMetrics, 900);
+    return () => {
+      window.removeEventListener('resize', postMetrics);
+      window.clearInterval(timer);
+    };
+  }, [reviewSrc, sessionId, artifactId]);
 
   function reportReviewApplied() {
     // 仅当 iframe 真正加载完成并成功收到 init 后回报已应用修订；
@@ -941,8 +1112,8 @@ function ReviewWorkbenchView(props) {
     const requestId = typeof data.requestId === 'string' ? data.requestId : '';
     const batchId = typeof data.batchId === 'string' ? data.batchId : '';
     const message = typeof data.message === 'string' ? data.message : '';
-    const reply = (ok, error) => {
-      try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'insert-result', requestId, ok, error: error || '' }, origin); }
+    const reply = (ok, error, extra) => {
+      try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'insert-result', requestId, ok, error: error || '', ...(extra || {}) }, origin); }
       catch (errorPost) { console.error('[dsh-review-workbench] insert-result post failed', errorPost); }
     };
     if (!requestId || !batchId || !message.trim()) { reply(false, '添加请求内容不完整'); return; }
@@ -956,11 +1127,25 @@ function ReviewWorkbenchView(props) {
     }
     Promise.resolve().then(async () => {
       try {
+        const input = latestInputSnapshots.get(normalizeReviewSessionId(current.sessionId));
         const span = actions.captureInsertion();
         if (!span || typeof span !== 'object') throw new Error('输入框当前不可编辑，未放入');
+        if (input && Number.isFinite(input.draftRev) && span.draftRev !== input.draftRev) {
+          throw new Error('输入框刚刚发生变化，未放入；请再点一次「添加到对话」');
+        }
         let inserted = actions.insertText(message, span);
         if (inserted && typeof inserted.then === 'function') inserted = await inserted;
         if (inserted !== true) throw new Error('输入框当前不可编辑或已变化，未放入；请聚焦输入框后重试');
+        // 记下插入点之后原有的紧邻原文，供以后判断用户是否手动改过这一批的边界。
+        if (input && typeof input.draft === 'string' && span.draftRev === input.draftRev) {
+          const clipEnd = detectOffsetToClipboard(input, span.end);
+          if (Number.isFinite(clipEnd) && clipEnd >= 0 && clipEnd <= input.draft.length) {
+            const suffix = input.draft.slice(clipEnd);
+            insertedBatchBoundaries.set(insertedBatchKey(current.sessionId, current.artifactId, batchId), {
+              message, suffixPreview: suffix.slice(0, 24), suffixAtEnd: suffix.length === 0,
+            });
+          }
+        }
         reply(true);
       } catch (error) {
         const reason = String(error && error.message || error || '主窗输入区未接受');
@@ -969,7 +1154,67 @@ function ReviewWorkbenchView(props) {
     });
   }
 
-  const frameStyle = { display: 'block', width: '100%', height: '100%', border: 0, background: '#151f29' };
+  // M6g：显式「更新到对话」只替换已入框的那一段。仅当输入框里仍是原批次原文时才替换；
+  // 若用户已经手动改动过该段，则冻结该批（不改任何文字），并明确告知用户。
+  function handleReviewReplaceRequest(data, source, origin, current) {
+    const requestId = typeof data.requestId === 'string' ? data.requestId : '';
+    const batchId = typeof data.batchId === 'string' ? data.batchId : '';
+    const message = typeof data.message === 'string' ? data.message : '';
+    const reply = (ok, error, extra) => {
+      try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'insert-result', requestId, ok, error: error || '', ...(extra || {}) }, origin); }
+      catch (errorPost) { console.error('[dsh-review-workbench] update-result post failed', errorPost); }
+    };
+    if (!requestId || !batchId) { reply(false, '更新请求不完整'); return; }
+    const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
+    const batch = snapshot && snapshot.batches.find((item) => item.id === batchId);
+    if (!batch || batch.status !== 'updating' || batch.pendingMessage !== message) {
+      reply(false, '这一批的更新请求已过期，请重新载入'); return;
+    }
+    const actions = getReviewActions(current.sessionId) || current.inputActions;
+    if (!actions || typeof actions.insertText !== 'function' || typeof actions.captureInsertion !== 'function') {
+      reply(false, '当前会话的输入区尚未就绪，请稍后重试'); return;
+    }
+    const input = latestInputSnapshots.get(normalizeReviewSessionId(current.sessionId));
+    const oldMessage = batch.message;
+    Promise.resolve().then(async () => {
+      try {
+        if (!input || typeof input.draft !== 'string' || !Number.isFinite(input.draftRev)) {
+          throw Object.assign(new Error('无法读取主窗输入框的当前草稿，未更新；请直接在主窗编辑'), { code: 'manual-edit' });
+        }
+        const caret = actions.captureInsertion();
+        if (!caret || !Number.isFinite(caret.draftRev)) throw new Error('输入框当前不可编辑，未更新');
+        if (caret.draftRev !== input.draftRev) throw new Error('输入框刚刚发生变化，请再点一次「更新到对话」');
+        const draft = input.draft;
+        // 即使只要求替换原批次，也先确认它仍唯一存在且未被手动改动；原文重复出现时绝不猜测替换哪一处。
+        const first = draft.indexOf(oldMessage);
+        const second = first >= 0 ? draft.indexOf(oldMessage, first + 1) : -1;
+        const boundary = insertedBatchBoundaries.get(insertedBatchKey(current.sessionId, current.artifactId, batchId));
+        const endOfOld = first + oldMessage.length;
+        // 只查原文子串不够：用户在批次末尾继续键入时，原文仍是前缀。必须核对插入时记下的紧邻边界。
+        const boundaryIntact = Boolean(boundary && boundary.message === oldMessage)
+          && (boundary.suffixAtEnd ? endOfOld === draft.length : draft.slice(endOfOld, endOfOld + boundary.suffixPreview.length) === boundary.suffixPreview);
+        if (first < 0 || second >= 0 || !boundaryIntact) {
+          reply(false, '输入框里的这一批已被手动修改，已冻结；不会再覆盖你的文字', { code: 'manual-edit' });
+          return;
+        }
+        const start = clipboardOffsetToDetect(input, first);
+        const end = clipboardOffsetToDetect(input, first + oldMessage.length);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end - start !== oldMessage.length) {
+          throw new Error('无法安全定位输入框里的原批次，未更新；请直接在主窗编辑');
+        }
+        let updated = actions.insertText(message, { start, end, draftRev: input.draftRev });
+        if (updated && typeof updated.then === 'function') updated = await updated;
+        if (updated !== true) throw new Error('输入框内容刚刚发生变化，未更新；请再点一次「更新到对话」');
+        insertedBatchBoundaries.set(insertedBatchKey(current.sessionId, current.artifactId, batchId), { ...boundary, message });
+        reply(true);
+      } catch (error) {
+        reply(false, String(error && error.message || error || '主窗输入区未接受更新'), error && error.code ? { code: error.code } : undefined);
+      }
+    });
+  }
+
+  const frameBackground = hostTheme === 'light' ? '#f6f6f3' : '#151f29';
+  const frameStyle = { display: 'block', width: '100%', height: '100%', border: 0, background: frameBackground };
   return h('div', {
     'data-dsh-review-tab': 'true', 'data-dsh-review-tab-session': sessionId,
     'data-dsh-review-tab-artifact': artifactId || '', lang: 'zh-CN',
@@ -1131,6 +1376,10 @@ let lastInputAt = 0;
 
     function M2Body(props) {
       const sessionId = typeof props.sessionId === "string" ? props.sessionId : "";
+      const hostTheme = useHostTheme();
+      // M6g：只读取宿主公开的 useInput 快照；没有该标准 prop 时安全降级，首次添加仍可用，原地更新会提示重试。
+      const hostInput = typeof props.useInput === "function" ? props.useInput((snapshot) => snapshot) : null;
+      if (hostInput && typeof hostInput.draft === "string") latestInputSnapshots.set(normalizeReviewSessionId(sessionId), hostInput);
       // 右栏抽屉从右上控制簇下方展开，把簇所在的一行让出来；底部留出选区条与操作区的余量。
       const ANNOTATION_DRAWER_TOP = 54;
       const ANNOTATION_DRAWER_BOTTOM = 64;
@@ -1142,6 +1391,11 @@ let lastInputAt = 0;
       const [ui, setUi] = React.useState(WB_INITIAL_UI);
       const uiRef = React.useRef(ui);
       uiRef.current = ui;
+      // M6h：宿主常驻批注栏 + 跨帧连线。几何只保存在宿主内存；源 iframe 与批注壳互不直接读取 DOM。
+      const [anchorGeometry, setAnchorGeometry] = React.useState([]);
+      const [railGeometry, setRailGeometry] = React.useState([]);
+      const [stageSize, setStageSize] = React.useState({ w: 0, h: 0 });
+      const [railMode, setRailMode] = React.useState('linked');
       const reviewTick = useReviewVersion();
       const reviewSessionId = normalizeReviewSessionId(sessionId);
       const reviewSnapForLayer = ui.frame ? getReviewSnapshot(reviewSessionId, ui.frame.artifactId) : null;
@@ -1160,6 +1414,41 @@ let lastInputAt = 0;
           setAnnotationLayerHeight(null);
         }
       }, [reviewSessionId, ui.frame && ui.frame.artifactId, ui.frame && ui.frame.revision]);
+
+      React.useEffect(() => {
+        const stage = canvasStageRef.current;
+        if (!stage) return undefined;
+        const update = () => {
+          const rect = stage.getBoundingClientRect();
+          const next = { w: Math.round(rect.width), h: Math.round(rect.height) };
+          setStageSize((previous) => previous.w === next.w && previous.h === next.h ? previous : next);
+        };
+        update();
+        let observer = null;
+        if (typeof ResizeObserver === "function") {
+          observer = new ResizeObserver(update);
+          observer.observe(stage);
+        }
+        window.addEventListener("resize", update);
+        return () => {
+          if (observer) observer.disconnect();
+          window.removeEventListener("resize", update);
+        };
+      }, [ui.frame && ui.frame.key]);
+
+      React.useEffect(() => {
+        setAnchorGeometry([]);
+        setRailGeometry([]);
+      }, [ui.frame && ui.frame.key, ui.frame && ui.frame.revision]);
+
+      function postToCanvasFrame(payload) {
+        const frame = frameRef.current;
+        const currentFrame = uiRef.current.frame;
+        if (!frame || !frame.contentWindow || !currentFrame) return;
+        let origin = "*";
+        try { origin = new URL(currentFrame.src).origin; } catch { origin = "*"; }
+        try { frame.contentWindow.postMessage({ channel: WB_CHANNEL, ...payload }, origin); } catch { /* ignore */ }
+      }
 
       // M6d：批注层高度随列表内容伸缩，最多占满页面留给案台的可用高度。
       // 批注壳虽与案台同源部署，但在独立 origin 的子帧里，父窗不能直接读它的 contentDocument；
@@ -1380,11 +1669,12 @@ let lastInputAt = 0;
             historyMode: Boolean(cur.historyMode),
             annotations,
             annotationDrawerOpen,
+            theme: hostTheme,
             annotationSelectedId: reviewSnap && reviewSnap.selectedId ? reviewSnap.selectedId : null,
           },
         };
         try { frameEl.contentWindow.postMessage(payload, origin); } catch { /* 壳就绪消息会再次触发同步 */ }
-      }, [reviewSessionId, annotationDrawerOpen]);
+      }, [reviewSessionId, annotationDrawerOpen, hostTheme]);
 
       React.useEffect(() => { postShellState(); }, [ui, postShellState]);
       React.useEffect(() => { postShellState(); }, [reviewTick, postShellState]);
@@ -1616,8 +1906,14 @@ let lastInputAt = 0;
           }
           case "annotation-open": {
             const frame = uiRef.current.frame;
-            setAnnotationDrawerOpen(true);
-            if (frame && typeof data.noteId === "string") selectReviewNote(reviewSessionId, frame.artifactId, data.noteId);
+            if (frame && typeof data.noteId === "string") selectReviewNote(reviewSessionId, frame.artifactId, data.noteId, "card");
+            break;
+          }
+          case "annotation-add-batch": {
+            const frame = uiRef.current.frame;
+            if (frame && frame.artifactId) {
+              queueReviewCommand(reviewSessionId, frame.artifactId, { type: "add-batch" });
+            }
             break;
           }
           case "annotation-toggle": setAnnotationDrawerOpen((open) => !open); break;
@@ -1758,6 +2054,10 @@ let lastInputAt = 0;
             return;
           }
           if (data.type === "selection") { handleSelection(data.selection); return; }
+          if (data.type === "annotation-geometry") {
+            setAnchorGeometry(Array.isArray(data.cards) ? data.cards : []);
+            return;
+          }
           if (data.type === "history-state") {
             const active = data.active === true;
             if (Boolean(cur.historyMode) !== active) setUi((p) => p.historyMode === active ? p : { ...p, historyMode: active });
@@ -1799,45 +2099,141 @@ let lastInputAt = 0;
             title: artifact && artifact.title ? artifact.title : (artifact && artifact.entryName) || "当前成果",
             entryName: artifact && typeof artifact.entryName === "string" ? artifact.entryName : "" }
         : artifact;
+      const lightHost = hostTheme === 'light';
       const baseStyle = {
         boxSizing: "border-box", display: "flex", flexDirection: "column", width: "100%", height: "100%",
-        minHeight: "320px", background: "#11161e", color: "#edf1f6", fontFamily: "system-ui, -apple-system, 'PingFang SC', sans-serif",
+        minHeight: "320px", background: lightHost ? "#f6f6f3" : "#11161e", color: lightHost ? "#20242a" : "#edf1f6", fontFamily: "system-ui, -apple-system, 'PingFang SC', sans-serif",
       };
       const fallbackStyle = {
         flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center",
         gap: "8px", padding: "22px",
       };
       const hasCanvas = Boolean(ui.frame) && (phase === "ready" || phase === "deferred");
+      const stageW = stageSize.w || (canvasStageRef.current ? Math.round(canvasStageRef.current.getBoundingClientRect().width) : 0);
+      const stageH = stageSize.h || (canvasStageRef.current ? Math.round(canvasStageRef.current.getBoundingClientRect().height) : 0);
+      const STACK_BREAKPOINT = 520;
+      const stacked = stageW > 0 && stageW < STACK_BREAKPOINT;
+      const railWidth = stageW >= 860 ? 252 : stageW >= 640 ? 228 : Math.max(184, Math.min(212, Math.round(stageW * 0.42)));
+      const railHeight = stacked ? Math.max(180, Math.min(380, Math.round(stageH * 0.42))) : 0;
+      const artifactHeight = stacked ? Math.max(0, stageH - railHeight) : 0;
+      const railLeft = stacked ? 0 : Math.max(0, stageW - railWidth);
+      const railTop = stacked ? artifactHeight + 1 : 0;
+      const STACK_BUS_X = 4;
+      const chromeNotes = Array.isArray(reviewSnapForLayer && reviewSnapForLayer.notes) ? reviewSnapForLayer.notes : [];
+      const selectedNoteId = reviewSnapForLayer && typeof reviewSnapForLayer.selectedId === "string" ? reviewSnapForLayer.selectedId : "";
+      const anchorById = new Map();
+      for (const item of anchorGeometry) if (item && typeof item.id === "string") anchorById.set(item.id, item);
+      const railById = new Map();
+      for (const item of railGeometry) if (item && typeof item.id === "string") railById.set(item.id, item);
+      const focusOnly = railMode === "focus" && chromeNotes.length > 4;
+      const connectors = chromeNotes.map((note) => {
+        const anchor = anchorById.get(note.id);
+        const card = railById.get(note.id);
+        if (!anchor || !card || anchor.visible === false || card.visible === false) return null;
+        if (![anchor.x, anchor.y, card.x, card.y].every((value) => typeof value === "number" && Number.isFinite(value))) return null;
+        const selected = note.id === selectedNoteId;
+        const cardX = stacked ? card.x : railLeft + card.x;
+        const cardY = stacked ? railTop + card.y : card.y;
+        const curveY = Math.round((anchor.y + railTop) / 2);
+        const endY = Math.max(railTop, Math.round(cardY));
+        const d = stacked
+          ? `M ${Math.round(anchor.x)} ${Math.round(anchor.y)} C ${Math.round(anchor.x)} ${curveY}, ${STACK_BUS_X} ${curveY}, ${STACK_BUS_X} ${railTop} `
+            + `L ${STACK_BUS_X} ${endY} L ${Math.round(cardX)} ${endY}`
+          : `M ${Math.round(anchor.x)} ${Math.round(anchor.y)} `
+            + `C ${Math.round(railLeft - 22)} ${Math.round(anchor.y)}, ${Math.round(railLeft - 22)} ${Math.round(card.y)}, ${Math.round(railLeft)} ${Math.round(card.y)} `
+            + `L ${Math.round(railLeft + card.x)} ${Math.round(card.y)}`;
+        return { id: note.id, d, selected };
+      }).filter(Boolean);
+      const draftCount = chromeNotes.filter((note) => note.status === "draft").length;
+      const insertedCount = chromeNotes.filter((note) => note.status === "inserted").length;
+      const editableCount = draftCount + insertedCount;
+      const readOnlyCount = chromeNotes.length - editableCount;
+      const footerLabel = editableCount === 0 ? (chromeNotes.length > 0 ? "已冻结" : "添加到对话")
+        : insertedCount > 0 ? "更新到对话" : "添加到对话";
+      const footerHint = chromeNotes.length === 0 ? (stacked ? "在成果上点选元素或文字，批注会常驻下方。" : "在左侧点选元素或文字，批注会常驻右侧。")
+        : editableCount === 0 ? `${readOnlyCount} 条批注已发送、冻结或待确认，不再支持编辑。`
+        : `${editableCount} 条可编辑${readOnlyCount ? ` · ${readOnlyCount} 条只读` : ""} · 只加入输入框，不自动发送`;
+      const footerDisabled = editableCount === 0 || Boolean(ui.busy);
+      const footerTitle = footerDisabled
+        ? (editableCount === 0 ? "当前没有可加入对话的批注" : "正在处理，请稍候")
+        : (insertedCount > 0 ? "把当前可编辑批注同步到主窗输入框（不会自动发送）" : "把全部可编辑批注加入主窗输入框（不会自动发送）");
       const canvasStage = hasCanvas ? h("div", {
-        ref: canvasStageRef,
-        "data-m2-canvas-stage": "true",
-        style: { position: "relative", display: "flex", flex: "1 1 auto", alignSelf: "stretch", width: "100%", minHeight: 0, overflow: "hidden" },
+        "data-m2-workspace": "true",
+        style: { display: "flex", flexDirection: "column", flex: "1 1 auto", minHeight: 0, minWidth: 0, position: "relative" },
       },
-        h("iframe", {
-          key: ui.frame.key, ref: frameRef, src: ui.frame.src,
-          title: "共享案台成果", "data-m2-frame": "true",
-          style: { display: "block", flex: "1 1 auto", width: "100%", minHeight: 320, height: "100%", border: 0, background: "#11161e" },
-        }),
-        h("aside", {
-          id: "dsh-m2-annotation-layer", role: "dialog", "aria-modal": "false",
-          "aria-label": "批注层", "data-m2-annotation-layer": annotationDrawerOpen ? "open" : "closed",
-          "data-m2-annotation-measured": annotationLayerHeight != null ? "true" : "false",
-          "aria-hidden": annotationDrawerOpen ? "false" : "true",
-          style: { position: "absolute", top: ANNOTATION_DRAWER_TOP, right: 0, zIndex: 20,
-            display: annotationDrawerOpen ? "flex" : "none", width: "min(372px, calc(100% - 46px))",
-            minWidth: 0, height: annotationLayerHeight != null ? annotationLayerHeight + "px" : "min(420px, calc(100% - 118px))",
-            maxHeight: "calc(100% - 118px)", overflow: "hidden", borderRadius: "14px 0 0 14px",
-            background: "#121821",
-            boxShadow: "-18px 0 42px rgba(0,0,0,.34), 0 10px 28px rgba(0,0,0,.28), inset 1px 0 0 rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.08)" },
+        h("div", {
+          ref: canvasStageRef,
+          "data-m2-canvas-stage": "true",
+          "data-m2-layout": stacked ? "stacked" : "split",
+          style: { position: "relative", display: "flex", flex: "1 1 auto", flexDirection: stacked ? "column" : "row", alignSelf: "stretch", width: "100%", minHeight: 0, overflow: "hidden" },
         },
           h("div", {
-            ref: annotationFrameRef,
-            style: { display: "flex", width: "100%", height: "100%", minHeight: 0, overflow: "hidden" },
-          }, h(ReviewWorkbenchView, {
-            key: "annotation:" + ui.frame.artifactId + ":" + ui.frame.revision,
-            drawer: true, sessionId, inputActions: props.inputActions,
-            m2: { artifact: displayedArtifact, artifactUrl: ui.frame.src, writeback: st && st.writeback ? st.writeback : null },
+            "data-m2-artifact-pane": "true",
+            style: stacked
+              ? { position: "relative", display: "flex", flex: "0 0 auto", width: "100%", height: artifactHeight, minWidth: 0, minHeight: 0 }
+              : { position: "relative", display: "flex", flex: "1 1 0%", minWidth: 0, minHeight: 0 },
+          }, h("iframe", {
+            key: ui.frame.key, ref: frameRef, src: ui.frame.src,
+            title: "共享案台成果", "data-m2-frame": "true",
+            style: { display: "block", flex: "1 1 auto", width: "100%", minHeight: stacked ? 0 : 320, height: "100%", border: 0, background: lightHost ? "#f6f6f3" : "#11161e" },
           })),
+          connectors.length ? h("svg", {
+            "data-m6h-connectors": "true", "aria-hidden": "true",
+            style: { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 24, overflow: "hidden" },
+          }, connectors.map((item) => h("path", {
+            key: item.id, d: item.d, fill: "none",
+            "data-connector-id": item.id,
+            "data-connector-selected": item.selected ? "true" : "false",
+            stroke: item.selected ? (lightHost ? (focusOnly ? "rgba(47,100,210,0.78)" : "#2f63d6") : (focusOnly ? "rgba(165,200,255,0.78)" : "#a5c8ff")) : (lightHost ? "rgba(47,100,210,0.32)" : "rgba(122,170,255,0.32)"),
+            strokeWidth: item.selected ? (focusOnly ? 1.9 : (chromeNotes.length > 4 ? 2.6 : 2.0)) : 1.0,
+            strokeLinecap: "round",
+          }))) : null,
+          h("aside", {
+            "data-m2-rail-pane": "true", "aria-label": "批注栏",
+            style: stacked
+              ? { position: "relative", zIndex: 21, flex: `0 0 ${railHeight}px`, width: "100%", minWidth: 0, height: railHeight, minHeight: 0,
+                  display: "flex", overflow: "hidden", boxSizing: "border-box",
+                  borderTop: lightHost ? "1px solid rgba(22,34,44,0.12)" : "1px solid rgba(255,255,255,0.08)" }
+              : { position: "relative", zIndex: 21, flex: `0 0 ${railWidth}px`, width: railWidth, minWidth: 184, minHeight: 0,
+                  display: "flex", overflow: "hidden",
+                  borderLeft: lightHost ? "1px solid rgba(22,34,44,0.12)" : "1px solid rgba(255,255,255,0.08)" },
+          },
+            h("div", {
+              ref: annotationFrameRef,
+              style: { display: "flex", width: "100%", height: "100%", minHeight: 0, overflow: "hidden" },
+            }, h(ReviewWorkbenchView, {
+              key: "annotation:" + ui.frame.artifactId + ":" + ui.frame.revision,
+              drawer: true, sessionId, inputActions: props.inputActions,
+              onRailGeometry: (cards) => setRailGeometry(cards),
+              onRailMode: (mode) => setRailMode(mode),
+              onRevealAnchor: (noteId, selector) => postToCanvasFrame({ type: "reveal-anchor", noteId, selector }),
+              m2: { artifact: displayedArtifact, artifactUrl: ui.frame.src, writeback: st && st.writeback ? st.writeback : null },
+            })),
+          ),
+        ),
+        h("footer", {
+          "data-m6h-footer": "true",
+          style: { flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
+            padding: "9px 14px", minHeight: 46, boxSizing: "border-box",
+            borderTop: lightHost ? "1px solid rgba(22,34,44,0.12)" : "1px solid rgba(255,255,255,0.08)",
+            background: lightHost ? "#ffffff" : "#151517", color: lightHost ? "#6c7280" : "#9b9ba2",
+            fontFamily: "system-ui, -apple-system, 'PingFang SC', sans-serif" },
+        },
+          h("span", { "data-m6h-footer-hint": "true", style: { fontSize: "11px", lineHeight: 1.5, minWidth: 0 } }, footerHint),
+          h("button", {
+            type: "button", "data-m6h-add-batch": "true", "data-footer-label": footerLabel,
+            disabled: footerDisabled, title: footerTitle,
+            onClick: () => {
+              const frame = uiRef.current.frame;
+              if (!frame || !frame.artifactId) return;
+              queueReviewCommand(reviewSessionId, frame.artifactId, { type: "add-batch" });
+            },
+            style: { flex: "0 0 auto", border: "1px solid transparent",
+              borderRadius: 8, padding: "6px 12px", font: "inherit", fontSize: "12px", fontWeight: 600,
+              cursor: footerDisabled ? "default" : "pointer", opacity: 1,
+              background: footerDisabled ? (lightHost ? "#eef0f3" : "#2a2a2e") : (lightHost ? "#3b70de" : "#7aaaff"),
+              color: footerDisabled ? (lightHost ? "#5f6673" : "#a5a5ac") : (lightHost ? "#ffffff" : "#0d131d") },
+          }, footerLabel),
         ),
       ) : null;
 
@@ -1847,6 +2243,7 @@ let lastInputAt = 0;
         "data-m2-entry-error": ui.entryError ? "true" : "false", "data-m2-nonblocking-error": nonblockingError ? "true" : "false",
         "data-m2-selected": selectedNow ? "true" : "false", "data-m2-inserted": selectedNow && ui.inserted ? "true" : "false",
         "data-m2-has-stale-target": staleNow ? "true" : "false",
+        "data-m2-theme": hostTheme,
         "data-m2-revision": revision || "", "data-m2-artifact-id": artifact ? artifact.id : "",
         "data-m2-artifact-count": String(st && Array.isArray(st.artifacts) ? st.artifacts.length : 0),
         "data-m2-host-error": hostError ? "true" : "false",

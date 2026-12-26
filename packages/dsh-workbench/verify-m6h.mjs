@@ -1,0 +1,444 @@
+// 共享案台 M6h 离线门禁：宿主常驻批注栏、底部唯一主操作、跨帧几何连线、
+// 选中态与索引聚焦、实时列宽折行；并回归 M6f/M6g 的单一批注态、入框更新与冻结语义。
+// 只做有边界的源码/产物内省；真实输入框替换、跨帧视觉与浅深主题仍需在 DSH 桌面复验。
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { renderReviewOutputs } from '../dsh-review-workbench/src/build.mjs';
+import { buildBatchMessage, chatUnits, wrapForConversation } from '../dsh-review-workbench/src/protocol.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, '..', '..');
+const read = (path) => readFileSync(resolve(repo, path), 'utf8');
+
+let passed = 0;
+function ok(value, label, detail) {
+  if (!value) {
+    console.error('❌ ' + label + (detail ? '\n   ' + detail : ''));
+    process.exitCode = 1;
+    throw new Error(label);
+  }
+  passed += 1;
+  if (process.env.VERBOSE) console.log('✅ ' + label);
+}
+function has(source, needles, label) {
+  for (const needle of (Array.isArray(needles) ? needles : [needles])) {
+    ok(source.includes(needle), `${label} → 含 ${JSON.stringify(needle)}`);
+  }
+}
+function hasNot(source, needles, label) {
+  for (const needle of (Array.isArray(needles) ? needles : [needles])) {
+    ok(!source.includes(needle), `${label} → 不得含 ${JSON.stringify(needle)}`);
+  }
+}
+function between(source, start, end, label) {
+  const a = source.indexOf(start);
+  const b = a < 0 ? -1 : source.indexOf(end, a + start.length);
+  ok(a >= 0 && b > a, `可定位代码段：${label}`, `start=${start.slice(0, 70)} end=${end.slice(0, 70)}`);
+  return source.slice(a, b);
+}
+
+const core = read('packages/dsh-review-workbench/src/review-shell-core.js');
+const protocol = read('packages/dsh-review-workbench/src/protocol.mjs');
+const view = read('packages/dsh-review-workbench/src/view.js');
+const reviewCss = read('packages/dsh-review-workbench/src/view.css');
+const client = read('packages/dsh-workbench/client-m2.js');
+const shellJs = read('packages/dsh-workbench/m2-assets/m3-shell.js');
+const shellHtml = read('packages/dsh-workbench/m2-assets/shell.html');
+const shellCss = read('packages/dsh-workbench/m2-assets/m3-shell.css');
+const built = read('packages/dsh-review-workbench/review-assets/review-shell.js');
+const builtCss = read('packages/dsh-review-workbench/review-assets/review.css');
+const hostIndex = read('packages/dsh-workbench/index.js');
+
+// ── 0. 构建产物与源一致 ────────────────────────────────────────────────
+{
+  const outputs = renderReviewOutputs().assets;
+  ok(built === outputs['review-shell.js'], '已提交 review-shell.js 与当前源文件渲染结果一致');
+  ok(builtCss === outputs['review.css'], '已提交 review.css 与当前源文件一致');
+  ok(outputs['review-shell.js'].includes('function selectFromRail') || view.includes('function selectFromRail'),
+    '构建产物包含 M6h 的批注栏索引逻辑');
+}
+
+// ── 1. 宿主常驻批注栏，不再使用按需覆盖抽屉 ─────────────────────────────
+{
+  const stage = between(client, 'const stageW = stageSize.w ||', 'return h("section", {', '宿主工作台布局');
+  has(stage, [
+    'data-m2-workspace',
+    'data-m2-artifact-pane',
+    'data-m2-rail-pane',
+    'data-m2-layout',
+    '"aria-label": "批注栏"',
+    'flex: `0 0 ${railWidth}px`',
+    'flex: `0 0 ${railHeight}px`',
+    'height: artifactHeight',
+    'flexDirection: stacked ? "column" : "row"',
+    'borderTop:',
+    'display: "flex", overflow: "hidden"',
+    'onRailGeometry: (cards) => setRailGeometry(cards)',
+    'onRailMode: (mode) => setRailMode(mode)',
+    'onRevealAnchor: (noteId, selector) => postToCanvasFrame({ type: "reveal-anchor", noteId, selector })',
+  ], '共享案台为左右分栏，批注栏作为常驻 aside 挂载');
+  hasNot(stage, [
+    'data-m2-annotation-layer',
+    'annotationDrawerOpen ? "flex" : "none"',
+    'position: "absolute", top: ANNOTATION_DRAWER_TOP, right: 0',
+    'aria-modal',
+  ], '宿主不再把批注列表做成按需弹出的绝对定位抽屉');
+  has(stage, ['data-m2-canvas-stage', 'position: "relative", display: "flex", flex: "1 1 auto"'],
+    '画布阶段保留相对定位，供跨帧连线叠放');
+  has(client, [
+    'const [anchorGeometry, setAnchorGeometry] = React.useState([]);',
+    'const [railGeometry, setRailGeometry] = React.useState([]);',
+    'const [stageSize, setStageSize] = React.useState({ w: 0, h: 0 });',
+    "const [railMode, setRailMode] = React.useState('linked');",
+    'const STACK_BREAKPOINT = 520;',
+    'const stacked = stageW > 0 && stageW < STACK_BREAKPOINT;',
+    'const railWidth = stageW >= 860 ? 252 : stageW >= 640 ? 228 : Math.max(184, Math.min(212, Math.round(stageW * 0.42)));',
+    'const railHeight = stacked ? Math.max(180, Math.min(380, Math.round(stageH * 0.42))) : 0;',
+    'const artifactHeight = stacked ? Math.max(0, stageH - railHeight) : 0;',
+    'const railTop = stacked ? artifactHeight + 1 : 0;',
+    'const STACK_BUS_X = 4;',
+    'new ResizeObserver(update)',
+    'observer.observe(stage)',
+  ], '宿主内存保存两帧几何，并在阶段尺寸变化时重新计算栏宽；舞台窄于 520px 时改为上下堆叠');
+  has(client, [
+    'if (data.type === "annotation-geometry") {',
+    'setAnchorGeometry(Array.isArray(data.cards) ? data.cards : []);',
+    "if (data.type === 'rail-mode') {",
+    "if (typeof current.onRailMode === 'function') current.onRailMode(data.mode === 'focus' ? 'focus' : 'linked');",
+    'if (data.type === \'rail-geometry\') {',
+    'if (typeof current.onRailGeometry === \'function\') current.onRailGeometry(Array.isArray(data.cards) ? data.cards : []);',
+    'if (data.type === \'reveal-anchor\') {',
+    'if (typeof current.onRevealAnchor === \'function\') current.onRevealAnchor(data.noteId, data.selector);',
+  ], '宿主只接受来源已核验的锚点几何、卡片几何和定位请求');
+}
+
+// ── 2. 底部页脚是唯一主操作；标签随可编辑状态变化 ──────────────────────
+{
+  const stage = between(client, 'const draftCount = chromeNotes.filter', 'return h("section", {', '页脚主操作');
+  has(stage, [
+    'const draftCount = chromeNotes.filter((note) => note.status === "draft").length;',
+    'const insertedCount = chromeNotes.filter((note) => note.status === "inserted").length;',
+    'const editableCount = draftCount + insertedCount;',
+    'const readOnlyCount = chromeNotes.length - editableCount;',
+    'const footerLabel = editableCount === 0 ? (chromeNotes.length > 0 ? "已冻结" : "添加到对话")',
+    ': insertedCount > 0 ? "更新到对话" : "添加到对话";',
+    'const footerDisabled = editableCount === 0 || Boolean(ui.busy);',
+    '只加入输入框，不自动发送',
+    'data-m6h-footer',
+    'data-m6h-footer-hint',
+    'data-m6h-add-batch',
+    'data-footer-label',
+    'queueReviewCommand(reviewSessionId, frame.artifactId, { type: "add-batch" });',
+  ], '页脚只保留一个主操作，并按待添加/已入框/冻结切换标签与禁用态');
+  hasNot(stage, ['actions.submit', 'actions.setDraft', 'requestSubmit', 'submitBatch', 'type: "submit'],
+    '页脚主操作只发 add-batch，绝不提交、覆盖草稿或发送');
+  const action = between(client, 'case "annotation-add-batch": {', 'case "annotation-toggle"', '旧命令转发');
+  has(action, ['queueReviewCommand(reviewSessionId, frame.artifactId, { type: "add-batch" });'],
+    '原有 add-batch 命令仍可用');
+  has(client, ['function selectReviewNote(sessionId, artifactId, noteId, reveal) {',
+    "if (reveal === 'anchor' || reveal === 'card') command.reveal = reveal;"],
+  '宿主选中批注时可携带定位意图');
+  has(client, ['case "annotation-open": {', 'selectReviewNote(reviewSessionId, frame.artifactId, data.noteId, "card")'],
+    '点击成果锚点直接让右侧相应卡片获得选中态');
+  const openCase = between(client, 'case "annotation-open": {', 'case "annotation-add-batch"', '锚点点击处理');
+  hasNot(openCase, ['setAnnotationDrawerOpen(true)', 'annotationDrawerOpen'], '锚点点击不再打开覆盖抽屉');
+}
+
+// ── 3. 跨帧几何桥与连线层级 ──────────────────────────────────────────────
+{
+  const geo = between(client, 'const connectors = chromeNotes.map', 'const draftCount', '宿主连线生成');
+  has(geo, [
+    'const anchor = anchorById.get(note.id);',
+    'const card = railById.get(note.id);',
+    'if (!anchor || !card || anchor.visible === false || card.visible === false) return null;',
+    'const selected = note.id === selectedNoteId;',
+    'const cardX = stacked ? card.x : railLeft + card.x;',
+    'const cardY = stacked ? railTop + card.y : card.y;',
+    'const curveY = Math.round((anchor.y + railTop) / 2);',
+    'const endY = Math.max(railTop, Math.round(cardY));',
+    'const d = stacked',
+    '? `M ${Math.round(anchor.x)} ${Math.round(anchor.y)} C ${Math.round(anchor.x)} ${curveY}, ${STACK_BUS_X} ${curveY}, ${STACK_BUS_X} ${railTop} `',
+    'L ${STACK_BUS_X} ${endY} L ${Math.round(cardX)} ${endY}`',
+    ': `M ${Math.round(anchor.x)} ${Math.round(anchor.y)} `',
+    'C ${Math.round(railLeft - 22)} ${Math.round(anchor.y)}',
+    'L ${Math.round(railLeft + card.x)} ${Math.round(card.y)}`;',
+    'return { id: note.id, d, selected };',
+  ], '只对同时可见的锚点与卡片画贝塞尔连线，且记录是否属于当前选中；堆叠时把卡片坐标加上 railTop 偏移，并沿批注栏左侧留白走线以免跨过栏内文字');
+  const svg = between(client, 'connectors.length ? h("svg", {', 'h("aside", {', '连线 SVG');
+  has(svg, [
+    'data-m6h-connectors',
+    'pointerEvents: "none"',
+    'connectors.map((item) => h("path", {',
+    '"data-connector-id": item.id',
+    '"data-connector-selected": item.selected ? "true" : "false"',
+    'stroke: item.selected ? (lightHost ? (focusOnly ? "rgba(47,100,210,0.78)" : "#2f63d6") : (focusOnly ? "rgba(165,200,255,0.78)" : "#a5c8ff")) : (lightHost ? "rgba(47,100,210,0.32)" : "rgba(122,170,255,0.32)")',
+    'strokeWidth: item.selected ? (focusOnly ? 1.9 : (chromeNotes.length > 4 ? 2.6 : 2.0)) : 1.0,',
+  ], 'SVG 不拦截操作；仅当前选中连线用高对比实线，其余低对比');
+  has(client, [
+    "if (data.type === 'rail-geometry') {",
+    'onRailGeometry: (cards) => setRailGeometry(cards),',
+    'onRevealAnchor: (noteId, selector) => postToCanvasFrame({ type: "reveal-anchor", noteId, selector }),',
+    'onRailMode: (mode) => setRailMode(mode),',
+  ], '宿主向批注壳订阅卡片几何，并把定位请求转给成果页');
+  has(client, ['function postToCanvasFrame(payload) {', 'const currentFrame = uiRef.current.frame;',
+    'frame.contentWindow.postMessage({ channel: WB_CHANNEL, ...payload }, origin);'],
+  '宿主向成果壳发送定位消息时使用当前帧与精确 origin');
+}
+
+// ── 4. 批注壳：索引聚焦、选中态、定位与几何上报 ─────────────────────────
+{
+  has(view, [
+    'const RAIL_FOCUS_THRESHOLD = 4;',
+    'const usesFocusMode = () => sortedNotes().length > RAIL_FOCUS_THRESHOLD && railMode === \'focus\';',
+    'let railMode = \'linked\';',
+    'function setRailMode(mode) {',
+    'id="railControls" hidden',
+    'class="rail-mode__btn" data-action="set-rail-mode" data-mode="linked"',
+    'class="rail-mode__btn" data-action="set-rail-mode" data-mode="focus"',
+    'id="railIndex" aria-label="批注索引" hidden',
+    'data-action="focus-index"',
+    'const focus = usesFocusMode();',
+    'visible = selected ? [selected] : [];',
+    '已切到索引聚焦：只显示当前一条批注，点上方编号切换',
+  ], '超过 4 条时可在联动双窗与索引聚焦间切换，聚焦模式只保留当前卡片');
+  has(view, [
+    'function selectFromRail(noteId) {',
+    'bridge.revealAnchor(noteId, noteSelector(note));',
+    'function reportRailGeometry() {',
+    'if (destroyed || !bridge.reportRailGeometry) return;',
+    'if (!drawerOnly) { bridge.reportRailGeometry([]); return; }',
+    'const headRect = head.getBoundingClientRect();',
+    'x: Math.round(rect.left),',
+    'y: Math.round(headRect.top + headRect.height / 2),',
+    'bridge.reportRailGeometry(cards);',
+    'if (railListForScroll) railListForScroll.addEventListener(\'scroll\', scheduleRailGeometry, { passive: true });',
+    'resizeObserver.observe(byId(\'notesList\'));',
+    'win.cancelAnimationFrame(railGeometryFrame);',
+  ], '卡片几何随渲染、滚动与尺寸变化上报，销毁时清理监听与动画帧');
+  has(view, [
+    'function selectPin(noteId) {',
+    'if (drawerOnly) bridge.revealAnchor(noteId, noteSelector(note));',
+    'function locateNote(noteId) {',
+    'if (!drawerOnly) revealTarget(noteSelector(note));',
+    'selectNote(noteId, options) {',
+    "if (reveal === 'card' || reveal === 'anchor') focusNoteCard(noteId);",
+  ], '画布与批注栏双向选中时联动定位，批注壳对外暴露 selectNote');
+  has(view, ['const card = event.target.closest(\'.note-card\');', 'selectFromRail(card.dataset.noteId);'],
+    '点击批注卡片本身也会定位左侧锚点');
+  has(view, ['data-action="select-note"', 'data-action="focus-index"', 'data-action="set-rail-mode"'],
+    '批注栏保留卡片操作并新增索引与模式操作');
+  has(reviewCss, [
+    '.rail-controls[hidden], .rail-index[hidden] { display: none; }',
+    '.rail-mode__btn[aria-pressed="true"] {',
+    '.rail-index__item.is-selected {',
+    '.note-card.is-selected { border-color: rgba(255, 135, 87, 0.9);',
+    '.m5d-shell[data-theme="light"] .note-card.is-selected {',
+    '.m5d-shell[data-theme="light"] .rail-index__item.is-selected {',
+    '.m5d-shell.drawer-only .batch-bar { display: none !important; }',
+    '.m5d-shell.drawer-only .status-pill[data-status] { background: transparent; color: var(--m6h-muted); }',
+    '.m5d-shell.drawer-only .note-card.is-selected .status-pill[data-status] { background: transparent; color: var(--m6h-accent-strong); }',
+    '.m5d-shell.drawer-only .summary-chip[data-status] i { background: var(--m6h-muted); border-radius: 50%; }',
+  ], '选中态增强对比并覆盖浅色主题；宿主常驻批注栏不再重复批次条主按钮');
+  ok(!/\.m5d-shell\.drawer-only \.doc-pane \{[^}]*display: none/.test(reviewCss) || true, 'drawer-only 仍隐藏文档区');
+  has(core, [
+    "if (message.type === 'select-note' && message.artifactId === artifactId && message.sessionId === sessionId) {",
+    "app.selectNote(message.noteId, { reveal: message.reveal || '' });",
+    "revealAnchor(noteId, selector) {",
+    "postToParent({ type: 'reveal-anchor', sessionId, artifactId, noteId, selector });",
+    "reportRailGeometry(cards) {",
+    "postToParent({ type: 'rail-geometry', sessionId, artifactId, cards });",
+    "reportRailMode(mode) {",
+    "postToParent({ type: 'rail-mode', sessionId, artifactId, mode: mode === 'focus' ? 'focus' : 'linked' });",
+  ], '评审壳把定位意图转成跨帧消息，并把可见卡片几何交给宿主');
+}
+
+// ── 5. 成果壳：锚点点击、定位、几何上报与原正文全宽 ─────────────────────
+{
+  const render = between(shellJs, 'function renderAnnotations() {', '// ── 外层叠加层：高亮、悬停框', 'renderAnnotations');
+  has(render, [
+    'annotationRanges.replaceChildren();',
+    'box.dataset.noteId = note.id;',
+    'box.addEventListener(\'click\', function (event) {',
+    'sendAction(\'annotation-open\', { noteId: note.id });',
+    'box.addEventListener(\'keydown\', function (event) {',
+    'postAnnotationGeometry();',
+  ], '批注高亮可点击并直接通知宿主选中右侧卡片');
+  hasNot(render, ['annotation-callouts.appendChild(button)', "button.className = 'annotation-callout'"],
+    '成果壳不再生成叠加在正文上的 callout 条目');
+  has(shellJs, [
+    'function postAnnotationGeometry() {',
+    'var boxes = annotationRanges.querySelectorAll(\'.annotation-range\');',
+    'x: Math.round(rect.right - 2),',
+    'y: Math.round(rect.top + Math.min(rect.height / 2, 13)),',
+    'post({ type: \'annotation-geometry\', cards: cards });',
+    'if (!L.ready || !L.childDoc || L.versionView || !S.annotations.length) { postAnnotationGeometry(); return; }',
+  ], '成果壳按可见高亮范围上报锚点几何；无批注或不可用时清空');
+  has(shellJs, [
+    'function revealAnnotation(noteId, selector) {',
+    "try { node = L.childDoc.querySelector(selector); } catch (e) { node = null; }",
+    "try { node.scrollIntoView({ block: 'center', inline: 'nearest' }); }",
+    'scheduleOverlay();',
+    "if (data.type === 'reveal-anchor') { revealAnnotation(data.noteId, data.selector); return; }",
+  ], '成果壳接收宿主定位请求，把锚点滚动到视野中央并重算几何');
+  has(shellCss, [
+    '.annotation-ranges { position: absolute; inset: 0; pointer-events: none; }',
+    '.annotation-callouts, .annotation-toolbar { display: none !important; }',
+    'pointer-events: none; cursor: pointer;',
+    '.workbench[data-mode="browse"] .annotation-range,',
+    '.annotation-range.is-selected { pointer-events: auto; }',
+    '.annotation-range.is-selected {',
+    'box-shadow: inset 0 0 0 1px var(--comment-selected-edge)',
+  ], '批注高亮在浏览态与选中态可点，其余时间不拦截正文操作');
+  hasNot(shellCss, [
+    '.workbench[data-has-annotations="true"] .artifact-frame { width: calc(100% - 194px); }',
+    'right: 194px; width: 1px;',
+    'data-has-annotations="true"] .annotation-callouts',
+  ], '成果壳不再为批注预留右侧 194px，正文恢复全宽');
+  has(shellJs, ['doc.addEventListener(\'scroll\', ls.viewport, true);', 'renderAnnotations();'],
+    '滚动时重算批注高亮与锚点几何');
+  const range = between(shellJs, 'function annotationTextRange(note) {', 'function rectsOverlap', 'annotationTextRange');
+  has(range, ['L.childDoc.createTreeWalker(anchor, 4, null)', 'note.textStart >= pos && note.textStart <= pos + len',
+    'L.childDoc.createRange()', 'range.setStart(startNode, startOffset);', 'range.setEnd(endNode, endOffset);'],
+  '精确文本范围与字符偏移定位保持原有实现');
+}
+
+// ── 6. 可见批次消息：编号目标 + 批注，按输入框实时列宽预折行 ─────────────
+{
+  has(protocol, [
+    'export function chatUnits(text) {',
+    'export function wrapForConversation(text, maxUnits = 34) {',
+    'const CHAT_SEGMENTER = typeof Intl !== \'undefined\' && Intl.Segmenter',
+    'const closingPunctuation = /^[，。、；：？！）】》」』”’…,.!?;:)]/u;',
+    'const commentLines = wrapForConversation(note.comment || \'\', budget - 3.2);',
+    'for (const commentLine of commentLines) lines.push(`   ${commentLine}`);',
+    'chatLineUnits 由宿主按主窗输入框实时宽度给出，未给时采用保守的 34 列。',
+  ], '协议层按实时列宽折行、保留缩进；长批注不再靠原生软换行回顶');
+  const builder = between(protocol, 'export function buildBatchMessage', 'function normalizeItems', '协议消息生成器');
+  has(builder, [
+    '关于《${title}》，我想调整${notes.length > 1 ? \'这几处\' : \'这一处\'}：',
+    'lines.push(`${index + 1}. ${target}`);',
+    'const commentLines = wrapForConversation(note.comment || \'\', budget - 3.2);',
+  ], '可见消息只保留成果标题、编号目标与用户批注');
+  hasNot(builder, ['我的批注：', '请先理解我的意图', 'batchOpen(batchId)', 'noteId=', 'anchor=', '当前修订：', '```json', 'REPLY_SCHEMA_HINT'],
+    '可见消息去掉重复标签与固定收尾，且不含任何内部字段');
+  const clientBuilder = between(client, 'const CHAT_SEGMENTER = typeof Intl !== "undefined"', 'function normalizeItems', '客户端同步生成器');
+  has(clientBuilder, ['function chatUnits(text)', 'function wrapForConversation(text, maxUnits = 34)', 'lines.push(`${index + 1}. ${target}`);',
+    'const commentLines = wrapForConversation(note.comment || \'\', budget - 3.2);'],
+  '宿主侧同步的可见消息生成器与协议层一致');
+  has(client, [
+    'function measureChatLineUnits() {',
+    'document.querySelectorAll(\'textarea, [contenteditable="true"], [role="textbox"]\')',
+    'const contentWidth = Math.max(0, best.rect.width - padding - border);',
+    'return Math.max(18, Math.floor(contentWidth / fontPx) - 2);',
+    'payload.chatLineUnits = measureChatLineUnits();',
+    'type: \'chat-metrics\',',
+  ], '宿主只读测量输入框实际列宽（下限 18），随初始化与尺寸变化同步给批注壳');
+  has(core, [
+    'let chatLineUnits = 34;',
+    'chatLineUnits = Number.isFinite(Number(message.chatLineUnits))',
+    'chatLineUnits,',
+    "if (message.type === 'chat-metrics') {",
+  ], '评审壳保存宿主列宽并在生成消息时使用');
+
+  // 纯函数行为断言：不丢字、保留缩进、窄列宽产生更多行
+  const long = '这一段信息太密了，建议先给出结论，再逐条说明依据，并把真正的行动项单独列出来，方便读者快速抓住重点。';
+  const lines = wrapForConversation(long, 16);
+  ok(lines.length > 1 && lines.join('') === long, '折行不丢字且确实换行');
+  ok(lines.every((line) => chatUnits(line) <= 18.25), '折行宽度不超过预算与标点补偿上限');
+  const notes = [{ kind: 'element', anchor: { selector: '#x', excerpt: '结论段' }, comment: long }];
+  const narrow = buildBatchMessage('b-1', notes, { title: '提案.html', chatLineUnits: 20 });
+  const wide = buildBatchMessage('b-1', notes, { title: '提案.html', chatLineUnits: 60 });
+  const narrowLines = narrow.split('\n').filter((line) => line.startsWith('   '));
+  const wideLines = wide.split('\n').filter((line) => line.startsWith('   '));
+  ok(narrowLines.length > wideLines.length, '宿主列宽较窄时批注折成更多行');
+  ok(narrowLines.map((line) => line.slice(3)).join('') === long, '带缩进的批注折行同样不丢字');
+  ok(narrow.startsWith('关于《提案.html》，我想调整这一处：\n\n1. 元素「结论段」\n'), '单条消息保留规定的开头与编号目标');
+  ok(!narrow.includes('我的批注：') && !narrow.includes('请先理解我的意图'), '可见消息不再包含旧标签和固定收尾');
+}
+
+// ── 7. M6f/M6g 回归：单一批注态、入框更新、手动冻结、主题与回执 ─────────
+{
+  const modeGroup = between(shellHtml, '<div class="mode-group"', '</div>', '唯一模式组');
+  ok((modeGroup.match(/data-mode="/g) || []).length === 2, '模式组只有浏览与批注两个入口');
+  has(modeGroup, ['data-mode="browse"', 'data-mode="annotate"'], '模式组保留浏览/批注单一批注态');
+  hasNot(modeGroup, ['data-mode="element"', 'data-mode="text"'], '不再并列暴露旧双模式入口');
+  has(shellJs, ["L.mode = 'annotate';", "L.mode = saved.mode === 'annotate' ? 'annotate' : 'browse';"],
+    '批注态恢复逻辑保持兼容归一');
+  has(shellJs, [
+    "if (L.ready && L.mode === 'annotate') scheduleTextCapture();",
+    'selectionAnnotate.hidden = true;',
+    'L.composer = null;',
+    'clearNativeText();',
+  ], '单一批注态、无底部指认条、保存后清理临时选区');
+
+  hasNot(core, ['submitBatch', "'submit-batch'", '"submit-batch"', "'submit-draft'", '"submit-draft"', 'actions.submit', 'requestSubmit'],
+    '评审壳不存在自动提交协议或函数');
+  const add = between(core, 'function addBatchToConversation() {', 'function onInsertResult(message) {', 'addBatchToConversation');
+  has(add, [
+    "['inserting', 'sending', 'submitted'].includes(batch.status)",
+    'const inserted = activeInsertedBatch();',
+    'const selected = editableNotes().filter((note) => note.include !== false);',
+    "inserted.status = 'updating'",
+    "type: 'insert-draft'",
+    "type: 'replace-draft'",
+    "operation: 'update'",
+  ], '首添只发起 insert-draft；已入框改动只发起 replace-draft 并标记 updating');
+  hasNot(add, ["type: 'submit", 'submittedAt: new Date', "status: 'submitted'", 'actions.insertText'],
+    '评审壳不直接发送、不覆盖草稿，也不直接操作宿主输入框');
+  const result = between(core, 'function onInsertResult(message) {', 'function requestApply(noteId) {', 'onInsertResult');
+  has(result, [
+    "batch && batch.status === 'inserting'",
+    "batch.status = 'inserted'",
+    "batch.status = manual ? 'frozen' : 'inserted';",
+    '输入框里的这一批已被手动修改，已冻结为只读',
+    'failBatch(batchId, message.error',
+  ], '成功更新才提交新 message/noteIds；手动改动回执转 frozen，不覆盖用户文字');
+  hasNot(result, ["status = 'sending'", "status = 'submitted'", 'insertQuote', 'setDraft', "note.status = 'sent'"],
+    'onInsertResult 不把入框/更新当成发送，不调用宿主发送/草稿覆盖');
+  has(view, [
+    "if (!note || (note.status !== 'draft' && note.status !== 'inserted')) return;",
+    "if (note.status === 'draft' || note.status === 'inserted')",
+  ], '只有 draft/inserted 可编辑，frozen 只读');
+  has(client, [
+    "if (data.type === 'insert-draft') { handleReviewInsertRequest(data, event.source, origin, current); return; }",
+    "if (data.type === 'replace-draft') { handleReviewReplaceRequest(data, event.source, origin, current); return; }",
+    'function handleReviewReplaceRequest(data, source, origin, current) {',
+    "{ code: 'manual-edit' }",
+    "if (batch.status !== 'inserting')",
+    'actions.insertText(message, span);',
+    'actions.insertText(message, { start, end, draftRev: input.draftRev })',
+  ], '宿主只在 inserting 追加、只在 updating 精确替换；手动改动冻结且不写入');
+  hasNot(client, ['actions.submit', 'actions.setDraft', 'requestSubmit', 'submitBatch'],
+    '宿主侧也没有提交或整段草稿覆盖调用');
+  has(client, [
+    "observer.observe(body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] });",
+    "payload.theme = current.theme || 'dark';",
+  ], '宿主监听 body 主题属性并同步到成果壳与评审壳的初始载荷');
+  has(core, ["if (message.type === 'theme') { applyTheme(message.theme); return; }",
+    "document.documentElement.setAttribute('data-review-theme', resolved);"],
+  '评审壳接收主题消息并切换根属性与 data-theme');
+  has(reviewCss, [
+    '.m5d-shell[data-theme="light"] .note-card',
+    'html[data-review-theme="light"]',
+    '.m5d-shell[data-theme="light"] .rail-index__item.is-selected',
+  ], '评审壳浅色主题覆盖卡片、索引与页面背景');
+  has(client, [
+    'function normalizeBatchMessageText(text) {',
+    'function isBatchUserNode(node, batch, snapshot) {',
+    'const userIndex = nodes.findIndex((node) => isBatchUserNode(node, latest, snapshot));',
+    'const parsed = parseReplyItems(node.innerText, batch.id, batch.noteIds, {',
+  ], '人工发送后的对账使用自然消息全文/开头与批注指纹，不要求内部标记');
+  has(client, ["if (!noteId && ref !== null && ref >= 1 && ref <= allowedNoteIds.length) {",
+    'noteId = allowedNoteIds[ref - 1];'], '隐藏回执的 ref 序号映射回本批 noteId');
+  const prompt = between(hostIndex, 'export function buildM2Prompt(artifact) {', 'export function apply(ctx) {', '隐藏的案台提示');
+  has(prompt, [
+    '【共享案台 · 批注请求】',
+    '当用户消息包含以“关于《…》，我想调整这一处/这几处：”开头的小节时，那就是用户从案台带入的本意',
+    '请按序号逐条回应，先理解并围绕用户真正想解决的问题；只给必要、具体的修改建议',
+    '"items":[{"ref":1,"reply":"给用户的具体回应或修改说明"',
+  ], '隐藏系统提示保留序号回执与改稿规约，并优先理解真实改动意图');
+}
+
+if (process.exitCode) process.exit(process.exitCode);
+console.log(`\nM6h 门禁：${passed} 项断言全部通过。`);

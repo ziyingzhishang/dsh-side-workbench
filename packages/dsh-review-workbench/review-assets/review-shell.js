@@ -78,13 +78,61 @@ function targetText(note) {
   return raw.length > 240 ? raw.slice(0, 239) + '…' : raw;
 }
 
+const CHAT_SEGMENTER = typeof Intl !== 'undefined' && Intl.Segmenter
+  ? new Intl.Segmenter('zh', { granularity: 'word' })
+  : null;
+
+/** 估算文本在输入框里的可见列宽：半角约半列，全角一列。 */
+function chatUnits(text) {
+  return [...String(text)].reduce((sum, ch) => sum + (ch.codePointAt(0) <= 0xff ? 0.55 : 1), 0);
+}
+
 /**
- * 写入主窗输入框的可见批次消息：只含成果、每处目标、用户批注与克制的改动意图。
- * 不放内部编号、哈希、CSS 选择器或回执格式；身份与配对由本地批次记录和文本指纹完成。
+ * 按输入框实时的内容列宽预先折行。原生 textarea 软换行会回到最左边，
+ * 这里让续行保留同样的缩进，编号与批注内容一眼可分。插入时定格。
+ */
+function wrapForConversation(text, maxUnits = 34) {
+  const budget = Math.max(12, Number.isFinite(maxUnits) ? maxUnits : 34);
+  const closingPunctuation = /^[，。、；：？！）】》」』”’…,.!?;:)]/u;
+  const wrapped = [];
+  for (const paragraph of String(text).split(/\r?\n/)) {
+    if (!paragraph.trim()) { wrapped.push(''); continue; }
+    const pieces = CHAT_SEGMENTER
+      ? [...CHAT_SEGMENTER.segment(paragraph)].map((item) => item.segment)
+      : [...paragraph];
+    let line = '';
+    let width = 0;
+    for (const piece of pieces) {
+      const pieceWidth = chatUnits(piece);
+      if (line && width + pieceWidth > budget) {
+        if (closingPunctuation.test(piece) && width + pieceWidth <= budget + 2.25) {
+          line += piece;
+          width += pieceWidth;
+          continue;
+        }
+        wrapped.push(line.trimEnd());
+        line = '';
+        width = 0;
+      }
+      if (!line && !piece.trim()) continue;
+      line += piece;
+      width += pieceWidth;
+    }
+    if (line.trim()) wrapped.push(line.trimEnd());
+  }
+  return wrapped;
+}
+
+/**
+ * 写入主窗输入框的可见批次消息：只含成果、编号目标、用户批注。
+ * 不再附带重复的性格化收尾或内部标记；身份与配对由本地批次记录和文本指纹完成。
+ * chatLineUnits 由宿主按主窗输入框实时宽度给出，未给时采用保守的 34 列。
  */
 function buildBatchMessage(batchId, notes, options = {}) {
   const artifact = options.artifact && typeof options.artifact === 'object' ? options.artifact : {};
   const title = options.title || artifact.title || '当前成果';
+  const budget = Number.isFinite(options.chatLineUnits)
+    ? Math.max(16, Math.floor(options.chatLineUnits)) : 34;
   const lines = [];
   lines.push(`关于《${title}》，我想调整${notes.length > 1 ? '这几处' : '这一处'}：`);
   lines.push('');
@@ -93,10 +141,9 @@ function buildBatchMessage(batchId, notes, options = {}) {
     const text = targetText(note);
     const target = targetKindLabel(note) + (text ? `「${text}」` : '（无可见文字）');
     lines.push(`${index + 1}. ${target}`);
-    lines.push(`   我的批注：${String(note.comment || '').replace(/\r?\n/g, '\n   ')}`);
+    const commentLines = wrapForConversation(note.comment || '', budget - 3.2);
+    for (const commentLine of commentLines) lines.push(`   ${commentLine}`);
   }
-  lines.push('');
-  lines.push('请先理解我的意图，只围绕这些位置给出必要的修改建议；不确定时先问我，不要直接改文件。');
   return lines.join('\n');
 }
 
@@ -216,8 +263,8 @@ function createReviewApp(root, bridge) {
   }[char]));
   const textHtml = (value) => escapeHtml(value).replace(/\r?\n/g, '<br>');
 
-  const STATUS_LABEL = { draft: '待添加', inserting: '添加中', inserted: '已入框', sending: '提交中', sent: '待回应', waiting: '待确认', resolved: '已解决' };
-  const SUMMARY_LABEL = { draft: '待添加', inserting: '添加中', inserted: '已入框', sending: '提交中', sent: '待回应', waiting: '待确认', resolved: '已解决' };
+  const STATUS_LABEL = { draft: '待添加', inserting: '添加中', inserted: '已入框', frozen: '已手动改动', sending: '提交中', sent: '待回应', waiting: '待确认', resolved: '已解决' };
+  const SUMMARY_LABEL = { draft: '待添加', inserting: '添加中', inserted: '已入框', frozen: '已手动改动', sending: '提交中', sent: '待回应', waiting: '待确认', resolved: '已解决' };
   const CHANGE_STATUS_LABEL = { ready: '待应用', applying: '应用中', applied: '已应用', conflict: '有冲突', error: '应用失败' };
 
   let announceTimer = 0;
@@ -230,6 +277,9 @@ function createReviewApp(root, bridge) {
   let childWin = null;
   let childCleanup = [];
   let frameLoadSeen = false;
+  // M6h：批注超过 4 条时，默认仍是「联动双窗」；用户可切到只留当前一条的「索引聚焦」。
+  let railMode = 'linked';
+  let railGeometryFrame = 0;
 
   const getState = () => bridge.getState();
   const getFrame = () => byId('artifactFrame');
@@ -247,6 +297,8 @@ function createReviewApp(root, bridge) {
   const noteLabel = (note) => (note && ((note.anchor && note.anchor.label) || note.label)) || '元素';
   const getNote = (noteId) => bridge.getState().notes.find((note) => note.id === noteId);
   const sortedNotes = () => [...bridge.getState().notes].sort((a, b) => a.number - b.number);
+  const RAIL_FOCUS_THRESHOLD = 4;
+  const usesFocusMode = () => sortedNotes().length > RAIL_FOCUS_THRESHOLD && railMode === 'focus';
   const statusLabel = (note) => STATUS_LABEL[note.status] || STATUS_LABEL.draft;
 
   function announce(message) {
@@ -381,6 +433,7 @@ function createReviewApp(root, bridge) {
   }
 
   const drawerOnly = new URLSearchParams(window.location.search).has('wb-drawer');
+  if (drawerOnly) document.documentElement.classList.add('m5d-embed');
   root.innerHTML = `
     <div class="m5d-shell${drawerOnly ? ' drawer-only' : ''}" lang="zh-CN">
       <section class="window review-window" aria-label="共享案台评审工作台">
@@ -418,6 +471,14 @@ function createReviewApp(root, bridge) {
               <span class="rail-total" id="railTotal">0 条</span>
             </header>
             <div class="rail-summary" id="railSummary"></div>
+            <div class="rail-controls" id="railControls" hidden>
+              <span class="rail-controls__label">多条批注</span>
+              <div class="rail-mode" role="group" aria-label="批注形态">
+                <button type="button" class="rail-mode__btn" data-action="set-rail-mode" data-mode="linked" aria-pressed="true">联动双窗</button>
+                <button type="button" class="rail-mode__btn" data-action="set-rail-mode" data-mode="focus" aria-pressed="false">索引聚焦</button>
+              </div>
+            </div>
+            <ol class="rail-index" id="railIndex" aria-label="批注索引" hidden></ol>
             <div class="batch-bar" id="batchBar" data-state="draft" role="status" hidden></div>
             <ol class="rail-list" id="notesList" role="list" aria-label="批注列表"></ol>
             <p class="rail-footer">${drawerOnly
@@ -584,9 +645,9 @@ function createReviewApp(root, bridge) {
       focusEditor();
       return;
     }
-    const flight = s.batches.some((batch) => ['inserting', 'inserted', 'sending', 'submitted'].includes(batch.status));
+    const flight = s.batches.some((batch) => ['inserting', 'updating', 'sending', 'submitted'].includes(batch.status));
     if (flight) {
-      announce('上一批已入框或在等待回应，请先到主窗处理，再新增批注');
+      announce('上一批正在处理或在等待回应，请稍后再新增批注');
       return;
     }
     bridge.update((draft) => {
@@ -670,7 +731,7 @@ function createReviewApp(root, bridge) {
   function actionsHtml(note) {
     const actions = [];
     actions.push(`<button type="button" class="btn btn--link btn--small locate" data-action="locate" data-note-id="${note.id}" aria-label="定位批注 ${note.number}">定位</button>`);
-    if (note.status === 'draft') {
+    if (note.status === 'draft' || note.status === 'inserted') {
       actions.push(`<label class="include-toggle"><input type="checkbox" data-action="toggle-include" data-note-id="${note.id}" ${note.include !== false ? 'checked' : ''} aria-label="将批注 ${note.number} 纳入本批">纳入本批</label>`);
       actions.push(`<button type="button" class="btn btn--quiet btn--small" data-action="edit-note" data-note-id="${note.id}" aria-label="编辑批注 ${note.number}">编辑</button>`);
       actions.push(`<button type="button" class="btn btn--danger btn--small" data-action="delete-note" data-note-id="${note.id}" aria-label="删除批注 ${note.number}">删除</button>`);
@@ -689,7 +750,8 @@ function createReviewApp(root, bridge) {
       return `<div class="note-card__reply"><span class="note-card__reply-label">AI 回应</span><div class="reply-text">${textHtml(note.reply)}</div></div>`;
     }
     if (note.status === 'waiting') return '<div class="note-card__waiting">AI 已回应这条批注，待你确认是否解决。</div>';
-    if (note.status === 'inserted') return '<div class="note-card__waiting">已放入主窗输入框，尚未发送；请确认后手动发送。</div>';
+    if (note.status === 'inserted') return '<div class="note-card__waiting">已放入主窗输入框，尚未发送；可继续编辑、删除或调整选区，再用底部「更新到对话」同步。</div>';
+    if (note.status === 'frozen') return '<div class="note-card__waiting">输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。</div>';
     if (note.status === 'sent') return '<div class="note-card__waiting">已发送，等待 AI 回应。</div>';
     if (note.status === 'sending') return '<div class="note-card__waiting">正在随这批添加到主窗输入框…</div>';
     return '';
@@ -738,23 +800,52 @@ function createReviewApp(root, bridge) {
     </div>`;
   }
 
+  function renderRailIndex() {
+    const notes = sortedNotes();
+    const multi = notes.length > RAIL_FOCUS_THRESHOLD;
+    const controls = byId('railControls');
+    const index = byId('railIndex');
+    if (!controls || !index) return;
+    controls.hidden = !multi;
+    index.hidden = !multi;
+    if (!multi) { index.innerHTML = ''; return; }
+    const s = getState();
+    const active = usesFocusMode() && s.selectedId && notes.some((note) => note.id === s.selectedId)
+      ? s.selectedId : (usesFocusMode() ? notes[0].id : s.selectedId);
+    index.innerHTML = notes.map((note) => `<li>
+      <button type="button" class="rail-index__item${note.id === active ? ' is-selected' : ''}" data-action="focus-index" data-note-id="${note.id}" data-focus-key="index-${note.id}" data-status="${note.status}" title="${escapeHtml(note.label)}" aria-label="定位批注 ${note.number}：${escapeHtml(note.label)}${note.id === active ? '，当前' : ''}"${note.id === active ? ' aria-current="true"' : ''}>
+        <span class="rail-index__num">${note.number}</span>
+      </button>
+    </li>`).join('');
+    for (const button of $$('.rail-mode__btn', controls)) {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === railMode));
+    }
+  }
+
   function renderNotes(previousListScroll = 0) {
     const s = getState();
     const notes = sortedNotes();
-    const counts = { draft: 0, inserting: 0, inserted: 0, sending: 0, sent: 0, waiting: 0, resolved: 0 };
+    const counts = { draft: 0, inserting: 0, inserted: 0, frozen: 0, sending: 0, sent: 0, waiting: 0, resolved: 0 };
     for (const note of notes) counts[note.status] = (counts[note.status] || 0) + 1;
     byId('railTotal').textContent = `${notes.length} 条`;
     byId('railSummary').innerHTML = notes.length
       ? Object.entries(counts).filter(([, count]) => count > 0)
         .map(([status, count]) => `<span class="summary-chip" data-status="${status}"><i aria-hidden="true"></i>${SUMMARY_LABEL[status]} ${count}</span>`).join('')
       : '';
+    renderRailIndex();
     const list = byId('notesList');
     if (!notes.length) {
       list.innerHTML = '<li class="rail-empty" tabindex="-1"><span class="rail-empty__glyph" aria-hidden="true">＋</span><strong>这版还没有批注</strong><p>在左侧成果上点一个元素，写下第一条；再回本栏添加到对话。</p></li>';
       list.scrollTop = 0;
       return;
     }
-    list.innerHTML = notes.map((note) => {
+    const focus = usesFocusMode();
+    let visible = notes;
+    if (focus) {
+      const selected = notes.find((note) => note.id === s.selectedId) || notes[0];
+      visible = selected ? [selected] : [];
+    }
+    list.innerHTML = visible.map((note) => {
       const selected = note.id === s.selectedId;
       const editing = note.id === s.editingId;
       const body = editing ? editorHtml(note)
@@ -778,7 +869,7 @@ function createReviewApp(root, bridge) {
     const included = drafts.filter((note) => note.include !== false);
     const batches = s.batches || [];
     const latest = batches.length ? batches[batches.length - 1] : null;
-    const flight = latest && ['inserting', 'inserted', 'sending', 'submitted'].includes(latest.status) ? latest : null;
+    const flight = latest && ['inserting', 'inserted', 'updating', 'sending', 'submitted'].includes(latest.status) ? latest : null;
     if (!bestBar(s, drafts, included, latest, flight)) { bar.hidden = true; bar.innerHTML = ''; return; }
     const view = bestBar(s, drafts, included, latest, flight);
     bar.hidden = false;
@@ -795,11 +886,11 @@ function createReviewApp(root, bridge) {
 
   function bestBar(s, drafts, included, latest, flight) {
     if (flight) {
-      if (flight.status === 'inserting' || flight.status === 'sending') {
+      if (flight.status === 'inserting' || flight.status === 'updating' || flight.status === 'sending') {
         return {
           state: 'inserting',
-          title: `第 ${flight.number} 批正在添加到输入框…`,
-          badge: '添加中',
+          title: flight.status === 'updating' ? `第 ${flight.number} 批正在更新到输入框…` : `第 ${flight.number} 批正在添加到输入框…`,
+          badge: flight.status === 'updating' ? '更新中' : '添加中',
           badgeStatus: 'inserting',
           hint: `${flight.noteIds.length} 条批注只会追加到主窗输入区，不会发送。`,
           actions: '',
@@ -811,7 +902,7 @@ function createReviewApp(root, bridge) {
           title: `第 ${flight.number} 批已放入输入框 · 尚未发送`,
           badge: '未发送',
           badgeStatus: 'inserted',
-          hint: `${flight.noteIds.length} 条批注已追加到主窗输入区。请到主窗确认并手动发送；发送后回执才会开始匹配。`,
+          hint: `${flight.noteIds.length} 条批注已在主窗输入区，仍未发送。可继续编辑、删除或调整「纳入本批」；有改动后在底部点「更新到对话」。`,
           actions: '<div class="batch-bar__actions"><span class="batch-bar__count">待你确认并发送，不会自动提交</span></div>',
         };
       }
@@ -841,10 +932,20 @@ function createReviewApp(root, bridge) {
         hint: lastError
           ? `${lastError} 草稿已保留，可修改后重新「添加到对话」。`
           : '点「添加到对话」只会把文字追加到主窗输入框，不会自动发送；请到主窗确认后手动发送。未勾选的批注留在草稿里。' + carry,
-        actions: `<div class="batch-bar__actions"><span class="batch-bar__count">已勾选 ${included.length} / ${drafts.length}</span><button type="button" class="btn btn--primary btn--small" data-action="add-batch" ${disabled ? 'disabled' : ''}>${included.length ? '添加到对话' : '先勾选批注'}</button></div>`,
+        actions: `<div class="batch-bar__actions"><span class="batch-bar__count">已勾选 ${included.length} / ${drafts.length} · 用画布底部的「添加到对话」</span></div>`,
       };
     }
     if (latest) {
+      if (latest.status === 'frozen') {
+        return {
+          state: 'frozen',
+          title: `第 ${latest.number} 批已手动改动 · 已冻结`,
+          badge: '不再同步',
+          badgeStatus: 'draft',
+          hint: '输入框里的原文已被你手动修改；本批转为只读，不会再自动更新或覆盖，请直接在主窗编辑并发送。',
+          actions: '',
+        };
+      }
       if (latest.status === 'replied') {
         const replied = s.notes.filter((note) => note.status === 'waiting' || note.status === 'resolved').length;
         return {
@@ -917,6 +1018,8 @@ function createReviewApp(root, bridge) {
     renderBatchBar();
     renderUndo();
     restoreFocus(snapshot);
+    scheduleRailGeometry();
+    if (bridge.reportRailMode) bridge.reportRailMode(railMode);
   }
 
   /* ── 案台内动作 ─────────────────────────────────────── */
@@ -925,8 +1028,10 @@ function createReviewApp(root, bridge) {
     const note = getNote(noteId);
     if (!note) return;
     bridge.update((draft) => { draft.selectedId = noteId; });
+    if (drawerOnly) bridge.revealAnchor(noteId, noteSelector(note));
     win.requestAnimationFrame(() => {
       focusNoteCard(noteId);
+      scheduleRailGeometry();
       announce(`已选中批注 ${note.number}，批注栏已定位到对应卡片`);
     });
   }
@@ -935,15 +1040,52 @@ function createReviewApp(root, bridge) {
     const note = getNote(noteId);
     if (!note) return;
     bridge.update((draft) => { draft.selectedId = noteId; });
+    if (bridge.reportRailMode) bridge.reportRailMode(railMode);
+    bridge.revealAnchor(noteId, noteSelector(note));
     win.requestAnimationFrame(() => {
-      revealTarget(noteSelector(note));
+      if (!drawerOnly) revealTarget(noteSelector(note));
+      focusNoteCard(noteId);
+      scheduleRailGeometry();
       announce(`已定位批注 ${note.number}：${noteLabel(note)}`);
     });
   }
 
+  // 批注栏索引或卡片被选中：必要时请宿主把左侧共享案台滚到对应锚点。
+  function selectFromRail(noteId) {
+    const note = getNote(noteId);
+    if (!note) return;
+    if (getState().selectedId !== noteId) bridge.update((draft) => { draft.selectedId = noteId; });
+    if (bridge.reportRailMode) bridge.reportRailMode(railMode);
+    bridge.revealAnchor(noteId, noteSelector(note));
+    win.requestAnimationFrame(() => {
+      focusNoteCard(noteId);
+      scheduleRailGeometry();
+      announce(`已选中批注 ${note.number}，共享案台已定位到对应位置`);
+    });
+  }
+
+  function setRailMode(mode) {
+    const next = mode === 'focus' ? 'focus' : 'linked';
+    if (railMode === next) return;
+    railMode = next;
+    if (bridge.reportRailMode) bridge.reportRailMode(railMode);
+    if (next === 'focus') {
+      const notes = sortedNotes();
+      const s = getState();
+      if (notes.length && !notes.some((note) => note.id === s.selectedId)) {
+        bridge.update((draft) => { draft.selectedId = notes[0].id; });
+      }
+    }
+    renderAll();
+    scheduleRailGeometry();
+    announce(next === 'focus'
+      ? '已切到索引聚焦：只显示当前一条批注，点上方编号切换'
+      : '已切回联动双窗：批注栏完整列出全部批注');
+  }
+
   function startEdit(noteId) {
     const note = getNote(noteId);
-    if (!note || note.status !== 'draft') return;
+    if (!note || (note.status !== 'draft' && note.status !== 'inserted')) return;
     const s = getState();
     if (s.composer) {
       announce('先完成或取消正在写的批注，再修改已有批注');
@@ -999,7 +1141,7 @@ function createReviewApp(root, bridge) {
   function deleteNote(noteId) {
     const s = getState();
     const note = getNote(noteId);
-    if (!note || note.status !== 'draft') return;
+    if (!note || (note.status !== 'draft' && note.status !== 'inserted')) return;
     const ordered = sortedNotes();
     const index = ordered.findIndex((item) => item.id === noteId);
     const remaining = ordered.filter((item) => item.id !== noteId);
@@ -1062,6 +1204,8 @@ function createReviewApp(root, bridge) {
       case 'cancel-composer': closeComposer({ focusTarget: true }); break;
       case 'add-note': addCurrentNote(); break;
       case 'select-note': if (noteId) selectPin(noteId); break;
+      case 'focus-index': if (noteId) selectFromRail(noteId); break;
+      case 'set-rail-mode': setRailMode(element.dataset.mode); break;
       case 'locate': if (noteId) locateNote(noteId); break;
       case 'edit-note': if (noteId) startEdit(noteId); break;
       case 'save-edit': saveEdit(); break;
@@ -1113,6 +1257,41 @@ function createReviewApp(root, bridge) {
     if (destroyed) return;
     win.cancelAnimationFrame(hoverFrame);
     hoverFrame = win.requestAnimationFrame(() => { hoverFrame = 0; positionOverlay(); });
+  }
+
+  /* ── M6h：把当前可见卡片的几何交给宿主画跨帧连线 ───────── */
+  function reportRailGeometry() {
+    if (destroyed || !bridge.reportRailGeometry) return;
+    if (!drawerOnly) { bridge.reportRailGeometry([]); return; }
+    const list = byId('notesList');
+    if (!list) { bridge.reportRailGeometry([]); return; }
+    const listRect = list.getBoundingClientRect();
+    const cards = [];
+    for (const card of $$('.note-card', list)) {
+      const rect = card.getBoundingClientRect();
+      const head = $('.note-card__head', card) || card;
+      const headRect = head.getBoundingClientRect();
+      const visible = rect.bottom > listRect.top + 1 && rect.top < listRect.bottom - 1;
+      if (!visible) continue;
+      cards.push({
+        id: card.dataset.noteId,
+        x: Math.round(rect.left),
+        y: Math.round(headRect.top + headRect.height / 2),
+        top: Math.round(rect.top),
+        bottom: Math.round(rect.bottom),
+        visible: true,
+      });
+    }
+    bridge.reportRailGeometry(cards);
+  }
+
+  function scheduleRailGeometry() {
+    if (destroyed) return;
+    win.cancelAnimationFrame(railGeometryFrame);
+    railGeometryFrame = win.requestAnimationFrame(() => {
+      railGeometryFrame = 0;
+      reportRailGeometry();
+    });
   }
 
   function cleanupChild() {
@@ -1199,6 +1378,12 @@ function createReviewApp(root, bridge) {
       handleAction(actionElement.dataset.action, actionElement);
       return;
     }
+    const card = event.target.closest('.note-card');
+    if (card && !event.target.closest('button, input, textarea, a, label, summary')) {
+      event.preventDefault();
+      selectFromRail(card.dataset.noteId);
+      return;
+    }
     const quick = event.target.closest('[data-quick-text]');
     if (quick) {
       const composer = getState().composer;
@@ -1208,6 +1393,8 @@ function createReviewApp(root, bridge) {
     }
   };
   root.addEventListener('click', onRootClick);
+  const railListForScroll = byId('notesList');
+  if (railListForScroll) railListForScroll.addEventListener('scroll', scheduleRailGeometry, { passive: true });
 
   root.addEventListener('change', (event) => {
     const input = event.target.closest('[data-action="toggle-include"]');
@@ -1215,7 +1402,7 @@ function createReviewApp(root, bridge) {
     const noteId = input.dataset.noteId;
     bridge.update((draft) => {
       const current = draft.notes.find((item) => item.id === noteId);
-      if (current && current.status === 'draft') current.include = !!input.checked;
+      if (current && (current.status === 'draft' || current.status === 'inserted')) current.include = !!input.checked;
     });
   });
 
@@ -1262,7 +1449,7 @@ function createReviewApp(root, bridge) {
   let resizeFrame = 0;
   const onResize = () => {
     win.cancelAnimationFrame(resizeFrame);
-    resizeFrame = win.requestAnimationFrame(() => { positionOverlay(); });
+    resizeFrame = win.requestAnimationFrame(() => { positionOverlay(); scheduleRailGeometry(); });
   };
   win.addEventListener('resize', onResize);
   let resizeObserver = null;
@@ -1282,13 +1469,29 @@ function createReviewApp(root, bridge) {
   renderAll();
 
   return {
+    /** 宿主/M3 选中一条批注时调用；reveal 可为 'anchor' 或 'card'。 */
+    selectNote(noteId, options) {
+      const note = getNote(noteId);
+      if (!note) return false;
+      if (getState().selectedId !== noteId) bridge.update((draft) => { draft.selectedId = noteId; });
+      const reveal = options && options.reveal;
+      win.requestAnimationFrame(() => {
+        if (reveal === 'anchor') {
+          if (drawerOnly) bridge.revealAnchor(noteId, noteSelector(note));
+          else revealTarget(noteSelector(note));
+        }
+        if (reveal === 'card' || reveal === 'anchor') focusNoteCard(noteId);
+        scheduleRailGeometry();
+      });
+      return true;
+    },
     applyParentSync(payload) {
       const s = getState();
       let changed = false;
       if (payload && payload.batch && typeof payload.batch.id === 'string') {
         const batch = s.batches.find((item) => item.id === payload.batch.id);
         if (batch) {
-          const allowed = ['inserting', 'inserted', 'sending', 'submitted', 'replied', 'error', 'error-ai'];
+          const allowed = ['inserting', 'inserted', 'frozen', 'updating', 'sending', 'submitted', 'replied', 'error', 'error-ai'];
           if (allowed.includes(payload.batch.status)) { batch.status = payload.batch.status; changed = true; }
           if (payload.batch.error) { batch.error = String(payload.batch.error); changed = true; }
           if (payload.batch.status === 'submitted') batch.submittedAt = batch.submittedAt || new Date().toISOString();
@@ -1300,9 +1503,10 @@ function createReviewApp(root, bridge) {
         for (const patch of payload.notes) {
           const note = s.notes.find((item) => item.id === patch.noteId);
           if (!note) continue;
-          if (patch.status && ['inserted', 'sent', 'waiting', 'draft'].includes(patch.status)) {
+          if (patch.status && ['inserted', 'frozen', 'sent', 'waiting', 'draft'].includes(patch.status)) {
             if (patch.status === 'draft' && !['inserting', 'inserted', 'sending', 'sent'].includes(note.status)) continue;
             if (patch.status === 'inserted' && note.status !== 'draft' && note.status !== 'inserted') continue;
+            if (patch.status === 'frozen' && note.status !== 'inserted') continue;
             if (patch.status === 'sent' && !['inserted', 'sending', 'sent'].includes(note.status)) continue;
             if (patch.status === 'waiting' && !['inserted', 'sending', 'sent', 'waiting'].includes(note.status)) continue;
             note.status = patch.status; changed = true;
@@ -1327,11 +1531,13 @@ function createReviewApp(root, bridge) {
     destroy() {
       destroyed = true;
       unsubscribe();
+      win.cancelAnimationFrame(railGeometryFrame);
       win.clearTimeout(announceTimer);
       win.cancelAnimationFrame(resizeFrame);
       win.cancelAnimationFrame(hoverFrame);
       win.removeEventListener('resize', onResize);
       root.removeEventListener('click', onRootClick);
+      if (railListForScroll) railListForScroll.removeEventListener('scroll', scheduleRailGeometry);
       if (resizeObserver) resizeObserver.disconnect();
       frameElement.removeEventListener('load', onFrameLoad);
       cleanupChild();
@@ -1451,6 +1657,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
   let artifact = null;
   let artifactUrl = '';
   let versionLabel = '';
+  let chatLineUnits = 34;
   let sessionId = '';
   let artifactId = '';
   let initialized = false;
@@ -1465,6 +1672,14 @@ function reconcileWritebackNotes(state, artifactRevision) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     }[char]));
+  }
+
+  function applyTheme(theme) {
+    const resolved = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-review-theme', resolved);
+    document.documentElement.style.colorScheme = resolved;
+    const shell = root.querySelector('.m5d-shell');
+    if (shell) shell.setAttribute('data-theme', resolved);
   }
 
   function postToParent(message, delay) {
@@ -1547,7 +1762,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
       const anchor = normalizeAnchor(item.anchor) || normalizeAnchor({ selector: item.targetId, label: item.label });
       if (!id || seen.has(id) || !Number.isFinite(number) || number < 1 || !comment || !anchor) continue;
       seen.add(id);
-      const status = ['draft', 'sending', 'inserted', 'sent', 'waiting', 'resolved'].includes(item.status) ? item.status : 'draft';
+      const status = ['draft', 'sending', 'inserted', 'frozen', 'sent', 'waiting', 'resolved'].includes(item.status) ? item.status : 'draft';
       const change = normalizeChangeField(item.change);
       let changeStatus = ['none', 'ready', 'applying', 'applied', 'conflict', 'error'].includes(item.changeStatus) ? item.changeStatus : 'none';
       if (!change) changeStatus = 'none';
@@ -1586,7 +1801,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
         number: Math.floor(number),
         noteIds: Array.isArray(item.noteIds) ? item.noteIds.filter((value) => typeof value === 'string' && noteIds.has(value)) : [],
         message: typeof item.message === 'string' ? item.message.slice(0, 40000) : '',
-        status: ['inserting', 'inserted', 'sending', 'submitted', 'replied', 'error', 'error-ai'].includes(item.status) ? item.status : 'error',
+        status: ['inserting', 'inserted', 'frozen', 'updating', 'sending', 'submitted', 'replied', 'error', 'error-ai'].includes(item.status) ? item.status : 'error',
         error: typeof item.error === 'string' ? item.error.slice(0, 2000) : '',
         replyCount: Number.isFinite(Number(item.replyCount)) ? Math.max(0, Math.floor(Number(item.replyCount))) : 0,
         createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
@@ -1597,9 +1812,9 @@ function reconcileWritebackNotes(state, artifactRevision) {
       });
     }
     const latest = batches.length ? batches[batches.length - 1] : null;
-    // 重新载入时无法确认输入框里是否仍有上一批文字（也不应猜测后自动发送）；
-    // 退回草稿并说清楚，由用户查看主窗后决定重试还是直接发送。
-    if (latest && (latest.status === 'sending' || latest.status === 'inserting' || latest.status === 'inserted')) {
+    // M6g：父窗缓存的 inserted 是当前页面里仍未发送的真实批次，可以继续编辑并显式更新；
+    // 瞬时态 inserting/sending 没有主机承诺，载入后不能假装仍在进行。
+    if (latest && (latest.status === 'sending' || latest.status === 'inserting' || latest.status === 'updating')) {
       latest.status = 'error';
       latest.error = '评审窗重新载入，无法确认上批文字是否仍在输入框；请先查看主窗，若未放入再重新添加。';
       for (const note of notes) {
@@ -1609,6 +1824,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
     for (const note of notes) {
       if (note.status === 'sending' && !(latest && latest.noteIds.includes(note.id))) note.status = 'draft';
       if (note.status === 'inserted' && !(latest && latest.status === 'inserted' && latest.noteIds.includes(note.id))) note.status = 'draft';
+      if (note.status === 'frozen' && !(latest && latest.status === 'frozen' && latest.noteIds.includes(note.id))) note.status = 'draft';
     }
     const selectedId = typeof raw.selectedId === 'string' && noteIds.has(raw.selectedId) ? raw.selectedId : null;
     let composer = null;
@@ -1625,7 +1841,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
     let editingId = null;
     let editingText = '';
     if (typeof raw.editingId === 'string') {
-      const editing = notes.find((note) => note.id === raw.editingId && note.status === 'draft');
+      const editing = notes.find((note) => note.id === raw.editingId && (note.status === 'draft' || note.status === 'inserted'));
       if (editing) { editingId = editing.id; editingText = typeof raw.editingText === 'string' ? raw.editingText.slice(0, 20000) : editing.comment; }
     }
     const maxNoteNumber = notes.reduce((max, note) => Math.max(max, note.number), 0);
@@ -1667,6 +1883,32 @@ function reconcileWritebackNotes(state, artifactRevision) {
     scheduleStatePost(0);
   }
 
+  function activeInsertedBatch() {
+    const batches = state && Array.isArray(state.batches) ? state.batches : [];
+    for (let i = batches.length - 1; i >= 0; i -= 1) {
+      if (batches[i].status === 'inserted') return batches[i];
+    }
+    return null;
+  }
+
+  function editableNotes() {
+    return state.notes
+      .filter((note) => note.status === 'draft' || note.status === 'inserted')
+      .sort((a, b) => a.number - b.number);
+  }
+
+  function desiredMessage(batchId, selected, batchNumber) {
+    if (!selected.length) return '';
+    return buildBatchMessage(batchId, selected, {
+      batchNumber,
+      artifact,
+      title: artifact && artifact.title,
+      entryName: artifact && artifact.entryName,
+      baseRevision: artifact && artifact.revision,
+      chatLineUnits,
+    });
+  }
+
   function addBatchToConversation() {
     if (!state || state.submitting) return;
     if (state.batches.some((batch) => ['inserting', 'sending', 'submitted'].includes(batch.status))) {
@@ -1675,10 +1917,50 @@ function reconcileWritebackNotes(state, artifactRevision) {
       notify();
       return;
     }
-    if (state.batches.some((batch) => batch.status === 'inserted')) {
-      state.notice = '上一批已在输入框里，尚未发送。请先到主窗发送它，再添加下一批。';
-      state.noticeSeq += 1;
+    const inserted = activeInsertedBatch();
+    if (inserted) {
+      // M6g：已入框但未发送的批次始终可继续改动；有差异时显式替换输入框里的旧块。
+      const selected = editableNotes().filter((note) => note.include !== false);
+      const message = desiredMessage(inserted.id, selected, inserted.number);
+      const noteIds = selected.map((note) => note.id);
+      const sameIds = noteIds.length === inserted.noteIds.length
+        && noteIds.every((id, index) => id === inserted.noteIds[index]);
+      if (message === inserted.message && sameIds) {
+        state.notice = '这批批注没有新的改动。';
+        state.noticeSeq += 1;
+        notify();
+        return;
+      }
+      const requestId = `req-${Date.now()}-${++requestSeq}`;
+      inserted.status = 'updating';
+      inserted.pendingMessage = message;
+      inserted.pendingNoteIds = noteIds;
+      inserted.error = '';
+      state.submitting = true;
       notify();
+      postToParent({ type: 'state', sessionId, artifactId, snapshot: JSON.parse(JSON.stringify(state)) });
+      pending = {
+        requestId,
+        batchId: inserted.id,
+        operation: 'update',
+        timer: window.setTimeout(() => {
+          if (!pending || pending.batchId !== inserted.id) return;
+          pending = null;
+          const current = state.batches.find((item) => item.id === inserted.id);
+          if (current && current.status === 'updating') current.status = 'inserted';
+          delete current?.pendingMessage;
+          delete current?.pendingNoteIds;
+          state.submitting = false;
+          state.notice = '主窗没有确认这次更新，输入框里的原批次保持不变，可重试。';
+          state.noticeSeq += 1;
+          notify();
+          scheduleStatePost(0);
+        }, 8000),
+      };
+      postToParent({
+        type: 'replace-draft', requestId, sessionId, artifactId, batchId: inserted.id,
+        message, noteIds, batchNumber: inserted.number,
+      });
       return;
     }
     const selected = state.notes
@@ -1698,6 +1980,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
       title: artifact && artifact.title,
       entryName: artifact && artifact.entryName,
       baseRevision: artifact && artifact.revision,
+      chatLineUnits,
     });
     const noteIds = selected.map((note) => note.id);
     const requestId = `req-${Date.now()}-${++requestSeq}`;
@@ -1740,10 +2023,33 @@ function reconcileWritebackNotes(state, artifactRevision) {
     if (!pending || message.requestId !== pending.requestId) return;
     window.clearTimeout(pending.timer);
     const batchId = pending.batchId;
+    const operation = pending.operation || 'insert';
     pending = null;
     if (message.ok) {
       state.submitting = false;
       const batch = state.batches.find((item) => item.id === batchId);
+      if (operation === 'update') {
+        if (batch && batch.status === 'updating') {
+          batch.message = typeof batch.pendingMessage === 'string' ? batch.pendingMessage : batch.message;
+          batch.noteIds = Array.isArray(batch.pendingNoteIds) ? batch.pendingNoteIds : batch.noteIds;
+          batch.status = 'inserted';
+          batch.insertedAt = new Date().toISOString();
+          batch.error = '';
+          delete batch.pendingMessage;
+          delete batch.pendingNoteIds;
+          for (const note of state.notes) {
+            if (batch.noteIds.includes(note.id) && note.status === 'draft') note.status = 'inserted';
+            if (!batch.noteIds.includes(note.id) && note.status === 'inserted') note.status = 'draft';
+          }
+          state.notice = batch.noteIds.length
+            ? `第 ${batch.number} 批已原地更新到输入框，仍未发送；请到主窗确认后手动发送。`
+            : `第 ${batch.number} 批已从输入框移除，批注保留在待添加栏。`;
+          state.noticeSeq += 1;
+        }
+        notify();
+        scheduleStatePost(0);
+        return;
+      }
       if (batch && batch.status === 'inserting') {
         batch.status = 'inserted';
         batch.insertedAt = new Date().toISOString();
@@ -1757,6 +2063,29 @@ function reconcileWritebackNotes(state, artifactRevision) {
       notify();
       scheduleStatePost(0);
     } else {
+      if (operation === 'update') {
+        const batch = state.batches.find((item) => item.id === batchId);
+        const manual = message.code === 'manual-edit';
+        if (batch && batch.status === 'updating') {
+          batch.status = manual ? 'frozen' : 'inserted';
+          batch.error = message.error || '';
+          if (manual) {
+            for (const note of state.notes) {
+              if (batch.noteIds.includes(note.id) && note.status === 'inserted') note.status = 'frozen';
+            }
+          }
+          delete batch.pendingMessage;
+          delete batch.pendingNoteIds;
+        }
+        state.submitting = false;
+        state.notice = manual
+          ? '输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。'
+          : (message.error || '主窗没有接受本次更新') + '；输入框里的原批次保持不变，可重试。';
+        state.noticeSeq += 1;
+        notify();
+        scheduleStatePost(0);
+        return;
+      }
       failBatch(batchId, message.error || '宿主没有接受本次添加');
     }
   }
@@ -1882,7 +2211,10 @@ function reconcileWritebackNotes(state, artifactRevision) {
     artifact = message.artifact;
     artifactUrl = message.artifactUrl;
     versionLabel = typeof message.versionLabel === 'string' ? message.versionLabel : '';
+    chatLineUnits = Number.isFinite(Number(message.chatLineUnits))
+      ? Math.max(16, Math.floor(Number(message.chatLineUnits))) : 34;
     state = normalizeSnapshot(message.snapshot);
+    applyTheme(message.theme);
     const artifactRevision = message.artifact && typeof message.artifact.revision === 'string' ? message.artifact.revision : '';
     state.currentRevision = artifactRevision;
     // 对账：父缓存(snapshot) 与 m2 轮询(message.writeback) 任一已更新都不回退；空 wrapper 不覆盖非空。
@@ -1915,10 +2247,24 @@ function reconcileWritebackNotes(state, artifactRevision) {
       addBatchToConversation,
       requestApply,
       requestUndo,
+      /** 把批注栏的「看这一条」请求交给宿主，由宿主定位共享案台里的锚点。 */
+      revealAnchor(noteId, selector) {
+        postToParent({ type: 'reveal-anchor', sessionId, artifactId, noteId, selector });
+      },
+      /** 批注栏把当前可见卡片的几何报给宿主，供跨帧连线使用（坐标相对本 iframe）。 */
+      reportRailGeometry(cards) {
+        postToParent({ type: 'rail-geometry', sessionId, artifactId, cards });
+      },
+      /** 联动双窗 / 索引聚焦是呈现形态；宿主用它决定连线层级。 */
+      reportRailMode(mode) {
+        postToParent({ type: 'rail-mode', sessionId, artifactId, mode: mode === 'focus' ? 'focus' : 'linked' });
+      },
     };
     try {
       app = createReviewApp(root, bridge);
       initialized = true;
+      // 首次 boot 的 applyTheme 发生在 app 挂载前；挂载后立即补写一次 shell[data-theme]，避免初始无批注时属性缺失。
+      applyTheme(document.documentElement.getAttribute('data-review-theme'));
       window.__dshReviewShell = {
         getState: () => JSON.parse(JSON.stringify(state)),
         getVersion: () => version,
@@ -1940,6 +2286,12 @@ function reconcileWritebackNotes(state, artifactRevision) {
     if (!message || message.channel !== CHANNEL || typeof message.type !== 'string') return;
     if (message.type === 'init') { boot(message); return; }
     if (!initialized) return;
+    if (message.type === 'theme') { applyTheme(message.theme); return; }
+    if (message.type === 'chat-metrics') {
+      chatLineUnits = Number.isFinite(Number(message.chatLineUnits))
+        ? Math.max(16, Math.floor(Number(message.chatLineUnits))) : chatLineUnits;
+      return;
+    }
     if (message.type === 'insert-result') { onInsertResult(message); return; }
     if (message.type === 'writeback-result') { onWritebackResult(message); return; }
     if (message.type === 'create-note' && message.artifactId === artifactId && message.sessionId === sessionId) {
@@ -1951,6 +2303,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
         state.selectedId = message.noteId;
         notify();
         scheduleStatePost(0);
+        if (app && typeof app.selectNote === 'function') app.selectNote(message.noteId, { reveal: message.reveal || '' });
       }
       return;
     }
@@ -1968,6 +2321,11 @@ function reconcileWritebackNotes(state, artifactRevision) {
       finally { shell.removeAttribute('data-measure'); }
       postToParent({ type: 'measure-layer-result', requestId: message.requestId,
         ok: Number.isFinite(naturalHeight) && naturalHeight > 0, naturalHeight });
+      return;
+    }
+    if (message.type === 'add-batch' && message.artifactId === artifactId && message.sessionId === sessionId) {
+      // M6g：底部工具条经 M2 转发到这里执行既有 addBatchToConversation；只入框或更新，绝不发送。
+      addBatchToConversation();
       return;
     }
     if (message.type === 'sync' && app && message.artifactId === artifactId && message.sessionId === sessionId) {

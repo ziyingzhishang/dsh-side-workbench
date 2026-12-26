@@ -4,8 +4,10 @@ import {
   balancedJsonCandidates,
   batchOpen,
   buildBatchMessage,
+  chatUnits,
   containsBatchMarker,
   parseReplyItems,
+  wrapForConversation,
 } from '../src/protocol.mjs';
 
 const notes = [
@@ -13,7 +15,7 @@ const notes = [
   { id: 'n-1-2', kind: 'element', anchor: { selector: '#cta', tag: 'button', label: 'button · 主按钮', excerpt: '查看方案' }, comment: '不够醒目。\n请提高对比。' },
 ];
 
-test('可见批次消息只含成果、编号目标、用户批注和克制的改动意图', () => {
+test('可见批次消息只含成果、编号目标和用户批注', () => {
   const message = buildBatchMessage('b-7', notes, {
     batchNumber: 3,
     title: '落地提案.html',
@@ -22,9 +24,10 @@ test('可见批次消息只含成果、编号目标、用户批注和克制的�
   });
   assert.equal(batchOpen('b-7'), '[[M5D_BATCH b-7]]');
   assert.ok(message.startsWith('关于《落地提案.html》，我想调整这几处：\n\n'));
-  assert.ok(message.includes('1. 标题「季度增长复盘」\n   我的批注：层级不够清楚。'));
-  assert.ok(message.includes('2. 按钮「查看方案」\n   我的批注：不够醒目。\n   请提高对比。'));
-  assert.ok(message.includes('请先理解我的意图，只围绕这些位置给出必要的修改建议；不确定时先问我，不要直接改文件。'));
+  assert.ok(message.includes('1. 标题「季度增长复盘」\n   层级不够清楚。'));
+  assert.ok(message.includes('2. 按钮「查看方案」\n   不够醒目。\n   请提高对比。'));
+  assert.ok(!message.includes('我的批注：'));
+  assert.ok(!message.includes('请先理解我的意图'));
   for (const internal of ['[[M5D_BATCH', 'noteId', 'batchId', 'selector', 'anchor=', 'baseRevision', 'rv-', '```json', 'needsConfirmation', 'oldText', 'newText', '第 3 批成果评审', '批注清单']) {
     assert.ok(!message.includes(internal), `可见消息不得包含内部字段 ${internal}`);
   }
@@ -36,6 +39,23 @@ test('旧批次标记 helper 只做完整匹配，新的自然语言消息不伪
   assert.equal(containsBatchMarker(buildBatchMessage('b-1', notes), 'b-1'), false);
   assert.equal(containsBatchMarker('没有批次', 'b-1'), false);
   assert.equal(containsBatchMarker(null, 'b-1'), false);
+});
+
+test('长批注按宿主实时列宽预折行，续行保留缩进且不丢字', () => {
+  const long = '这一段信息太密了，建议先给出结论，再逐条说明依据，并把真正的行动项单独列出来，方便读者快速抓住重点。';
+  const lines = wrapForConversation(long, 16);
+  assert.ok(lines.length > 1);
+  assert.equal(lines.join(''), long);
+  for (const line of lines) assert.ok(chatUnits(line) <= 18.25, line);
+
+  const notes = [{ kind: 'element', anchor: { selector: '#x', excerpt: '结论段' }, comment: long }];
+  const narrow = buildBatchMessage('b-1', notes, { title: '提案.html', chatLineUnits: 20 });
+  const wide = buildBatchMessage('b-1', notes, { title: '提案.html', chatLineUnits: 60 });
+  const narrowComments = narrow.split('\n').filter((line) => line.startsWith('   '));
+  const wideComments = wide.split('\n').filter((line) => line.startsWith('   '));
+  assert.ok(narrowComments.length > wideComments.length);
+  assert.equal(narrowComments.map((line) => line.slice(3)).join(''), long);
+  assert.ok(wideComments.every((line) => line.startsWith('   ')));
 });
 
 test('平衡 JSON 候选能跳过字符串内花括号并返回多个对象', () => {

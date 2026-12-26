@@ -148,7 +148,7 @@ test('buildBatchMessage 只写目标与批注；修订号、回执与改稿规�
   const message = buildBatchMessage('b-1', notes, { batchNumber: 1, baseRevision: RV });
   assert.ok(message.includes('关于《当前成果》，我想调整这一处：'));
   assert.ok(message.includes('1. 标题「季度增长复盘」'));
-  assert.ok(message.includes('我的批注：层级不清。'));
+  assert.ok(message.includes('   层级不清。'));
   assert.ok(!message.includes(RV));
   assert.ok(!/change|oldText|newText|baseRevision|batchId|noteId|entryName|\.html/.test(message));
 });

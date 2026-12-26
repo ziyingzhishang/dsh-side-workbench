@@ -253,9 +253,9 @@
     .control-cluster {
       position: absolute; top: 10px; right: 10px; z-index: 40;
       display: inline-flex; align-items: center; height: 34px;
-      border: 1px solid rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.10);
       border-radius: 999px;
-      background: rgba(16, 21, 29, 0.86);
+      background: rgba(37, 37, 40, 0.94);
       -webkit-backdrop-filter: blur(18px) saturate(1.35);
       backdrop-filter: blur(18px) saturate(1.35);
       box-shadow: 0 8px 24px rgba(0,0,0,0.22);
@@ -270,7 +270,7 @@
     .control-cluster .dock-launcher:hover { background: rgba(255,255,255,0.07); border: 0; border-radius: 0; }
     .control-cluster .dock-launcher[data-active-mode="element"],
     .control-cluster .dock-launcher[data-active-mode="text"] {
-      background: rgba(255,122,69,0.16); border: 0; border-radius: 0; color: #fff3ea;
+      background: rgba(122,170,255,0.16); border: 0; border-radius: 0; color: #f3f3f4;
     }
     .control-cluster__sep { flex: 0 0 auto; width: 1px; height: 18px; background: rgba(255,255,255,0.13); }
     .version-trigger {
@@ -283,7 +283,7 @@
     .version-trigger:hover, .version-trigger[aria-expanded="true"] { background: rgba(255,255,255,0.075); }
     .version-trigger__dot {
       flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%;
-      background: #ffab86; box-shadow: 0 0 0 3px rgba(255,122,69,0.12);
+      background: #7aaaff; box-shadow: 0 0 0 3px rgba(122,170,255,0.15);
     }
     .version-trigger[data-view="old"] .version-trigger__dot { background: #ffd0a3; }
     .version-trigger[data-view="unavailable"] .version-trigger__dot { background: #e9b876; }
@@ -599,3 +599,23 @@
       .version-trigger, .dock__version, .version-context .btn, .version-item, .version-popover__close { min-height: 40px; }
     }
   
+
+
+    /* ── M6h：右上控制簇跟随宿主中性灰 + 蓝色强调 ───────────────────── */
+    .workbench[data-theme="light"] .control-cluster {
+      background: rgba(255,255,255,0.96); border-color: rgba(22,34,44,0.14);
+      color: #445361; box-shadow: 0 4px 14px rgba(22,34,44,0.1);
+    }
+    .workbench[data-theme="light"] .control-cluster .dock-launcher,
+    .workbench[data-theme="light"] .control-cluster .version-trigger {
+      background: transparent; border: 0; box-shadow: none; color: #34424f;
+    }
+    .workbench[data-theme="light"] .control-cluster .dock-launcher:hover,
+    .workbench[data-theme="light"] .control-cluster .version-trigger:hover,
+    .workbench[data-theme="light"] .control-cluster .version-trigger[aria-expanded="true"] { background: rgba(22,34,44,0.06); }
+    .workbench[data-theme="light"] .control-cluster .dock-launcher[data-active-mode="element"],
+    .workbench[data-theme="light"] .control-cluster .dock-launcher[data-active-mode="text"] {
+      background: rgba(59,112,222,0.11); border: 0; border-radius: 0; color: #265ac9;
+    }
+    .workbench[data-theme="light"] .control-cluster__sep { background: rgba(22,34,44,0.12); }
+    .workbench[data-theme="light"] .version-trigger__dot { background: #3b70de; box-shadow: 0 0 0 3px rgba(59,112,222,0.12); }

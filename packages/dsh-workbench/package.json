@@ -31,14 +31,16 @@
     }
   },
   "scripts": {
-    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs && node verify-m6d.mjs && node verify-m6f.mjs",
+    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs && node verify-m6d.mjs && node verify-m6h.mjs",
     "verify:m6b": "node verify-m6d.mjs",
     "verify:m6d": "node verify-m6d.mjs",
-    "verify:m6e": "node verify-m6f.mjs",
-    "verify:m6f": "node verify-m6f.mjs",
+    "verify:m6e": "node verify-m6h.mjs",
+    "verify:m6f": "node verify-m6h.mjs",
     "verify:m4a": "node verify-m3.mjs",
     "verify:m4b": "node verify-m4b-core.mjs && node verify-m3.mjs",
     "verify:m2b-live": "node verify-m2b-live.mjs",
-    "test": "npm run verify"
+    "test": "npm run verify",
+    "verify:m6g": "node verify-m6h.mjs",
+    "verify:m6h": "node verify-m6h.mjs"
   }
 }

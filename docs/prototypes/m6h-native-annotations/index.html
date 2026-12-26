@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共享案台 M6h · 宿主原生批注体验原型</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="dark">
+  <a class="skip-link" href="#artifact">跳到成果正文</a>
+
+  <!-- 原型控制条：不属于产品界面，仅用于切换宿主主题与批注生命周期场景。 -->
+  <header class="prototype-bar" aria-label="原型演示控制">
+    <div class="prototype-brand">
+      <span class="prototype-tag">M6h 原型</span>
+      <strong>宿主原生批注体验</strong>
+      <span class="prototype-disclaimer">演示控制，不属于产品界面</span>
+    </div>
+    <div class="prototype-control" role="group" aria-label="宿主主题">
+      <span>宿主主题</span>
+      <button type="button" class="proto-button" data-theme-btn="dark" aria-pressed="true">深色</button>
+      <button type="button" class="proto-button" data-theme-btn="light" aria-pressed="false">浅色</button>
+    </div>
+    <div class="prototype-control" role="group" aria-label="批注场景">
+      <button type="button" class="proto-button" data-scenario="draft" aria-pressed="true">待添加</button>
+      <button type="button" class="proto-button" data-scenario="inserted" aria-pressed="false">已入框</button>
+      <button type="button" class="proto-button" data-scenario="dirty" aria-pressed="false">已修改</button>
+      <button type="button" class="proto-button" data-scenario="frozen" aria-pressed="false">已冻结</button>
+    </div>
+    <div class="prototype-control" role="group" aria-label="批注数量演示">
+      <span>数量</span>
+      <button type="button" class="proto-button" data-density-btn="crowd" aria-pressed="false" title="切换为 10 条批注；再次点击恢复 2 条">多条</button>
+    </div>
+    <div class="prototype-control" role="group" aria-label="多条批注形态" data-rail-layout-group hidden>
+      <span>多条形态</span>
+      <button type="button" class="proto-button" data-rail-layout-btn="linked" aria-pressed="true">联动双窗</button>
+      <button type="button" class="proto-button" data-rail-layout-btn="focus" aria-pressed="false">索引聚焦</button>
+    </div>
+  </header>
+
+  <div class="host-app" id="hostApp" data-theme="dark">
+    <!-- 宿主左栏：仅作外观参照，不含真实会话。 -->
+    <aside class="host-sidebar" aria-label="宿主侧栏演示">
+      <div class="host-brand"><span class="host-brand__mark" aria-hidden="true">◆</span><strong>deepseek</strong><span class="host-brand__badge">HARNESS</span></div>
+      <button type="button" class="host-new-chat"><span aria-hidden="true">＋</span> 新会话</button>
+      <nav class="host-nav" aria-label="宿主导航演示">
+        <span><i aria-hidden="true">◇</i>插件</span>
+        <span><i aria-hidden="true">◷</i>自动化任务</span>
+        <span><i aria-hidden="true">⋯</i>更多</span>
+      </nav>
+      <div class="host-workspace">
+        <div class="host-workspace__head"><span>工作区</span><span aria-hidden="true">⌕　≡　▢</span></div>
+        <div class="host-workspace__name"><span aria-hidden="true">▱</span> m6h-isolated</div>
+        <div class="host-workspace__session">新会话</div>
+      </div>
+      <div class="host-sidebar__foot">⋯　更多</div>
+    </aside>
+
+    <!-- 宿主主窗：左侧为真实对话输入区示意，右侧为共享案台。 -->
+    <main class="host-chat" id="hostChat">
+      <div class="host-chat__top" aria-hidden="true"></div>
+      <div class="host-chat__content">
+        <div class="narrow-chat-head" aria-hidden="true">
+          <span>写给 AI</span>
+          <small>草稿 · 不自动发送</small>
+        </div>
+        <div class="host-welcome" id="hostWelcome">
+          <div class="host-welcome__mark" aria-hidden="true">◆</div>
+          <div class="host-welcome__title">探索未至之境 <span>预览版</span></div>
+        </div>
+        <div class="host-context">
+          <span><i aria-hidden="true">▱</i> m6h-isolated <b>⌄</b></span>
+          <span><i aria-hidden="true">◈</i> 标准模式 <b>⌄</b></span>
+        </div>
+        <div class="host-composer" id="hostComposer">
+          <textarea id="chatInput" aria-label="与 AI 对话的输入框，标注已放入的内容可以手动修改和发送" rows="1" spellcheck="false" placeholder="有什么可以帮你？"></textarea>
+          <div class="host-composer__tools" aria-hidden="true">
+            <span class="host-plus">＋</span><span>◉⌄</span>
+            <span class="host-model">请选择模型 ⌄</span>
+            <span class="host-send" id="hostSend">↑</span>
+          </div>
+        </div>
+        <p class="host-footnote">内容由 AI 生成，请核实重要信息</p>
+      </div>
+    </main>
+
+    <!-- 宿主右栏的 tab 属于宿主；下面的 workbench 才是本产品。 -->
+    <section class="host-pane" aria-label="共享案台宿主侧栏">
+      <div class="host-tabstrip">
+        <div class="host-tab"><span>共享案台</span><span aria-hidden="true">×</span></div>
+        <button type="button" class="host-tab-add" aria-label="新建页签（演示）">＋</button>
+        <div class="host-window-icons" aria-hidden="true"><span>◫</span><span>⛶</span><span>▯</span></div>
+      </div>
+
+      <section class="workbench" id="workbench" data-mode="annotate" aria-label="共享案台">
+        <header class="workbench-toolbar">
+          <div class="artifact-identity">
+            <span class="artifact-dot" aria-hidden="true"></span>
+            <strong>季度增长复盘</strong>
+            <span class="artifact-sep" aria-hidden="true">/</span>
+            <button type="button" class="version-trigger" aria-label="当前版本，第 1 版">第 1 版 · 当前 <span aria-hidden="true">⌄</span></button>
+          </div>
+          <div class="mode-switch" role="group" aria-label="批注工具">
+            <button type="button" data-mode-btn="browse" aria-pressed="false">浏览</button>
+            <button type="button" data-mode-btn="annotate" aria-pressed="true"><span aria-hidden="true">＋</span> 批注</button>
+          </div>
+        </header>
+
+        <div class="workbench-body" id="workbenchBody">
+          <div class="doc-viewport" id="docViewport" tabindex="0" aria-label="成果阅读区">
+            <article class="artifact" id="artifact" aria-label="季度增长复盘成果页面">
+              <p class="artifact-eyebrow">QUARTERLY REVIEW · 2026 Q4</p>
+              <h1 class="artifact-title"><span class="anchor-text" role="button" tabindex="0" data-anchor="headline" data-note-id="n1" aria-pressed="true">季度增长复盘：把有效的方法留下来</span></h1>
+              <p class="artifact-lede">这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。</p>
+              <div class="artifact-actions">
+                <span class="artifact-button"><span class="anchor-text anchor-text--button" role="button" tabindex="0" data-anchor="cta" data-note-id="n2" aria-pressed="false">查看下季度行动</span></span>
+              </div>
+              <button type="button" class="metric-target" data-anchor="metric" aria-label="数据指标 +37%，批注态下点击添加批注">
+                <strong>+37%</strong>
+                <span>来自现有客户的复购增长，交付周期缩短是主要驱动力。</span>
+              </button>
+              <p class="artifact-note">为下一季度，先确定一件值得重复做的事。</p>
+              <section class="artifact-extra" id="artifactExtra" hidden aria-label="多批注演示补充内容">
+                <p class="artifact-extra__kicker">三个重复动作</p>
+                <h2 class="artifact-extra__title"><span class="anchor-text" role="button" tabindex="0" data-anchor="section">增长不是偶然，而是三个动作重复发生。</span></h2>
+                <p class="artifact-extra__body"><span class="anchor-text" role="button" tabindex="0" data-anchor="lede">先守住复购，再谈新增渠道。</span>把方法写成下一季度可以逐周检查的动作，团队才知道先做什么。</p>
+                <ol class="artifact-extra__steps">
+                  <li><span class="anchor-text" role="button" tabindex="0" data-anchor="step1">把交付周期从 18 天压到 12 天。</span></li>
+                  <li><span class="anchor-text" role="button" tabindex="0" data-anchor="step2">把复购拆成可回访的客户名单。</span></li>
+                  <li><span class="anchor-text" role="button" tabindex="0" data-anchor="step3">每周只复盘一个瓶颈，不改整张表。</span></li>
+                </ol>
+                <div class="artifact-extra__rule" aria-hidden="true"></div>
+                <blockquote class="artifact-extra__risk"><span class="anchor-text" role="button" tabindex="0" data-anchor="risk">不要为了追新增，牺牲已成交客户的交付。</span></blockquote>
+                <p class="artifact-extra__foot"><span class="anchor-text" role="button" tabindex="0" data-anchor="footnote">本页只讨论方法，不承诺下季度收入。</span></p>
+              </section>
+            </article>
+          </div>
+
+          <aside class="comment-rail" id="commentRail" aria-label="批注" tabindex="0">
+            <h2 class="sr-only">批注</h2>
+            <div class="comment-rail__canvas" id="commentRailCanvas"></div>
+          </aside>
+
+          <svg class="connector-layer" id="connectorLayer" aria-hidden="true"></svg>
+        </div>
+
+        <footer class="workbench-footer" id="workbenchFooter">
+          <div class="annotation-status" id="annotationStatus" aria-live="polite"></div>
+          <button type="button" class="primary-btn" id="primaryBtn">添加到对话</button>
+        </footer>
+      </section>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
