@@ -387,13 +387,14 @@
     }
     annotationComposer.dataset.placement = placement;
     if (anchor) {
-      // 气泡尾巴的水平中心跟随选区中心。14px 圆角 + 12px 旋转尾巴的半对角线还需要留白；
-      // 左对齐时若尾巴会被挤到圆角安全区外（常见于宽屏独占一行的元素），让编辑窗整体居中到选区中心。
+      // 气泡尾巴的水平中心跟随选区中心。14px 圆角 + 12px 旋转尾巴的半对角线还需要留白。
+      // 宽元素（独占一行）让整窗居中到选区中心；窄元素保持左对齐，仅在尾巴会被挤到圆角安全区外时再尝试居中。
       var tailInset = 28;
       var anchorCenter = anchor.x + anchor.width / 2;
+      var centeredLeft = Math.max(margin, Math.min(anchorCenter - width / 2, vw - width - margin));
+      if (anchor.width >= width) left = centeredLeft;
       var tailCenter = Math.max(left + tailInset, Math.min(anchorCenter, left + width - tailInset));
       if (Math.abs(tailCenter - anchorCenter) > 0.5) {
-        var centeredLeft = Math.max(margin, Math.min(anchorCenter - width / 2, vw - width - margin));
         var centeredTail = Math.max(centeredLeft + tailInset, Math.min(anchorCenter, centeredLeft + width - tailInset));
         if (Math.abs(centeredTail - anchorCenter) < Math.abs(tailCenter - anchorCenter)) {
           left = centeredLeft;

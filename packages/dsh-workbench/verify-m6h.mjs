@@ -440,11 +440,12 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   has(shellJs, [
     'var tailInset = 28;',
     'var anchorCenter = anchor.x + anchor.width / 2;',
+    'var centeredLeft = Math.max(margin, Math.min(anchorCenter - width / 2, vw - width - margin));',
+    'if (anchor.width >= width) left = centeredLeft;',
     'var tailCenter = Math.max(left + tailInset, Math.min(anchorCenter, left + width - tailInset));',
     'if (Math.abs(tailCenter - anchorCenter) > 0.5) {',
-    'var centeredLeft = Math.max(margin, Math.min(anchorCenter - width / 2, vw - width - margin));',
     "annotationComposer.style.setProperty('--composer-tail-x', Math.round(tailCenter - left - 6) + 'px');",
-  ], '气泡尾巴水平中心跟随选区中心，并避开 14px 圆角安全区；左对齐尾巴会被挤到圆角外时整窗居中到选区中心');
+  ], '气泡尾巴水平中心跟随选区中心，并避开 14px 圆角安全区；宽元素整窗居中，窄元素左对齐尾巴被挤到圆角外时再居中');
 
   const railComposer = between(view, 'function composerBodyHtml(s) {', 'function positionComposer() {', 'rail composer');
   has(railComposer, [

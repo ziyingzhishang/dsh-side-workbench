@@ -48,7 +48,7 @@ plugin.inject = ["slots","locale","documentPreviews"]
 > @local/html-live-preview@1.0.0 verify:host
 > node verify-host.mjs $(pwd)/test/fixture/index.html
 
-register → http://127.0.0.1:39417/m/de48c8c94fa11306/9190e9b9e5ea64d635248c447c5dd4ad/index.html
+register → http://127.0.0.1:39417/m/6d04f94f5b9943f5/48eae14ba5843cdfddd3ad94a499551c/index.html
 ✅ register ok=true
 ✅ URL 形如 /m/<mountId>/<token>/<file>（token 在路径段）
 ✅ 端口 39417 = 首选 39417（origin 跨重启稳定）
@@ -107,7 +107,7 @@ register → http://127.0.0.1:39417/m/de48c8c94fa11306/9190e9b9e5ea64d635248c447
 ✅ Host 显式声明 tools + systemPrompt（M1 工具/提示）
 ✅ Host 注册探针 2 打开路由
 ✅ 路由支持带 body 的 POST 约定
-✅ Host 返回一次性本地外框 URL — http://127.0.0.1:52969/probe2/<token>/shell.html
+✅ Host 返回一次性本地外框 URL — http://127.0.0.1:54384/probe2/<token>/shell.html
 ✅ 外框 URL 与成果 URL 同 origin + 同 token
 ✅ 外框响应带受限 frame-ancestors
 ✅ Host effect 卸载时关闭探针服务并摘路由
@@ -124,7 +124,7 @@ register → http://127.0.0.1:39417/m/de48c8c94fa11306/9190e9b9e5ea64d635248c447
 ✅ 服务健康检查可读（不含 token）
 
 — 真实 Chrome（480×860，模拟右侧栏宽度）—
-  外框 origin: http://127.0.0.1:52972  /  成果 origin: http://127.0.0.1:52972
+  外框 origin: http://127.0.0.1:54387  /  成果 origin: http://127.0.0.1:54387
 ✅ 外框能读内层 document（同源）
 ✅ 外框与成果的 location.origin 完全相同
 ✅ 成果自有外部 ES module 脚本在严格 CSP 下执行
@@ -256,8 +256,8 @@ register → http://127.0.0.1:39417/m/de48c8c94fa11306/9190e9b9e5ea64d635248c447
 
 — F. 真实 Chrome：真实跨源 iframe、真实点击、可见草稿（模拟 DSH 端） —
   ✓ 找到可用于离线验证的本机 Chrome/Chromium
-  会话页替身 origin: http://127.0.0.1:53006
-  外框 origin: http://127.0.0.1:53007
+  会话页替身 origin: http://127.0.0.1:54432
+  外框 origin: http://127.0.0.1:54433
   ✓ 真实测试中会话页与外框分属两个不同的 HTTP origin
   ✓ 同一外框页面按 ?probe=3 显示探针 3 的带入区
   ✓ 外框只把结果发回已握手的会话页 origin
@@ -582,37 +582,37 @@ register → http://127.0.0.1:39417/m/de48c8c94fa11306/9190e9b9e5ea64d635248c447
 ✅ M6 Host 写回/撤销验收通过（121 项断言）
 ✅ M6d 无顶栏、就地批注与按需批注层离线验证通过（56 项）
 
-M6h 门禁：413 项断言全部通过。
+M6h 门禁：414 项断言全部通过。
 
 > @local/dsh-review-workbench@0.1.0 test
 > node --test test/*.test.mjs
 
-✔ M6b：评审包不再生成独立 DSH 客户端 bundle (1.293292ms)
-✔ 提交的同源评审壳资源与当前源文件一致 (0.901625ms)
-✔ Host 插件只登记固定三个同源资源，disposer 精确清理 (0.688167ms)
-✔ 无 effect 的旧上下文通过 dispose 事件清理登记 (0.092959ms)
-✔ M2Server 能从成果同源 origin 提供已登记的评审壳并保留安全响应头 (15.038834ms)
-✔ 登记资源的 realpath 越出所在目录时拒绝读取 (2.087042ms)
-✔ 可见批次消息只含成果、编号目标和用户批注 (1.514208ms)
-✔ 旧批次标记 helper 只做完整匹配，新的自然语言消息不伪造旧标记 (0.452125ms)
-✔ 长批注按宿主实时列宽预折行，续行保留缩进且不丢字 (0.275708ms)
-✔ 平衡 JSON 候选能跳过字符串内花括号并返回多个对象 (0.364917ms)
-✔ 真实回执 JSON 可位于说明文字和代码围栏中，只保留本批 noteId (0.219167ms)
-✔ 其他批次、未知 noteId 和普通回答不会伪造回执 (0.190459ms)
-✔ 省略 batchId 时，只接受 noteId 全属于本批的回执 (0.105125ms)
-✔ 新回执只用可见消息的序号 ref，映射回本批 noteId 且拒绝越界序号 (0.093042ms)
-✔ 同一 noteId 的重复回执以后出现的为准，未知结构项被忽略 (0.078833ms)
-✔ 没有 JSON 时支持逐行 NOTE 兜底并忽略未知编号 (0.088ms)
-✔ CHANGE_LIMITS 常量与合法 baseRevision 判定 (0.632458ms)
-✔ isChangeBasedOnOldRevision 只在 ready 且 baseRevision 落后于当前修订时为真 (0.470958ms)
-✔ normalizeChange 规范化合法 {baseRevision,edits} (0.127167ms)
-✔ normalizeChange 省略或非法 baseRevision 用 fallback 补或拒绝 (0.081125ms)
-✔ normalizeChange 对非法结构逐一拒绝 (0.118417ms)
-✔ parseReplyItems 返回合法 note.change (0.220625ms)
-✔ parseReplyItems 丢弃非法 change 但保留 reply (0.082042ms)
-✔ 旧回执（无 change 字段）不注入 change 属性，供下游保持 changeStatus=none (0.063042ms)
-✔ parseReplyItems 用 opts.baseRevision 作为 change 的兜底修订 (0.08125ms)
-✔ buildBatchMessage 只写目标与批注；修订号、回执与改稿规约留在隐藏指令 (1.104417ms)
+✔ M6b：评审包不再生成独立 DSH 客户端 bundle (1.523292ms)
+✔ 提交的同源评审壳资源与当前源文件一致 (1.024959ms)
+✔ Host 插件只登记固定三个同源资源，disposer 精确清理 (0.687125ms)
+✔ 无 effect 的旧上下文通过 dispose 事件清理登记 (0.082666ms)
+✔ M2Server 能从成果同源 origin 提供已登记的评审壳并保留安全响应头 (13.206125ms)
+✔ 登记资源的 realpath 越出所在目录时拒绝读取 (2.009958ms)
+✔ 可见批次消息只含成果、编号目标和用户批注 (1.42525ms)
+✔ 旧批次标记 helper 只做完整匹配，新的自然语言消息不伪造旧标记 (0.466709ms)
+✔ 长批注按宿主实时列宽预折行，续行保留缩进且不丢字 (0.234375ms)
+✔ 平衡 JSON 候选能跳过字符串内花括号并返回多个对象 (0.296334ms)
+✔ 真实回执 JSON 可位于说明文字和代码围栏中，只保留本批 noteId (0.184833ms)
+✔ 其他批次、未知 noteId 和普通回答不会伪造回执 (0.179542ms)
+✔ 省略 batchId 时，只接受 noteId 全属于本批的回执 (0.089042ms)
+✔ 新回执只用可见消息的序号 ref，映射回本批 noteId 且拒绝越界序号 (0.074125ms)
+✔ 同一 noteId 的重复回执以后出现的为准，未知结构项被忽略 (0.0665ms)
+✔ 没有 JSON 时支持逐行 NOTE 兜底并忽略未知编号 (0.076625ms)
+✔ CHANGE_LIMITS 常量与合法 baseRevision 判定 (0.625958ms)
+✔ isChangeBasedOnOldRevision 只在 ready 且 baseRevision 落后于当前修订时为真 (0.47325ms)
+✔ normalizeChange 规范化合法 {baseRevision,edits} (0.120917ms)
+✔ normalizeChange 省略或非法 baseRevision 用 fallback 补或拒绝 (0.12125ms)
+✔ normalizeChange 对非法结构逐一拒绝 (0.149417ms)
+✔ parseReplyItems 返回合法 note.change (0.240917ms)
+✔ parseReplyItems 丢弃非法 change 但保留 reply (0.079166ms)
+✔ 旧回执（无 change 字段）不注入 change 属性，供下游保持 changeStatus=none (0.056708ms)
+✔ parseReplyItems 用 opts.baseRevision 作为 change 的兜底修订 (0.086791ms)
+✔ buildBatchMessage 只写目标与批注；修订号、回执与改稿规约留在隐藏指令 (1.053875ms)
 ℹ tests 26
 ℹ suites 0
 ℹ pass 26
@@ -620,4 +620,4 @@ M6h 门禁：413 项断言全部通过。
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 62.345041
+ℹ duration_ms 62.02075

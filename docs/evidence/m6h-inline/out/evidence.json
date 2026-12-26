@@ -1,16 +1,16 @@
 {
-  "startedAt": "2026-12-26T15:50:03.835Z",
+  "startedAt": "2026-12-26T15:53:16.823Z",
   "suite": "dsh-workbench M6h 隔离真机验收（内联批注 composer 贴边、编号旗标与编辑窗式样修正）",
   "ok": true,
   "environment": {
-    "dshPort": 52590,
-    "wbPort": 52592,
-    "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6h-7x807Z/workspace",
+    "dshPort": 54059,
+    "wbPort": 54061,
+    "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6h-vHetFK/workspace",
     "fixture": "review-fixture.html",
-    "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6h-7x807Z/home",
+    "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6h-vHetFK/home",
     "realCredentialsCopied": false
   },
-  "origin": "http://127.0.0.1:52590",
+  "origin": "http://127.0.0.1:54059",
   "entry": {
     "status": 200,
     "body": {
@@ -19,7 +19,7 @@
       "replaced": false,
       "refocused": false,
       "created": true,
-      "artifactId": "wb-b3b0ae97",
+      "artifactId": "wb-554bd34f",
       "title": "review-fixture.html",
       "entry": "review-fixture.html",
       "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
@@ -1788,7 +1788,7 @@
       "id": "M6H-P6",
       "label": "宽屏独占一行的元素：编辑窗整体居中到选区中心，尾巴中心指向选区中心并避开圆角安全区",
       "pass": true,
-      "detail": "{\"host\":{\"fullscreen\":true,\"stageW\":1440,\"artifactW\":1187},\"shellArtifactW\":1187,\"anchor\":{\"x\":213.5,\"y\":268.609375,\"w\":760,\"h\":138.1875,\"right\":973.5,\"bottom\":406.796875},\"anchorCenter\":593.5,\"composer\":{\"x\":414,\"y\":417.1778564453125,\"w\":360,\"h\":172,\"right\":774,\"bottom\":589.1778564453125},\"composerCenter\":594,\"tail\":{\"content\":\"\\\"\\\"\",\"width\":12,\"height\":12,\"left\":174,\"top\":-7,\"bottom\":164,\"transform\":\"matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)\",\"backgroundColor\":\"rgba(255, 255, 255, 0.99)\",\"borderTopWidth\":1,\"borderBottomWidth\":0,\"borderLeftWidth\":1,\"borderRightWidth\":0,\"borderTopColor\":\"rgba(59, 112, 222, 0.42)\",\"borderBottomColor\":\"rgb(30, 42, 53)\"},\"tailCenter\":594,\"leftInset\":180,\"rightInset\":180}"
+      "detail": "{\"host\":{\"fullscreen\":true,\"stageW\":1440,\"artifactW\":1187},\"shellArtifactW\":1187,\"anchor\":{\"x\":213.5,\"y\":268.609375,\"w\":760,\"h\":138.1875,\"right\":973.5,\"bottom\":406.796875},\"anchorCenter\":593.5,\"composer\":{\"x\":414,\"y\":417.015869140625,\"w\":360,\"h\":172,\"right\":774,\"bottom\":589.015869140625},\"composerCenter\":594,\"tail\":{\"content\":\"\\\"\\\"\",\"width\":12,\"height\":12,\"left\":174,\"top\":-7,\"bottom\":164,\"transform\":\"matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)\",\"backgroundColor\":\"rgba(255, 255, 255, 0.99)\",\"borderTopWidth\":1,\"borderBottomWidth\":0,\"borderLeftWidth\":1,\"borderRightWidth\":0,\"borderTopColor\":\"rgba(59, 112, 222, 0.42)\",\"borderBottomColor\":\"rgb(30, 42, 53)\"},\"tailCenter\":594,\"leftInset\":180,\"rightInset\":180}"
     },
     {
       "id": "M6H-4",
@@ -1806,7 +1806,7 @@
       "id": "M6H-I2",
       "label": "在批注态点击元素 CTA：输入框出现在该元素边缘（左缘对齐，优先下方，上方/内收为备选），不再放在右侧批注栏",
       "pass": true,
-      "detail": "{\"placement\":\"below\",\"composer\":{\"x\":32,\"y\":317.0160827636719,\"w\":360,\"h\":172,\"right\":392,\"bottom\":489.0160827636719},\"anchor\":{\"x\":32,\"y\":263.625,\"w\":149,\"h\":43,\"right\":181,\"bottom\":306.625},\"attached\":true,\"near\":true,\"viewport\":{\"w\":418,\"h\":912}}"
+      "detail": "{\"placement\":\"below\",\"composer\":{\"x\":32,\"y\":317.01605224609375,\"w\":360,\"h\":172,\"right\":392,\"bottom\":489.01605224609375},\"anchor\":{\"x\":32,\"y\":263.625,\"w\":149,\"h\":43,\"right\":181,\"bottom\":306.625},\"attached\":true,\"near\":true,\"viewport\":{\"w\":418,\"h\":912}}"
     },
     {
       "id": "M6H-P1",
@@ -1824,19 +1824,19 @@
       "id": "M6H-P3",
       "label": "编辑窗下方放置时顶部气泡尾巴向上指向选中元素，尾巴水平中心与选区中心对齐",
       "pass": true,
-      "detail": "{\"placement\":\"below\",\"tail\":{\"content\":\"\\\"\\\"\",\"width\":12,\"height\":12,\"left\":69,\"top\":-7,\"bottom\":164,\"transform\":\"matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)\",\"backgroundColor\":\"rgba(255, 255, 255, 0.99)\",\"borderTopWidth\":1,\"borderBottomWidth\":0,\"borderLeftWidth\":1,\"borderRightWidth\":0,\"borderTopColor\":\"rgba(59, 112, 222, 0.42)\",\"borderBottomColor\":\"rgb(30, 42, 53)\"},\"tailX\":\"69px\",\"anchor\":{\"x\":32,\"y\":263.625,\"w\":149,\"h\":43,\"right\":181,\"bottom\":306.625},\"composer\":{\"x\":32,\"y\":317.0160827636719,\"w\":360,\"h\":172,\"right\":392,\"bottom\":489.0160827636719}}"
+      "detail": "{\"placement\":\"below\",\"tail\":{\"content\":\"\\\"\\\"\",\"width\":12,\"height\":12,\"left\":69,\"top\":-7,\"bottom\":164,\"transform\":\"matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)\",\"backgroundColor\":\"rgba(255, 255, 255, 0.99)\",\"borderTopWidth\":1,\"borderBottomWidth\":0,\"borderLeftWidth\":1,\"borderRightWidth\":0,\"borderTopColor\":\"rgba(59, 112, 222, 0.42)\",\"borderBottomColor\":\"rgb(30, 42, 53)\"},\"tailX\":\"69px\",\"anchor\":{\"x\":32,\"y\":263.625,\"w\":149,\"h\":43,\"right\":181,\"bottom\":306.625},\"composer\":{\"x\":32,\"y\":317.01605224609375,\"w\":360,\"h\":172,\"right\":392,\"bottom\":489.01605224609375}}"
     },
     {
       "id": "M6H-P4",
       "label": "编辑窗上方放置时底部气泡尾巴向下指向选中元素，尾巴水平中心跟随选区中心",
       "pass": true,
-      "detail": "{\"placement\":\"above\",\"tail\":{\"content\":\"\\\"\\\"\",\"width\":12,\"height\":12,\"left\":155,\"top\":164,\"bottom\":-7,\"transform\":\"matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)\",\"backgroundColor\":\"rgba(255, 255, 255, 0.99)\",\"borderTopWidth\":0,\"borderBottomWidth\":1,\"borderLeftWidth\":0,\"borderRightWidth\":1,\"borderTopColor\":\"rgb(30, 42, 53)\",\"borderBottomColor\":\"rgba(59, 112, 222, 0.42)\"},\"tailX\":\"155px\",\"anchor\":{\"x\":57,\"y\":414.21875,\"w\":304,\"h\":51.1875,\"right\":361,\"bottom\":465.40625},\"composer\":{\"x\":48,\"y\":232.01609802246094,\"w\":360,\"h\":172.00001525878906,\"right\":408,\"bottom\":404.01611328125}}"
+      "detail": "{\"placement\":\"above\",\"tail\":{\"content\":\"\\\"\\\"\",\"width\":12,\"height\":12,\"left\":155,\"top\":164,\"bottom\":-7,\"transform\":\"matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)\",\"backgroundColor\":\"rgba(255, 255, 255, 0.99)\",\"borderTopWidth\":0,\"borderBottomWidth\":1,\"borderLeftWidth\":0,\"borderRightWidth\":1,\"borderTopColor\":\"rgb(30, 42, 53)\",\"borderBottomColor\":\"rgba(59, 112, 222, 0.42)\"},\"tailX\":\"155px\",\"anchor\":{\"x\":57,\"y\":414.21875,\"w\":304,\"h\":51.1875,\"right\":361,\"bottom\":465.40625},\"composer\":{\"x\":48,\"y\":232.1778106689453,\"w\":360,\"h\":171.99998474121094,\"right\":408,\"bottom\":404.17779541015625}}"
     },
     {
       "id": "M6H-P5",
       "label": "长元素标签在 360px 编辑窗中仍完整单行显示，顶部标题不换行、不截断",
       "pass": true,
-      "detail": "{\"width\":360,\"headHeight\":16.000015258789062,\"eyebrowHeight\":16.000015258789062,\"labelText\":\"来自现有客户的复购增长，交付周期缩短是主要驱动力。\",\"labelTitle\":\"来自现有客户的复购增长，交付周期缩短是主要驱动力。\",\"labelScrollWidth\":275,\"labelClientWidth\":275,\"eyebrowText\":\"批注 ·\\n来自现有客户的复购增长，交付周期缩短是主要驱动力。\"}"
+      "detail": "{\"width\":360,\"headHeight\":15.999984741210938,\"eyebrowHeight\":15.999984741210938,\"labelText\":\"来自现有客户的复购增长，交付周期缩短是主要驱动力。\",\"labelTitle\":\"来自现有客户的复购增长，交付周期缩短是主要驱动力。\",\"labelScrollWidth\":275,\"labelClientWidth\":275,\"eyebrowText\":\"批注 ·\\n来自现有客户的复购增长，交付周期缩短是主要驱动力。\"}"
     },
     {
       "id": "M6H-5",
@@ -1935,5 +1935,5 @@
       "detail": "{\"width\":560,\"host\":{\"rootCount\":1,\"theme\":\"light\",\"footerVisible\":true,\"footerHint\":\"5 条批注已发送、冻结或待确认，不再支持编辑。\",\"button\":{\"text\":\"已冻结\",\"label\":\"已冻结\",\"disabled\":true,\"title\":\"当前没有可加入对话的批注\",\"rect\":{\"x\":484,\"y\":960,\"w\":62,\"h\":31,\"right\":546,\"bottom\":991},\"background\":\"rgb(238, 240, 243)\",\"color\":\"rgb(95, 102, 115)\"},\"rail\":{\"rect\":{\"x\":347,\"y\":38,\"w\":213,\"h\":912,\"right\":560,\"bottom\":950},\"width\":213},\"stage\":{\"x\":0,\"y\":38,\"w\":560,\"h\":912,\"right\":560,\"bottom\":950},\"layout\":\"split\",\"artifact\":{\"x\":0,\"y\":38,\"w\":347,\"h\":912,\"right\":347,\"bottom\":950},\"reviewFrame\":{\"x\":348,\"y\":38,\"w\":212,\"h\":912,\"right\":560,\"bottom\":950},\"connectors\":[{\"id\":\"n-1-1\",\"selected\":\"true\",\"d\":\"M 179 94 C 326 94, 326 150, 348 150 L 357 150\",\"stroke\":\"#2f63d6\",\"width\":\"2.6\"},{\"id\":\"n-1-2\",\"selected\":\"false\",\"d\":\"M 179 349 C 326 349, 326 355, 348 355 L 357 355\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-3\",\"selected\":\"false\",\"d\":\"M 313 241 C 326 241, 326 579, 348 579 L 357 579\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"},{\"id\":\"n-1-4\",\"selected\":\"false\",\"d\":\"M 138 444 C 326 444, 326 784, 348 784 L 357 784\",\"stroke\":\"rgba(47,100,210,0.32)\",\"width\":\"1\"}],\"connectorSvg\":true,\"layerCount\":0,\"oldCalloutCount\":0,\"oldToolbarVisible\":false,\"viewport\":{\"w\":560,\"h\":1000},\"docScrollWidth\":560,\"docClientWidth\":560,\"bodyScrollWidth\":560,\"rightPanelFullscreen\":true,\"rightPanelMode\":\"fullscreen\"},\"layout\":\"split\",\"input\":{\"index\":0,\"tag\":\"DIV\",\"id\":\"\",\"role\":\"textbox\",\"aria\":\"描述你想要构建的内容, / 调用指令, @ 文件或对话\",\"placeholder\":\"\",\"marked\":true,\"text\":\"【M6h 隔离真机：用户已有草稿】关于《review-fixture.html》，我想调整这几处：\\n\\n1. 文字「季度增长」\\n   标题开头的结论应直接点明本季度最值得强调的增长判断，删去绕弯\\n   的铺垫。\\n2. 按钮「查看下季度行动」\\n   这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和\\n   结果的短语。\\n3. 段落「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\\n   这段导语可以再短一些，先交代这份底稿要决定什么。\\n4. 元素「+37%」\\n   这个数字应补上统计口径和时间范围。\\n5. 段落「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\\n   这里的行动项需要明确负责人和截止时间。【M6h 用户手动追加】\",\"rect\":{\"x\":16,\"y\":310,\"w\":512,\"h\":388,\"bottom\":698}},\"inputHit\":{\"ok\":true,\"hitInside\":false,\"hit\":\"IFRAME\",\"x\":272,\"y\":504},\"conversationInputVisible\":false,\"footerInViewport\":true,\"artifactInViewport\":true,\"railInViewport\":true,\"noHorizontalOverflow\":true}"
     }
   ],
-  "finishedAt": "2026-12-26T15:50:30.574Z"
+  "finishedAt": "2026-12-26T15:53:43.321Z"
 }
