@@ -459,29 +459,7 @@
     }
     .sel-box[data-kind="text"][data-variant="inserted"] { background: rgba(93, 180, 131, 0.22); }
 
-    /* ── 工具坞：默认只有一个「案台」把手 ───────────────────────────── */
-    .dock-launcher {
-      position: absolute; top: 10px; right: 10px; z-index: 40;
-      display: inline-flex; align-items: center; gap: 7px;
-      height: 34px; padding: 0 10px 0 8px;
-      border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 999px;
-      background: rgba(16, 21, 29, 0.86);
-      -webkit-backdrop-filter: blur(18px) saturate(1.35);
-      backdrop-filter: blur(18px) saturate(1.35);
-      color: #eaf0f8; font-size: 11.5px; font-weight: 650; letter-spacing: 0.02em;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
-      transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
-    }
-    .dock-launcher:hover { background: rgba(22, 29, 39, 0.96); border-color: rgba(255,255,255,0.27); }
-    .dock-launcher[data-active-mode="element"], .dock-launcher[data-active-mode="text"] { background: rgba(37, 37, 40, 0.96); border-color: rgba(122, 170, 255, 0.58); color: #f3f3f4; }
-    .dock-launcher__icon { width: 15px; height: 15px; color: #a5c5ff; flex: 0 0 auto; }
-    .launcher-dot {
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--ok); box-shadow: 0 0 0 3px rgba(125, 220, 159, 0.1);
-    }
-    .launcher-dot[data-state="paused"], .launcher-dot[data-state="pending"] { background: var(--warn); box-shadow: 0 0 0 3px rgba(240,191,115,0.1); }
-
+    /* ── 工具坞：顶部工具栏常驻展示，不再使用折叠把手 ───────────────── */
     .dock {
       position: absolute; top: 10px; right: 10px; z-index: 45;
       display: flex; align-items: center; gap: 6px;
@@ -754,7 +732,6 @@
       .revision-notice { max-width: calc(100% - 96px); }
     }
     @container (max-width: 430px) {
-      .dock-launcher { top: 8px; right: 8px; }
       .dock { top: 8px; }
       .selection-bar { bottom: 8px; width: calc(100% - 16px); }
       .selection-row { flex-wrap: wrap; align-items: flex-start; gap: 7px 8px; padding: 9px 9px 9px 10px; }
@@ -769,7 +746,6 @@
       .selection-bar[data-status="stale"] .selection-actions { justify-content: flex-start; }
     }
     @container (max-width: 360px) {
-      .dock-launcher span { display: none; }
       .dock__artifact { flex-basis: 100%; }
     }
     @media (pointer: coarse) {
@@ -798,7 +774,6 @@
     .selection-status { display: inline-flex; align-items: center; padding: 2px 6px; border: 1px solid rgba(255,255,255,.15); border-radius: 999px; color: var(--muted); font-size: 9.5px; white-space: nowrap; }
     .selection-bar[data-stale="true"] { border-color: rgba(240,184,102,.48); background: rgba(24,22,19,.96); }
     .selection-bar[data-stale="true"] .selection-glyph { color: var(--warn); background: rgba(240,184,102,.12); }
-    .dock-launcher:disabled, .btn:disabled, .icon-btn:disabled, .mode-btn:disabled, .artifact-pick:disabled, .artifact-remove:disabled { opacity: .4; cursor: default; }
     .connection-error p span { display: block; }
     .connection-error[data-tone="warn"] { border-color: rgba(240,184,102,.42); background: rgba(30,25,18,.98); }
     .connection-error[data-tone="warn"] > svg { color: var(--warn); }
@@ -813,6 +788,27 @@
     /* ── M6e：批注范围高亮；M6g：批注条目收进右侧单列 Rail，不再压住正文 ── */
     .annotation-layer { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
     .annotation-ranges { position: absolute; inset: 0; pointer-events: none; }
+    .annotation-flags { position: absolute; inset: 0; pointer-events: none; }
+    .annotation-flag {
+      position: absolute; z-index: 3; display: grid; place-items: center;
+      width: 22px; height: 22px; padding: 0; box-sizing: border-box;
+      border: 2px solid #151c26; border-radius: 7px 7px 7px 2px;
+      background: #3b70de; color: #ffffff;
+      box-shadow: 0 4px 11px rgba(0,0,0,0.34);
+      transform: translate(-50%, -50%) rotate(-7deg);
+      font-family: var(--font-ui); font-size: 11px; font-weight: 800; line-height: 1;
+      pointer-events: auto; cursor: pointer;
+      transition: transform 110ms ease, box-shadow 110ms ease, background 110ms ease;
+    }
+    .annotation-flag > span { display: block; transform: rotate(7deg); }
+    .annotation-flag:hover { transform: translate(-50%, -50%) rotate(-7deg) scale(1.1); }
+    .annotation-flag[data-status="waiting"] { background: #58758e; }
+    .annotation-flag[data-status="resolved"] { background: #2f7d58; }
+    .annotation-flag[data-status="frozen"] { background: #61758a; }
+    .annotation-flag.is-selected {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(122,170,255,0.38), 0 6px 14px rgba(0,0,0,0.42);
+    }
     /* M6h：正文恢复全宽；批注词条与底部工具条由宿主页的常驻批注栏和页脚接管。 */
     .annotation-callouts, .annotation-toolbar { display: none !important; }
     .annotation-range {
@@ -865,6 +861,7 @@
       background: rgba(20, 26, 35, 0.985); color: #eef3f9;
       box-shadow: 0 20px 54px rgba(0,0,0,0.48), 0 1px 0 rgba(255,255,255,0.06) inset;
       font-family: var(--font-ui);
+      pointer-events: auto;
       animation: composer-in 140ms ease-out both;
     }
     @keyframes composer-in { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
@@ -948,7 +945,6 @@
     .workbench[data-theme="light"] .annotation-toolbar__list:hover,
     .workbench[data-theme="light"] .annotation-toolbar__list[data-open="true"] { background: rgba(22,34,44,0.07); color: #1e2a35; }
     .workbench[data-theme="light"] .btn--accent { color: #ffffff; }
-    .workbench[data-theme="light"] .dock-launcher[data-active-mode="element"], .workbench[data-theme="light"] .dock-launcher[data-active-mode="text"] { background: #252528; color: #f3f3f4; }
     .workbench[data-theme="light"] .mode-btn[aria-pressed="true"] { background: rgba(59, 112, 222, 0.12); color: #265ac9; }
     .workbench[data-theme="light"] .dock__chevron, .workbench[data-theme="light"] .icon-btn { color: #5e6c7a; }
     .workbench[data-theme="light"] .dock__sep { background: rgba(22,34,44,0.13); }
@@ -963,6 +959,8 @@
     .workbench[data-theme="light"] .annotation-callout[data-status="waiting"] .annotation-callout__num { background: #536b80; }
     .workbench[data-theme="light"] .annotation-callout[data-status="resolved"] .annotation-callout__num { background: #2b7658; }
     .workbench[data-theme="light"] .annotation-composer { border-color: rgba(59, 112, 222, 0.42); background: rgba(255,255,255,0.99); color: #1e2a35; box-shadow: 0 18px 46px rgba(22,34,44,0.22); }
+    .workbench[data-theme="light"] .annotation-flag { border-color: #ffffff; box-shadow: 0 4px 11px rgba(22,34,44,0.24); }
+    .workbench[data-theme="light"] .annotation-flag.is-selected { box-shadow: 0 0 0 3px rgba(59,112,222,0.25), 0 6px 14px rgba(22,34,44,0.3); }
     .workbench[data-theme="light"] .annotation-composer__eyebrow { color: #265ac9; }
     .workbench[data-theme="light"] .annotation-composer__esc,
     .workbench[data-theme="light"] .annotation-composer__hint,
@@ -982,7 +980,3 @@
     .workbench[data-theme="light"] .artifact-row,
     .workbench[data-theme="light"] .switch-row { color: #1e2a35; }
     .workbench[data-theme="light"] .artifact-row:hover { background: rgba(22,34,44,0.06); }
-    .workbench[data-theme="light"] .control-cluster { color: #445361; }
-    .workbench[data-theme="light"] .version-trigger,
-    .workbench[data-theme="light"] .dock-launcher { background: rgba(255,255,255,0.95); border-color: rgba(22,34,44,0.15); color: #34424f; box-shadow: 0 4px 14px rgba(22,34,44,0.1); }
-    .workbench[data-theme="light"] .dock-launcher { color: #34424f; }

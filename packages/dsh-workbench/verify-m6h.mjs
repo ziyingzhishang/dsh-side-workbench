@@ -212,7 +212,8 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'x: Math.round(rect.left),',
     'y: Math.round(headRect.top + headRect.height / 2),',
     'bridge.reportRailGeometry(cards);',
-    'if (railListForScroll) railListForScroll.addEventListener(\'scroll\', scheduleRailGeometry, { passive: true });',
+    'const onRailScroll = () => {',
+    'if (railListForScroll) railListForScroll.addEventListener(\'scroll\', onRailScroll, { passive: true });',
     'resizeObserver.observe(byId(\'notesList\'));',
     'win.cancelAnimationFrame(railGeometryFrame);',
   ], '卡片几何随渲染、滚动与尺寸变化上报，销毁时清理监听与动画帧');
@@ -357,7 +358,112 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ok(!narrow.includes('我的批注：') && !narrow.includes('请先理解我的意图'), '可见消息不再包含旧标签和固定收尾');
 }
 
-// ── 7. M6f/M6g 回归：单一批注态、入框更新、手动冻结、主题与回执 ─────────
+// ── 7. 批注输入贴着选区打开：保存后才进入右侧批注栏与编号旗标 ─────────
+{
+  has(shellHtml, [
+    '<div class="dock" id="dock" role="toolbar" aria-label="共享案台工具" hidden>',
+  ], '顶部案台工具栏只有一个工具坞，不再保留折叠把手入口');
+  hasNot(shellHtml, [
+    'id="dockLauncher"',
+    'id="launcherLabel"',
+    'id="launcherDot"',
+    'id="controlCluster"',
+    'id="versionTrigger"',
+  ], '成果壳不再有右上控制簇或折叠把手入口');
+  has(shellHtml, [
+    'id="annotationComposer"',
+    'id="annotationComposerText"',
+    'id="annotationComposerSave"',
+    'id="annotationFlags"',
+  ], '成果壳恢复贴边批注输入卡与元素编号旗标容器');
+  has(shellJs, [
+    '// M6h：顶部案台工具栏常驻展示，移除折叠把手与悬浮展开。',
+    'dock.hidden = historical;',
+  ], '工具坞默认常驻，仅在回看历史版本时让位给版本上下文栏');
+  hasNot(shellJs, [
+    'dockLauncher', 'openDock', 'closeDock', 'scheduleDockClose', 'dockOpen', 'dockPinned',
+    'annotation-compose',
+  ], '成果壳不再维护折叠把手状态，也不再请求右栏打开新批注输入');
+  hasNot(shellCss, ['dock-launcher', 'launcher-dot', 'control-cluster', 'version-trigger'],
+    '删除把手与旧控制簇的样式，避免残留无效选择器');
+  has(shellCss, [
+    '@container (max-width: 500px) {',
+    '.dock { left: 8px; right: 8px; max-width: none; flex-wrap: wrap; justify-content: flex-start; }',
+  ], '窄舞台下常驻工具栏换行并保持全部操作可见');
+
+  has(shellJs, [
+    'function positionAnnotationComposer() {',
+    'var below = anchor.y + anchor.height + gap;',
+    'var above = anchor.y - gap - height;',
+    'function maybeAutoOpenAnnotationComposer() {',
+    'if (L.composerHandledReceipt === S.selected.receipt) return;',
+    'function openAnnotationComposer() {',
+    "sendAction('annotation-create', {",
+    "sendAction('cancel-selection', { receipt: c.receipt });",
+    'annotationComposerText.focus({ preventScroll: true });',
+  ], '选区确认后按元素上下边缘打开批注输入，保存或取消后清掉选区与本地指认');
+  has(shellJs, [
+    'var flag = document.createElement(\'button\');',
+    'flag.className = \'annotation-flag\';',
+    'flag.dataset.noteId = note.id;',
+    'var flagX = anchorRect.x + anchorRect.width - 2 - stack * 24;',
+    'annotationFlags.appendChild(flag);',
+    "sendAction('annotation-open', { noteId: note.id });",
+  ], '每条可定位批注在元素右上缘渲染编号旗标，点击旗标定位右侧批注');
+
+  const railComposer = between(view, 'function composerBodyHtml(s) {', 'function positionComposer() {', 'rail composer');
+  has(railComposer, [
+    'id="composerText"',
+    'id="composerError"',
+    'data-action="cancel-composer"',
+    'data-action="add-note"',
+  ], '评审壳保留的批注表单仍可复用：错误、取消与保存都在同一表单内');
+  has(view, [
+    '<div class="rail-composer" id="railComposer" role="group" aria-label="新批注输入" hidden></div>',
+    'const html = composerBodyHtml(s);',
+    'if (drawerOnly) {',
+    'composer.hidden = true;',
+    'railComposer.hidden = false;',
+    'railComposer.innerHTML = html;',
+    "if (hadComposer) bridge.composerDone('cancelled');",
+    "if (drawerOnly) bridge.composerDone('saved');",
+    'focusComposerInput() {',
+  ], '评审壳保留按需右栏输入的兼容实现，并在保存/取消后通知宿主');
+
+  has(client, [
+    'case "annotation-compose": {',
+    'queueReviewCommand(reviewSessionId, frame.artifactId, { type: "open-composer", anchor: data.anchor });',
+    "if (data.type === 'composer-done') {",
+    "if (typeof current.onComposerDone === 'function') current.onComposerDone(data.outcome);",
+    'onComposerDone: () => {',
+    'postToCanvasFrame({ type: "clear-selection" });',
+    'cancelSelection();',
+  ], '宿主把成果选区转成批注壳的打开输入命令；保存或取消后同步清除成果选区');
+  has(client, [
+    'payload.railAnchors = Array.isArray(current.railAnchors) ? current.railAnchors : [];',
+    "type: 'rail-anchors'",
+    'railAnchors: anchorGeometry,',
+    'railLayout: stacked ? "stacked" : "split",',
+  ], '宿主在初始化与几何变化时把右栏锚点位置同步给批注壳');
+
+  has(core, [
+    "if (message.type === 'rail-anchors') {",
+    "if (app && typeof app.setRailAnchors === 'function') app.setRailAnchors(message.anchors, message.layout);",
+    "if (message.type === 'open-composer' && message.artifactId === artifactId && message.sessionId === sessionId) {",
+    'const previous = state.composer && typeof state.composer === \'object\' ? state.composer : null;',
+    'const sameAnchor = Boolean(previousAnchor)',
+    'previousAnchor.selector === anchor.selector',
+    'previousAnchor.kind === anchor.kind',
+    'previousAnchor.textStart === anchor.textStart',
+    'previousAnchor.textEnd === anchor.textEnd;',
+    "text: sameAnchor && typeof previous.text === 'string' ? previous.text : '',",
+    "if (app && typeof app.focusComposerInput === 'function') app.focusComposerInput();",
+    'composerDone(outcome) {',
+    "postToParent({ type: 'composer-done', sessionId, artifactId, outcome: outcome === 'saved' ? 'saved' : 'cancelled' });",
+  ], '重复点选同一锚点保留输入草稿，换锚点重置；打开后聚焦右栏输入');
+}
+
+// ── 8. M6f/M6g 回归：单一批注态、入框更新、手动冻结、主题与回执 ─────────
 {
   const modeGroup = between(shellHtml, '<div class="mode-group"', '</div>', '唯一模式组');
   ok((modeGroup.match(/data-mode="/g) || []).length === 2, '模式组只有浏览与批注两个入口');
@@ -368,9 +474,9 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   has(shellJs, [
     "if (L.ready && L.mode === 'annotate') scheduleTextCapture();",
     'selectionAnnotate.hidden = true;',
-    'L.composer = null;',
+    'L.composerHandledReceipt = c.receipt;',
     'clearNativeText();',
-  ], '单一批注态、无底部指认条、保存后清理临时选区');
+  ], '单一批注态、无底部指认条、保存后收起临时输入并清理选区');
 
   hasNot(core, ['submitBatch', "'submit-batch'", '"submit-batch"', "'submit-draft'", '"submit-draft"', 'actions.submit', 'requestSubmit'],
     '评审壳不存在自动提交协议或函数');

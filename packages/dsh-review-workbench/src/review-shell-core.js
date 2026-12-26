@@ -712,10 +712,17 @@ function reconcileWritebackNotes(state, artifactRevision) {
       reportRailMode(mode) {
         postToParent({ type: 'rail-mode', sessionId, artifactId, mode: mode === 'focus' ? 'focus' : 'linked' });
       },
+      /** 右栏批注输入完成（保存或取消）后通知宿主清理成果壳选区。 */
+      composerDone(outcome) {
+        postToParent({ type: 'composer-done', sessionId, artifactId, outcome: outcome === 'saved' ? 'saved' : 'cancelled' });
+      },
     };
     try {
       app = createReviewApp(root, bridge);
       initialized = true;
+      if (app && typeof app.setRailAnchors === 'function') {
+        app.setRailAnchors(message.railAnchors, message.railLayout);
+      }
       // 首次 boot 的 applyTheme 发生在 app 挂载前；挂载后立即补写一次 shell[data-theme]，避免初始无批注时属性缺失。
       applyTheme(document.documentElement.getAttribute('data-review-theme'));
       window.__dshReviewShell = {
@@ -740,6 +747,32 @@ function reconcileWritebackNotes(state, artifactRevision) {
     if (message.type === 'init') { boot(message); return; }
     if (!initialized) return;
     if (message.type === 'theme') { applyTheme(message.theme); return; }
+    if (message.type === 'rail-anchors') {
+      if (app && typeof app.setRailAnchors === 'function') app.setRailAnchors(message.anchors, message.layout);
+      return;
+    }
+    if (message.type === 'open-composer' && message.artifactId === artifactId && message.sessionId === sessionId) {
+      if (!state) return;
+      const anchor = normalizeAnchor(message.anchor);
+      if (!anchor) return;
+      const previous = state.composer && typeof state.composer === 'object' ? state.composer : null;
+      const previousAnchor = previous && previous.anchor && typeof previous.anchor === 'object' ? previous.anchor : null;
+      const sameAnchor = Boolean(previousAnchor)
+        && previousAnchor.selector === anchor.selector
+        && previousAnchor.kind === anchor.kind
+        && previousAnchor.textStart === anchor.textStart
+        && previousAnchor.textEnd === anchor.textEnd;
+      state.composer = {
+        anchor,
+        text: sameAnchor && typeof previous.text === 'string' ? previous.text : '',
+        error: '',
+      };
+      state.selectedId = null;
+      notify();
+      scheduleStatePost(0);
+      if (app && typeof app.focusComposerInput === 'function') app.focusComposerInput();
+      return;
+    }
     if (message.type === 'chat-metrics') {
       chatLineUnits = Number.isFinite(Number(message.chatLineUnits))
         ? Math.max(16, Math.floor(Number(message.chatLineUnits))) : chatLineUnits;

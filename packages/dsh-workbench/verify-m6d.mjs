@@ -122,16 +122,16 @@ const viewJs = readFileSync(new URL('../dsh-review-workbench/review-assets/revie
 const viewCss = readFileSync(new URL('../dsh-review-workbench/review-assets/review.css', reviewRoot), 'utf8');
 ok(!client.includes('data-m2-topbar') && !client.includes('const modeBar') && !client.includes('data-m2-annotation-toggle') && !client.includes('shortRevision'),
   '删除自建顶部行：不再渲染「共享案台」标题、修订号与顶部「批注 N」按钮');
-ok(shellHtml.includes('id="selectionAnnotate"') && shellHtml.includes('id="annotationComposer"') && !shellHtml.includes('annotationComposerInsert'),
-  '批注编辑器位于共享案台的选区上下文；M6e 已移除与之重叠的单行带入入口');
-ok(shellJs.includes("sendAction('annotation-create'") && shellJs.includes("sendAction('annotation-open'"),
-  '共享案台选区发出创建批注与打开批注编号两个动作');
+ok(shellHtml.includes('id="selectionAnnotate"') && shellHtml.includes('id="annotationComposer"') && shellHtml.includes('id="annotationFlags"') && !shellHtml.includes('id="dockLauncher"'),
+  '批注输入贴回选区边缘并带编号旗标层，成果壳不再保留折叠把手');
+ok(shellJs.includes("sendAction('annotation-create'") && shellJs.includes("sendAction('annotation-open'") && !shellJs.includes("annotation-compose"),
+  '共享案台在就近输入框保存批注，并保留打开批注编号的动作；不再把新批注输入转交右栏');
 ok(shellJs.includes('function openAnnotationComposer') && shellJs.includes('function maybeAutoOpenAnnotationComposer') && shellJs.includes('L.composerHandledReceipt'),
-  '选区确认后自动进入唯一一次就地批注编辑；取消或保存后同一选区不反复弹框');
-ok(shellJs.includes('function positionAnnotationComposer') && shellJs.includes('function selectionAnchorRect') && shellJs.includes("dataset.placement") && shellJs.includes("'above'") && shellJs.includes("'below'"),
-  '批注编辑器按选区几何就地定位，空间不足时翻到选区上方，始终夹在画布内');
-ok(shellJs.includes('selectionBar.hidden = !stale;') && shellJs.includes('selectionAnnotate.hidden = true;') && shellJs.includes('L.composer = null;'),
-  'M6f 正常选区直接就地写批注且底部选区条只在旧指认失效时出现，不再保留重复的写批注入口');
+  '选区确认后只自动打开一次贴边输入；同一回执不反复打开');
+ok(shellJs.includes('function positionAnnotationComposer') && shellJs.includes('function selectionAnchorRect') && shellJs.includes('annotationComposer'),
+  '成果壳按选区上下边缘定位本地批注编辑器，空间不足时改为贴在选区内可见位置');
+ok(shellJs.includes('selectionBar.hidden = !stale;') && shellJs.includes('selectionAnnotate.hidden = true;') && shellJs.includes("if (data.type === 'clear-selection')"),
+  '正常选区不再出现底部指认条，只在旧指认失效时出现；保存或取消后由宿主清理选区');
 ok(client.includes('annotation-create') && client.includes('createReviewNote(') && client.includes('annotation-open') && client.includes('selectReviewNote('),
   '共享案台客户端把创建/定位批注转交给默认收起的批注层');
 ok(client.includes('const [annotationDrawerOpen, setAnnotationDrawerOpen] = React.useState(false)'),

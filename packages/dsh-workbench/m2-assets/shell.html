@@ -15,7 +15,23 @@
       <div class="annotation-layer" id="annotationLayer">
         <div class="annotation-ranges" id="annotationRanges" aria-hidden="true"></div>
         <div class="annotation-callouts" id="annotationCallouts" aria-label="成果上的批注"></div>
+        <div class="annotation-flags" id="annotationFlags" role="group" aria-label="成果上的批注编号"></div>
       </div>
+      <section class="annotation-composer" id="annotationComposer" role="dialog" aria-label="就地写批注" hidden>
+        <header class="annotation-composer__head">
+          <span class="annotation-composer__eyebrow"><i aria-hidden="true"></i>批注 · <span id="annotationComposerLabel">当前选区</span></span>
+          <span class="annotation-composer__esc">Esc 收起</span>
+        </header>
+        <p class="annotation-composer__excerpt" id="annotationComposerExcerpt"></p>
+        <label class="annotation-composer__label" for="annotationComposerText">写下问题或修改意图，保存后进入右侧批注栏</label>
+        <textarea id="annotationComposerText" rows="3" maxlength="20000" placeholder="例如：把标题前半句改得更具体，直接说清本季度增长来自哪里。"></textarea>
+        <p class="annotation-composer__error" id="annotationComposerError" role="alert" hidden>先写一句具体的批注。</p>
+        <footer class="annotation-composer__actions">
+          <span class="annotation-composer__hint">⌘/Ctrl + Enter 保存</span>
+          <button class="btn btn--ghost" id="annotationComposerCancel" type="button">取消</button>
+          <button class="btn btn--accent" id="annotationComposerSave" type="button">保存批注</button>
+        </footer>
+      </section>
       <div class="loading-card" id="loadingCard" role="status">正在载入成果…</div>
       <div class="history-host" id="historyHost" hidden>
         <iframe class="history-frame" id="historyFrame" title="版本只读快照" sandbox="allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
@@ -58,22 +74,6 @@
     <div class="overlays" aria-hidden="true">
       <div class="hover-box" id="hoverBox" data-placement="above" hidden><span class="hover-label" id="hoverLabel"></span></div>
       <div id="selLayer"></div>
-    </div>
-
-    <div class="control-cluster" id="controlCluster">
-      <button class="version-trigger" id="versionTrigger" type="button" aria-haspopup="dialog" aria-controls="versionPopover" aria-expanded="false" aria-label="查看这份成果的版本" title="查看这份成果的版本">
-        <span class="version-trigger__dot" aria-hidden="true"></span>
-        <span id="versionTriggerLabel">版本</span>
-      </button>
-      <span class="control-cluster__sep" aria-hidden="true"></span>
-      <button class="dock-launcher" id="dockLauncher" type="button" aria-expanded="false" aria-controls="dock" aria-label="打开案台工具" title="打开案台工具">
-        <svg class="dock-launcher__icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-          <path d="M3 6.4V4.2A1.2 1.2 0 0 1 4.2 3h2.2M11.6 3h2.2A1.2 1.2 0 0 1 15 4.2v2.2M15 11.6v2.2a1.2 1.2 0 0 1-1.2 1.2h-2.2M6.4 15H4.2A1.2 1.2 0 0 1 3 13.8v-2.2"/>
-          <path d="M9 6.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2Z" fill="currentColor" stroke="none"/>
-        </svg>
-        <span id="launcherLabel">案台</span>
-        <span class="launcher-dot" id="launcherDot" data-state="live" aria-hidden="true"></span>
-      </button>
     </div>
 
     <!-- M6g：批注工具条固定在底部；总数/列表与「添加到对话」同处一条，不再占用右上控制簇。 -->
@@ -177,22 +177,6 @@
         <p id="selectionFootnote">为这条选区写批注，保存后会显示在成果上的对应位置；不会自动发送，也不会改动成果。</p>
       </div>
     </div>
-
-    <section class="annotation-composer" id="annotationComposer" role="dialog" aria-label="就地写批注" hidden>
-      <header class="annotation-composer__head">
-        <span class="annotation-composer__eyebrow"><i aria-hidden="true"></i>批注 · <span id="annotationComposerLabel">当前选区</span></span>
-        <span class="annotation-composer__esc">Esc 收起</span>
-      </header>
-      <p class="annotation-composer__excerpt" id="annotationComposerExcerpt"></p>
-      <label class="annotation-composer__label" for="annotationComposerText">写下问题或修改意图，保存后会显示在成果上</label>
-      <textarea id="annotationComposerText" rows="3" maxlength="20000" placeholder="例如：把标题前半句改得更具体，直接说清本季度增长来自哪里。"></textarea>
-      <p class="annotation-composer__error" id="annotationComposerError" role="alert" hidden>先写一句具体的批注。</p>
-      <footer class="annotation-composer__actions">
-        <span class="annotation-composer__hint">⌘/Ctrl + Enter 保存</span>
-        <button class="btn btn--ghost" id="annotationComposerCancel" type="button">取消</button>
-        <button class="btn btn--accent" id="annotationComposerSave" type="button">保存批注</button>
-      </footer>
-    </section>
 
     <div class="connection-error" id="connectionError" role="alert" hidden>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.1 14 12.7H2L8 2.1Z"/><path d="M8 6.2v3.2M8 11.1v.2"/></svg>

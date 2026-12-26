@@ -975,9 +975,12 @@ function ReviewWorkbenchView(props) {
   const artifactId = artifact && typeof artifact.id === 'string' ? artifact.id : '';
   const frameRef = React.useRef(null);
   const [loadCount, setLoadCount] = React.useState(0);
-  const activeRef = React.useRef({ sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, theme: hostTheme });
+  const activeRef = React.useRef({ sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, theme: hostTheme,
+    railAnchors: props.railAnchors, railLayout: props.railLayout });
   activeRef.current = { sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, theme: hostTheme, inputActions: props.inputActions,
-    onRailGeometry: props.onRailGeometry, onRevealAnchor: props.onRevealAnchor, onRailMode: props.onRailMode };
+    railAnchors: props.railAnchors, railLayout: props.railLayout,
+    onRailGeometry: props.onRailGeometry, onRevealAnchor: props.onRevealAnchor, onRailMode: props.onRailMode,
+    onComposerDone: props.onComposerDone };
   useReviewVersion();
 
   React.useEffect(() => {
@@ -1034,6 +1037,10 @@ function ReviewWorkbenchView(props) {
         if (typeof current.onRevealAnchor === 'function') current.onRevealAnchor(data.noteId, data.selector);
         return;
       }
+      if (data.type === 'composer-done') {
+        if (typeof current.onComposerDone === 'function') current.onComposerDone(data.outcome);
+        return;
+      }
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
@@ -1058,9 +1065,25 @@ function ReviewWorkbenchView(props) {
     if (current.writeback && typeof current.writeback === 'object') payload.writeback = current.writeback;
     payload.theme = current.theme || 'dark';
     payload.chatLineUnits = measureChatLineUnits();
+    payload.railAnchors = Array.isArray(current.railAnchors) ? current.railAnchors : [];
+    payload.railLayout = current.railLayout === 'stacked' ? 'stacked' : 'split';
     frame.contentWindow.postMessage(payload, origin);
     return true;
   }
+
+  React.useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || !frame.contentWindow || !reviewSrc) return;
+    let origin;
+    try { origin = new URL(reviewSrc).origin; } catch { return; }
+    try {
+      frame.contentWindow.postMessage({
+        channel: REVIEW_CHANNEL, type: 'rail-anchors', sessionId, artifactId,
+        anchors: Array.isArray(props.railAnchors) ? props.railAnchors : [],
+        layout: props.railLayout === 'stacked' ? 'stacked' : 'split',
+      }, origin);
+    } catch { /* ignore */ }
+  }, [props.railAnchors, props.railLayout, reviewSrc, sessionId, artifactId]);
 
   React.useEffect(() => {
     const frame = frameRef.current;
@@ -1904,6 +1927,13 @@ let lastInputAt = 0;
             }
             break;
           }
+          case "annotation-compose": {
+            const frame = uiRef.current.frame;
+            if (frame && data.anchor && typeof data.anchor.selector === "string") {
+              queueReviewCommand(reviewSessionId, frame.artifactId, { type: "open-composer", anchor: data.anchor });
+            }
+            break;
+          }
           case "annotation-open": {
             const frame = uiRef.current.frame;
             if (frame && typeof data.noteId === "string") selectReviewNote(reviewSessionId, frame.artifactId, data.noteId, "card");
@@ -2204,9 +2234,15 @@ let lastInputAt = 0;
             }, h(ReviewWorkbenchView, {
               key: "annotation:" + ui.frame.artifactId + ":" + ui.frame.revision,
               drawer: true, sessionId, inputActions: props.inputActions,
+              railAnchors: anchorGeometry,
+              railLayout: stacked ? "stacked" : "split",
               onRailGeometry: (cards) => setRailGeometry(cards),
               onRailMode: (mode) => setRailMode(mode),
               onRevealAnchor: (noteId, selector) => postToCanvasFrame({ type: "reveal-anchor", noteId, selector }),
+              onComposerDone: () => {
+                postToCanvasFrame({ type: "clear-selection" });
+                cancelSelection();
+              },
               m2: { artifact: displayedArtifact, artifactUrl: ui.frame.src, writeback: st && st.writeback ? st.writeback : null },
             })),
           ),

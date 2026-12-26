@@ -280,6 +280,9 @@ function createReviewApp(root, bridge) {
   // M6h：批注超过 4 条时，默认仍是「联动双窗」；用户可切到只留当前一条的「索引聚焦」。
   let railMode = 'linked';
   let railGeometryFrame = 0;
+  let railAnchors = new Map();
+  let railLayout = 'split';
+  let openMenuId = null;
 
   const getState = () => bridge.getState();
   const getFrame = () => byId('artifactFrame');
@@ -479,6 +482,7 @@ function createReviewApp(root, bridge) {
               </div>
             </div>
             <ol class="rail-index" id="railIndex" aria-label="批注索引" hidden></ol>
+            <div class="rail-composer" id="railComposer" role="group" aria-label="新批注输入" hidden></div>
             <div class="batch-bar" id="batchBar" data-state="draft" role="status" hidden></div>
             <ol class="rail-list" id="notesList" role="list" aria-label="批注列表"></ol>
             <p class="rail-footer">${drawerOnly
@@ -487,6 +491,7 @@ function createReviewApp(root, bridge) {
           </aside>
         </div>
       </section>
+      <div class="note-menu" id="noteMenu" role="menu" aria-label="批注操作" hidden></div>
       <div class="sr-only" id="liveRegion" aria-live="polite" aria-atomic="true"></div>
     </div>`;
 
@@ -574,26 +579,22 @@ function createReviewApp(root, bridge) {
 
   /* ── 原位批注气泡 ───────────────────────────────────── */
 
-  function renderComposer() {
-    const composer = byId('composer');
-    const s = getState();
-    if (!s.composer) {
-      composer.hidden = true;
-      composer.innerHTML = '';
-      return;
-    }
+  function composerBodyHtml(s) {
     const anchor = s.composer.anchor || { label: '元素' };
     const hasError = Boolean(s.composer.error);
     const error = hasError
       ? `<p class="inline-composer__error" id="composerError" role="alert">${escapeHtml(s.composer.error)}</p>`
       : '';
-    composer.hidden = false;
-    composer.innerHTML = `
+    const excerpt = anchor.excerpt
+      ? `<p class="inline-composer__excerpt">“${escapeHtml(String(anchor.excerpt).slice(0, 160))}”</p>`
+      : '';
+    return `
       <div class="inline-composer__head">
-        <span class="inline-composer__title"><i aria-hidden="true"></i>批注 · ${escapeHtml(anchor.label || '元素')}</span>
+        <span class="inline-composer__title"><i aria-hidden="true"></i>新批注 · ${escapeHtml(anchor.label || '元素')}</span>
         <span class="inline-composer__esc">Esc 取消</span>
       </div>
-      <label class="inline-composer__label" for="composerText">写下这个元素的问题，保存后加入右侧批注栏，待随本批发送</label>
+      ${excerpt}
+      <label class="inline-composer__label" for="composerText">写下你的批注，保存后进入批注栏，待随本批添加到对话</label>
       <textarea id="composerText" placeholder="${escapeHtml(PLACEHOLDER)}" aria-describedby="composerHint${hasError ? ' composerError' : ''}"${hasError ? ' aria-invalid="true"' : ''}>${escapeHtml(s.composer.text)}</textarea>
       ${error}
       <div class="inline-composer__chips" aria-label="常用说法">
@@ -602,13 +603,39 @@ function createReviewApp(root, bridge) {
       <div class="inline-composer__actions">
         <span class="inline-composer__shortcut" id="composerHint">⌘/Ctrl + Enter</span>
         <button type="button" class="btn btn--quiet" data-action="cancel-composer">取消</button>
-        <button type="button" class="btn btn--primary" data-action="add-note">标记并继续</button>
+        <button type="button" class="btn btn--primary" data-action="add-note">保存批注</button>
       </div>`;
+  }
+
+  function renderComposer() {
+    const composer = byId('composer');
+    const railComposer = byId('railComposer');
+    const s = getState();
+    if (!s.composer) {
+      composer.hidden = true;
+      composer.innerHTML = '';
+      if (railComposer) { railComposer.hidden = true; railComposer.innerHTML = ''; }
+      return;
+    }
+    const html = composerBodyHtml(s);
+    if (drawerOnly) {
+      composer.hidden = true;
+      composer.innerHTML = '';
+      if (railComposer) {
+        railComposer.hidden = false;
+        railComposer.innerHTML = html;
+      }
+      return;
+    }
+    if (railComposer) { railComposer.hidden = true; railComposer.innerHTML = ''; }
+    composer.hidden = false;
+    composer.innerHTML = html;
     win.requestAnimationFrame(positionComposer);
   }
 
   function positionComposer() {
     if (destroyed) return;
+    if (drawerOnly) return;
     const composer = byId('composer');
     const s = getState();
     if (!composer || composer.hidden || !s.composer) return;
@@ -659,8 +686,13 @@ function createReviewApp(root, bridge) {
   }
 
   function closeComposer({ focusTarget = false } = {}) {
+    const hadComposer = Boolean(getState().composer);
     const previous = getState().composer && getState().composer.anchor;
     bridge.update((draft) => { draft.composer = null; });
+    if (drawerOnly) {
+      if (hadComposer) bridge.composerDone('cancelled');
+      return;
+    }
     if (focusTarget && previous) revealTarget(previous.selector);
   }
 
@@ -704,6 +736,7 @@ function createReviewApp(root, bridge) {
       const pin = $(`.pin[data-note-id="${newId}"]`);
       if (pin) pin.focus({ preventScroll: true });
     });
+    if (drawerOnly) bridge.composerDone('saved');
     announce(`批注 ${newNumber} 已加入批注栏，待添加到对话`);
   }
 
@@ -729,20 +762,26 @@ function createReviewApp(root, bridge) {
   }
 
   function actionsHtml(note) {
-    const actions = [];
-    actions.push(`<button type="button" class="btn btn--link btn--small locate" data-action="locate" data-note-id="${note.id}" aria-label="定位批注 ${note.number}">定位</button>`);
+    const expanded = openMenuId === note.id;
+    return `<div class="note-card__actions">
+      <button type="button" class="note-menu__trigger" data-action="toggle-note-menu" data-note-id="${note.id}" data-focus-key="menu-${note.id}" aria-haspopup="menu" aria-expanded="${expanded}" aria-controls="noteMenu" aria-label="批注 ${note.number} 的更多操作" title="更多操作"><span aria-hidden="true">⋯</span></button>
+    </div>`;
+  }
+
+  function noteMenuItems(note) {
+    const id = note.id;
+    const items = [`<button type="button" class="note-menu__item" role="menuitem" data-action="locate" data-note-id="${id}">定位到成果</button>`];
     if (note.status === 'draft' || note.status === 'inserted') {
-      actions.push(`<label class="include-toggle"><input type="checkbox" data-action="toggle-include" data-note-id="${note.id}" ${note.include !== false ? 'checked' : ''} aria-label="将批注 ${note.number} 纳入本批">纳入本批</label>`);
-      actions.push(`<button type="button" class="btn btn--quiet btn--small" data-action="edit-note" data-note-id="${note.id}" aria-label="编辑批注 ${note.number}">编辑</button>`);
-      actions.push(`<button type="button" class="btn btn--danger btn--small" data-action="delete-note" data-note-id="${note.id}" aria-label="删除批注 ${note.number}">删除</button>`);
+      const included = note.include !== false;
+      items.push(`<button type="button" class="note-menu__item" role="menuitemcheckbox" aria-checked="${included}" data-action="toggle-include" data-note-id="${id}">${included ? '移出本批' : '纳入本批'}</button>`);
+      items.push(`<button type="button" class="note-menu__item" role="menuitem" data-action="edit-note" data-note-id="${id}">编辑</button>`);
+      items.push(`<button type="button" class="note-menu__item note-menu__item--danger" role="menuitem" data-action="delete-note" data-note-id="${id}">删除</button>`);
     } else if (note.status === 'waiting') {
-      actions.push('<span class="spacer"></span>');
-      actions.push(`<button type="button" class="btn btn--teal btn--small" data-action="resolve-note" data-note-id="${note.id}" aria-label="确认解决批注 ${note.number}">确认解决</button>`);
+      items.push(`<button type="button" class="note-menu__item" role="menuitem" data-action="resolve-note" data-note-id="${id}">确认解决</button>`);
     } else if (note.status === 'resolved') {
-      actions.push('<span class="spacer"></span>');
-      actions.push(`<button type="button" class="btn btn--quiet btn--small" data-action="reopen-note" data-note-id="${note.id}" aria-label="重新打开批注 ${note.number}">重新打开</button>`);
+      items.push(`<button type="button" class="note-menu__item" role="menuitem" data-action="reopen-note" data-note-id="${id}">重新打开</button>`);
     }
-    return `<div class="note-card__actions">${actions.join('')}</div>`;
+    return items.join('');
   }
 
   function replyHtml(note) {
@@ -837,6 +876,7 @@ function createReviewApp(root, bridge) {
     if (!notes.length) {
       list.innerHTML = '<li class="rail-empty" tabindex="-1"><span class="rail-empty__glyph" aria-hidden="true">＋</span><strong>这版还没有批注</strong><p>在左侧成果上点一个元素，写下第一条；再回本栏添加到对话。</p></li>';
       list.scrollTop = 0;
+      resetAnchorPlacement();
       return;
     }
     const focus = usesFocusMode();
@@ -860,6 +900,108 @@ function createReviewApp(root, bridge) {
       </li>`;
     }).join('');
     list.scrollTop = previousListScroll;
+    applyAnchorPlacement();
+  }
+
+  function resetAnchorPlacement() {
+    const list = byId('notesList');
+    if (!list) return;
+    for (const card of $$('.note-card', list)) {
+      card.style.order = '';
+      card.style.marginTop = '';
+    }
+  }
+
+  /**
+   * M6h：四条以内时把卡片头部的纵向中心对齐到成果上可见锚点。
+   * 只向下避让（保持从上到下的阅读顺序），不回推，避免卡片叠压；
+   * 窄屏堆叠、索引聚焦、超过四条或锚点均不可见时回落为普通列表。
+   */
+  function applyAnchorPlacement() {
+    const list = byId('notesList');
+    if (!list) return;
+    const cards = $$('.note-card', list);
+    if (!drawerOnly || railLayout === 'stacked' || usesFocusMode() || cards.length > 4 || !railAnchors.size) {
+      resetAnchorPlacement();
+      return;
+    }
+    const style = win.getComputedStyle(list);
+    const padTop = parseFloat(style.paddingTop) || 0;
+    const gap = parseFloat(style.rowGap) || parseFloat(style.gap) || 8;
+    const entries = cards.map((card) => ({
+      card,
+      y: railAnchors.has(card.dataset.noteId) ? railAnchors.get(card.dataset.noteId) : null,
+    }));
+    if (!entries.some((entry) => Number.isFinite(entry.y))) {
+      resetAnchorPlacement();
+      return;
+    }
+    for (const entry of entries) { entry.card.style.order = ''; entry.card.style.marginTop = ''; }
+    entries.sort((a, b) => {
+      const ay = Number.isFinite(a.y) ? a.y : Infinity;
+      const by = Number.isFinite(b.y) ? b.y : Infinity;
+      return ay - by;
+    });
+    entries.forEach((entry, position) => { entry.card.style.order = String(position); });
+    const listRect = list.getBoundingClientRect();
+    let previousBottom = padTop - gap;
+    for (const entry of entries) {
+      const { card, y } = entry;
+      const head = $('.note-card__head', card) || card;
+      const headHeight = head.getBoundingClientRect().height || 22;
+      const flowTop = previousBottom + gap;
+      const desiredTop = Number.isFinite(y)
+        ? Math.max(padTop, y - listRect.top + list.scrollTop - headHeight / 2)
+        : null;
+      const targetTop = desiredTop === null ? flowTop : Math.max(desiredTop, flowTop);
+      const height = card.offsetHeight;
+      card.style.marginTop = `${Math.max(0, Math.round(targetTop - flowTop))}px`;
+      previousBottom = targetTop + height;
+    }
+  }
+
+  function renderNoteMenu() {
+    const menu = byId('noteMenu');
+    if (!menu) return;
+    const note = openMenuId ? getNote(openMenuId) : null;
+    const trigger = openMenuId
+      ? $$('.note-menu__trigger').find((el) => el.dataset.noteId === openMenuId)
+      : null;
+    if (!note || !trigger) {
+      menu.hidden = true;
+      menu.innerHTML = '';
+      openMenuId = null;
+      return;
+    }
+    menu.innerHTML = noteMenuItems(note);
+    menu.hidden = false;
+    const triggerRect = trigger.getBoundingClientRect();
+    const width = menu.offsetWidth;
+    const height = menu.offsetHeight;
+    const left = Math.max(8, Math.min(triggerRect.right - width, win.innerWidth - width - 8));
+    let top = triggerRect.bottom + 6;
+    if (top + height > win.innerHeight - 8) top = Math.max(8, triggerRect.top - height - 6);
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+  }
+
+  function focusNoteMenu() {
+    const first = $('#noteMenu [role^="menuitem"]');
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function closeNoteMenu({ focusTrigger = false } = {}) {
+    const previous = openMenuId;
+    openMenuId = null;
+    for (const trigger of $$('.note-menu__trigger')) trigger.setAttribute('aria-expanded', 'false');
+    const menu = byId('noteMenu');
+    if (menu) { menu.hidden = true; menu.innerHTML = ''; }
+    if (focusTrigger && previous) {
+      win.requestAnimationFrame(() => {
+        const trigger = $$('.note-menu__trigger').find((el) => el.dataset.noteId === previous);
+        if (trigger) trigger.focus({ preventScroll: true });
+      });
+    }
   }
 
   function renderBatchBar() {
@@ -1015,6 +1157,7 @@ function createReviewApp(root, bridge) {
     renderPins();
     renderNotes(railScroll);
     renderComposer();
+    renderNoteMenu();
     renderBatchBar();
     renderUndo();
     restoreFocus(snapshot);
@@ -1028,11 +1171,10 @@ function createReviewApp(root, bridge) {
     const note = getNote(noteId);
     if (!note) return;
     bridge.update((draft) => { draft.selectedId = noteId; });
-    if (drawerOnly) bridge.revealAnchor(noteId, noteSelector(note));
     win.requestAnimationFrame(() => {
       focusNoteCard(noteId);
       scheduleRailGeometry();
-      announce(`已选中批注 ${note.number}，批注栏已定位到对应卡片`);
+      announce(`已选中批注 ${note.number}，可在批注栏查看或使用更多操作`);
     });
   }
 
@@ -1050,17 +1192,16 @@ function createReviewApp(root, bridge) {
     });
   }
 
-  // 批注栏索引或卡片被选中：必要时请宿主把左侧共享案台滚到对应锚点。
+  // 批注栏索引或卡片被选中：只选中卡片，不让成果跟着滚动；定位动作在次级菜单里显式触发。
   function selectFromRail(noteId) {
     const note = getNote(noteId);
     if (!note) return;
     if (getState().selectedId !== noteId) bridge.update((draft) => { draft.selectedId = noteId; });
     if (bridge.reportRailMode) bridge.reportRailMode(railMode);
-    bridge.revealAnchor(noteId, noteSelector(note));
     win.requestAnimationFrame(() => {
       focusNoteCard(noteId);
       scheduleRailGeometry();
-      announce(`已选中批注 ${note.number}，共享案台已定位到对应位置`);
+      announce(`已选中批注 ${note.number}，可在批注栏查看或使用更多操作`);
     });
   }
 
@@ -1201,11 +1342,32 @@ function createReviewApp(root, bridge) {
   function handleAction(action, element) {
     const noteId = element.dataset.noteId;
     switch (action) {
+      case 'toggle-note-menu': {
+        if (!noteId) break;
+        if (openMenuId === noteId) { closeNoteMenu({ focusTrigger: true }); break; }
+        openMenuId = noteId;
+        renderAll();
+        win.requestAnimationFrame(focusNoteMenu);
+        break;
+      }
       case 'cancel-composer': closeComposer({ focusTarget: true }); break;
       case 'add-note': addCurrentNote(); break;
       case 'select-note': if (noteId) selectPin(noteId); break;
       case 'focus-index': if (noteId) selectFromRail(noteId); break;
       case 'set-rail-mode': setRailMode(element.dataset.mode); break;
+      case 'toggle-include': {
+        if (!noteId) break;
+        const note = getNote(noteId);
+        if (!note || (note.status !== 'draft' && note.status !== 'inserted')) break;
+        const next = note.include === false;
+        bridge.update((draft) => {
+          const current = draft.notes.find((item) => item.id === noteId);
+          if (current) current.include = next;
+        });
+        closeNoteMenu();
+        announce(next ? `批注 ${note.number} 已纳入本批` : `批注 ${note.number} 已移出本批`);
+        break;
+      }
       case 'locate': if (noteId) locateNote(noteId); break;
       case 'edit-note': if (noteId) startEdit(noteId); break;
       case 'save-edit': saveEdit(); break;
@@ -1373,11 +1535,14 @@ function createReviewApp(root, bridge) {
 
   const onRootClick = (event) => {
     const actionElement = event.target.closest('[data-action]');
-    if (actionElement && actionElement.dataset.action !== 'toggle-include') {
+    if (actionElement) {
+      const action = actionElement.dataset.action;
+      if (action !== 'toggle-note-menu' && openMenuId) closeNoteMenu();
       event.preventDefault();
-      handleAction(actionElement.dataset.action, actionElement);
+      handleAction(action, actionElement);
       return;
     }
+    if (openMenuId) closeNoteMenu();
     const card = event.target.closest('.note-card');
     if (card && !event.target.closest('button, input, textarea, a, label, summary')) {
       event.preventDefault();
@@ -1393,8 +1558,12 @@ function createReviewApp(root, bridge) {
     }
   };
   root.addEventListener('click', onRootClick);
+  const onRailScroll = () => {
+    if (openMenuId) closeNoteMenu();
+    scheduleRailGeometry();
+  };
   const railListForScroll = byId('notesList');
-  if (railListForScroll) railListForScroll.addEventListener('scroll', scheduleRailGeometry, { passive: true });
+  if (railListForScroll) railListForScroll.addEventListener('scroll', onRailScroll, { passive: true });
 
   root.addEventListener('change', (event) => {
     const input = event.target.closest('[data-action="toggle-include"]');
@@ -1407,6 +1576,24 @@ function createReviewApp(root, bridge) {
   });
 
   root.addEventListener('keydown', (event) => {
+    if (openMenuId) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeNoteMenu({ focusTrigger: true });
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const items = $$('#noteMenu [role^="menuitem"]');
+        if (items.length) {
+          event.preventDefault();
+          const current = items.indexOf(doc.activeElement);
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          const next = current < 0 ? 0 : (current + step + items.length) % items.length;
+          items[next].focus({ preventScroll: true });
+        }
+        return;
+      }
+    }
     if (event.key === 'Escape') {
       const s = getState();
       if (s.composer) { event.preventDefault(); closeComposer({ focusTarget: true }); }
@@ -1449,9 +1636,15 @@ function createReviewApp(root, bridge) {
   let resizeFrame = 0;
   const onResize = () => {
     win.cancelAnimationFrame(resizeFrame);
-    resizeFrame = win.requestAnimationFrame(() => { positionOverlay(); scheduleRailGeometry(); });
+    resizeFrame = win.requestAnimationFrame(() => {
+      positionOverlay();
+      if (openMenuId) renderNoteMenu();
+      scheduleRailGeometry();
+    });
   };
   win.addEventListener('resize', onResize);
+  const onWindowBlur = () => { if (openMenuId) closeNoteMenu(); };
+  win.addEventListener('blur', onWindowBlur);
   let resizeObserver = null;
   try {
     resizeObserver = new win.ResizeObserver(onResize);
@@ -1469,6 +1662,24 @@ function createReviewApp(root, bridge) {
   renderAll();
 
   return {
+    /** 宿主同步成果正文中当前可见锚点的纵坐标，用于四条以内的纵向落位。 */
+    setRailAnchors(anchors, layout) {
+      railLayout = layout === 'stacked' ? 'stacked' : 'split';
+      railAnchors = new Map();
+      if (Array.isArray(anchors)) {
+        for (const anchor of anchors) {
+          const y = Number(anchor && anchor.y);
+          if (anchor && typeof anchor.id === 'string' && Number.isFinite(y)) railAnchors.set(anchor.id, y);
+        }
+      }
+      if (destroyed) return;
+      applyAnchorPlacement();
+      if (openMenuId) renderNoteMenu();
+      scheduleRailGeometry();
+    },
+    focusComposerInput() {
+      win.requestAnimationFrame(() => focusComposer());
+    },
     /** 宿主/M3 选中一条批注时调用；reveal 可为 'anchor' 或 'card'。 */
     selectNote(noteId, options) {
       const note = getNote(noteId);
@@ -1536,8 +1747,9 @@ function createReviewApp(root, bridge) {
       win.cancelAnimationFrame(resizeFrame);
       win.cancelAnimationFrame(hoverFrame);
       win.removeEventListener('resize', onResize);
+      win.removeEventListener('blur', onWindowBlur);
       root.removeEventListener('click', onRootClick);
-      if (railListForScroll) railListForScroll.removeEventListener('scroll', scheduleRailGeometry);
+      if (railListForScroll) railListForScroll.removeEventListener('scroll', onRailScroll);
       if (resizeObserver) resizeObserver.disconnect();
       frameElement.removeEventListener('load', onFrameLoad);
       cleanupChild();
@@ -2259,10 +2471,17 @@ function reconcileWritebackNotes(state, artifactRevision) {
       reportRailMode(mode) {
         postToParent({ type: 'rail-mode', sessionId, artifactId, mode: mode === 'focus' ? 'focus' : 'linked' });
       },
+      /** 右栏批注输入完成（保存或取消）后通知宿主清理成果壳选区。 */
+      composerDone(outcome) {
+        postToParent({ type: 'composer-done', sessionId, artifactId, outcome: outcome === 'saved' ? 'saved' : 'cancelled' });
+      },
     };
     try {
       app = createReviewApp(root, bridge);
       initialized = true;
+      if (app && typeof app.setRailAnchors === 'function') {
+        app.setRailAnchors(message.railAnchors, message.railLayout);
+      }
       // 首次 boot 的 applyTheme 发生在 app 挂载前；挂载后立即补写一次 shell[data-theme]，避免初始无批注时属性缺失。
       applyTheme(document.documentElement.getAttribute('data-review-theme'));
       window.__dshReviewShell = {
@@ -2287,6 +2506,32 @@ function reconcileWritebackNotes(state, artifactRevision) {
     if (message.type === 'init') { boot(message); return; }
     if (!initialized) return;
     if (message.type === 'theme') { applyTheme(message.theme); return; }
+    if (message.type === 'rail-anchors') {
+      if (app && typeof app.setRailAnchors === 'function') app.setRailAnchors(message.anchors, message.layout);
+      return;
+    }
+    if (message.type === 'open-composer' && message.artifactId === artifactId && message.sessionId === sessionId) {
+      if (!state) return;
+      const anchor = normalizeAnchor(message.anchor);
+      if (!anchor) return;
+      const previous = state.composer && typeof state.composer === 'object' ? state.composer : null;
+      const previousAnchor = previous && previous.anchor && typeof previous.anchor === 'object' ? previous.anchor : null;
+      const sameAnchor = Boolean(previousAnchor)
+        && previousAnchor.selector === anchor.selector
+        && previousAnchor.kind === anchor.kind
+        && previousAnchor.textStart === anchor.textStart
+        && previousAnchor.textEnd === anchor.textEnd;
+      state.composer = {
+        anchor,
+        text: sameAnchor && typeof previous.text === 'string' ? previous.text : '',
+        error: '',
+      };
+      state.selectedId = null;
+      notify();
+      scheduleStatePost(0);
+      if (app && typeof app.focusComposerInput === 'function') app.focusComposerInput();
+      return;
+    }
     if (message.type === 'chat-metrics') {
       chatLineUnits = Number.isFinite(Number(message.chatLineUnits))
         ? Math.max(16, Math.floor(Number(message.chatLineUnits))) : chatLineUnits;

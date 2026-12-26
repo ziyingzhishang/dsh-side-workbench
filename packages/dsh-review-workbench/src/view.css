@@ -514,7 +514,7 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible, textarea:focus-
 .inline-composer__title i { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
 .inline-composer__esc { color: #8196a8; font-size: 9px; font-family: var(--mono); }
 .inline-composer__label { display: block; margin-bottom: 5px; color: #95a9bb; font-size: 9.5px; }
-.inline-composer textarea, .note-edit textarea {
+.inline-composer textarea, .rail-composer textarea, .note-edit textarea {
   display: block;
   width: 100%;
   min-height: 67px;
@@ -527,9 +527,9 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible, textarea:focus-
   font-size: 11.5px;
   line-height: 1.62;
 }
-.inline-composer textarea { border-color: rgba(255, 161, 121, 0.37); }
-.inline-composer textarea::placeholder, .note-edit textarea::placeholder { color: #6f8495; }
-.inline-composer textarea:focus, .note-edit textarea:focus { outline: none; border-color: var(--clay); box-shadow: 0 0 0 2px rgba(255, 135, 87, 0.15); }
+.inline-composer textarea, .rail-composer textarea { border-color: rgba(255, 161, 121, 0.37); }
+.inline-composer textarea::placeholder, .rail-composer textarea::placeholder, .note-edit textarea::placeholder { color: #6f8495; }
+.inline-composer textarea:focus, .rail-composer textarea:focus, .note-edit textarea:focus { outline: none; border-color: var(--clay); box-shadow: 0 0 0 2px rgba(255, 135, 87, 0.15); }
 .note-edit textarea[aria-invalid="true"] { border-color: var(--red); box-shadow: 0 0 0 2px rgba(255, 146, 127, 0.12); }
 .inline-composer__chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; }
 .chip {
@@ -545,6 +545,116 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible, textarea:focus-
 .inline-composer__error { margin: 7px 0 0; color: #ffb3a2; font-size: 10px; }
 .inline-composer__actions { display: flex; justify-content: flex-end; align-items: center; gap: 7px; margin-top: 10px; }
 .inline-composer__shortcut { margin-right: auto; color: #74899b; font-family: var(--mono); font-size: 8px; letter-spacing: -0.02em; }
+.inline-composer__excerpt {
+  margin: 0 0 8px;
+  padding-left: 8px;
+  border-left: 2px solid rgba(154, 180, 201, 0.3);
+  color: #b9c7d5;
+  font-size: 10.5px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* M6h：右栏常驻的新批注输入框 */
+.rail-composer {
+  flex: 0 0 auto;
+  margin: 0 9px 8px;
+  padding: 11px 11px 10px;
+  border: 1px solid var(--m6h-line-strong);
+  border-radius: 10px;
+  background: var(--m6h-card);
+  color: var(--m6h-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+}
+.rail-composer .inline-composer__head { margin-bottom: 6px; }
+.rail-composer .inline-composer__title { color: var(--m6h-text); }
+.rail-composer .inline-composer__title i { background: var(--m6h-accent); }
+.rail-composer .inline-composer__esc { color: var(--m6h-muted); }
+.rail-composer .inline-composer__excerpt { border-left-color: var(--m6h-line-strong); color: var(--m6h-text-2); }
+.rail-composer .inline-composer__label { color: var(--m6h-muted); }
+.rail-composer textarea {
+  border-color: var(--m6h-line-strong);
+  background: var(--m6h-bg);
+  color: var(--m6h-text);
+  font-size: 12px;
+}
+.rail-composer textarea::placeholder { color: var(--m6h-faint); }
+.rail-composer textarea:focus { border-color: var(--m6h-accent); box-shadow: 0 0 0 2px var(--m6h-accent-weak); }
+.rail-composer .chip {
+  border-color: var(--m6h-line-strong);
+  background: var(--m6h-bg);
+  color: var(--m6h-muted);
+}
+.rail-composer .chip:hover { border-color: var(--m6h-accent); color: var(--m6h-text); }
+.rail-composer .inline-composer__error { color: var(--m6h-danger); }
+.rail-composer .inline-composer__shortcut { color: var(--m6h-faint); }
+.rail-composer .btn--quiet { border-color: var(--m6h-line-strong); background: transparent; color: var(--m6h-muted); }
+.rail-composer .btn--quiet:hover { background: var(--m6h-hover); color: var(--m6h-text); }
+.rail-composer .btn--primary { background: var(--m6h-accent); color: var(--m6h-accent-ink); }
+.rail-composer .btn--primary:hover { background: var(--m6h-accent-strong); }
+
+/* M6h：气泡内次级菜单（fixed 层避免被批注栏滚动容器裁切） */
+.note-card__actions { justify-content: flex-end; }
+.note-menu__trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #a7b9c8;
+  font-family: var(--ui);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.note-menu__trigger:hover { background: rgba(141, 193, 255, 0.08); color: #e9f1f8; }
+.note-menu__trigger[aria-expanded="true"] { background: rgba(141, 193, 255, 0.12); color: #e9f1f8; }
+.note-menu {
+  position: fixed;
+  z-index: 80;
+  min-width: 142px;
+  padding: 4px;
+  border: 1px solid rgba(154, 180, 201, 0.28);
+  border-radius: 8px;
+  background: #16222d;
+  color: #e6eef5;
+  box-shadow: 0 12px 30px rgba(8, 15, 21, 0.45), 0 2px 6px rgba(8, 15, 21, 0.25);
+}
+.note-menu[hidden] { display: none; }
+.note-menu__item {
+  display: block;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--ui);
+  font-size: 11.5px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.note-menu__item:hover, .note-menu__item:focus-visible { background: rgba(141, 193, 255, 0.12); outline: none; }
+.note-menu__item--danger { color: #ffb3a2; }
+.m5d-shell.drawer-only .note-menu__trigger { color: var(--m6h-muted); }
+.m5d-shell.drawer-only .note-menu__trigger:hover,
+.m5d-shell.drawer-only .note-menu__trigger[aria-expanded="true"] { background: var(--m6h-hover); color: var(--m6h-text); }
+.m5d-shell.drawer-only .note-menu {
+  border-color: var(--m6h-line-strong);
+  background: var(--m6h-card);
+  color: var(--m6h-text);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .28), 0 2px 6px rgba(0, 0, 0, .18);
+}
+.m5d-shell.drawer-only .note-menu__item:hover,
+.m5d-shell.drawer-only .note-menu__item:focus-visible { background: var(--m6h-hover); }
+.m5d-shell.drawer-only .note-menu__item--danger { color: var(--m6h-danger); }
 .btn {
   border: 1px solid transparent;
   border-radius: 6px;
