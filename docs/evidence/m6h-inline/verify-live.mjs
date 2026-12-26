@@ -655,7 +655,7 @@ function tailPointsToAnchor(ui, anchor) {
   const tail = ui.composerChrome && ui.composerChrome.tail;
   if (!comp || !tail || tail.content === 'none' || !tail.width || !tail.height) return false;
   if (ui.composerPlacement !== 'below' && ui.composerPlacement !== 'above') return false;
-  const inset = 16;
+  const inset = 28;
   const target = Math.max(comp.x + inset, Math.min(anchor.x + anchor.w / 2, comp.x + comp.w - inset));
   const tailCenter = comp.x + tail.left + tail.width / 2;
   const vertical = ui.composerPlacement === 'below'
@@ -1250,6 +1250,39 @@ async function main() {
     await clickShellControl(cdp, '.mode-btn[data-mode="annotate"]');
     await sleep(260);
     const enteredShell = await m6hShellUi(cdp);
+
+    // 宿主右栏全屏：成果宽度远大于编辑窗时，独占一行的元素应让编辑窗整体居中，尾巴不能贴到圆角。
+    await clickHost(cdp, 'button[aria-label="全屏"]');
+    const wideHost = await waitHost(cdp, 'host right panel enters fullscreen', (h) => h.rightPanelFullscreen === true && h.artifact && h.artifact.w >= 900, 8000);
+    const wideShell = await waitFor(async () => { const u = await m6hShellUi(cdp); return u.artifactRect.w >= 900 ? u : null; }, 8000, 180, 'shell adapts to fullscreen host panel');
+    await sleep(260);
+    const wideMetric = JSON.parse(await evalIn(cdp, env.shellOrigin, ARTIFACT_NAME, `(() => { const el = document.querySelector('#metric'); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return JSON.stringify({ rect: { x: r.left, y: r.top, w: r.width, h: r.height } }); })()`));
+    const wideFrameAt = JSON.parse(await m3Eval(cdp, `(() => { const r = document.getElementById('artifact').getBoundingClientRect(); return JSON.stringify({ x: r.left, y: r.top }); })()`));
+    await clickAt(env.shellCdp, wideFrameAt.x + wideMetric.rect.x + 12, wideFrameAt.y + wideMetric.rect.y + wideMetric.rect.h - 12);
+    const wideDraft = await waitInline(cdp, 'full-row element opens inline composer at wide width', (u) => Boolean(u.composer && u.composer.hidden === false && u.selection && u.selection.status === 'selected' && u.selBoxes.length === 1 && u.selBoxes[0].kind === 'element' && u.selBoxes[0].rect.w >= 600), 10000);
+    const wideAnchor = wideDraft.selBoxes.find((b) => b.kind === 'element').rect;
+    const wideComposer = wideDraft.composer.rect;
+    const wideTail = wideDraft.composerChrome.tail;
+    const wideAnchorCenter = wideAnchor.x + wideAnchor.w / 2;
+    const wideComposerCenter = wideComposer.x + wideComposer.w / 2;
+    const wideTailCenter = wideComposer.x + wideTail.left + wideTail.width / 2;
+    check('M6H-P6', '宽屏独占一行的元素：编辑窗整体居中到选区中心，尾巴中心指向选区中心并避开圆角安全区',
+      wideDraft.composerPlacement === 'below' && wideAnchor.w >= 600 && wideComposer.w === 360
+        && wideComposer.x > wideAnchor.x + 60
+        && nearPx(wideComposerCenter, wideAnchorCenter, 2)
+        && nearPx(wideTailCenter, wideAnchorCenter, 2)
+        && wideTailCenter - wideComposer.x >= 28
+        && wideComposer.x + wideComposer.w - wideTailCenter >= 28
+        && wideTail.borderTopWidth > 0 && wideTail.borderBottomWidth === 0,
+      { host: { fullscreen: wideHost.rightPanelFullscreen, stageW: wideHost.stage.w, artifactW: wideHost.artifact.w }, shellArtifactW: wideShell.artifactRect.w, anchor: wideAnchor, anchorCenter: wideAnchorCenter, composer: wideComposer, composerCenter: wideComposerCenter, tail: wideTail, tailCenter: wideTailCenter, leftInset: wideTailCenter - wideComposer.x, rightInset: wideComposer.x + wideComposer.w - wideTailCenter });
+    await screenshot(cdp, '02c-composer-full-row-centered-1440.png');
+    await clickM3(cdp, '#annotationComposerCancel');
+    await waitShellIdle(cdp, 'cancel clears wide full-row selection');
+    await clickHost(cdp, 'button[aria-label="退出全屏"]');
+    await waitHost(cdp, 'host right panel leaves fullscreen', (h) => h.rightPanelFullscreen === false && h.artifact && h.artifact.w < 600, 8000);
+    await waitFor(async () => { const u = await m6hShellUi(cdp); return u.artifactRect.w < 600; }, 6000, 160, 'shell returns to regular split width');
+    await sleep(260);
+
     const geom1 = await dragPhrase(env.shellCdp, PHRASE1);
     const auto1 = await waitM3(cdp, 'drag opens in-place composer', (u) => Boolean(u.selection && u.selection.status === 'selected' && u.composer && u.composer.hidden === false && u.composer.excerpt.includes(PHRASE1)), 15000);
     await typeComposer(cdp, NOTE1);

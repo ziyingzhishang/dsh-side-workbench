@@ -387,9 +387,19 @@
     }
     annotationComposer.dataset.placement = placement;
     if (anchor) {
-      // 气泡尾巴的水平中心跟随选区中心；限制在圆角范围内，避免切到边缘。
-      var tailInset = 16;
-      var tailCenter = Math.max(left + tailInset, Math.min(anchor.x + anchor.width / 2, left + width - tailInset));
+      // 气泡尾巴的水平中心跟随选区中心。14px 圆角 + 12px 旋转尾巴的半对角线还需要留白；
+      // 左对齐时若尾巴会被挤到圆角安全区外（常见于宽屏独占一行的元素），让编辑窗整体居中到选区中心。
+      var tailInset = 28;
+      var anchorCenter = anchor.x + anchor.width / 2;
+      var tailCenter = Math.max(left + tailInset, Math.min(anchorCenter, left + width - tailInset));
+      if (Math.abs(tailCenter - anchorCenter) > 0.5) {
+        var centeredLeft = Math.max(margin, Math.min(anchorCenter - width / 2, vw - width - margin));
+        var centeredTail = Math.max(centeredLeft + tailInset, Math.min(anchorCenter, centeredLeft + width - tailInset));
+        if (Math.abs(centeredTail - anchorCenter) < Math.abs(tailCenter - anchorCenter)) {
+          left = centeredLeft;
+          tailCenter = centeredTail;
+        }
+      }
       annotationComposer.style.setProperty('--composer-tail-x', Math.round(tailCenter - left - 6) + 'px');
     }
     annotationComposer.style.left = Math.round(left) + 'px';

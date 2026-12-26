@@ -2,12 +2,12 @@
 
 验收日期：2026-12-26
 
-前置提交：`1dfefa3`（内联 composer 与编号旗标）。本轮 WI-399 在此基础上修正编辑窗式样。
+前置提交：`1dfefa3`（内联 composer 与编号旗标）；`3e7991f`（WI-399 编辑窗式样）。本轮 WI-400 修正宽元素居中与圆角避让。
 
 ## 结论
 
-- 隔离真机：**27/27 通过**（`out/evidence.json`，`ok: true`）；同一套件连续两次通过。
-- 离线门禁：`verify-m6d.mjs` **56 项通过**；`verify-m6h.mjs` **410 项通过**。
+- 隔离真机：**28/28 通过**（`out/evidence.json`，`ok: true`）；同一套件连续两次通过。
+- 离线门禁：`verify-m6d.mjs` **56 项通过**；`verify-m6h.mjs` **413 项通过**。
 - 全仓回归：`npm test` 退出码 0；评审包 26 pass / 0 fail。
 - 验证环境：独立 DSH origin + Chrome/CDP 隔离环境 + 隔离工作区，不影响当前会话；入口 HTML / CSS / JS 字节与权限保持原样，未写回成果。
 
@@ -27,6 +27,16 @@
 - 编辑窗宽度 420px → 360px；顶部标题改为单行收缩，超长时省略号并保留 `title` 全文。为给标题让位，移除了顶部冗余的「Esc 收起」视觉提示；Esc 仍可收起，取消按钮的 `title` 保留键盘提示。
 - 下方放置的尾巴使用顶部 `::before`、上方放置使用底部 `::before`，均为 12px 旋转菱形并继承编辑窗边框；位置由 `--composer-tail-x` 钳制到编辑窗内，水平中心跟随选区中心；overlay / 无尾巴场景不显示。
 
+## 本轮 WI-400 宽元素居中与圆角避让
+
+问题：编辑窗此前按元素左缘对齐。在宿主右栏全屏或成果较宽时，独占一行的元素中心会超出编辑窗右侧安全区，尾巴只能被夹到接近圆角的位置。
+
+修正：
+
+- 尾巴水平安全内缩由 16px 提升到 **28px**（14px 圆角 + 12px 旋转尾巴半对角线约 8.5px + 留白），避免尾巴切到圆角半径。
+- 先按元素左缘左对齐计算尾巴位置；如果尾巴被迫偏离选区中心，则尝试将编辑窗整体居中到选区中心（仍限制在视口边距内），只有居中后尾巴更接近选区中心时才采用。普通窄元素保持原有左对齐贴边。
+- 新增 `M6H-P6`，用宿主右栏「全屏」的真实场景验证：成果栏 1187px、独占一行元素 760px 时，编辑窗 360px 整体居中（`x=414`、中心 `594`，选区中心 `593.5`），尾巴中心 `594`，左右安全区各 `180px`。
+
 ## 既有内联贴合与旗标专项
 
 | 检查 | 断言 | 实测 |
@@ -37,7 +47,7 @@
 
 ## 其余回归覆盖
 
-`M6H-1`、`M6H-2`、`M6H-3`、`M6H-4`、`M6H-5`、`M6H-6`、`M6H-7`、`M6H-8`、`M6H-9`、`M6H-10`、`M6H-11`、`M6H-12`、`M6H-13`、`M6H-14`、`M6H-15`、`M6H-16`、`M6H-17`、`M6H-18`、`M6H-19` 全部通过，包括联动双窗、>4 条索引、10 条压力、入框/更新/冻结、主题与窄屏门禁。原 19 项 live 断言之外，新增 3 项 I 专项与 5 项 P 专项，共 27 项。
+`M6H-1`、`M6H-2`、`M6H-3`、`M6H-4`、`M6H-5`、`M6H-6`、`M6H-7`、`M6H-8`、`M6H-9`、`M6H-10`、`M6H-11`、`M6H-12`、`M6H-13`、`M6H-14`、`M6H-15`、`M6H-16`、`M6H-17`、`M6H-18`、`M6H-19` 全部通过，包括联动双窗、>4 条索引、10 条压力、入框/更新/冻结、主题与窄屏门禁。原 19 项 live 断言之外，新增 3 项 I 专项、5 项 P 专项与 1 项宽屏 P6，共 28 项。
 
 ## 复现
 
@@ -54,9 +64,10 @@ node packages/dsh-workbench/verify-m6h.mjs
 - [live-repeat.log](./live-repeat.log)：同套件复跑日志（稳定性验证）
 - [offline-m6d.log](./offline-m6d.log)、[offline-m6h.log](./offline-m6h.log)：离线门禁日志
 - [npm-test.log](./npm-test.log)：全仓 `npm test` 通过日志
-- [out/evidence.json](./out/evidence.json)：结构化证据（27 项断言与明细）
+- [out/evidence.json](./out/evidence.json)：结构化证据（28 项断言与明细）
 - [out/02a-composer-bubble-1440.png](./out/02a-composer-bubble-1440.png)：下方放置、顶部尾巴向上指向按钮
 - [out/02b-composer-bubble-above-1440.png](./out/02b-composer-bubble-above-1440.png)：上方放置、底部尾巴向下指向文字选区，长标签完整单行
+- [out/02c-composer-full-row-centered-1440.png](./out/02c-composer-full-row-centered-1440.png)：宿主右栏全屏、独占一行元素的编辑窗整体居中，尾巴离开圆角
 - [out/02-two-notes-rail-connectors-1440.png](./out/02-two-notes-rail-connectors-1440.png)：文字旗标 `1` 与元素旗标 `2` 实景
 - [out/04-index-focus-selected-connector-1440.png](./out/04-index-focus-selected-connector-1440.png)：索引聚焦与选中态联动
 

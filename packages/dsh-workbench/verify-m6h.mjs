@@ -438,10 +438,13 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '编辑窗收窄到 360px，正文独立滚动，标题单行显示，气泡尾巴随 --composer-tail-x 定位');
   hasNot(shellCss, ['width: min(420px, calc(100% - 20px))'], '编辑窗不再使用旧的 420px 宽度');
   has(shellJs, [
-    'var tailInset = 16;',
-    'var tailCenter = Math.max(left + tailInset, Math.min(anchor.x + anchor.width / 2, left + width - tailInset));',
+    'var tailInset = 28;',
+    'var anchorCenter = anchor.x + anchor.width / 2;',
+    'var tailCenter = Math.max(left + tailInset, Math.min(anchorCenter, left + width - tailInset));',
+    'if (Math.abs(tailCenter - anchorCenter) > 0.5) {',
+    'var centeredLeft = Math.max(margin, Math.min(anchorCenter - width / 2, vw - width - margin));',
     "annotationComposer.style.setProperty('--composer-tail-x', Math.round(tailCenter - left - 6) + 'px');",
-  ], '气泡尾巴水平中心跟随选区中心，并限制在编辑窗圆角范围内');
+  ], '气泡尾巴水平中心跟随选区中心，并避开 14px 圆角安全区；左对齐尾巴会被挤到圆角外时整窗居中到选区中心');
 
   const railComposer = between(view, 'function composerBodyHtml(s) {', 'function positionComposer() {', 'rail composer');
   has(railComposer, [
