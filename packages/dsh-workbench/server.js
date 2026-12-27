@@ -14,7 +14,7 @@
  * 这是探针 2 的最小服务，不是 M2 的稳定 origin：
  *   - 每次插件加载都用随机端口和一次性 token；
  *   - 只服务探针的六个固定文件，不读用户工作区；
- *   - 真正的工作台服务应接入 @local/html-live-preview 的挂载与文件能力。
+ *   - 真正的工作台服务接入共享案台自身的只读文件能力（html-live-preview 已下线）。
  * ========================================================================== */
 
 import { createServer } from 'node:http';
@@ -27,8 +27,8 @@ const DIR = join(dirname(fileURLToPath(import.meta.url)), 'probe2');
 const LOOPBACK = '127.0.0.1';
 
 /**
- * 允许 DSH 桌面端把外框放进右侧栏页面标签。与 @local/html-live-preview 的
- * M0 断言保持一致；不要把 '*' 加进来。
+ * 允许 DSH 桌面端把外框放进右侧栏页面标签。保持同源只读服务的 M0 断言；
+ * 不要把 '*' 加进来。
  */
 const FRAME_ANCESTORS =
   "frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell";

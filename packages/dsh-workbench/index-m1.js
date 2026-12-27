@@ -21,7 +21,7 @@ import { Probe2Server } from './server.js';
 import { WorkbenchManager, HOST_CODES } from './lib/workbench-manager.js';
 import { M1Server } from './lib/m1-server.js';
 import { defineTool, textContent } from './lib/define-tool.js';
-import { ERROR_CODES, buildSystemPromptText } from '../workbench-core/index.js';
+import { ERROR_CODES, buildSystemPromptText } from './vendor/workbench-core/index.js';
 
 export const name = 'dsh-workbench';
 export const inject = ['tools', 'connection', 'systemPrompt'];

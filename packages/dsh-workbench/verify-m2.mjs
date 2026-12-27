@@ -306,33 +306,48 @@ try {
     'M3 外壳的独立 JS/CSS 资源可由同源壳目录加载');
   ok(res.body.includes('data-m2-shell="m3"') && res.body.includes('./m3-shell.js') && res.body.includes('./m3-shell.css') && !/<script(?![^>]*\bsrc=)[^>]*>/i.test(res.body) && !/<style[\s>]/i.test(res.body),
     'M3 壳页面只挂外部脚本/样式，不含内联代码');
-  ok(shellJsRes.body.includes('dsh-workbench-m2') && shellJsRes.body.includes("frame.src = '../' + safePath") && shellJsRes.body.includes('window.__dshM3'), 'M3 壳使用 m2 频道、同 origin 相对入口并导出新探针');
+  ok(shellJsRes.body.includes('dsh-workbench-m2') && shellJsRes.body.includes('window.__dshM3') && shellJsRes.body.includes('dsh-workbench-m2-bridge') && shellJsRes.body.includes('contentUrl'), 'M3 壳使用 m2 频道、导出探针并消费跨源 contentUrl 桥');
+  ok(res.body.includes('sandbox="allow-scripts allow-same-origin"'), '壳页对产物 iframe 声明受限沙箱');
   eq(res.headers['cache-control'], 'no-store', '服务响应 no-store');
 
-  const origin = `http://${pa.artifactId}.localhost:${port}`;
+  // —— 三域隔离（R1-1）：壳 host、产物 host、host 控制平面彼此分离 ——
   const cap = new URL(url).pathname.split('/')[1];
-  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html` });
-  ok(res.status === 200 && res.body.includes('A v1') && res.headers['content-security-policy'].includes("frame-ancestors"), 'artifact 入口 200 且带 frame-ancestors CSP（同源壳可嵌）');
-  ok(res.headers['content-security-policy'].includes("frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell"), 'artifact CSP 允许整条桌面祖先链（壳 → DSH 桌面），与外壳白名单一致');
-  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/style.css` });
+  const shellOriginHost = hostOf(url);                      // <id>.localhost:<port>
+  const artOriginHost = `a-${pa.artifactId}.localhost:${port}`; // a-<id>.localhost:<port>
+  ok(typeof hs.contentUrl === 'string' && hs.contentUrl.startsWith(`http://a-${pa.artifactId}.localhost:${port}/${cap}/`),
+    'contentUrl 指向独立产物 origin（a-<id>.localhost）');
+  ok(!hs.contentUrl.startsWith(`http://${pa.artifactId}.localhost`), 'contentUrl 与壳 origin 不同域（跨源）');
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/index.html` });
+  ok(res.status === 200 && res.body.includes('A v1') && res.headers['content-security-policy'].includes('frame-ancestors'), 'artifact 入口在产物 origin 200 且带 frame-ancestors CSP');
+  ok(res.headers['content-security-policy'].includes(`frame-ancestors http://${pa.artifactId}.localhost:${port}`), 'artifact CSP 显式允许壳 origin 作为祖先（跨源壳可嵌）');
+  ok(res.body.includes(`/${cap}/__wb_bridge__/wb-bridge.js`) && res.body.includes('data-parent-origin'), '产物 HTML 注入跨源桥并携带壳 origin');
+  res = await request(port, { hostHeader: shellOriginHost, path: `/${cap}/index.html` });
+  eq(res.status, 404, '壳 host 拒绝产物入口（跨源边界）');
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/__wb_shell__/shell.html` });
+  eq(res.status, 404, '产物 host 拒绝壳资产（跨源边界）');
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/__wb_bridge__/wb-bridge.js` });
+  ok(res.status === 200 && res.headers['content-type'].includes('javascript'), '受限桥仅在产物 host 200');
+  res = await request(port, { hostHeader: shellOriginHost, path: `/${cap}/__wb_bridge__/wb-bridge.js` });
+  eq(res.status, 404, '壳 host 拒绝桥（桥只给产物）');
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/style.css` });
   ok(res.status === 200 && res.body.includes('#654321') && res.headers['content-type'].startsWith('text/css'), '相对 CSS 子资源 200 且 MIME 正确');
-  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/sub/app.js` });
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/sub/app.js` });
   ok(res.status === 200 && res.body.includes('__a=2'), '子目录 JS 子资源 200（已更新内容）');
-  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/` });
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/` });
   ok(res.status === 200 && res.body.includes('A v1'), '/cap/ 默认服务登记入口（不猜测 index.html）');
-  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/sub/` });
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/sub/` });
   ok(res.status === 200 && res.body.includes('Sub index'), '/cap/sub/ 映射 sub/index.html');
-  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html`, method: 'HEAD' });
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/index.html`, method: 'HEAD' });
   ok(res.status === 200 && res.body === '' && Number(res.headers['content-length']) > 0, 'HEAD 无正文但有 content-length');
   for (const method of ['POST', 'PUT', 'DELETE', 'PATCH']) {
-    res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html`, method });
+    res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/index.html`, method });
     eq(res.status, 405, `${method} 被只读服务拒绝 405`);
   }
   res = await request(port, { hostHeader: `127.0.0.1:${port}`, path: '/health' });
   ok(res.status === 200 && JSON.parse(res.body).ok === true, 'health 不依赖成果且不泄露数据');
-  res = await request(port, { hostHeader: hostOf(url), path: '/health' });
+  res = await request(port, { hostHeader: shellOriginHost, path: '/health' });
   eq(res.status, 421, '成果子域不提供 health（Host 校验严格）');
-  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html?x=1` });
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/index.html?x=1` });
   eq(res.status, 200, '查询串不参与授权（cap 只在路径）');
   res = await request(port, { hostHeader: `127.0.0.1:${port}`, path: `/${cap}/index.html` });
   eq(res.status, 421, '错误 Host（loopback 裸主机）被拒 421');
@@ -340,14 +355,16 @@ try {
   eq(res.status, 421, '未知成果 Host 被拒 421');
   res = await request(port, { hostHeader: `wb-deadbeef.localhost:${port}`, path: `/${cap}/index.html` });
   eq(res.status, 421, '合法格式但不同成果 Host 不匹配被拒 421');
+  res = await request(port, { hostHeader: `a-wb-deadbeef.localhost:${port}`, path: `/${cap}/index.html` });
+  eq(res.status, 421, '不同成果的产物 Host 不匹配被拒 421');
   res = await request(port, { hostHeader: `evil.example:${port}`, path: `/${cap}/index.html` });
   eq(res.status, 421, '外部 Host 被拒 421');
-  res = await request(port, { hostHeader: hostOf(url), path: `/deadbeef/${'0'.repeat(48)}/index.html` });
+  res = await request(port, { hostHeader: artOriginHost, path: `/deadbeef/${'0'.repeat(48)}/index.html` });
   eq(res.status, 404, '未知 cap 被拒 404');
-  res = await request(port, { hostHeader: hostOf(url), path: `/0${'a'.repeat(48)}/` });
+  res = await request(port, { hostHeader: artOriginHost, path: `/0${'a'.repeat(48)}/` });
   eq(res.status, 404, '格式正确但未知 cap 仍 404（无 oracle）');
-  // 路径攻击
-  const deny = async (p, label) => { const r = await request(port, { hostHeader: hostOf(url), path: p }); ok(r.status === 403 || r.status === 404, label + '（被拒绝）', `status=${r.status} path=${p}`); };
+  // 路径攻击（产物 host）
+  const deny = async (p, label) => { const r = await request(port, { hostHeader: artOriginHost, path: p }); ok(r.status === 403 || r.status === 404, label + '（被拒绝）', `status=${r.status} path=${p}`); };
   await deny(`/${cap}/../outside.html`, '字面 .. 穿越');
   await deny(`/${cap}/%2e%2e/outside.html`, '编码 .. 穿越');
   await deny(`/${cap}/sub%2f..%2f..%2foutside.html`, '编码斜杠穿越');
@@ -356,29 +373,30 @@ try {
   await deny(`/${cap}/.secret.html`, '点文件');
   await deny(`/${cap}/%00.html`, 'NUL');
   await deny(`/${cap}/..%5coutside.html`, '反斜杠');
-  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/__wb_shell__/shell.html` });
+  res = await request(port, { hostHeader: shellOriginHost, path: `/${cap}/__wb_shell__/shell.html` });
   eq(res.status, 200, '壳路径通过 capability 可达');
-  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/__wb_shell__/other.html` });
+  res = await request(port, { hostHeader: shellOriginHost, path: `/${cap}/__wb_shell__/other.html` });
   eq(res.status, 404, '壳目录只允许 shell.html');
 
-  // 切成果/撤销
+  // 切成果/撤销（产物 host）
   const pb = await m.present({ sessionId: 'http-a', cwd: rootDir, path: 'b/index.html', title: 'HTTP B' });
   let hb = m.state('http-a'); const urlB = hb.artifactUrl; const capB = new URL(urlB).pathname.split('/')[1];
-  res = await request(port, { hostHeader: hostOf(url), path: `/${cap}/index.html` });
+  const artOriginB = `a-${pb.artifactId}.localhost:${port}`;
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap}/index.html` });
   eq(res.status, 404, '切换成果后旧 cap 的 URL 立即失效');
-  res = await request(port, { hostHeader: hostOf(urlB), path: `/${capB}/index.html` });
+  res = await request(port, { hostHeader: artOriginB, path: `/${capB}/index.html` });
   ok(res.status === 200 && res.body.includes('B v2'), '新成果自己的 Host+cap 可访问');
-  res = await request(port, { hostHeader: hostOf(urlB), path: `/${capB}/style.css` });
+  res = await request(port, { hostHeader: artOriginB, path: `/${capB}/style.css` });
   eq(res.status, 404, '新成果不会读到旧成果 root 的资源');
   await m.activate('http-a', pa.artifactId);
   hb = m.state('http-a'); const url3 = hb.artifactUrl; const cap3 = new URL(url3).pathname.split('/')[1];
-  res = await request(port, { hostHeader: hostOf(urlB), path: `/${capB}/index.html` });
+  res = await request(port, { hostHeader: artOriginB, path: `/${capB}/index.html` });
   eq(res.status, 404, 'activate 切回旧成果后第二份的 cap 也撤销');
-  res = await request(port, { hostHeader: hostOf(url3), path: `/${cap3}/index.html` });
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap3}/index.html` });
   eq(res.status, 200, 'activate 给旧成果签发新 cap 并可访问');
   // 当前成果被移除
   await m.remove('http-a', pa.artifactId);
-  res = await request(port, { hostHeader: hostOf(url3), path: `/${cap3}/index.html` });
+  res = await request(port, { hostHeader: artOriginHost, path: `/${cap3}/index.html` });
   eq(res.status, 404, '移除当前成果后其 cap 立即失效');
 
   // 重启后旧 URL cap 不作为持久授权

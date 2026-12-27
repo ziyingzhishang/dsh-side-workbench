@@ -5,6 +5,10 @@
   "license": "MIT",
   "description": "共享案台批注的只读资源包：同源评审壳、动态定位与批注视图；客户端入口和状态已归 dsh-workbench",
   "type": "module",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.4.0-rc.1 <0.5.0"
+  },
   "exports": {
     ".": "./index.js"
   },

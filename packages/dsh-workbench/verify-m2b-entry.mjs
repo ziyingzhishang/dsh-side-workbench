@@ -7,7 +7,7 @@ import net from 'node:net';
 import vm from 'node:vm';
 import * as plugin from './index.js';
 import { M2Manager, M2_HOST_CODES } from './lib/m2-manager.js';
-import { WorkbenchError } from '../workbench-core/index.js';
+import { WorkbenchError } from './vendor/workbench-core/index.js';
 
 let passed = 0;
 const ok = (cond, label, detail) => {
@@ -293,7 +293,7 @@ try {
     '除已定位的批次追加桥接外，入口/阅看/引用不引入发送动作，仍绝不自动发送');
   ok(clientSource.includes('actions.captureInsertion()') && clientSource.includes('actions.insertText(message')
     && !clientSource.includes('handleReviewSubmitRequest('), '评审批次统一经 insertText 追加，旧提交桥已移除');
-  ok(clientSource.includes('sidebar.right.tab.document.action') && clientSource.includes('@local/html-live-preview/html'), '客户端向两个 HTML 文档渲染器的 keyed 动作槽注册入口');
+  ok(clientSource.includes('sidebar.right.tab.document.action') && clientSource.includes('@deepseek-ai/dsh-client-ui-sidebar-documentpreview/html'), '客户端向内置 HTML 文档渲染器的 keyed 动作槽注册入口（html-live-preview 已下线）');
   ok(clientSource.includes('data-m2-entry-action') && clientSource.includes('role: "alert"'), '入口失败有可见的 alert 界面标记');
   ok(clientSource.includes('replaceTab: true'), '入口替换当前预览标签，而非另开一套简化预览');
 

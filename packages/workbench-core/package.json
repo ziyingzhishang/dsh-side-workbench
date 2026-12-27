@@ -5,11 +5,16 @@
   "license": "MIT",
   "description": "共享案台 M1 纯状态核心：单会话 store / 回执 / 修订 / 引用清洗 / 动态提示（无 DSH/DOM/fs 依赖）",
   "type": "module",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.4.0-rc.1 <0.5.0"
+  },
   "exports": {
     ".": "./index.js"
   },
   "files": [
     "index.js",
+    "m2.js",
     "errors.js",
     "receipt.js",
     "revision.js",

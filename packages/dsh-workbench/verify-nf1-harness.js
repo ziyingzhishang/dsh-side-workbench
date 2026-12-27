@@ -1,142 +1,27 @@
-/* NF-1 真实渲染测试 harness：只由 verify-m2.mjs 通过本机 HTTP 提供给 headless Chrome；不是 Node 测试入口。
- * 迷你 React 运行时（createElement/useState/useRef/useCallback/useEffect）复制自 verify-m1-integration.mjs：
- * 用真实 DOM 驱动 client-m2.js 中注册的 M2Body，观察真实渲染出的外层提示；不依赖 DSH 应用。 */
+/* NF-1 / M3 / M6h 浏览器测试 Host fixture（不是产品代码）：
+ * 仅提供最小 React 运行时（支持嵌套函数组件），把真实 client-m2.js 的 M2Body 挂载起来，
+ * 让真实 ReviewWorkbenchView（M6h 宿主批注栏）与真实 m3-shell/review-shell iframe 一起运行。
+ * 运行时只做渲染/事件/hooks；网络、写回、文件变更全部走真实 M2Manager/M2Server 与生产 fetch 路由。
+ */
 (function () {
   'use strict';
-  var params = new URLSearchParams(location.search);
-  var SESSION = params.get('session') || '';
+  // 会话 id 通过 harness 页 URL 的查询串传入（宿主页 URL 本身不带 session）。
+  var scriptParams = new URL(location.href).searchParams;
+  var SESSION = scriptParams.get('session') || '';
   var H = { mounted: false, loaded: false, renderCount: 0, lastRenderAt: 0, reactErrors: [], inserted: [], SESSION: SESSION };
   window.__nf1Harness = H;
   window.addEventListener('error', function (e) { H.reactErrors.push('window: ' + (e && e.message ? e.message : String(e))); });
-  var S = { hooks: [], index: 0, scheduled: false, rootEl: null, vnode: null, Comp: null, props: null, mounted: false, rendering: false, pendingEffects: [] };
+  window.addEventListener('unhandledrejection', function (e) { H.reactErrors.push('rejection: ' + (e && e.reason && (e.reason.stack || e.reason.message) || String(e))); });
 
-  function normalizeChild(c, out) {
-    if (Array.isArray(c)) { for (var i = 0; i < c.length; i++) normalizeChild(c[i], out); return; }
-    if (c === null || c === undefined || c === false || c === true) { out.push(null); return; }
-    if (typeof c === 'object' && c.__vnode === true) { out.push(c); return; }
-    if (typeof c === 'object') throw new Error('mini-react: unsupported child object');
-    out.push({ __vnode: true, type: '#text', key: null, props: { value: String(c) }, children: null });
-  }
-  function createElement(type, props) {
-    var children = [];
-    for (var i = 2; i < arguments.length; i++) children.push(arguments[i]);
-    var key = props && props.key !== undefined ? props.key : null;
-    var norm = [];
-    for (var j = 0; j < children.length; j++) normalizeChild(children[j], norm);
-    return { __vnode: true, type: type, key: key, props: props || {}, children: norm };
-  }
-
-  function attachHandlers(el, props) {
-    for (var k in props) {
-      if (k.length > 2 && k.slice(0, 2) === 'on' && typeof props[k] === 'function') {
-        (function (name) {
-          el.addEventListener(name.slice(2).toLowerCase(), function (ev) {
-            var fn = el[name];
-            if (typeof fn === 'function') fn(ev);
-          });
-        })(k);
-      }
-    }
-  }
-  function patchProps(el, oldProps, newProps) {
-    var k;
-    for (k in oldProps) {
-      if (k === 'key' || k === 'ref' || k === 'style' || k === 'children') continue;
-      if (!(k in newProps)) {
-        if (k.length > 2 && k.slice(0, 2) === 'on') { el[k] = undefined; }
-        else if (k === 'disabled') { el.disabled = false; el.removeAttribute(k); }
-        else { el.removeAttribute(k); }
-      }
-    }
-    for (k in newProps) {
-      if (k === 'key' || k === 'ref' || k === 'style' || k === 'children') continue;
-      var v = newProps[k];
-      if (k.length > 2 && k.slice(0, 2) === 'on') { el[k] = typeof v === 'function' ? v : undefined; }
-      else if (v === null || v === undefined || v === false) { el.removeAttribute(k); if (k === 'disabled') el.disabled = false; }
-      else if (v === true) { el.setAttribute(k, ''); if (k === 'disabled') el.disabled = true; }
-      else { var sv = String(v); if (el.getAttribute(k) !== sv) el.setAttribute(k, sv); if (k === 'disabled') el.disabled = true; }
-    }
-    var os = oldProps.style || {};
-    var ns = newProps.style || {};
-    if (os !== ns) {
-      var sk;
-      for (sk in os) { if (!(sk in ns)) el.style[sk] = ''; }
-      for (sk in ns) { if (os[sk] !== ns[sk]) el.style[sk] = ns[sk]; }
-    }
-    if (newProps.ref && typeof newProps.ref === 'object') newProps.ref.current = el;
-  }
-  function createDom(v) {
-    if (v === null) return document.createComment('empty');
-    if (v.type === '#text') return document.createTextNode(v.props.value);
-    // 迷你运行时只驱动 M2Body；嵌套的函数组件（如跨帧批注列表）用占位节点代替，
-    // 不执行其 hooks，避免污染 M2Body 的 hook 槽位。
-    if (typeof v.type === 'function') {
-      var placeholder = document.createElement('div');
-      placeholder.setAttribute('data-mini-component', v.type.name || 'component');
-      v.dom = placeholder;
-      return placeholder;
-    }
-    var el = document.createElement(v.type);
-    attachHandlers(el, v.props);
-    patchProps(el, {}, v.props);
-    if (v.children) {
-      for (var i = 0; i < v.children.length; i++) {
-        var childDom = createDom(v.children[i]);
-        el.appendChild(childDom);
-        if (v.children[i] !== null) v.children[i].dom = childDom;
-      }
-    }
-    v.dom = el;
-    return el;
-  }
-  function reconcile(oldV, newV, parent, dom) {
-    if (newV === null) {
-      if (oldV === null || oldV === undefined) return dom;
-      var c = document.createComment('empty');
-      parent.replaceChild(c, dom);
-      return c;
-    }
-    if (oldV === null || oldV === undefined) {
-      var fresh = createDom(newV);
-      parent.replaceChild(fresh, dom);
-      return fresh;
-    }
-    if (typeof newV.type === 'function') {
-      if (typeof oldV.type === 'function' && oldV.key === newV.key) {
-        newV.dom = dom;
-        patchProps(dom, oldV.props, newV.props);
-        return dom;
-      }
-      var comp = createDom(newV);
-      parent.replaceChild(comp, dom);
-      return comp;
-    }
-    if (oldV.type !== newV.type || oldV.key !== newV.key) {
-      var repl = createDom(newV);
-      parent.replaceChild(repl, dom);
-      return repl;
-    }
-    if (newV.type === '#text') {
-      if (dom.nodeValue !== newV.props.value) dom.nodeValue = newV.props.value;
-      newV.dom = dom;
-      return dom;
-    }
-    newV.dom = dom;
-    patchProps(dom, oldV.props, newV.props);
-    var oldCh = oldV.children || [];
-    var newCh = newV.children || [];
-    var maxLen = Math.max(oldCh.length, newCh.length);
-    for (var i = 0; i < maxLen; i++) {
-      if (i < oldCh.length && i < newCh.length) {
-        reconcile(oldCh[i], newCh[i], dom, dom.childNodes[i]);
-      } else if (i < newCh.length) {
-        dom.appendChild(createDom(newCh[i]));
-      } else {
-        dom.removeChild(dom.childNodes[i]);
-      }
-    }
-    return dom;
-  }
+  var HOOKS = { current: null, index: 0 };
+  var pendingEffects = [];
+  var rendering = false;
+  var mounted = false;
+  var rootInst = null;
+  var rootNode = null;
+  var rootContainer = null;
+  var scheduled = false;
+  var effectDepth = 0;
 
   function depsChanged(prev, next) {
     if (!prev || !next) return true;
@@ -145,19 +30,51 @@
     return false;
   }
   function schedule() {
-    if (S.scheduled) return;
-    S.scheduled = true;
-    Promise.resolve().then(function () {
-      S.scheduled = false;
-      if (!S.mounted) return;
-      render();
-    });
+    if (scheduled) return;
+    scheduled = true;
+    Promise.resolve().then(function () { scheduled = false; renderRoot(); });
   }
-  function useState(init) {
-    var i = S.index++;
-    if (!(i in S.hooks)) S.hooks[i] = { kind: 'state', value: typeof init === 'function' ? init() : init };
-    var slot = S.hooks[i];
-    if (slot.kind !== 'state') throw new Error('hook order changed at ' + i);
+
+  function createElement(type, props) {
+    var children = [];
+    for (var i = 2; i < arguments.length; i++) children.push(arguments[i]);
+    var p = props ? Object.assign({}, props) : {};
+    if (children.length) p.children = children.length === 1 ? children[0] : children;
+    var key = props && props.key !== undefined ? props.key : null;
+    return { __v: true, type: type, key: key, props: p };
+  }
+
+  function normalize(v) {
+    if (v === null || v === undefined || v === false || v === true) return { kind: 'empty' };
+    if (typeof v === 'string' || typeof v === 'number') return { kind: 'text', value: String(v) };
+    if (Array.isArray(v)) throw new Error('mini-react: array vnode is not a single root');
+    if (typeof v === 'object' && v.__v === true) {
+      var key = v.key !== undefined && v.key !== null ? v.key : (v.props && v.props.key !== undefined ? v.props.key : null);
+      if (typeof v.type === 'function') return { kind: 'comp', type: v.type, key: key, props: v.props || {}, children: null };
+      if (typeof v.type !== 'string') throw new Error('mini-react: unsupported vnode type');
+      return { kind: 'el', type: v.type, key: key, props: v.props || {}, children: normalizeChildren(v.props ? v.props.children : null) };
+    }
+    throw new Error('mini-react: unsupported vnode ' + typeof v);
+  }
+  function normalizeChildren(raw) {
+    var out = [];
+    (function walk(c) {
+      if (c === null || c === undefined || c === false || c === true) { out.push({ kind: 'empty' }); return; }
+      if (Array.isArray(c)) { for (var i = 0; i < c.length; i++) walk(c[i]); return; }
+      out.push(normalize(c));
+    })(raw);
+    return out;
+  }
+
+  function hookSlot(init) {
+    var inst = HOOKS.current;
+    var i = HOOKS.index++;
+    if (!inst.hooks[i]) inst.hooks[i] = init();
+    return inst.hooks[i];
+  }
+  function useState(initial) {
+    var slot = hookSlot(function () { return { kind: 'state', value: typeof initial === 'function' ? initial() : initial }; });
+    if (slot.kind !== 'state') throw new Error('hook order changed');
     if (!slot.setter) {
       slot.setter = function (action) {
         var next = typeof action === 'function' ? action(slot.value) : action;
@@ -168,18 +85,11 @@
     }
     return [slot.value, slot.setter];
   }
-  function useRef(init) {
-    var i = S.index++;
-    if (!(i in S.hooks)) S.hooks[i] = { kind: 'ref', ref: { current: init } };
-    return S.hooks[i].ref;
-  }
   function useReducer(reducer, initialArg, init) {
-    var i = S.index++;
-    if (!(i in S.hooks)) {
-      S.hooks[i] = { kind: 'reducer', reducer: reducer, value: typeof init === 'function' ? init(initialArg) : initialArg };
-    }
-    var slot = S.hooks[i];
-    if (slot.kind !== 'reducer') throw new Error('hook order changed at ' + i);
+    var slot = hookSlot(function () {
+      return { kind: 'reducer', reducer: reducer, value: typeof init === 'function' ? init(initialArg) : initialArg };
+    });
+    if (slot.kind !== 'reducer') throw new Error('hook order changed');
     slot.reducer = reducer;
     if (!slot.dispatch) {
       slot.dispatch = function (action) {
@@ -191,79 +101,285 @@
     }
     return [slot.value, slot.dispatch];
   }
+  function useRef(initial) {
+    return hookSlot(function () { return { kind: 'ref', ref: { current: initial } }; }).ref;
+  }
   function useMemo(factory, deps) {
-    var i = S.index++;
-    var slot = S.hooks[i];
+    var inst = HOOKS.current;
+    var i = HOOKS.index++;
+    var slot = inst.hooks[i];
     if (!slot || slot.kind !== 'memo' || depsChanged(slot.deps, deps)) {
       slot = { kind: 'memo', value: factory(), deps: deps };
-      S.hooks[i] = slot;
+      inst.hooks[i] = slot;
     }
     return slot.value;
   }
   function useCallback(fn, deps) {
-    var i = S.index++;
-    var slot = S.hooks[i];
-    if (!slot || slot.kind !== 'callback') { S.hooks[i] = { kind: 'callback', value: fn, deps: deps }; return fn; }
-    if (!depsChanged(slot.deps, deps)) return slot.value;
-    slot.value = fn; slot.deps = deps; return fn;
+    var inst = HOOKS.current;
+    var i = HOOKS.index++;
+    var slot = inst.hooks[i];
+    if (!slot || slot.kind !== 'callback' || depsChanged(slot.deps, deps)) {
+      slot = { kind: 'callback', value: fn, deps: deps };
+      inst.hooks[i] = slot;
+    }
+    return slot.value;
   }
   function useEffect(fn, deps) {
-    var i = S.index++;
-    var slot = S.hooks[i];
+    var inst = HOOKS.current;
+    var i = HOOKS.index++;
+    var slot = inst.hooks[i];
     if (!slot || slot.kind !== 'effect') {
       slot = { kind: 'effect', deps: undefined, cleanup: null, pending: false, nextFn: null, nextDeps: undefined };
-      S.hooks[i] = slot;
+      inst.hooks[i] = slot;
     }
     if (!slot.pending && depsChanged(slot.deps, deps)) {
-      slot.pending = true; slot.nextFn = fn; slot.nextDeps = deps;
-      S.pendingEffects.push(slot);
+      slot.pending = true;
+      slot.nextFn = fn;
+      slot.nextDeps = deps;
+      pendingEffects.push({ inst: inst, slot: slot });
     }
   }
-  function runEffect(slot) {
+  function runEffect(item) {
+    var slot = item.slot;
     if (!slot.pending) return;
     slot.pending = false;
     if (typeof slot.cleanup === 'function') {
-      try { slot.cleanup(); } catch (e) { H.reactErrors.push('cleanup: ' + String(e)); }
+      try { slot.cleanup(); } catch (e) { H.reactErrors.push('cleanup: ' + String(e && e.stack || e)); }
     }
     slot.cleanup = null;
     slot.deps = slot.nextDeps;
     try {
       var ret = slot.nextFn();
       if (typeof ret === 'function') slot.cleanup = ret;
-    } catch (e) { H.reactErrors.push('effect: ' + (e && e.stack ? e.stack : String(e))); }
-  }
-  function render() {
-    if (S.rendering || !S.mounted) return;
-    S.rendering = true;
-    S.index = 0;
-    S.pendingEffects = [];
-    var tree;
-    try { tree = S.Comp(S.props); }
-    catch (e) { S.rendering = false; H.reactErrors.push('render: ' + (e && e.stack ? e.stack : String(e))); return; }
-    try {
-      if (!S.vnode) {
-        var d = createDom(tree);
-        S.rootEl.appendChild(d);
-        S.vnode = tree;
-      } else {
-        reconcile(S.vnode, tree, S.rootEl, S.vnode.dom);
-        S.vnode = tree;
-      }
-    } catch (e) { S.rendering = false; H.reactErrors.push('commit: ' + (e && e.stack ? e.stack : String(e))); return; }
-    S.rendering = false;
-    H.renderCount++; H.lastRenderAt = Date.now();
-    var toRun = S.pendingEffects;
-    S.pendingEffects = [];
-    for (var i = 0; i < toRun.length; i++) runEffect(toRun[i]);
-  }
-  function mount(Comp, props) {
-    S.Comp = Comp; S.props = props; S.rootEl = document.getElementById('root');
-    S.mounted = true; S.vnode = null; S.hooks = []; S.index = 0;
-    H.mounted = true;
-    render();
+    } catch (e) { H.reactErrors.push('effect: ' + String(e && e.stack || e)); }
   }
 
-  var miniReact = { createElement: createElement, useState: useState, useRef: useRef, useReducer: useReducer, useMemo: useMemo, useCallback: useCallback, useEffect: useEffect };
+  function renderComponent(inst, props) {
+    var prev = HOOKS.current;
+    var prevIndex = HOOKS.index;
+    HOOKS.current = inst;
+    HOOKS.index = 0;
+    inst.props = props;
+    var raw;
+    try { raw = inst.type(props); }
+    finally { HOOKS.current = prev; HOOKS.index = prevIndex; }
+    return normalize(raw);
+  }
+
+  /* ── DOM props / events ───────────────────────────────────────────── */
+  var ATTR_MAP = { className: 'class', htmlFor: 'for', tabIndex: 'tabindex', readOnly: 'readonly', maxLength: 'maxlength', autoComplete: 'autocomplete', colSpan: 'colspan', rowSpan: 'rowspan' };
+  function applyProps(el, oldProps, newProps) {
+    el.__props = newProps;
+    var k;
+    for (k in oldProps) {
+      if (!(k in newProps)) {
+        if (k.slice(0, 2) === 'on') continue;
+        if (k === 'style') { el.removeAttribute('style'); continue; }
+        el.removeAttribute(ATTR_MAP[k] || k);
+      }
+    }
+    for (k in newProps) {
+      if (k === 'key' || k === 'ref' || k === 'children' || k === 'dangerouslySetInnerHTML') continue;
+      var v = newProps[k];
+      if (k.length > 2 && k.slice(0, 2) === 'on') {
+        if (typeof v === 'function' && !el.__evt) el.__evt = {};
+        var evtKey = k;
+        if (!el.__evt) el.__evt = {};
+        if (!el.__evt[evtKey]) {
+          el.__evt[evtKey] = true;
+          (function (name) {
+            var domEvent = name.slice(2).toLowerCase();
+            el.addEventListener(domEvent === 'doubleclick' ? 'dblclick' : domEvent, function (ev) {
+              if (el.__props && typeof el.__props[name] === 'function') el.__props[name](ev);
+            });
+          })(k);
+        }
+        continue;
+      }
+      if (k === 'style') {
+        var style = v && typeof v === 'object' ? v : {};
+        for (var sk in style) {
+          var sv = style[sk];
+          try { el.style[sk] = sv === null || sv === undefined ? '' : String(sv); } catch (e) { /* ignore */ }
+        }
+        continue;
+      }
+      if (k === 'value') {
+        if (v !== undefined && v !== null && 'value' in el) el.value = String(v);
+        continue;
+      }
+      if (k === 'checked') { el.checked = Boolean(v); continue; }
+      var attr = ATTR_MAP[k] || k;
+      var oldVal = oldProps && k in oldProps ? oldProps[k] : undefined;
+      if (v === false || v === null || v === undefined) { el.removeAttribute(attr); continue; }
+      if (v === true) { if (oldVal !== true) el.setAttribute(attr, ''); continue; }
+      // 值未变化时不重设属性：iframe/src 等属性重设会触发导航或重载。
+      if (oldVal === v) continue;
+      el.setAttribute(attr, String(v));
+    }
+    if (newProps.dangerouslySetInnerHTML && newProps.dangerouslySetInnerHTML.__html !== undefined) {
+      el.innerHTML = String(newProps.dangerouslySetInnerHTML.__html);
+    }
+    if (newProps.ref && typeof newProps.ref === 'object') newProps.ref.current = el;
+  }
+
+  /* ── mounted node lifecycle ───────────────────────────────────────── */
+  function sameIdentity(a, b) {
+    if (!a || !b || a.kind !== b.kind) return false;
+    if (a.kind === 'text' || a.kind === 'empty') return true;
+    if (a.kind === 'el') return a.type === b.type && a.key === b.key;
+    if (a.kind === 'comp') return a.type === b.type && a.key === b.key;
+    return false;
+  }
+  function createNode(v) {
+    if (v.kind === 'text') return { kind: 'text', value: v.value, dom: document.createTextNode(v.value) };
+    if (v.kind === 'empty') return { kind: 'empty', dom: document.createComment('') };
+    if (v.kind === 'el') {
+      var el = document.createElement(v.type);
+      var node = { kind: 'el', type: v.type, key: v.key, props: v.props, dom: el, children: [] };
+      applyProps(el, {}, v.props);
+      if (v.children && !v.props.dangerouslySetInnerHTML) {
+        for (var i = 0; i < v.children.length; i++) {
+          var child = createNode(v.children[i]);
+          node.children.push(child);
+          el.appendChild(child.dom);
+        }
+      }
+      if (v.props.ref && typeof v.props.ref === 'object') v.props.ref.current = el;
+      return node;
+    }
+    if (v.kind === 'comp') {
+      var inst = { type: v.type, props: v.props, key: v.key, hooks: [] };
+      var out = renderComponent(inst, v.props);
+      var outNode = createNode(out);
+      return { kind: 'comp', type: v.type, key: v.key, props: v.props, inst: inst, dom: outNode.dom, children: [outNode] };
+    }
+    throw new Error('mini-react: bad vnode kind ' + v.kind);
+  }
+
+  function unmount(node, removeDom) {
+    if (!node) return;
+    if (node.kind === 'comp') {
+      var hooks = node.inst.hooks || [];
+      for (var i = 0; i < hooks.length; i++) {
+        var slot = hooks[i];
+        if (slot.kind === 'effect' && typeof slot.cleanup === 'function') {
+          try { slot.cleanup(); } catch (e) { H.reactErrors.push('unmount cleanup: ' + String(e)); }
+          slot.cleanup = null;
+        }
+      }
+      for (var c = 0; c < node.children.length; c++) unmount(node.children[c], false);
+    } else if (node.kind === 'el') {
+      for (var j = 0; j < node.children.length; j++) unmount(node.children[j], false);
+    }
+    if (removeDom && node.dom && node.dom.parentNode) node.dom.parentNode.removeChild(node.dom);
+  }
+
+  function patchNode(old, v, parentDom) {
+    if (!old || !sameIdentity(old, v)) {
+      var fresh = createNode(v);
+      if (old && old.dom && old.dom.parentNode) old.dom.parentNode.replaceChild(fresh.dom, old.dom);
+      else parentDom.appendChild(fresh.dom);
+      if (old) unmount(old, false);
+      return fresh;
+    }
+    if (v.kind === 'text') {
+      if (old.dom.nodeValue !== v.value) old.dom.nodeValue = v.value;
+      old.value = v.value;
+      return old;
+    }
+    if (v.kind === 'empty') return old;
+    if (v.kind === 'el') {
+      applyProps(old.dom, old.props, v.props);
+      old.props = v.props;
+      old.key = v.key;
+      old.children = patchChildren(old.children, (v.children || []), old.dom, v.props);
+      if (v.props.ref && typeof v.props.ref === 'object') v.props.ref.current = old.dom;
+      return old;
+    }
+    if (v.kind === 'comp') {
+      old.props = v.props;
+      old.key = v.key;
+      var out = renderComponent(old.inst, v.props);
+      var newChildren = patchChildren(old.children, [out], parentDom, null);
+      old.children = newChildren;
+      old.dom = newChildren[0] ? newChildren[0].dom : old.dom;
+      return old;
+    }
+    throw new Error('mini-react: bad vnode kind ' + v.kind);
+  }
+
+  function patchChildren(oldChildren, newChildren, parentDom, parentProps) {
+    if (parentProps && parentProps.dangerouslySetInnerHTML) return [];
+    var remaining = oldChildren.slice();
+    var result = [];
+    for (var i = 0; i < newChildren.length; i++) {
+      var nv = newChildren[i];
+      var found = -1;
+      if (nv.key !== null && nv.key !== undefined) {
+        for (var j = 0; j < remaining.length; j++) {
+          if (remaining[j] && sameIdentity(remaining[j], nv)) { found = j; break; }
+        }
+      } else if (i < oldChildren.length) {
+        var candidate = oldChildren[i];
+        var at = remaining.indexOf(candidate);
+        if (at >= 0 && sameIdentity(candidate, nv)) found = at;
+      }
+      if (found >= 0) {
+        var prev = remaining[found];
+        remaining[found] = null;
+        result.push(patchNode(prev, nv, parentDom));
+      } else {
+        result.push(createNode(nv));
+      }
+    }
+    for (var r = 0; r < remaining.length; r++) if (remaining[r]) unmount(remaining[r], true);
+    for (var n = 0; n < result.length; n++) {
+      var dom = result[n].dom;
+      var cur = parentDom.childNodes[n] || null;
+      if (cur !== dom) parentDom.insertBefore(dom, cur);
+    }
+    return result;
+  }
+
+  function renderRoot() {
+    if (!mounted || rendering) return;
+    rendering = true;
+    var effects = [];
+    pendingEffects = effects;
+    var next;
+    try {
+      next = renderComponent(rootInst, rootInst.props);
+    } catch (e) {
+      rendering = false;
+      pendingEffects = [];
+      H.reactErrors.push('render: ' + String(e && e.stack || e));
+      return;
+    }
+    try {
+      if (!rootNode) {
+        rootNode = createNode(next);
+        rootContainer.appendChild(rootNode.dom);
+      } else {
+        rootNode = patchNode(rootNode, next, rootContainer);
+      }
+    } catch (e) {
+      rendering = false;
+      pendingEffects = [];
+      H.reactErrors.push('commit: ' + String(e && e.stack || e));
+      return;
+    }
+    rendering = false;
+    pendingEffects = [];
+    H.renderCount++;
+    H.lastRenderAt = Date.now();
+    for (var i = 0; i < effects.length; i++) runEffect(effects[i]);
+  }
+
+  var miniReact = {
+    createElement: createElement, useState: useState, useRef: useRef, useReducer: useReducer,
+    useMemo: useMemo, useCallback: useCallback, useEffect: useEffect,
+  };
 
   var actions = {
     insertQuote: function (text, summary) {
@@ -277,9 +393,23 @@
       H.inserted.push({ kind: 'insertText', text: String(text), at: Date.now() });
       return true;
     },
-    captureInsertion: function () { return { start: 0, end: 0 }; }
+    captureInsertion: function () { return { start: 0, end: 0 }; },
   };
   H.actions = actions;
+  H.state = function () {
+    var frameEl = document.querySelector('iframe[data-dsh-review-frame]');
+    var confirmEl = document.querySelector('[data-dsh-writeback-confirm]');
+    var rootEl = document.querySelector('[data-side-workbench-m2]');
+    return {
+      hasRoot: !!rootEl,
+      phase: rootEl && rootEl.getAttribute('data-m2-phase'),
+      confirm: confirmEl ? confirmEl.textContent : null,
+      reviewFrame: frameEl ? frameEl.src : null,
+      frameCount: rootEl ? rootEl.querySelectorAll('iframe').length : 0,
+      reactErrors: H.reactErrors.slice(),
+    };
+  };
+
   window.__ModuleLoader__ = {
     load: function (def) {
       try {
@@ -290,10 +420,14 @@
         H.exports = exports;
         var wb = exports && exports.__workbenchM2;
         if (!wb || typeof wb.M2Body !== 'function') throw new Error('M2Body export missing');
-        mount(wb.M2Body, { sessionId: SESSION, inputActions: actions });
+        rootContainer = document.getElementById('root');
+        rootInst = { type: wb.M2Body, props: { sessionId: SESSION, inputActions: actions }, key: null, hooks: [] };
+        mounted = true;
+        H.mounted = true;
+        renderRoot();
         H.loaded = true;
-      } catch (e) { H.reactErrors.push('load: ' + (e && e.stack ? e.stack : String(e))); }
-    }
+      } catch (e) { H.reactErrors.push('load: ' + String(e && e.stack || e)); }
+    },
   };
   var script = document.createElement('script');
   script.src = '/client-m2.js';

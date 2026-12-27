@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -382,7 +382,8 @@ if (!chromePath) {
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const harnessDir = join(here, 'probe3-harness');
-const evidenceDir = fileURLToPath(new URL('../../docs/evidence/', import.meta.url));
+// 默认写入临时目录，避免默认测试污染已跟踪的 docs/evidence；需要归档时显式设置 WB_SHOTS_DIR。
+const evidenceDir = process.env.WB_SHOTS_DIR || join(tmpdir(), 'dsh-probe3-shots');
 const harnessCsp = [
   "default-src 'self'",
   "script-src 'self'",
@@ -555,9 +556,10 @@ try {
   };
   const readBoth = async () => ({ parent: await readParent(), shell: await readShell() });
   const screenshot = async (name) => {
+    await mkdir(evidenceDir, { recursive: true });
     const shot = await cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
     await writeFile(join(evidenceDir, name), Buffer.from(shot.data, 'base64'));
-    console.log(`  截图：docs/evidence/${name}`);
+    console.log(`  截图：${join(evidenceDir, name)}`);
   };
   const clickAt = async (point) => {
     await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y, button: 'none', buttons: 0 });
@@ -877,7 +879,7 @@ try {
     .filter((event) => event.method === 'Log.entryAdded' && event.params.entry.level === 'error')
     .map((event) => event.params.entry.text);
   check(severeLogs.length === 0, '真实浏览器流程没有 error 级控制台/CSP 日志', severeLogs.join(' | ').slice(0, 240));
-  console.log('\n  证据截图：docs/evidence/probe3-before-1280.png、probe3-inserted-1280.png、probe3-text-inserted-1280.png');
+  console.log(`\n  证据截图：${evidenceDir}/probe3-before-1280.png、probe3-inserted-1280.png、probe3-text-inserted-1280.png`);
   console.log('  说明：会话页与输入框是测试替身；真实 DSH 真机尚未验证。');
 } finally {
   try { if (cdp) await cdp.send('Browser.close', {}, 3000); } catch { /* 关闭失败走杀进程 */ }

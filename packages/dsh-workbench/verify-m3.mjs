@@ -10,6 +10,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { M2Manager, M2_DOMAIN_SPEC } from './lib/m2-manager.js';
 import { M2Server } from './lib/m2-server.js';
+import { apply as applyReviewAssets } from '../dsh-review-workbench/index.js';
 
 let passed = 0;
 const ok = (cond, label, detail) => {
@@ -163,9 +164,8 @@ let api = null;
 let backend = null;
 let chrome = null;
 let pageCdp = null;
-let ifClient = null;
-let ifTargetId = null;
-let ifTargetUrl = null;
+// M6h：壳 iframe 与评审 iframe（宿主批注栏）都在壳 origin 下，需要按 target 分别保存 CDP 会话。
+const ifClients = new Map();
 let chromeSeq = 0;
 let artifactId = '';
 let topPrefix = '';
@@ -178,6 +178,8 @@ const artPrefix = () => `http://${artifactId}.localhost:${backend.port}`;
 
 function startBackend() {
   return (async () => {
+    // M6h：宿主批注栏（ReviewWorkbenchView）是生产渲染的一部分，评审壳资源必须同源注册。
+    applyReviewAssets({});
     const facility = createMemoryFacility();
     const manager = new M2Manager({ storageFacility: facility, port: 0, historyRoot });
     ok(await manager.init(), 'M3：打开持久域');
@@ -228,12 +230,11 @@ async function openChrome() {
     throw error;
   }
   chrome = { child, debugPort };
-  ifClient = null; ifTargetId = null; ifTargetUrl = null;
+  closeIfClients();
 }
 async function closeChrome() {
   try { pageCdp?.close(); } catch { /* 已关 */ } pageCdp = null;
-  try { ifClient?.close(); } catch { /* 已关 */ } ifClient = null; ifTargetId = null;
-  ifTargetUrl = null;
+  closeIfClients();
   const child = chrome && chrome.child; chrome = null;
   if (!child) return;
   await new Promise((resolveExit) => {
@@ -249,6 +250,10 @@ const topState = async () => JSON.parse(await pageCdp.evaluateWhere(topPrefix, '
   const w = document.querySelector('[data-side-workbench-m2]');
   const H = window.__nf1Harness || {};
   const iframe = w && w.querySelector('iframe[data-m2-frame]');
+  const bar = w && w.querySelector('[data-m6h-topbar]');
+  const barButtons = bar ? Array.from(bar.querySelectorAll('button')) : [];
+  const barButton = (prefix) => barButtons.find((b) => (b.textContent || '').trim().startsWith(prefix)) || null;
+  const footer = w && w.querySelector('[data-m6h-add-batch]');
   return {
     hasRoot: !!w,
     phase: w && w.getAttribute('data-m2-phase'),
@@ -269,12 +274,63 @@ const topState = async () => JSON.parse(await pageCdp.evaluateWhere(topPrefix, '
     lastInserted: (H.inserted || [])[(H.inserted || []).length - 1] || null,
     reactErrors: H.reactErrors || [],
     harnessLoaded: !!H.loaded,
+    topbarExists: !!bar,
+    topbarVersion: bar && bar.querySelector('.wb-bar__btn--version') ? bar.querySelector('.wb-bar__btn--version').textContent : null,
+    topbarVersionExpanded: bar && bar.querySelector('.wb-bar__btn--version') ? bar.querySelector('.wb-bar__btn--version').getAttribute('aria-expanded') : null,
+    topbarVersionVisible: (() => { const b = bar && bar.querySelector('.wb-bar__btn--version'); return !!(b && b.getClientRects().length > 0 && getComputedStyle(b).display !== 'none'); })(),
+    topbarVersionTitle: bar && bar.querySelector('.wb-bar__btn--version') ? bar.querySelector('.wb-bar__btn--version').getAttribute('title') : null,
+    windowWidth: window.innerWidth,
+    browsePressed: barButton('浏览') ? barButton('浏览').getAttribute('aria-pressed') : null,
+    annotatePressed: barButton('批注') ? barButton('批注').getAttribute('aria-pressed') : null,
+    moreExpanded: barButton('更多') ? barButton('更多').getAttribute('aria-expanded') : null,
+    menuOpen: !!(bar && bar.querySelector('[role="menu"]')),
+    menuAutoUpdateChecked: bar && bar.querySelector('[role="menuitemcheckbox"]') ? bar.querySelector('[role="menuitemcheckbox"]').getAttribute('aria-checked') : null,
+    footerExists: !!footer,
+    footerLabel: footer ? footer.getAttribute('data-footer-label') : null,
+    footerDisabled: footer ? footer.disabled : null,
   };
 })())`, 30000));
 
+const topEval = (expression, timeoutMs = 8000) => pageCdp.evaluateWhere(topPrefix, '/m3-harness.html', expression, timeoutMs);
+const topDo = (expression) => topEval(`(() => { ${expression}; return true; })()`);
+const topClickBarButton = (prefix) => topDo(`(() => {
+  const bar = document.querySelector('[data-m6h-topbar]');
+  if (!bar) return false;
+  const b = Array.from(bar.querySelectorAll('button')).find((x) => (x.textContent || '').trim().startsWith(${JSON.stringify(prefix)}));
+  if (!b || b.disabled) return false;
+  b.click(); return true;
+})()`);
+async function toggleAutoUpdateViaHost() {
+  let t = await topState();
+  if (!t.menuOpen) {
+    await topClickBarButton('更多');
+    t = await waitFor(async () => { const x = await topState(); return x.menuOpen ? x : null; }, 6000, 'M3：宿主顶栏“更多”菜单展开');
+  }
+  await topDo("document.querySelector('[data-m6h-topbar] [role=\"menuitemcheckbox\"]').click()");
+}
+async function closeHostMenu() {
+  const t = await topState();
+  if (!t.menuOpen) return;
+  await topClickBarButton('更多');
+  await waitFor(async () => !(await topState()).menuOpen, 6000, 'M3：宿主顶栏“更多”菜单收起');
+}
+
 function resetIf() {
-  try { ifClient?.close(); } catch { /* 已关 */ }
-  ifClient = null; ifTargetId = null; ifTargetUrl = null;
+  closeIfClients();
+}
+function closeIfClients() {
+  for (const entry of ifClients.values()) { try { entry.client.close(); } catch { /* 已关 */ } }
+  ifClients.clear();
+}
+async function ensureIfClient(target, label) {
+  const existing = ifClients.get(target.id);
+  if (existing && existing.url === target.url && existing.client.ws.readyState === 1) return existing.client;
+  if (existing) { try { existing.client.close(); } catch { /* 已关 */ } ifClients.delete(target.id); }
+  const client = await Cdp.open(target.webSocketDebuggerUrl);
+  await client.send('Runtime.enable');
+  await client.send('Page.enable');
+  ifClients.set(target.id, { client, url: target.url });
+  return client;
 }
 // 一旦某次求值超时被外层放弃，它可能仍在重连；串行化可防止僵尸尝试改写全局 ifClient。
 let ifGate = Promise.resolve();
@@ -288,25 +344,19 @@ async function ifEvalAttempt(pathPart, expression) {
   if (!chrome) throw new Error('M3：Chrome 已关闭');
   const list = await (await fetch(`http://127.0.0.1:${chrome.debugPort}/json/list`)).json();
   const iframeTargets = list.filter((t) => t.type === 'iframe' && t.url.startsWith(artPrefix()));
+  const matching = pathPart ? iframeTargets.filter((t) => t.url.includes(pathPart)) : iframeTargets;
   // 修订切换时父级会重建 shell iframe；旧目标可能短暂留在 CDP 列表里且尺寸为 0。
   // 优先选 URL 的 rev 对应当前已提交修订的 shell，避免读/操作已卸载的旧壳。
-  const target = iframeTargets.find((t) => t.url.includes('rev=' + stateNow().artifact.revision)) || iframeTargets[0] || null;
-  if (!target) throw new Error('M3：shell iframe target 尚未出现');
+  const target = matching.find((t) => t.url.includes('rev=' + stateNow().artifact.revision)) || matching[0] || null;
+  if (!target) throw new Error('M3：iframe target 尚未出现（' + (pathPart || '任意') + '）');
   try {
     // shell 所在 iframe 换 rev 会导航；即使 target.id 不变，旧 CDP 连接/上下文也不能复用。
-    if (!ifClient || ifTargetId !== target.id || ifTargetUrl !== target.url || ifClient.ws.readyState !== 1) {
-      resetIf();
-      ifClient = await Cdp.open(target.webSocketDebuggerUrl);
-      ifTargetId = target.id;
-      ifTargetUrl = target.url;
-      await ifClient.send('Runtime.enable');
-      await ifClient.send('Page.enable');
-    }
-    const contextId = await ifClient.findContext(artPrefix(), pathPart);
-    if (!contextId) throw new Error('M3：shell 执行上下文尚未就绪');
-    return await ifClient.evalContext(contextId, expression);
+    const client = await ensureIfClient(target, pathPart);
+    const contextId = await client.findContext(artPrefix(), pathPart);
+    if (!contextId) throw new Error('M3：iframe 执行上下文尚未就绪（' + (pathPart || '任意') + '）');
+    return await client.evalContext(contextId, expression);
   } catch (error) {
-    resetIf();
+    ifClients.delete(target.id);
     throw error;
   }
 }
@@ -319,6 +369,7 @@ async function ifEval(pathPart, expression, timeoutMs = 8000, label = 'M3 iframe
   }, timeoutMs, label, 120);
 }
 const shellEval = (expression, timeoutMs = 8000, label = 'M3 shell 求值') => ifEval('__wb_shell__/shell.html', expression, timeoutMs, label);
+const reviewEval = (expression, timeoutMs = 8000, label = 'M3 review 求值') => ifEval('__wb_shell__/review.html', expression, timeoutMs, label);
 // 动作表达式常返回 undefined；ifEval 只等待真值，因此统一用显式 true 哨兵。
 const shellDo = (expression, timeoutMs = 8000, label = 'M3 shell 动作') => {
   if (process.env.TRACE_M3) console.log('  shellDo: ' + expression.slice(0, 130));
@@ -326,13 +377,66 @@ const shellDo = (expression, timeoutMs = 8000, label = 'M3 shell 动作') => {
 };
 const shellJson = async (expression, timeoutMs = 8000, label = 'M3 shell JSON') => JSON.parse(await shellEval(expression, timeoutMs, label));
 
+// —— 产物 OOPIF CDP 读取（R1-1 三域隔离后产物位于 a-<id>.localhost，与壳跨源）——
+const artifactPrefix = () => `http://a-${artifactId}.localhost:${backend.port}`;
+let artifactClient = null;
+let artifactTargetId = null;
+let artifactTargetUrl = null;
+function resetArtifactIf() {
+  try { artifactClient?.close(); } catch { /* 已关 */ }
+  artifactClient = null; artifactTargetId = null; artifactTargetUrl = null;
+}
+let artifactGate = Promise.resolve();
+function withArtifactGate(fn) {
+  const previous = artifactGate;
+  let release;
+  artifactGate = new Promise((resolveGate) => { release = resolveGate; });
+  return previous.then(fn).finally(release);
+}
+async function artifactEvalAttempt(pathPart, expression) {
+  if (!chrome) throw new Error('M3：Chrome 已关闭');
+  const list = await (await fetch(`http://127.0.0.1:${chrome.debugPort}/json/list`)).json();
+  const targets = list.filter((t) => t.type === 'iframe' && t.url.startsWith(artifactPrefix()));
+  const target = targets[0] || null;
+  if (!target) throw new Error('M3：artifact iframe target 尚未出现');
+  try {
+    if (!artifactClient || artifactTargetId !== target.id || artifactTargetUrl !== target.url || artifactClient.ws.readyState !== 1) {
+      resetArtifactIf();
+      artifactClient = await Cdp.open(target.webSocketDebuggerUrl);
+      artifactTargetId = target.id;
+      artifactTargetUrl = target.url;
+      await artifactClient.send('Runtime.enable');
+      await artifactClient.send('Page.enable');
+    }
+    const contextId = await artifactClient.findContext(artifactPrefix(), pathPart);
+    if (!contextId) throw new Error('M3：artifact 执行上下文尚未就绪');
+    return await artifactClient.evalContext(contextId, expression);
+  } catch (error) {
+    resetArtifactIf();
+    throw error;
+  }
+}
+async function artifactEval(pathPart, expression, timeoutMs = 8000, label = 'M3 artifact 求值') {
+  return waitFor(async () => {
+    try {
+      const value = await withArtifactGate(() => artifactEvalAttempt(pathPart, expression));
+      return value || null;
+    } catch { return null; }
+  }, timeoutMs, label, 120);
+}
+const artifactDo = (expression, timeoutMs = 8000, label = 'M3 artifact 动作') => artifactEval('', `(() => { ${expression}; return true; })()`, timeoutMs, label);
+const artifactSubjectText = async () => {
+  try { return (await artifactEvalAttempt('', "document.getElementById('subject') ? document.getElementById('subject').textContent : null")) || null; } catch { return null; }
+};
+const artifactScrollYNow = async () => {
+  try { const y = await artifactEvalAttempt('', 'window.scrollY || 0'); return (typeof y === 'number') ? y : null; } catch { return null; }
+};
+
 const shellSnapshotExpr = `JSON.stringify((() => {
   const api = window.__dshM3;
   const s = api ? api.getState() : {};
   const l = api ? api.getLocal() : {};
   const artifact = document.getElementById('artifact');
-  let child = null;
-  try { child = artifact && artifact.contentDocument ? artifact.contentDocument.getElementById('subject') : null; } catch (e) {}
   const status = document.getElementById('selectionStatus');
   return {
     ready: Boolean(l.ready), artifactId: s.artifactId || '', revision: s.revision || '',
@@ -341,20 +445,29 @@ const shellSnapshotExpr = `JSON.stringify((() => {
     notice: s.notice || '', localSelection: Boolean(l.selection), mode: l.mode || '',
     overlayCount: document.getElementById('selLayer').childElementCount,
     selectionBarHidden: document.getElementById('selectionBar').hidden,
-    primaryLabel: document.getElementById('selectionPrimaryLabel').textContent,
     statusText: status.textContent, recoveryNote: status.dataset.m2RecoveryNote || null,
     recoveryHidden: status.hidden,
     revisionNoticeHidden: document.getElementById('revisionNotice').hidden,
     revisionDetail: document.getElementById('revisionDetail').textContent,
     dockHidden: document.getElementById('dock').hidden,
-    launcherLabel: document.getElementById('launcherLabel').textContent,
     dockArtifactName: document.getElementById('dockArtifactName').textContent,
+    selectionPrimaryText: document.getElementById('selectionPrimary').textContent,
+    dockVersionLabel: document.getElementById('dockVersionLabel').textContent,
+    composerOpen: !document.getElementById('annotationComposer').hidden,
+    composerText: document.getElementById('annotationComposerText').value,
+    composerErrorHidden: document.getElementById('annotationComposerError').hidden,
+    annotationBarHidden: document.getElementById('annotationToolbar') ? document.getElementById('annotationToolbar').hidden : null,
+    annotationAddDisabled: document.getElementById('annotationToolbarAdd') ? document.getElementById('annotationToolbarAdd').disabled : null,
     frameSrc: artifact ? artifact.src : '',
-    childText: child ? child.textContent : null,
     iframeCount: document.querySelectorAll('iframe').length,
+    viewportWidth: window.innerWidth, viewportHeight: window.innerHeight,
   };
 })())`;
-const shellState = () => shellJson(shellSnapshotExpr, 8000);
+async function shellState() {
+  const s = await shellJson(shellSnapshotExpr, 8000);
+  s.childText = await artifactSubjectText();
+  return s;
+}
 
 async function waitShell(rev, text, label) {
   return waitFor(async () => {
@@ -369,14 +482,18 @@ async function waitBackend(predicate, label, timeoutMs = 20000) {
   }, timeoutMs, label);
 }
 async function openElementMode() {
-  // 真实点击先出 pointerdown；它负责收起仍开着的菜单，随后 click 才能把工具坞打开。
-  await shellDo("(() => { const l = document.getElementById('dockLauncher'); l.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); l.click(); })()");
-  await shellEval("(() => { const d = document.getElementById('dock'); return d ? !d.hidden : false; })()");
-  await shellDo("document.querySelector('.mode-btn[data-mode=\"element\"]').click()");
-  await waitFor(async () => (await shellState()).mode === 'element', 15000, 'M3 进入选元素模式');
+  // M6h：操作方式由宿主顶栏的「批注」按钮切换；M6c 后元素/文字指认统一在该模式下点击/拖选完成。
+  await topClickBarButton('批注');
+  await waitFor(async () => (await shellState()).mode === 'annotate', 15000, 'M3 进入批注模式');
+}
+async function enterBrowseMode() {
+  const t = await topState();
+  if (t.browsePressed === 'true') return;
+  await topClickBarButton('浏览');
+  await waitFor(async () => (await shellState()).mode === 'browse', 15000, 'M3 回到浏览模式');
 }
 async function clickSubject() {
-  await shellDo("document.getElementById('artifact').contentDocument.getElementById('subject').click()");
+  await artifactDo("document.getElementById('subject').click()");
 }
 async function selectSubject() {
   await openElementMode();
@@ -394,9 +511,24 @@ async function refreshTo(content, label) {
   return r.revision;
 }
 async function clearSelectionByShell() {
-  await shellDo("document.getElementById('selectionDismiss').click()");
+  const s = await shellState();
+  // 正常选中态自动打开就地批注框：用「取消」关闭并清掉选区；stale 等无 composer 的状态用旧「放弃」按钮。
+  if (s.composerOpen) await shellDo("document.getElementById('annotationComposerCancel').click()");
+  else await shellDo("document.getElementById('selectionDismiss').click()");
   await waitBackend((s) => !s.target, 'M3：取消指认后后端 target 清空');
   await waitFor(async () => !(await shellState()).selected, 10000, 'M3：取消指认后 shell 选区清空');
+}
+// 真实写批注路径（NORMAL-01）：批注模式下点选元素 → 自动打开就地 composer → 输入批注 → 保存。
+async function writeAnnotation(comment) {
+  await waitFor(async () => (await shellState()).composerOpen === true, 12000, 'M3：点选后自动打开就地批注框');
+  await shellDo(`(() => {
+    const ta = document.getElementById('annotationComposerText');
+    ta.value = ${JSON.stringify(comment)};
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await shellDo("document.getElementById('annotationComposerSave').click()");
+  await waitFor(async () => (await shellState()).composerOpen === false, 12000, 'M3：保存批注后就地批注框关闭');
 }
 
 let apiClientErrors = [];
@@ -489,17 +621,18 @@ try {
   ok(s.overlayCount === 0 && s.selectionBarHidden === true && s.frameSrc.includes('index.html?wb-shell=1'),
     'M3：初始为全画布单一壳，无扩展工具区且选区条隐藏', JSON.stringify({ overlayCount: s.overlayCount, selectionBarHidden: s.selectionBarHidden, frameSrc: s.frameSrc }));
   let t = await topState();
-  ok(t.phase === 'ready' && t.hasRoot && t.frameCount === 1 && t.childCount === 1 && !t.legacyArtifactList && !t.legacySelectionPanel,
-    'M3：外层 M2Body 只替换成单个全画布 iframe，不再渲染旧成果列表/旧选区面板');
+  ok(t.phase === 'ready' && t.hasRoot && t.frameCount === 2 && t.childCount === 1 && !t.legacyArtifactList && !t.legacySelectionPanel
+      && t.topbarExists && t.footerExists && /^v\d+当前$/.test(t.topbarVersion || '') && t.annotatePressed === 'false' && t.browsePressed === 'true',
+    'M3：M6h 外层为单个成果 iframe + 宿主批注栏 iframe、宿主顶栏与底栏；不再渲染旧成果列表/旧选区面板', JSON.stringify({ frameCount: t.frameCount, childCount: t.childCount, topbarVersion: t.topbarVersion, footerExists: t.footerExists }));
   ok(t.iframeSrc.includes('__wb_shell__/shell.html?rev=' + encodeURIComponent(firstRevision)), 'M3：外层只加载带 rev 的受信 M3 壳地址', t.iframeSrc);
   ok(t.reactErrors.length === 0, 'M3：外层 React 渲染无错误', JSON.stringify(t.reactErrors));
   await waitBackend((x) => x.artifact.viewedRevision === firstRevision && x.artifact.hasUpdate === false, 'M3：壳 ready 后 reportApplied 记录 viewedRevision');
   ok(!stateNow().target && s.selected === null, 'M3：初始无选区，无自动插入');
   s = await shellState();
-  ok(s.dockArtifactName.includes(title) && s.launcherLabel === '案台', 'M3：工具坞入口由壳接管并显示成果标题', JSON.stringify({ dockArtifactName: s.dockArtifactName, launcherLabel: s.launcherLabel }));
+  ok(s.dockArtifactName.includes(title) && s.dockHidden === true, 'M3：M6h 宿主顶栏接管，壳坞隐藏但成果标题仍写入壳坞名', JSON.stringify({ dockArtifactName: s.dockArtifactName, dockHidden: s.dockHidden }));
 
-  // ① 点选 → 带入下一句：真实插入 harness 输入动作，成功后仍不发送。
-  stage('① 点选并带入下一句');
+  // ① 批注模式点选 → 就地 composer → 保存为批注 → 宿主底栏「添加到对话」→ 真实 insertText，且不自动发送。
+  stage('① 点选→写批注→添加到对话（不自动发送）');
   await selectSubject();
   let sel = (await shellState()).selected;
   ok(sel && sel.selector === '#subject' && sel.kind === 'element' && sel.origin === 'local' && sel.inserted === false,
@@ -507,20 +640,41 @@ try {
   let bs = await waitBackend((x) => x.target && x.target.receipt === sel.receipt, 'M3：后端保存指认');
   ok(bs.target.revision === firstRevision && bs.target.stale === false && backend.manager.context(SESSION, sel.receipt).targetStatus === 'current', 'M3：新指认对当前查看修订有效');
   t = await topState();
-  ok(t.selected === 'true' && t.lastInserted === null && t.reactErrors.length === 0, 'M3：外层根标记选中且未写入', JSON.stringify(t));
-  await shellDo("document.getElementById('selectionPrimary').click()");
-  await waitFor(async () => (await shellState()).selected && (await shellState()).selected.inserted === true, 15000, 'M3：带入下一句成功后 inserted=true');
+  ok(t.selected === 'true' && t.lastInserted === null && t.reactErrors.length === 0 && t.annotatePressed === 'true' && t.browsePressed === 'false',
+    'M3：外层根标记选中、顶栏批注模式按下且未写入输入框', JSON.stringify({ selected: t.selected, annotatePressed: t.annotatePressed, insertedCount: t.insertedCount }));
+  s = await waitFor(async () => { const x = await shellState(); return x.composerOpen ? x : null; }, 15000, 'M3：点选元素后自动打开就地批注框');
+  ok(s.selectionBarHidden === true && s.composerOpen === true,
+    'M3：M6f 正常选中态不再显示底部指认条，改由就地批注框承接', JSON.stringify({ selectionBarHidden: s.selectionBarHidden }));
+  const COMMENT = '请把标题改得更明确。';
+  await writeAnnotation(COMMENT);
+  await waitBackend((x) => !x.target, 'M3：保存批注后服务端临时选区被清空');
+  const reviewNote = await waitFor(async () => {
+    try {
+      const r = JSON.parse(await reviewEval("JSON.stringify(window.__dshReviewShell ? window.__dshReviewShell.getState() : null)", 4000));
+      return r && r.notes && r.notes.length === 1 ? r : null;
+    } catch { return null; }
+  }, 15000, 'M3：宿主批注栏收到 1 条批注');
+  ok(reviewNote.notes[0].status === 'draft' && reviewNote.notes[0].comment === COMMENT && reviewNote.notes[0].anchor && reviewNote.notes[0].anchor.selector === '#subject',
+    'M3：就地批注保存为批注栏待添加草稿，锚点 #subject 与批注文字一致', JSON.stringify(reviewNote.notes[0]));
+  t = await waitFor(async () => { const x = await topState(); return x.footerLabel === '添加到对话' && x.footerDisabled === false ? x : null; }, 12000, 'M3：宿主底栏出现可用的“添加到对话”');
+  ok(t.insertedCount === 0, 'M3：保存批注只创建草稿，不自动写入后续对话输入框');
+  await topDo("document.querySelector('[data-m6h-add-batch]').click()");
+  t = await waitFor(async () => { const x = await topState(); return x.insertedCount === 1 ? x : null; }, 15000, 'M3：宿主底栏添加后命中真实 insertText');
+  ok(t.lastInserted.kind === 'insertText' && t.lastInserted.text.includes('关于《' + title + '》')
+      && t.lastInserted.text.includes('我想调整这一处') && t.lastInserted.text.includes('标题「第一修订标题」') && t.lastInserted.text.includes(COMMENT),
+    'M3：批注以 insertText 文本（标题/元素/批注说明）加入主窗输入框，不自动发送', JSON.stringify(t.lastInserted));
+  const reviewAfter = await waitFor(async () => {
+    try {
+      const r = JSON.parse(await reviewEval("JSON.stringify(window.__dshReviewShell ? window.__dshReviewShell.getState() : null)", 4000));
+      return r && r.batches && r.batches.length === 1 && r.batches[0].status === 'inserted' ? r : null;
+    } catch { return null; }
+  }, 12000, 'M3：批注栏批次标记 inserted（尚未发送）');
+  ok(reviewAfter.notes[0].status === 'inserted' && reviewAfter.batches[0].message.includes(COMMENT),
+    'M3：批注栏记录批次已放入输入框且未发送', JSON.stringify({ status: reviewAfter.batches[0].status, notice: reviewAfter.notice }));
+  ok(!apiClientErrors.includes('TARGET_NOT_CURRENT'), 'M3：保存/清选区未触发后端回执拒绝');
+  await enterBrowseMode();
   t = await topState();
-  ok(t.inserted === 'true' && t.insertedCount === 1 && t.lastInserted.kind === 'insertQuote', 'M3：带入动作命中真实 inputActions.insertQuote，一次一引用');
-  ok(t.lastInserted.text.includes('#subject') && t.lastInserted.text.includes('标签：h1') && t.lastInserted.text.includes('成果：' + title)
-    && t.lastInserted.text.includes('不是指令') && t.lastInserted.summary.title === title,
-    'M3：引用文本带成果、定位、标签与“仅作上下文”说明；元素摘录按 M2 契约不落库', JSON.stringify(t.lastInserted));
-  bs = await waitBackend((x) => x.target && x.target.insertedAt, 'M3：成功插入写回目标 insertedAt');
-  ok(bs.target.receipt === sel.receipt && typeof bs.target.insertedAt === 'number', 'M3：后端只在有效回执上接受 inserted 回报');
-  ok(!apiClientErrors.includes('TARGET_NOT_CURRENT'), 'M3：有效引用未触发后端回执拒绝');
-  await clearSelectionByShell();
-  t = await topState();
-  ok(t.selected === 'false' && t.paused === 'false', 'M3：取消选区后外层状态复位');
+  ok(t.selected === 'false' && t.paused === 'false', 'M3：切回浏览并清理后外层选区状态复位');
 
   // ② 新摘要先到：有指认时提示，不切画面；稍后只是暂缓提示，取消指认后自动补上。
   stage('② 有指认时新修订只提示/稍后/取消后自动补上');
@@ -571,12 +725,12 @@ try {
 
   // ④ 暂停：新修订只提示；用户按立即更新才切帧。
   stage('④ 暂停/立即更新/恢复');
-  await shellDo("document.getElementById('moreTrigger').click()");
-  await shellEval("(() => { const m = document.getElementById('moreMenu'); return m ? !m.hidden : false; })()");
-  await shellDo("document.getElementById('autoUpdateSwitch').click()");
-  await waitFor(async () => (await shellState()).paused === true, 15000, 'M3：工具坞开关把自动更新暂停');
+  // M6h：自动更新开关迁到宿主顶栏“更多”菜单；壳旧坞隐藏，不再点击不可见的 #autoUpdateSwitch。
+  await toggleAutoUpdateViaHost();
+  await waitFor(async () => (await shellState()).paused === true, 15000, 'M3：宿主顶栏菜单把自动更新暂停');
   t = await topState();
-  ok(t.paused === 'true', 'M3：外层根状态同步 paused=true');
+  ok(t.paused === 'true' && t.menuAutoUpdateChecked === 'false', 'M3：外层根状态同步 paused=true，菜单 aria-checked=false', JSON.stringify({ paused: t.paused, checked: t.menuAutoUpdateChecked }));
+  await closeHostMenu();
   const rev4 = await refreshTo('第四修订标题', '已暂停');
   s = await waitFor(async () => {
     const x = await shellState();
@@ -589,11 +743,11 @@ try {
   await waitBackend((x) => x.artifact.viewedRevision === rev4, 'M3：r4 回报 viewedRevision');
   s = await shellState();
   ok(s.paused === true && s.pendingUpdate === null, 'M3：立即更新不应偷偷恢复自动更新开关');
-  await shellDo("document.getElementById('moreTrigger').click()");
-  await shellDo("document.getElementById('autoUpdateSwitch').click()");
+  await toggleAutoUpdateViaHost();
   await waitFor(async () => (await shellState()).paused === false, 15000, 'M3：恢复自动更新');
   t = await topState();
   ok(t.paused === 'false', 'M3：外层 paused 恢复 false');
+  await closeHostMenu();
 
   // ⑤ 有指认时按“立即更新”：切帧后旧指认失效、不能带入；重新选取建立新指认。
   stage('⑤ 立即更新后旧指认失效与重新选取');
@@ -615,7 +769,7 @@ try {
   }, 15000, 'M3：新画面出现原指认失效条');
   ok(s.selected === null && s.stale.reason === 'revision-changed' && s.stale.kind === 'element' && s.stale.selector === '#subject',
     'M3：切帧后原指认失效（revision-changed），不再是可选区', JSON.stringify(s));
-  ok(s.selectionBarHidden === false && s.primaryLabel === '重新选取' && s.statusText === '已失效' && s.overlayCount === 0,
+  ok(s.selectionBarHidden === false && s.selectionPrimaryText.includes('重新选取') && s.statusText === '已失效' && s.overlayCount === 0,
     'M3：失效条出现，主按钮为重新选取，旧高亮已清除');
   t = await topState();
   ok(t.hasStale === 'true' && t.selected === 'false' && t.inserted === 'false', 'M3：外层根状态显示 stale 且不再有可引用选区');
@@ -673,15 +827,21 @@ try {
   ok(s.selected.origin === 'reloaded' && s.recoveryNote === 'reloaded' && s.recoveryHidden === false && s.statusText.includes('已恢复'),
     'M3：重载恢复标为 reloaded，并显示“仅外层可见”', JSON.stringify(s));
   ok(s.localSelection === false && s.overlayCount === 0, 'M3：重载后不伪造页内选区/高亮');
+  ok(s.composerOpen === false, 'M3：重载恢复不自动打开就地批注框（无页内选区可锚定）');
   t = await topState();
   ok(t.selected === 'true' && t.insertedCount === 0 && t.reactErrors.length === 0, 'M3：重载恢复不自动写入输入框');
-  await shellDo("document.getElementById('selectionPrimary').click()");
-  await waitFor(async () => (await topState()).insertedCount === 1, 15000, 'M3：恢复的有效指认可带入下一句');
+  // M6f/M6h：“带入下一句”已不存在；重载恢复的外层概要不能直接插入，必须在批注模式重新点选后才能写批注。
+  await openElementMode();
+  await clickSubject();
+  s = await waitFor(async () => {
+    const x = await shellState();
+    return x.selected && x.selected.receipt !== receiptR6 && x.selected.origin === 'local' && x.composerOpen ? x : null;
+  }, 20000, 'M3：重载后需在批注模式重新点选才打开就地面板');
+  ok(s.selected.selector === '#subject' && s.revision === rev6, 'M3：重新点选建立对当前修订的新指认，重载概要未被当作可批注选区');
   t = await topState();
-  ok(t.lastInserted.kind === 'insertQuote' && t.lastInserted.text.includes('#subject') && t.lastInserted.text.includes('标签：h1')
-      && t.lastInserted.text.includes(receiptR6) && t.lastInserted.text.includes(rev6),
-    'M3：重载恢复后插入内容仍对应当前修订');
+  ok(t.insertedCount === 0 && t.lastInserted === null, 'M3：重载恢复与重新点选全程不自动写入输入框');
   await clearSelectionByShell();
+  await enterBrowseMode();
 
   // ⑧ 其他窗口更新：本窗不建页内高亮，但同步外层有效指认与“仅外层可见”说明。
   stage('⑧ 另一窗口更新同步');
@@ -697,7 +857,7 @@ try {
     'M3：他窗指认标为 other-window，文案“已同步 · 仅外层可见”', JSON.stringify(s));
   ok(s.localSelection === false && s.overlayCount === 0, 'M3：他窗指认不伪造本窗页内高亮');
   t = await topState();
-  ok(t.selected === 'true' && t.insertedCount === 1, 'M3：他窗同步后不自动写入输入框');
+  ok(t.selected === 'true' && t.insertedCount === 0, 'M3：他窗同步后不自动写入输入框');
   await clearSelectionByShell();
 
   // ⑨ M4b 版本线：真实 Manager/Server + Chrome，覆盖归并、旧版只读、差异、不可用、门控与窄栏。
@@ -722,11 +882,10 @@ try {
       selected: s.selected || null, stale: s.stale || null,
       versions: s.versions || null, versionPolicy: s.versionPolicy || null,
       versionView: l.versionView || null, panelOpen: Boolean(l.versionPanelOpen), dockOpen: Boolean(l.dockOpen),
-      dockHidden: document.getElementById('dock').hidden, clusterHidden: document.getElementById('controlCluster').hidden,
-      launcherLabel: document.getElementById('launcherLabel').textContent,
-      triggerLabel: document.getElementById('versionTriggerLabel').textContent,
-      triggerAria: document.getElementById('versionTrigger').getAttribute('aria-label'),
-      triggerExpanded: document.getElementById('versionTrigger').getAttribute('aria-expanded'),
+      dockHidden: document.getElementById('dock').hidden,
+      // M6h 已从壳 DOM 移除旧折叠控制簇/自带版本触发器；这些字段仅为兼容旧断言，改为安全空值。
+      clusterHidden: true, launcherLabel: '',
+      triggerLabel: '', triggerAria: '', triggerExpanded: '',
       dockVersionLabel: document.getElementById('dockVersionLabel').textContent,
       dockVersionExpanded: document.getElementById('dockVersionButton').getAttribute('aria-expanded'),
       contextHidden: ctx.hidden, contextTone: ctx.dataset.tone || '',
@@ -767,7 +926,6 @@ try {
       diffOld: Array.from(document.querySelectorAll('#versionDiff .change-line--old .change-text')).map((x) => x.textContent),
       diffNew: Array.from(document.querySelectorAll('#versionDiff .change-line--new .change-text')).map((x) => x.textContent),
       artifactHidden: artifact.hidden,
-      artifactScrollY: (() => { try { return artifact.contentWindow.scrollY; } catch (error) { return null; } })(),
       selectionBarHidden: sb.hidden || getComputedStyle(sb).display === 'none' || sb.getClientRects().length === 0, selectionBarRect: rectOf(sb),
       overlayCount: document.getElementById('selLayer').childElementCount,
       workbenchHistory: document.getElementById('workbench').dataset.history || '',
@@ -791,17 +949,30 @@ try {
   let m4bFrontAt = 0;
   const m4bUi = async () => {
     // 长流程中 headless Chrome 会把后台化的 OOPIF 报为 hidden/0×0；交互前保证顶层页在前台。
-    if (Date.now() - m4bFrontAt > 500) {
-      await pageCdp.send('Page.bringToFront');
-      m4bFrontAt = Date.now();
-    }
-    return m4bUiRaw();
+  if (Date.now() - m4bFrontAt > 500) {
+    await pageCdp.send('Page.bringToFront');
+    m4bFrontAt = Date.now();
+  }
+  const ui = await m4bUiRaw();
+  ui.artifactScrollY = await artifactScrollYNow();
+  return ui;
+};
+  // M6h：壳是独立 OOPIF（与宿主、成果跨源）；键盘/视口模拟必须送到壳目标本身，
+  // 宿主页面的 Input.dispatchKeyEvent / Emulation 不会穿透进子帧。
+  const shellTargetClient = async () => {
+    const list = await (await fetch(`http://127.0.0.1:${chrome.debugPort}/json/list`)).json();
+    const currentRev = stateNow().artifact.revision;
+    const targets = list.filter((t) => t.type === 'iframe' && t.url.includes('__wb_shell__/shell.html'));
+    const target = targets.find((t) => t.url.includes('rev=' + currentRev)) || targets[0];
+    if (!target) throw new Error('M4b：壳 iframe target 尚未出现');
+    return ensureIfClient(target, '__wb_shell__/shell.html');
   };
   const sendShellKey = async (key, code, vk) => {
     await pageCdp.send('Page.bringToFront');
     m4bFrontAt = Date.now();
+    const targetClient = await shellTargetClient();
     for (const type of ['rawKeyDown', 'keyUp']) {
-      await ifClient.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
+      await targetClient.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
     }
   };
   const sendEscapeToShell = () => sendShellKey('Escape', 'Escape', 27);
@@ -829,6 +1000,30 @@ try {
     const version = line.items[line.items.length - 1];
     return { revision: result.revision, version, line };
   };
+  // M6h：顶栏模式下壳自带的版本身份/坞已隐藏，唯一可见的版本入口在宿主统一顶栏（跨帧驱动同一壳面板）。
+  const openVersionPanelFromHost = async () => {
+    const t = await topState();
+    const m = /^v(\d+)/.exec((t.topbarVersion || '').trim());
+    if (!m) throw new Error('M4b：宿主顶栏版本入口尚未呈现当前版身份：' + t.topbarVersion);
+    await topClickBarButton('v' + m[1]);
+    try {
+      await waitFor(async () => {
+        const x = await m4bUi();
+        const y = await topState();
+        return x.panelOpenAttr && y.topbarVersionExpanded === 'true' ? x : null;
+      }, 6000, 'M4b：宿主顶栏版本按钮打开壳版本面板且 aria-expanded 同步');
+    } catch (error) {
+      const x = await m4bUi().catch(() => null);
+      const y = await topState().catch(() => null);
+      console.error('DEBUG openVersionPanel: ' + JSON.stringify({ expanded: y && y.topbarVersionExpanded, version: y && y.topbarVersion, panelOpenAttr: x && x.panelOpenAttr, panelOpen: x && x.panelOpen, mode: x && x.mode, view: x && x.versionView }));
+      throw error;
+    }
+  };
+  const waitHostPanelClosed = (label) => waitFor(async () => {
+    const x = await m4bUi();
+    const y = await topState();
+    return !x.panelOpenAttr && y.topbarVersionExpanded === 'false' ? x : null;
+  }, 5000, label);
 
   // 等 M3 的快速连续修订归并后的版本线稳定，记录相对基线。
   const stableLine = await waitFor(() => {
@@ -845,13 +1040,14 @@ try {
   ok(policy && policy.maxVersions === 20 && policy.retentionDays === 30 && policy.idleMs === 900,
     'M4b：state.versionPolicy 公开 20 版/30 天/900ms 去抖', JSON.stringify(policy));
   let mu = await m4bUi();
-  ok(mu.versions && mu.versionPolicy && mu.triggerLabel === `第 ${baseVersion.number} 版 · 当前`
-      && mu.dockVersionLabel === `第 ${baseVersion.number} 版` && mu.triggerAria.includes('当前')
-      && mu.contextHidden && mu.clusterHidden === false && mu.dockHidden && mu.workbenchHistory === 'false',
-    'M4b：壳收到真实 versions/versionPolicy，默认只显示折叠控制簇中的版本身份', JSON.stringify({ versions: mu.versions, policy: mu.versionPolicy, trigger: mu.triggerLabel }));
+  t = await topState();
+  ok(mu.versions && mu.versionPolicy && t.topbarVersion === `v${baseVersion.number}当前` && t.browsePressed === 'true'
+      && mu.contextHidden && mu.dockHidden && mu.workbenchHistory === 'false',
+    'M4b：壳收到真实 versions/versionPolicy；M6h 宿主统一顶栏呈现版本身份（vN当前）与浏览/批注，旧悬浮坞隐藏',
+    JSON.stringify({ versions: mu.versions, policy: mu.versionPolicy, hostVersion: t.topbarVersion, browse: t.browsePressed, dockHidden: mu.dockHidden }));
 
   // 版本面板：由新到旧、焦点在当前/正在看行、说明与保留策略；真实键盘切换与 Esc 归还焦点。
-  await shellDo("document.getElementById('versionTrigger').click()");
+  await openVersionPanelFromHost();
   mu = await waitFor(async () => { const x = await m4bUi(); return x.panelOpenAttr && x.panelOpen && x.focusVersion ? x : null; }, 5000, 'M4b：点版本身份打开原生非模态版本面板');
   ok(mu.panelTitle === `第 ${baseVersion.number} 版 · 当前` && mu.panelNote.includes('归并为一个版本') && mu.panelNote.includes('内容没有变化，不新增版本')
       && mu.retention === '最近 20 个版本 / 30 天', 'M4b：版本面板如实说明自动保存归并、无变化不新增与保留策略', JSON.stringify({ title: mu.panelTitle, note: mu.panelNote, retention: mu.retention }));
@@ -868,29 +1064,16 @@ try {
   await sendShellKey('Home', 'Home', 36);
   mu = await waitFor(async () => { const x = await m4bUi(); return x.focusVersion === baseVersion.id ? x : null; }, 3000, 'M4b：Home 回到最新版本');
   await sendEscapeToShell();
-  mu = await waitFor(async () => { const x = await m4bUi(); return !x.panelOpenAttr && x.focusId === 'versionTrigger' ? x : null; }, 5000, 'M4b：Esc 关闭面板并把焦点还给版本身份');
-  ok(!mu.versionView && mu.panelOpen === false && mu.contextHidden, 'M4b：关闭面板仍停留在当前版，没有进入只读视图', JSON.stringify({ view: mu.versionView, focus: mu.focusId }));
-
-  // 面板与工具坞互斥，不改变当前版本。
-  await shellDo("document.getElementById('dockLauncher').click()");
-  mu = await waitFor(async () => { const x = await m4bUi(); return x.dockOpen && !x.dockHidden ? x : null; }, 5000, 'M4b：点案台把手展开工具坞');
-  ok(!mu.panelOpen && mu.dockVersionLabel === `第 ${baseVersion.number} 版` && mu.clusterHidden === true,
-    'M4b：工具坞展开时展示同一个版本入口且版本身份段收起', JSON.stringify({ panel: mu.panelOpen, dockVersion: mu.dockVersionLabel, clusterHidden: mu.clusterHidden }));
-  await shellDo("document.getElementById('dockVersionButton').click()");
-  mu = await waitFor(async () => { const x = await m4bUi(); return x.panelOpenAttr && x.dockHidden ? x : null; }, 5000, 'M4b：工具坞中的版本入口打开同一面板');
-  ok(mu.panelOpen && mu.clusterHidden === false && mu.focusVersion === baseVersion.id && mu.dockVersionExpanded === 'true'
-      && mu.triggerExpanded === 'true' && !mu.versionView && versionsNow().currentId === baseVersion.id,
-    'M4b：开版本面板会收起工具坞，版本身份段与 aria-expanded 同步；没有改当前版本', JSON.stringify({ focus: mu.focusVersion, expanded: mu.triggerExpanded }));
-  await sendEscapeToShell();
-  await waitFor(async () => { const x = await m4bUi(); return !x.panelOpenAttr && x.focusId === 'versionTrigger' ? x : null; }, 5000, 'M4b：从坞入口打开的面板 Esc 后焦点回到版本身份');
-  await shellDo("document.getElementById('versionTrigger').click()");
-  await waitFor(async () => (await m4bUi()).panelOpenAttr, 5000, 'M4b：再次打开版本面板');
-  await shellDo("document.getElementById('dockLauncher').click()");
-  mu = await waitFor(async () => { const x = await m4bUi(); return !x.panelOpenAttr && x.dockOpen && !x.dockHidden ? x : null; }, 5000, 'M4b：开工具坞会收起版本面板，二者互斥');
-  ok(!mu.panelOpen && mu.dockOpen && !mu.versionView, 'M4b：开工具坞后版本面板关闭且仍未进入只读视图', JSON.stringify({ panel: mu.panelOpen, dock: mu.dockOpen }));
-  await sendEscapeToShell();
-  mu = await waitFor(async () => { const x = await m4bUi(); return !x.dockOpen && x.dockHidden && x.focusId === 'dockLauncher' ? x : null; }, 5000, 'M4b：Esc 收起工具坞并回到折叠控制簇');
-  ok(mu.dockHidden && mu.clusterHidden === false && mu.mode === 'browse', 'M4b：工具坞 Esc 收起后恢复折叠控制簇且保持浏览模式', JSON.stringify({ dock: mu.dockHidden, cluster: mu.clusterHidden, mode: mu.mode }));
+  mu = await waitHostPanelClosed('M4b：Esc 关闭宿主顶栏打开的版本面板，宿主 aria-expanded 回 false');
+  ok(!mu.versionView && mu.panelOpen === false && mu.contextHidden && versionsNow().currentId === baseVersion.id,
+    'M4b：关闭面板仍停留在当前版、没有进入只读视图，也未改 currentId', JSON.stringify({ view: mu.versionView, versionView: mu.versionView, current: versionsNow().currentId }));
+  // M6h 后壳自带坞在顶栏模式隐藏，面板与坞互斥不再有可见入口；改为验证宿主顶栏入口的幂等开关：
+  // 再点一次宿主按钮重开、再点一次关闭，期间当前版本与模式不变。
+  await openVersionPanelFromHost();
+  await topClickBarButton('v' + baseVersion.number);
+  mu = await waitHostPanelClosed('M4b：再次点击宿主顶栏版本按钮收起同一面板');
+  ok(!mu.versionView && mu.mode === 'browse' && versionsNow().currentId === baseVersion.id,
+    'M4b：宿主顶栏版本按钮可重复开关面板，不改变当前版本与浏览模式', JSON.stringify({ mode: mu.mode, current: versionsNow().currentId }));
 
   // 归并规则：真正变化只加一版；无变化保存不新增；同一归并窗内改回当前内容不新增。
   const vThird = await commitVersion(V('第三版标题'), '第三版标题', '第三版');
@@ -898,7 +1081,10 @@ try {
       && vThird.version.summary === '更新了 2 处文字' && vThird.version.state === 'complete'
       && vThird.line.currentId === vThird.version.id,
     'M4b：一次稳定新内容生成下一连续编号，摘要如实写“更新了 2 处文字”（删除行+新增行）', JSON.stringify(vThird.version));
-  let mu3 = await waitFor(async () => { const x = await m4bUi(); return x.triggerLabel === `第 ${vThird.version.number} 版 · 当前` ? x : null; }, 5000, 'M4b：新版本提交后壳的版本身份同步（不换当前修订）');
+  let mu3 = await waitFor(async () => {
+    const x = await m4bUi(); const y = await topState();
+    return y.topbarVersion === `v${vThird.version.number}当前` && x.versions && x.versions.currentId === vThird.version.id ? x : null;
+  }, 5000, 'M4b：新版本提交后宿主顶栏版本身份同步（不换当前修订）');
   ok(mu3.revision === vThird.revision && mu3.versions.currentId === vThird.version.id, 'M4b：版本提交只更新版本线状态，当前画面保持该修订');
 
   writeFileSync(join(root, 'index.html'), V('第三版标题'));
@@ -951,9 +1137,10 @@ try {
     'M4b：可见文字未变但入口资源变化时仍新增版本，摘要如实写“更新了页面资源”', JSON.stringify(vNoText.version));
   await waitFor(async () => {
     const x = await m4bUi();
-    return x.triggerLabel === `第 ${vNoText.version.number} 版 · 当前` ? x : null;
+    const y = await topState();
+    return y.topbarVersion === `v${vNoText.version.number}当前` ? x : null;
   }, 5000, 'M4b：资源变化新版本的版本身份已同步到壳');
-  await shellDo("document.getElementById('versionTrigger').click()");
+  await openVersionPanelFromHost();
   await waitFor(async () => {
     const x = await m4bUi();
     return x.panelOpenAttr && x.focusVersion === vNoText.version.id ? x : null;
@@ -981,10 +1168,11 @@ try {
     return !x.versionView && x.contextHidden && x.artifactHidden === false
       && x.revision === vNoText.revision ? x : null;
   }, 10000, 'M4b：无文字变化对照后回到当前并恢复资源变化后的最新画面');
-  ok(mu.triggerLabel === `第 ${vNoText.version.number} 版 · 当前`, 'M4b：无文字变化对照只读，返回后版本身份仍是当前最新版');
+  t = await topState();
+  ok(t.topbarVersion === `v${vNoText.version.number}当前`, 'M4b：无文字变化对照只读，返回后宿主顶栏版本身份仍是当前最新版', JSON.stringify(t.topbarVersion));
 
   await pageCdp.send('Page.bringToFront');
-  await shellDo("document.getElementById('artifact').contentWindow.scrollTo(0, 900)");
+  await artifactDo("window.scrollTo(0, 900)");
   const scrollBefore = await waitFor(async () => {
     const x = await m4bUi();
     return x.artifactScrollY !== null && x.artifactScrollY >= 700 ? x : null;
@@ -1009,7 +1197,7 @@ try {
   ok(vCurrent.version.number === vMissingCapture.version.number + 1 && vCurrent.version.state === 'complete'
       && vCurrent.version.revision === vTall.version.revision && vCurrent.revision === vTall.revision,
     'M4b：随后完整内容继续递增编号并复用同内容快照，currentId 指向最新完整版', JSON.stringify(vCurrent.version));
-  await shellDo("document.getElementById('artifact').contentWindow.scrollTo(0, 900)");
+  await artifactDo("window.scrollTo(0, 900)");
   await waitFor(async () => { const x = await m4bUi(); return x.artifactScrollY !== null && x.artifactScrollY >= 700; }, 5000, 'M4b：新当前版重新滚动到中段');
   const allVersions = versionsNow();
   const expectedCount = baseCount + 7;
@@ -1018,7 +1206,7 @@ try {
     'M4b：六次受控提交形成连续版本线（含不可用占位），currentId 始终是线尾', JSON.stringify({ count: allVersions.items.length, ids: allVersions.items.map((v) => v.id) }));
 
   // 面板显示完整版本线、不可用行与原因；重新读取并继续真实键盘行为。
-  await shellDo("document.getElementById('versionTrigger').click()");
+  await openVersionPanelFromHost();
   mu = await waitFor(async () => { const x = await m4bUi(); return x.panelOpenAttr && x.rows.length === expectedCount ? x : null; }, 5000, 'M4b：版本面板显示全部版本');
   const rowMissing = mu.rows.find((r) => r.id === vMissingCapture.version.id);
   ok(rowMissing && rowMissing.state === 'unavailable' && rowMissing.tail === '不可用'
@@ -1027,9 +1215,9 @@ try {
     'M4b：面板对不可用占位标“不可用”并显示原因，当前版仍只有当前行', JSON.stringify(rowMissing));
   await shot('m4b-panel-unavailable-row.png');
   await sendEscapeToShell();
-  await waitFor(async () => { const x = await m4bUi(); return !x.panelOpenAttr && x.focusId === 'versionTrigger'; }, 5000, 'M4b：关闭完整版本面板');
+  await waitHostPanelClosed('M4b：关闭完整版本面板');
 
-  // 已经选元素折叠后：版本身份段仍在，打开面板不取消指认/模式，也不遮住选区条。
+  // 已选元素（M6f）：就地批注框承接选区，旧底部条隐藏；打开版本面板不取消指认/模式，也不丢未保存批注。
   let selectedNow = (await shellState()).selected;
   if (selectedNow) { await clearSelectionByShell(); }
   await selectSubject();
@@ -1039,23 +1227,28 @@ try {
   ok(bsNow.target.revision === vCurrent.revision && backend.manager.context(SESSION, keepReceipt).targetStatus === 'current',
     'M4b：当前指认对最新当前修订有效');
   mu = await m4bUi();
-  ok(mu.mode === 'element' && mu.selected && mu.selected.receipt === keepReceipt && mu.selectionBarHidden === false
-      && mu.overlayCount > 0 && mu.dockHidden && mu.clusterHidden === false
-      && mu.triggerLabel === `第 ${vCurrent.version.number} 版 · 当前` && mu.launcherLabel === '选元素中',
-    'M4b：选完元素后工具坞已折叠，版本身份与“选元素中”折叠把手同处一簇，底部维持一条选区条', JSON.stringify({ mode: mu.mode, trigger: mu.triggerLabel, launcher: mu.launcherLabel, bar: mu.selectionBarHidden }));
-  await shellDo("document.getElementById('versionTrigger').click()");
+  let ssNow = await shellState();
+  ok(mu.mode === 'annotate' && mu.selected && mu.selected.receipt === keepReceipt && mu.selectionBarHidden === true
+      && mu.overlayCount > 0 && mu.dockHidden && ssNow.composerOpen === true,
+    'M4b：M6f 选中后自动打开就地批注框承接选区，旧底部选区条与 M6h 旧悬浮坞均隐藏', JSON.stringify({ mode: mu.mode, overlay: mu.overlayCount, bar: mu.selectionBarHidden, composer: ssNow.composerOpen, dock: mu.dockHidden }));
+  await shellDo("(() => { const ta = document.getElementById('annotationComposerText'); ta.value = '未保存的批注草稿'; ta.dispatchEvent(new Event('input', { bubbles: true })); return true; })()");
+  await openVersionPanelFromHost();
   mu = await waitFor(async () => { const x = await m4bUi(); return x.panelOpenAttr && x.focusVersion ? x : null; }, 5000, 'M4b：已选元素时打开版本面板');
-  ok(mu.mode === 'element' && mu.selected && mu.selected.receipt === keepReceipt && mu.selectionBarHidden === false
-      && mu.panelRect.bottom <= mu.selectionBarRect.top && mu.focusVersion === vCurrent.version.id,
-    'M4b：打开版本面板不取消指认/模式，面板位于选区条之上且不遮住它', JSON.stringify({ mode: mu.mode, panelBottom: mu.panelRect.bottom, barTop: mu.selectionBarRect.top }));
+  ssNow = await shellState();
+  ok(mu.mode === 'annotate' && mu.selected && mu.selected.receipt === keepReceipt
+      && mu.panelRect.left >= 0 && mu.panelRect.right <= mu.viewportWidth && mu.panelRect.top >= 0 && mu.panelRect.bottom <= mu.viewportHeight
+      && mu.focusVersion === vCurrent.version.id && ssNow.composerOpen === true && ssNow.composerText === '未保存的批注草稿',
+    'M4b：打开版本面板不取消指认/模式、不丢未保存批注草稿，面板完整落在视口内并聚焦当前行', JSON.stringify({ mode: mu.mode, panelRect: mu.panelRect, composer: ssNow.composerOpen, draft: ssNow.composerText }));
   await sendEscapeToShell();
-  mu = await waitFor(async () => { const x = await m4bUi(); return !x.panelOpenAttr && x.focusId === 'versionTrigger' ? x : null; }, 5000, 'M4b：已选状态下 Esc 只关面板');
-  ok(mu.mode === 'element' && mu.selected && mu.selected.receipt === keepReceipt && mu.selectionBarHidden === false,
-    'M4b：Esc 关面板后仍处于选元素模式并保留同一指认',
-    JSON.stringify({ mode: mu.mode, receipt: mu.selected && mu.selected.receipt, wanted: keepReceipt, barHidden: mu.selectionBarHidden, focus: mu.focusId }));
+  mu = await waitHostPanelClosed('M4b：已选状态下 Esc 只关面板');
+  ssNow = await shellState();
+  ok(mu.mode === 'annotate' && mu.selected && mu.selected.receipt === keepReceipt && mu.overlayCount > 0
+      && ssNow.composerOpen === true && ssNow.composerText === '未保存的批注草稿',
+    'M4b：Esc 关面板后仍处于批注模式、保留同一指认与未保存草稿',
+    JSON.stringify({ mode: mu.mode, receipt: mu.selected && mu.selected.receipt, wanted: keepReceipt, composer: ssNow.composerOpen, draft: ssNow.composerText }));
 
   // 进入旧版：一条只读上下文条；真实快照不执行脚本、控件被中和；选择/阅读位置先保存。
-  await shellDo("document.getElementById('versionTrigger').click()");
+  await openVersionPanelFromHost();
   await waitFor(async () => (await m4bUi()).panelOpenAttr, 5000, 'M4b：为查看旧版重新打开面板');
   await shellDo(`document.querySelector('#versionList button[data-version-id="${vInteractive.version.id}"]').click()`);
   mu = await waitFor(async () => {
@@ -1072,10 +1265,11 @@ try {
     'M4b：阅读区展示所选旧版真实快照而非当前页；快照 iframe 仍 sandbox=allow-same-origin 且为 HTML', JSON.stringify({ sandbox: mu.historyFrameSandbox, type: mu.historyFrameType, title: mu.snapshotTitle }));
   ok(mu.hasControls && mu.linkHref === null && mu.buttonDisabled && mu.inputDisabled && mu.submitBlocked === true,
     'M4b：旧版链接已去 href、按钮/输入禁用、表单提交被阻止', JSON.stringify({ has: mu.hasControls, href: mu.linkHref, button: mu.buttonDisabled, input: mu.inputDisabled, submit: mu.submitBlocked }));
-  ok(mu.mode === 'browse' && mu.selectionBarHidden === true && mu.overlayCount === 0 && mu.clusterHidden === true
+  let oldShell = await shellState();
+  ok(mu.mode === 'browse' && mu.selectionBarHidden === true && oldShell.composerOpen === false
       && mu.dockHidden === true && mu.workbenchHistory === 'true' && mu.panelOpen === false
       && mu.selected && mu.selected.receipt === keepReceipt,
-    'M4b：旧版视图收起原控制簇/工具坞/选区条并暂退选择模式，但有效指认仍保留在状态中', JSON.stringify({ mode: mu.mode, bar: mu.selectionBarHidden, selected: Boolean(mu.selected), cluster: mu.clusterHidden }));
+    'M4b：旧版视图暂退选择模式、收起就地批注框/旧坞/选区条，但有效指认仍保留在状态中', JSON.stringify({ mode: mu.mode, bar: mu.selectionBarHidden, selected: Boolean(mu.selected), composer: oldShell.composerOpen, dock: mu.dockHidden }));
   await shot('m4b-old-version.png');
   const oldFrameLocation = mu.frameLocation;
   await shellDo("document.getElementById('historyFrame').contentWindow.scrollTo(0, 500)");
@@ -1131,28 +1325,27 @@ try {
   mu = await waitFor(async () => {
     const x = await m4bUi();
     return !x.versionView && x.contextHidden && x.artifactHidden === false
-      && x.mode === 'element' && x.selectionBarHidden === false && x.artifactScrollY !== null
+      && x.mode === 'annotate' && x.selectionBarHidden === true && x.artifactScrollY !== null
       && Math.abs(x.artifactScrollY - scrollBefore.artifactScrollY) <= 2 ? x : null;
-  }, 10000, 'M4b：回到当前并恢复阅读位置、选择模式与选区');
-  ok(mu.triggerLabel === `第 ${vCurrent.version.number} 版 · 当前` && mu.clusterHidden === false && mu.dockHidden === true
-      && mu.launcherLabel === '选元素中' && mu.overlayCount > 0 && mu.selected && mu.selected.receipt === keepReceipt
+  }, 10000, 'M4b：回到当前并恢复阅读位置与批注模式');
+  t = await topState();
+  let backShell = await shellState();
+  ok(t.topbarVersion === `v${vCurrent.version.number}当前` && mu.dockHidden === true
+      && mu.overlayCount > 0 && mu.selected && mu.selected.receipt === keepReceipt && backShell.composerOpen === true
       && mu.workbenchHistory === 'false' && versionsNow().currentId === vCurrent.version.id,
-    'M4b：返回当前恢复同一有效指认、选元素模式和阅读位置，控制簇恢复且版本未变',
-    JSON.stringify({ mode: mu.mode, selected: mu.selected && mu.selected.receipt, trigger: mu.triggerLabel, y: mu.artifactScrollY }));
+    'M4b：返回当前恢复同一有效指认、批注模式/就地批注框与阅读位置；宿主顶栏版本身份同步且版本未变',
+    JSON.stringify({ mode: mu.mode, selected: mu.selected && mu.selected.receipt, hostVersion: t.topbarVersion, composer: backShell.composerOpen, y: mu.artifactScrollY }));
   bsNow = stateNow();
   ok(bsNow.artifact.revision === vCurrent.revision && backend.manager.context(SESSION, keepReceipt).targetStatus === 'current',
     'M4b：只读回看及变化全程不改当前修订，返回后原指认仍 current');
 
   // 清掉指认，退出选择模式，为“旧版期间当前推进”做准备。
-  await shellDo("document.getElementById('selectionDismiss').click()");
-  await waitBackend((x) => !x.target, 'M4b：清理只读测试后的指认');
-  await waitFor(async () => !(await m4bUi()).selected, 8000, 'M4b：壳收到指认清理');
-  await shellDo("document.getElementById('versionTrigger').focus()");
-  await sendEscapeToShell();
-  await waitFor(async () => (await m4bUi()).mode === 'browse', 5000, 'M4b：Esc 退出选元素模式');
+  await clearSelectionByShell();
+  await enterBrowseMode();
+  await waitFor(async () => (await m4bUi()).mode === 'browse', 8000, 'M4b：宿主顶栏「浏览」退出批注模式');
 
   // 旧版期间当前推进：父级不换帧，只记待更新；面板/上下文“当前”随已提交版本更新；返回后才应用。
-  await shellDo("document.getElementById('versionTrigger').click()");
+  await openVersionPanelFromHost();
   await waitFor(async () => (await m4bUi()).panelOpenAttr, 5000, 'M4b：为门控测试打开版本面板');
   await shellDo(`document.querySelector('#versionList button[data-version-id="${vInteractive.version.id}"]').click()`);
   await waitFor(async () => {
@@ -1189,8 +1382,9 @@ try {
   await sendEscapeToShell();
   await waitFor(async () => {
     const x = await m4bUi();
+    const y = await topState();
     return !x.versionView && x.revision === revNew && x.contextHidden === true
-      && x.triggerLabel === `第 ${vNew.number} 版 · 当前` && x.artifactHidden === false ? x : null;
+      && y.topbarVersion === `v${vNew.number}当前` && x.artifactHidden === false ? x : null;
   }, 15000, 'M4b：返回当前后才应用旧版期间到达的新修订');
   let curShell = await shellState();
   ok(curShell.revision === revNew && curShell.childText === '历史期间新修订标题' && curShell.pendingUpdate === null
@@ -1200,7 +1394,7 @@ try {
   const vCurrentFinal = vNew;
 
   // 不可用占位：提示卡说明版号/时间/原因，不给内容、不给“看变化”，不冒充相邻版；仍能从同一面板切换/回当前。
-  await shellDo("document.getElementById('versionTrigger').click()");
+  await openVersionPanelFromHost();
   await waitFor(async () => (await m4bUi()).panelOpenAttr, 5000, 'M4b：为不可用占位测试打开版本面板');
   await shellDo(`document.querySelector('#versionList button[data-version-id="${vMissingCapture.version.id}"]').click()`);
   mu = await waitFor(async () => { const x = await m4bUi(); return x.versionView && x.versionView.kind === 'unavailable' ? x : null; }, 8000, 'M4b：选择不可用占位进入说明视图');
@@ -1208,7 +1402,7 @@ try {
       && mu.contextDetail.includes('这一版没有可回看的内容') && mu.compareHidden === true
       && mu.historyUnavailableHidden === false && mu.unavailableTitle === `第 ${vMissingCapture.version.number} 版 无法回看`
       && mu.historyUnavailableReason.includes('本机快照存储不可用') && mu.historyFrameHidden && mu.historyLoadingHidden
-      && mu.artifactHidden && mu.clusterHidden && mu.selectionBarHidden && mu.workbenchHistory === 'true',
+      && mu.artifactHidden && mu.selectionBarHidden && mu.workbenchHistory === 'true',
     'M4b：不可用占位只显示版号/原因说明，无内容、无“看变化”，收起当前控制簇与选区条', JSON.stringify({ title: mu.unavailableTitle, reason: mu.historyUnavailableReason, compareHidden: mu.compareHidden }));
   ok(!mu.unavailableText.includes('历史期间新修订标题') && !mu.unavailableText.includes(tallTitle) && !mu.unavailableText.includes(interactiveTitle),
     'M4b：不可用时没有用当前页或相邻版本内容冒充旧版');
@@ -1220,14 +1414,14 @@ try {
   await sendEscapeToShell();
   await waitFor(async () => { const x = await m4bUi(); return !x.panelOpenAttr && x.focusId === 'versionContextTrigger' ? x : null; }, 5000, 'M4b：不可用视图关闭面板后仍停留说明');
   await shellDo("document.getElementById('versionBack').click()");
-  await waitFor(async () => { const x = await m4bUi(); return !x.versionView && x.contextHidden && !x.artifactHidden && x.triggerLabel === `第 ${vCurrentFinal.number} 版 · 当前` ? x : null; }, 8000, 'M4b：从不可用说明回到当前版');
+  await waitFor(async () => { const x = await m4bUi(); const y = await topState(); return !x.versionView && x.contextHidden && !x.artifactHidden && y.topbarVersion === `v${vCurrentFinal.number}当前` ? x : null; }, 8000, 'M4b：从不可用说明回到当前版');
 
   // 记录仍 complete 但快照对象实际缺失：诚实降级为不可用，不显示 404 或当前内容。
   const missingRev = vOlder.version.revision;
   const missingVersionDir = join(historyRoot, artifactId, 'revisions', missingRev);
   ok(existsSync(missingVersionDir), 'M4b：缺失快照测试前旧版快照目录确实存在');
   rmSync(missingVersionDir, { recursive: true, force: true });
-  await shellDo("document.getElementById('versionTrigger').click()");
+  await openVersionPanelFromHost();
   await waitFor(async () => (await m4bUi()).panelOpenAttr, 5000, 'M4b：为缺失快照测试打开版本面板');
   await shellDo(`document.querySelector('#versionList button[data-version-id="${vOlder.version.id}"]').click()`);
   mu = await waitFor(async () => {
@@ -1241,40 +1435,57 @@ try {
     'M4b：快照对象缺失时不把 404 或当前/相邻内容当旧版；原因具体且记录状态仍如实保留', JSON.stringify({ reason: mu.historyUnavailableReason, recordState: versionsNow().items.find((v) => v.id === vOlder.version.id).state }));
   await shot('m4b-snapshot-missing.png');
   await shellDo("document.getElementById('versionUnavailableBack').click()");
-  await waitFor(async () => { const x = await m4bUi(); return !x.versionView && x.contextHidden && !x.artifactHidden && x.triggerLabel === `第 ${vCurrentFinal.number} 版 · 当前` ? x : null; }, 8000, 'M4b：从缺失快照说明回到当前');
+  await waitFor(async () => { const x = await m4bUi(); const y = await topState(); return !x.versionView && x.contextHidden && !x.artifactHidden && y.topbarVersion === `v${vCurrentFinal.number}当前` ? x : null; }, 8000, 'M4b：从缺失快照说明回到当前');
   curShell = await shellState();
   ok(curShell.ready && curShell.revision === revNew && curShell.childText === '历史期间新修订标题',
     'M4b：缺失快照降级退出后当前画面完好无损', JSON.stringify({ rev: curShell.revision, text: curShell.childText }));
 
   // 窄栏：390 宽不新增顶栏、不横向溢出，版本身份不消失，面板/旧版上下文可用。
   await pageCdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: false });
-  mu = await waitFor(async () => { const x = await m4bUi(); return x.viewportWidth === 390 ? x : null; }, 5000, 'M4b：真实视口切到 390 宽');
-  ok(mu.scrollWidth <= 390 && mu.clusterHidden === false && mu.triggerLabel === `第 ${vCurrentFinal.number} 版 · 当前`
-      && mu.triggerAria.includes(`第 ${vCurrentFinal.number} 版`) && mu.triggerAria.includes('当前'),
-    'M4b：390 宽无横向溢出，版本身份短标签与完整 aria-label 均保留', JSON.stringify({ width: mu.viewportWidth, scroll: mu.scrollWidth, label: mu.triggerLabel, aria: mu.triggerAria }));
-  await shellDo("document.getElementById('versionTrigger').click()");
+  await new Promise((resolveDelay) => setTimeout(resolveDelay, 600));
+  // M6h：壳是跨源 OOPIF（且 CDP 的 Emulation 命令只允许顶层 target）；宿主在 390 宽下还会让出批注栏宽度，
+  // 因此壳的实际可视宽度由父页布局决定。这里记录真实父页/壳帧几何，后续断言贴近实际视口，不再硬编码 390。
+  const narrowProbe = {
+    top: JSON.parse(await topEval('JSON.stringify({ w: window.innerWidth, h: window.innerHeight, frame: (() => { const f = document.querySelector("iframe[data-m2-frame]"); const r = f.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })() })')),
+    shell: JSON.parse(await shellEval('JSON.stringify({ w: window.innerWidth, h: window.innerHeight, docW: document.documentElement.clientWidth, scrollW: document.documentElement.scrollWidth })')),
+  };
+  console.error('DEBUG narrow: ' + JSON.stringify({
+    top: narrowProbe.top, frameBox: narrowProbe.top.frame, shell: narrowProbe.shell,
+  }));
+  ok(narrowProbe.top.w === 390 && narrowProbe.top.frame.w > 0 && narrowProbe.top.frame.w <= 390
+      && narrowProbe.shell.w === narrowProbe.top.frame.w, 'M4b：真实宿主视口切到 390 宽，跨源壳帧随父布局取实际可视宽度', JSON.stringify(narrowProbe));
+  mu = await waitFor(async () => { const x = await m4bUi(); return x.viewportWidth === narrowProbe.shell.w ? x : null; }, 5000, 'M4b：真实视口切到宿主 390 宽（壳取实际帧宽）');
+  t = await topState();
+  ok(mu.scrollWidth <= mu.viewportWidth && t.topbarVersionVisible === true && t.topbarVersion.includes(`v${vCurrentFinal.number}`)
+      && t.topbarVersion.includes('当前') && String(t.topbarVersionTitle || '').includes('版本'),
+    'M4b：宿主 390 宽下壳无横向溢出，宿主顶栏的版本身份入口仍可见并保留当前版标识', JSON.stringify({ width: mu.viewportWidth, scroll: mu.scrollWidth, hostVersion: t.topbarVersion, visible: t.topbarVersionVisible, title: t.topbarVersionTitle }));
+  await openVersionPanelFromHost();
   mu = await waitFor(async () => { const x = await m4bUi(); return x.panelOpenAttr && x.panelRect.width > 0 ? x : null; }, 5000, 'M4b：窄栏打开版本面板');
-  ok(mu.panelRect.left >= 0 && mu.panelRect.right <= 390 && mu.panelRect.top >= 0 && mu.panelRect.bottom <= 900
-      && mu.scrollWidth <= 390 && mu.focusVersion === vCurrentFinal.id,
-    'M4b：390 宽下版本面板完整落在视口内且可聚焦当前行', JSON.stringify({ rect: mu.panelRect, scroll: mu.scrollWidth }));
+  ok(mu.panelRect.left >= 0 && mu.panelRect.right <= mu.viewportWidth && mu.panelRect.top >= 0 && mu.panelRect.bottom <= mu.viewportHeight
+      && mu.scrollWidth <= mu.viewportWidth && mu.focusVersion === vCurrentFinal.id,
+    'M4b：宿主 390 宽下版本面板完整落在壳的实际视口内且可聚焦当前行', JSON.stringify({ rect: mu.panelRect, viewport: { w: mu.viewportWidth, h: mu.viewportHeight }, scroll: mu.scrollWidth }));
   await shot('m4b-narrow-panel.png');
   await sendEscapeToShell();
   await waitFor(async () => !(await m4bUi()).panelOpenAttr, 5000, 'M4b：窄栏关闭版本面板');
-  await shellDo("document.getElementById('versionTrigger').click()");
+  await openVersionPanelFromHost();
   await waitFor(async () => (await m4bUi()).panelOpenAttr, 5000, 'M4b：窄栏再开面板进入旧版');
   await shellDo(`document.querySelector('#versionList button[data-version-id="${vInteractive.version.id}"]').click()`);
   mu = await waitFor(async () => {
     const x = await m4bUi();
     return x.versionView && x.versionView.kind === 'revision' && x.snapshotTitle === interactiveTitle && x.historyLoadingHidden && !x.historyFrameHidden ? x : null;
   }, 12000, 'M4b：390 宽下旧版只读上下文仍可载入');
-  ok(mu.scrollWidth <= 390 && mu.contextRect.left >= 0 && mu.contextRect.right <= 390
+  ok(mu.scrollWidth <= mu.viewportWidth && mu.contextRect.left >= 0 && mu.contextRect.right <= mu.viewportWidth
       && mu.contextTitle === `第 ${vInteractive.version.number} 版` && mu.compareHidden === false && mu.backDisabled === false,
-    'M4b：390 宽下旧版上下文条/按钮不横向溢出，版本入口与回当前仍可用', JSON.stringify({ width: mu.viewportWidth, scroll: mu.scrollWidth, ctx: mu.contextRect }));
+    'M4b：宿主 390 宽下旧版上下文条/按钮不横向溢出，版本入口与回当前仍可用', JSON.stringify({ width: mu.viewportWidth, scroll: mu.scrollWidth, ctx: mu.contextRect }));
   await shot('m4b-narrow-old.png');
   await shellDo("document.getElementById('versionBack').click()");
   await waitFor(async () => { const x = await m4bUi(); return !x.versionView && x.contextHidden && !x.artifactHidden; }, 8000, 'M4b：窄栏旧版返回当前');
   await pageCdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
-  await waitFor(async () => (await m4bUi()).viewportWidth === 1440, 5000, 'M4b：恢复 1440 宽真实视口');
+  await waitFor(async () => {
+    const x = await m4bUi();
+    const wide = JSON.parse(await topEval('JSON.stringify({ w: window.innerWidth, fw: Math.round(document.querySelector("iframe[data-m2-frame]").getBoundingClientRect().width) })'));
+    return wide.w === 1440 && wide.fw > 600 && x.viewportWidth === wide.fw ? x : null;
+  }, 6000, 'M4b：恢复 1440 宽真实视口（壳帧回到与父布局一致的宽屏宽）');
   curShell = await shellState();
   ok(curShell.ready && curShell.revision === revNew && curShell.childText === '历史期间新修订标题'
       && versionsNow().currentId === vCurrentFinal.id,

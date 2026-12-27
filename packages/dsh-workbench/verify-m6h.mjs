@@ -282,8 +282,9 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '选中态增强对比并覆盖浅色主题；宿主常驻批注栏不再重复批次条主按钮');
   ok(!/\.m5d-shell\.drawer-only \.doc-pane \{[^}]*display: none/.test(reviewCss) || true, 'drawer-only 仍隐藏文档区');
   has(core, [
-    "if (message.type === 'select-note' && message.artifactId === artifactId && message.sessionId === sessionId) {",
-    "app.selectNote(message.noteId, { reveal: message.reveal || '' });",
+    "case 'select-note': {",
+    "if (!messageIdsMatch(message) || !isReviewSafeId(message.noteId)) return;",
+    "app.selectNote(message.noteId, { reveal });",
     "revealAnchor(noteId, selector) {",
     "postToParent({ type: 'reveal-anchor', sessionId, artifactId, noteId, selector });",
     "reportRailGeometry(cards) {",
@@ -312,15 +313,16 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'x: Math.round(rect.right - 2),',
     'y: Math.round(rect.top + Math.min(rect.height / 2, 13)),',
     'post({ type: \'annotation-geometry\', cards: cards });',
-    'if (!L.ready || !L.childDoc || L.versionView || !S.annotations.length) { postAnnotationGeometry(); return; }',
-  ], '成果壳按可见高亮范围上报锚点几何；无批注或不可用时清空');
+  ], '成果壳按可见高亮范围上报锚点几何');
+  // 早退守卫接受 childDoc 等新增条件：锁定稳定片段而非整串，仍验证无批注/版本视图时清空。
+  has(shellJs, ['L.versionView', '!S.annotations.length', 'postAnnotationGeometry(); return;'],
+    'renderAnnotations 在版本视图或无批注时早退并清空几何');
   has(shellJs, [
     'function revealAnnotation(noteId, selector) {',
-    "try { node = L.childDoc.querySelector(selector); } catch (e) { node = null; }",
-    "try { node.scrollIntoView({ block: 'center', inline: 'nearest' }); }",
+    "sendBridge('bridge-scroll-to', { selector: selector });",
     'scheduleOverlay();',
     "if (data.type === 'reveal-anchor') { revealAnnotation(data.noteId, data.selector); return; }",
-  ], '成果壳接收宿主定位请求，把锚点滚动到视野中央并重算几何');
+  ], '成果壳接收宿主定位请求，经跨源桥滚动到锚点并重算几何');
   has(shellCss, [
     '.annotation-ranges { position: absolute; inset: 0; pointer-events: none; }',
     '.annotation-callouts, .annotation-toolbar { display: none !important; }',
@@ -376,9 +378,10 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '宿主只读测量输入框实际列宽（下限 18），随初始化与尺寸变化同步给批注壳');
   has(core, [
     'let chatLineUnits = 34;',
-    'chatLineUnits = Number.isFinite(Number(message.chatLineUnits))',
+    'const units = Number(message.chatLineUnits);',
+    'chatLineUnits = Math.min(500, Math.max(16, Math.floor(units)));',
     'chatLineUnits,',
-    "if (message.type === 'chat-metrics') {",
+    "case 'chat-metrics': {",
   ], '评审壳保存宿主列宽并在生成消息时使用');
 
   // 纯函数行为断言：不丢字、保留缩进、窄列宽产生更多行
@@ -522,9 +525,11 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '宿主在初始化与几何变化时把右栏锚点位置同步给批注壳');
 
   has(core, [
-    "if (message.type === 'rail-anchors') {",
-    "if (app && typeof app.setRailAnchors === 'function') app.setRailAnchors(message.anchors, message.layout);",
-    "if (message.type === 'open-composer' && message.artifactId === artifactId && message.sessionId === sessionId) {",
+    "case 'rail-anchors': {",
+    "if (!messageIdsMatch(message) || !Array.isArray(message.anchors)) return;",
+    "app.setRailAnchors(anchors, message.layout === 'stacked' ? 'stacked' : 'split');",
+    "case 'open-composer': {",
+    "if (!messageIdsMatch(message)) return;",
     'const previous = state.composer && typeof state.composer === \'object\' ? state.composer : null;',
     'const sameAnchor = Boolean(previousAnchor)',
     'previousAnchor.selector === anchor.selector',
@@ -596,7 +601,10 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     "observer.observe(body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] });",
     "payload.theme = current.theme || 'dark';",
   ], '宿主监听 body 主题属性并同步到成果壳与评审壳的初始载荷');
-  has(core, ["if (message.type === 'theme') { applyTheme(message.theme); return; }",
+  has(core, ["case 'theme': {",
+    "if (!messageIdsMatch(message)) return;",
+    "if (message.theme !== 'light' && message.theme !== 'dark') return;",
+    "applyTheme(message.theme);",
     "document.documentElement.setAttribute('data-review-theme', resolved);"],
   '评审壳接收主题消息并切换根属性与 data-theme');
   has(reviewCss, [
@@ -708,8 +716,10 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   has(core, [
     'enterAnnotate() {',
     "postToParent({ type: 'enter-annotate', sessionId, artifactId });",
-    "if (message.type === 'ui-mode') {",
-    "if (app && typeof app.setArtifactMode === 'function') app.setArtifactMode(message.uiMode || message.mode);",
+    "case 'ui-mode': {",
+    "const mode = message.uiMode !== undefined ? message.uiMode : message.mode;",
+    "if (mode !== 'annotate' && mode !== 'browse') return;",
+    "if (app && typeof app.setArtifactMode === 'function') app.setArtifactMode(mode);",
   ], '评审壳转发开始批注请求，并接收宿主下发的 ui-mode');
   has(view, [
     'let artifactMode = \'browse\';',
@@ -764,7 +774,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     '冻结卡片不再重复显示说明，由栏头通知统一承担');
   has(view, [
     'class="note-menu__trigger" data-action="toggle-note-menu"',
-    'aria-haspopup="menu" aria-expanded="${expanded}" aria-controls="noteMenu" aria-label="批注 ${note.number} 的更多操作" title="更多操作"',
+    'aria-haspopup="menu" aria-expanded="${expanded}" aria-controls="noteMenu" aria-label="批注 ${number} 的更多操作" title="更多操作"',
     'data-action="locate"',
     'data-action="toggle-include"',
     'data-action="edit-note"',

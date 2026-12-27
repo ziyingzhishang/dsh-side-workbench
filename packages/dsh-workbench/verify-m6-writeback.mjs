@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync, rmSync, existsSync, readFileSync, statSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { M2Manager } from './lib/m2-manager.js';
-import { ERROR_CODES } from '../workbench-core/index.js';
+import { ERROR_CODES } from './vendor/workbench-core/index.js';
 import {
   WRITEBACK_LIMITS, WRITEBACK_CODES, normalizeWritebackEdits, applyTextEdits,
   encodeUtf8Strict, atomicReplaceEntry, publicWriteback, isValidWritebackId,

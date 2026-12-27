@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { WorkbenchManager, HOST_CODES } from './lib/workbench-manager.js';
 import { M1Server } from './lib/m1-server.js';
 import { defineTool, textContent } from './lib/define-tool.js';
-import { ERROR_CODES, WorkbenchError } from '../workbench-core/index.js';
+import { ERROR_CODES, WorkbenchError } from './vendor/workbench-core/index.js';
 
 let failures = 0;
 function check(ok, label, detail) {

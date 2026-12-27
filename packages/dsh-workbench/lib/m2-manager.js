@@ -9,7 +9,7 @@ import {
   createSessionRecord, createWorkbenchRecord, createArtifactRecord, validateSessionRecord,
   validateWorkbenchRecord, makeTarget, newReceipt, buildM2Citation, publicTarget,
   M2_SCHEMA_VERSION, M2_MAX_WATCHERS, HTML_TYPE, HTML_ADAPTER_ID, HTML_VIEWER_ID, HTML_LAYOUT,
-} from '../../workbench-core/index.js';
+} from '../vendor/workbench-core/index.js';
 import { HistoryStore, HISTORY_POLICY, buildHistoryDiff, publicHistory } from './m4-history.js';
 import {
   VERSION_POLICY, publicVersions, publicVersionPolicy, migrateHistoryToVersions,
@@ -1763,7 +1763,7 @@ export class M2Manager {
     if (!storageUp) { status = 'error'; error = this._storage.error || '成果状态存储尚不可用'; }
     else if (!this._server.ok && this._server.error) { status = 'error'; error = this._server.error; }
     const base = {
-      sessionId, artifacts: [], currentId: null, artifact: null, target: null, artifactUrl: null,
+      sessionId, artifacts: [], currentId: null, artifact: null, target: null, artifactUrl: null, contentUrl: null,
       openSeq: 0, ackedOpenSeq: 0, seq: rt?.seq || 0, status, error,
       writeback: { canUndo: false, last: null },
       historyPolicy: { ...this._historyPolicy },
@@ -1795,6 +1795,9 @@ export class M2Manager {
       if (av.available && this._server.ok && this._domain) {
         const token = this._ensureCap(sessionId, current);
         base.artifactUrl = `http://${current.id}.localhost:${this.port}/${token}/__wb_shell__/shell.html?rev=${encodeURIComponent(current.revision)}&entry=${encodeURIComponent(current.entryName)}`;
+        // R1-1：产物独立 origin（a-<id>.localhost），与壳跨源；只读服务校验 Host + cap + artifactId。
+        const entryPath = String(current.entryName || 'index.html').split('/').filter(Boolean).map((p) => encodeURIComponent(p)).join('/');
+        base.contentUrl = `http://a-${current.id}.localhost:${this.port}/${token}/${entryPath}?wb-shell=1`;
       } else {
         this._revokeSessionCaps(sessionId);
       }

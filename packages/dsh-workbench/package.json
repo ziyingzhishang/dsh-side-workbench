@@ -5,6 +5,10 @@
   "license": "MIT",
   "description": "共享案台 M2a：持久多成果、恢复与过期、稳定 origin 的只读成果服务",
   "type": "module",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.4.0-rc.1 <0.5.0"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client-m2.js"
@@ -17,6 +21,7 @@
     "m2-assets",
     "m1-assets",
     "lib",
+    "vendor",
     "cordis.patch.yml",
     "server.js",
     "probe2"
@@ -31,7 +36,7 @@
     }
   },
   "scripts": {
-    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs && node verify-m6d.mjs && node verify-m6h.mjs",
+    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs && node verify-m6d.mjs && node verify-m6h.mjs && node verify-r1-resources.mjs",
     "verify:m6b": "node verify-m6d.mjs",
     "verify:m6d": "node verify-m6d.mjs",
     "verify:m6e": "node verify-m6h.mjs",
@@ -41,6 +46,7 @@
     "verify:m2b-live": "node verify-m2b-live.mjs",
     "test": "npm run verify",
     "verify:m6g": "node verify-m6h.mjs",
-    "verify:m6h": "node verify-m6h.mjs"
+    "verify:m6h": "node verify-m6h.mjs",
+    "verify:r1-resources": "node verify-r1-resources.mjs"
   }
 }

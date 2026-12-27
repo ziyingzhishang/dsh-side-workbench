@@ -60,6 +60,10 @@ const fakeCtx = {
   sidebarRight: { mounted: null, openTab() {} },
   effect(fn) { const dispose = fn(); effects.push(dispose); return () => {}; },
 };
+// R1-4：默认不再暴露调试全局；本段要断言旧脚本别名，需显式打开研发诊断开关。
+ok(!('__dshWorkbenchReview' in sandbox.window) && !('__dshReviewWorkbench' in sandbox.window),
+  'M6d 默认未开启调试开关时不暴露诊断全局');
+sandbox.window.__DSH_WORKBENCH_DEBUG__ = true;
 mod.apply(fakeCtx);
 const tabs = registrations.filter((r) => r.type === 'tab');
 eq(tabs.length, 1, '右栏只注册一个共享案台产品页签');
@@ -76,6 +80,8 @@ ok(sandbox.window.__dshWorkbenchReview && sandbox.window.__dshReviewWorkbench ==
   '对外诊断入口由共享案台提供，旧脚本别名指向同一对象');
 eq(sandbox.window.__dshWorkbenchReview.tabKind, 'workbench', '诊断入口打开的是共享案台页签');
 for (const dispose of effects) { try { if (typeof dispose === 'function') dispose(); } catch { /* 清理 */ } }
+ok(!('__dshWorkbenchReview' in sandbox.window) && !('__dshReviewWorkbench' in sandbox.window),
+  'R1-4 dispose 后两个诊断全局均不残留');
 
 // 3. 评审状态由核心客户端按会话/成果拥有，旧快照不能覆盖已应用权威状态。
 const api = m2.review;
@@ -145,7 +151,7 @@ ok(client.includes('const [railGeometry, setRailGeometry] = React.useState([])')
   'M6h 常驻批注栏改用阶段尺寸与跨帧几何，不再按内容量设抽屉高度');
 ok(client.includes('type: "measure-layer"') && client.includes('data.type !== "measure-layer-result"') && client.includes('event.source !== frame.contentWindow'),
   '父窗不直接读跨 origin 子帧的 DOM，而是校验来源后通过 postMessage 请求自然高度并采用结果');
-ok(reviewCore.includes("message.type === 'measure-layer'") && reviewCore.includes("shell.setAttribute('data-measure', 'true')") && reviewCore.includes("type: 'measure-layer-result'") && reviewCore.includes("shell.removeAttribute('data-measure')"),
+ok(reviewCore.includes("case 'measure-layer':") && reviewCore.includes("shell.setAttribute('data-measure', 'true')") && reviewCore.includes("type: 'measure-layer-result'") && reviewCore.includes("shell.removeAttribute('data-measure')"),
   '批注子壳只在自身文档内临时 data-measure 量出自然高度并回报，量完即移除标记');
 ok(client.includes('window.addEventListener("keydown", onKeyDown)') && client.includes('frameWindow.addEventListener("keydown", onKeyDown)') && client.includes('event.key !== "Escape"'),
   '批注层支持 Escape 关闭：焦点在入口、案台或同源批注列表内都能收起，不丢批注');
@@ -153,7 +159,7 @@ ok(client.includes('h(ReviewWorkbenchView, {') && client.includes('ref: annotati
   '批注层在共享案台内挂载同源批注列表，展开时直接显示已有批注');
 ok(client.includes("data.type === 'state'") && client.includes('entry.ready = true') && client.includes('queueReviewCommand('),
   '批注层后台未握手就绪时先排队，state 到达后再交付批注命令');
-ok(viewJs.includes("new URLSearchParams(window.location.search).has('wb-drawer')") && viewJs.includes('createNoteFromHost(') && viewJs.includes("message.type === 'create-note'"),
+ok(viewJs.includes("new URLSearchParams(window.location.search).has('wb-drawer')") && viewJs.includes('createNoteFromHost(') && viewJs.includes("case 'create-note':"),
   '同源批注壳以 wb-drawer 模式只显示列表，并接收案台创建的批注');
 ok(!viewJs.includes('并点「批注」') && viewJs.includes('就地写下批注'), '批注层提示与新交互一致：选中后就地写批注，不再要求先点「批注」');
 ok(viewCss.includes('.m5d-shell.drawer-only .doc-pane { display: none; }') && viewCss.includes('.m5d-shell.drawer-only .review-toolbar { display: none; }'),

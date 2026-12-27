@@ -13,11 +13,24 @@ import {
   buildSystemPromptText,
   WorkbenchError,
   ERROR_CODES,
-} from '../workbench-core/index.js';
+} from './vendor/workbench-core/index.js';
+import { readFileSync } from 'node:fs';
 
 let fail = 0;
 const ok = (cond, msg) => { console.log((cond ? '✅ ' : '❌ ') + msg); if (!cond) fail++; };
 const isCode = (err, code) => err instanceof WorkbenchError && err.code === code;
+
+// vendor 快照一致性守卫：随包副本必须与权威源码一致，防止 vendoring 漂移导致
+// instanceof / 码值在测试与生产之间分裂（index.js 副本允许首部说明注释）。
+{
+  const vendorFiles = ['citation.js', 'errors.js', 'index.js', 'm2.js', 'prompt.js', 'receipt.js', 'revision.js', 'store.js'];
+  const stripLeadingComments = (src) => src.replace(/^(?:\s*\/\/[^\n]*\n)+/, '');
+  for (const f of vendorFiles) {
+    const auth = readFileSync(new URL(`../workbench-core/${f}`, import.meta.url), 'utf8');
+    const vend = readFileSync(new URL(`./vendor/workbench-core/${f}`, import.meta.url), 'utf8');
+    ok(stripLeadingComments(vend) === stripLeadingComments(auth), `vendor 副本与权威源码一致：${f}`);
+  }
+}
 
 let tick = 1000;
 const now = () => tick;

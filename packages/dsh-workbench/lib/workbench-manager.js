@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync, realpathSync, watch } from 'node:f
 import { dirname, basename, extname, resolve, sep, relative } from 'node:path';
 import {
   ERROR_CODES, WorkbenchError, makeRevisionId, isValidReceipt, createSessionStore,
-} from '../../workbench-core/index.js';
+} from '../vendor/workbench-core/index.js';
 
 const HTML_EXT = new Set(['.html', '.htm']);
 const SKIP_DIRS = new Set(['node_modules', '.git']);

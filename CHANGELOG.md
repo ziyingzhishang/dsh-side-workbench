@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-r1 — 2026-12-27 — 安全边界与发布止血（R1：下线 html-live-preview、包闭包、engines 与门禁修正）
+
+- **下线 html-live-preview**：删除 `@local/html-live-preview` 包（`/api/html-live` 路由、39417–39428 静态服务与 documentPreviews 注册一并移除）；根 `npm test` / `npm run verify` 不再运行该 workspace。普通 `.html` / `.htm` 点击统一走共享案台入口；未安装共享案台时回退内置 HTML 预览。**迁移说明：旧 origin 的 localStorage、相对资源与任意路径预览不做迁移，旧页面数据不保留、不回填到新入口。**
+- **包闭包**：`@local/workbench-core` 的 `files` 补齐缺失的 `m2.js`（其自身 tarball 可独立导入）；`@local/dsh-workbench` 采用 **vendor 内嵌** 方案——把 `workbench-core` 的 8 个模块副本内嵌进 `vendor/workbench-core/`，跨包相对导入（`../workbench-core/index.js`、`../../workbench-core/index.js`）改为 `./vendor/workbench-core/index.js`，**不声明跨包 `dependencies`**，使打包产物脱离仓库可独立导入；`verify-m1-core.mjs` 增加 vendor 与权威源码逐文件一致性守卫（8 文件），防 vendoring 漂移。
+- **engines**：`workbench-core` / `dsh-workbench` / `dsh-review-workbench` 三个包声明 `engines.node = "^24.22.3 || >=26.13.1"` 与 `engines.dsh = ">=0.4.0-rc.1 <0.5.0"`；运行时未直接 import 官方 `@deepseek-ai/*` 包，故不声明官方运行时包 peer。
+- **门禁修正**：verify-m2b-entry / verify-m2b-live 移除对 html-live-preview 的安装/断言/场景，改为「无该包，普通 HTML 点击走共享案台；无共享案台回退内置预览」；探针 2/3 截图默认写入临时目录（可用 `WB_SHOTS_DIR` 覆盖），避免默认测试污染已跟踪的 `docs/evidence`；verify-m3 等待点改用 M6c/M6h 当前壳标记。
+
 ## 0.1.0-m6h.1 — 2026-12-27 — 4 条以内锚点落位、避让与滚动补偿（WI-401；实现与隔离真机完成，待用户验收）
 
 - 4 条以内完整批注卡片按可见锚点纵向落位：批注栏抽屉、非上下堆叠、非索引聚焦、批注数不超过 4 且有锚点坐标时，卡片头中心对齐对应锚点；按锚点顺序下排，只向下避让，相邻间距精确 8px。

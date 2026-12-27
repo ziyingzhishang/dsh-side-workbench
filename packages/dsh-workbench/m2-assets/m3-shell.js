@@ -4,6 +4,8 @@
   'use strict';
 
   var CHANNEL = 'dsh-workbench-m2';
+  var BRIDGE_CHANNEL = 'dsh-workbench-m2-bridge';
+  var BRIDGE_PROTOCOL = 1;
   var params = new URLSearchParams(window.location.search);
   var REV = params.get('rev') || '';
   var ENTRY = params.get('entry') || '';
@@ -101,7 +103,7 @@
   var historyUnavailableReason = $('historyUnavailableReason');
 
   var S = {
-    artifactId: '', revision: REV, viewedRevision: REV, entryName: ENTRY,
+    artifactId: '', revision: REV, viewedRevision: REV, entryName: ENTRY, contentUrl: '',
     artifacts: [], paused: false, busy: null, pendingUpdate: null,
     selected: null, stale: null, notice: '', connection: null,
     versions: null, versionPolicy: null, annotations: [], annotationDrawerOpen: false,
@@ -114,6 +116,7 @@
     selectionPending: false, preSelectionReceipt: null, detailsOpen: false, dockHoverSuppressed: false,
     menu: null, confirmRemoveId: null, dismissedStale: null, connectionDismissed: '',
     hoverTarget: null, lastNotice: '', toastTimer: 0, dockTimer: 0, overlayRaf: 0, textRaf: 0,
+    annotationGeometry: {}, bridgeReadyTimer: 0,
     childDoc: null, childWin: null, listeningDoc: null, listeners: null, parentSeen: false,
     versionView: null, versionPanelOpen: false, versionPanelOpener: null, versionPanelTrigger: null,
     currentReturn: null, versionOldScroll: null, versionListSignature: '',
@@ -131,25 +134,52 @@
   }
   function shortRev(value) { return value ? String(value).slice(0, 13) : '—'; }
   function setLive(text) { live.textContent = text; }
+  // R1-1：父（Host）origin 由 location.ancestorOrigins[0] 推导，回退 document.referrer；
+  // 拿不到可信父 origin 时 fail-closed（不广播、不收单）。
+  function parentOrigin() {
+    try {
+      if (window.parent !== window && location.ancestorOrigins && location.ancestorOrigins.length > 0) {
+        return location.ancestorOrigins[0];
+      }
+    } catch (e) { /* 忽略 */ }
+    try {
+      if (document.referrer) return new URL(document.referrer).origin;
+    } catch (e) { /* 忽略 */ }
+    return null;
+  }
   function post(payload) {
     if (window.parent === window) return;
+    var origin = parentOrigin();
+    if (!origin) return;
     payload.channel = CHANNEL;
-    window.parent.postMessage(payload, '*');
+    window.parent.postMessage(payload, origin);
   }
   function sendAction(action, extra) {
     var message = { type: 'action', action: action };
     if (extra) Object.keys(extra).forEach(function (key) { message[key] = extra[key]; });
     post(message);
   }
+  // R1-1：产物 origin 由 contentUrl 解析，用于跨源桥的精确 targetOrigin 与入站 origin 校验。
+  function artifactOrigin() {
+    if (typeof S.contentUrl !== 'string' || !S.contentUrl) return null;
+    try { return new URL(S.contentUrl).origin; } catch (e) { return null; }
+  }
+  // 同步给桥的批注白名单字段（桥据此计算字符级几何并回传）；带 revision 绑定，旧修订几何作废。
+  function currentAnnotationPayload() {
+    return {
+      revision: S.revision,
+      annotations: S.annotations.map(function (a) {
+        return { id: a.id, number: a.number, selector: a.selector, kind: a.kind, textStart: a.textStart, textEnd: a.textEnd, status: a.status };
+      }),
+    };
+  }
   // M6h：右侧批注索引/卡片选中时，宿主转来定位请求，把成果滚到对应锚点。
   function revealAnnotation(noteId, selector) {
-    if (!L.ready || !L.childDoc || typeof selector !== 'string' || !selector) return;
-    var node = null;
-    try { node = L.childDoc.querySelector(selector); } catch (e) { node = null; }
-    if (!node) return;
-    try { node.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) { /* 忽略 */ }
+    if (!L.ready || typeof selector !== 'string' || !selector) return;
+    sendBridge('bridge-scroll-to', { selector: selector });
+    // 滚动后桥会重发几何，这里再补一次重绘兜底。
     scheduleOverlay();
-    window.setTimeout(function () { if (L.ready) scheduleOverlay(); }, 80);
+    window.setTimeout(function () { if (L.ready) scheduleOverlay(); }, 160);
   }
   function isConnectionBlocking() { return Boolean(S.connection); }
 
@@ -224,8 +254,11 @@
     L.selectionPending = false;
     L.preSelectionReceipt = null;
     L.detailsOpen = false;
-    if (removeNative && L.childWin) {
-      try { L.childWin.getSelection().removeAllRanges(); } catch (e) { /* 忽略 */ }
+    if (removeNative) {
+      sendBridge('bridge-clear-selection', {});
+      if (L.childWin) {
+        try { L.childWin.getSelection().removeAllRanges(); } catch (e) { /* 忽略 */ }
+      }
     }
     drawOverlay();
     renderSelection();
@@ -335,10 +368,11 @@
     var rects = [];
     if (L.selection) {
       if (L.selection.kind === 'element') {
-        if (!L.selection.node || !L.selection.node.isConnected) return null;
-        rects = [rectOf(L.selection.node)];
+        if (L.selection.node && L.selection.node.isConnected) rects = [rectOf(L.selection.node)];
+        else if (L.selection.bridgeRect && L.selection.bridgeRect.width > 0) rects = [L.selection.bridgeRect];
       } else {
-        rects = rangeRects(L.selection.range);
+        if (L.selection.range) rects = rangeRects(L.selection.range);
+        else if (Array.isArray(L.selection.bridgeRects) && L.selection.bridgeRects.length) rects = L.selection.bridgeRects;
       }
     } else if (S.selected && L.childDoc && S.selected.selector) {
       var node = null;
@@ -556,21 +590,15 @@
     annotationRanges.replaceChildren();
     annotationCallouts.replaceChildren();
     if (annotationFlags) annotationFlags.replaceChildren();
-    if (!L.ready || !L.childDoc || L.versionView || !S.annotations.length) { postAnnotationGeometry(); return; }
+    if (!L.ready || L.versionView || !S.annotations.length) { postAnnotationGeometry(); return; }
     var flagStacks = {};
     S.annotations.forEach(function (note) {
       if (!note || typeof note.selector !== 'string' || !note.selector) return;
-      var node = null;
-      try { node = L.childDoc.querySelector(note.selector); } catch (e) { node = null; }
-      if (!node) return;
+      // R1-1：批注几何由产物侧桥按「字符范围/元素 rect」回传，壳只消费 geometry，不再读产物 DOM。
+      var geometry = L.annotationGeometry ? L.annotationGeometry[note.id] : null;
+      if (!geometry || !Array.isArray(geometry.rects) || !geometry.rects.length) return;
       var isText = note.kind === 'text';
-      var hasOffsets = isText && Number.isInteger(note.textStart)
-        && Number.isInteger(note.textEnd) && note.textEnd > note.textStart;
-      var range = hasOffsets ? annotationTextRange(note) : null;
-      // 文本批注必须落回原字符范围；偏移缺失或失配时宁可暂不显示，也不整块高亮误导指认。
-      if (isText && !range) return;
-      var rects = range ? rangeRects(range) : [rectOf(node)];
-      rects = rects.filter(function (r) {
+      var rects = geometry.rects.filter(function (r) {
         return r.width > 0 && r.height > 0 && r.x < window.innerWidth && r.y < window.innerHeight
           && r.x + r.width > 0 && r.y + r.height > 0;
       });
@@ -609,7 +637,7 @@
           note.textEnd == null ? '' : note.textEnd].join('|');
         var stack = flagStacks[flagKey] || 0;
         flagStacks[flagKey] = stack + 1;
-        var anchorRect = rects[0];
+        var anchorRect = geometry.anchor || rects[0];
         var flag = document.createElement('button');
         flag.type = 'button';
         flag.className = 'annotation-flag';
@@ -646,7 +674,7 @@
   // M6h：把当前可见批注锚点的坐标交给宿主，用于与右侧常驻批注栏连线。
   function postAnnotationGeometry() {
     var cards = [];
-    if (L.ready && L.childDoc && !L.versionView && S.annotations.length && annotationRanges) {
+    if (L.ready && !L.versionView && S.annotations.length && annotationRanges) {
       var boxes = annotationRanges.querySelectorAll('.annotation-range');
       var first = {};
       for (var i = 0; i < boxes.length; i += 1) {
@@ -675,14 +703,17 @@
     var s = L.selection;
     var rects = [];
     if (s.kind === 'element') {
-      if (!s.node || !s.node.isConnected) {
+      if (s.node && s.node.isConnected) rects = [rectOf(s.node)];
+      else if (s.bridgeRect && s.bridgeRect.width > 0) rects = [s.bridgeRect];
+      else {
         L.selection = null; L.selectionReceipt = null; L.selectionPending = false; L.preSelectionReceipt = null;
         L.composer = null; annotationComposerError.hidden = true;
         selLayer.replaceChildren(); renderSelection(); return;
       }
-      rects = [rectOf(s.node)];
     } else {
-      rects = rangeRects(s.range);
+      if (s.range) rects = rangeRects(s.range);
+      else if (Array.isArray(s.bridgeRects) && s.bridgeRects.length) rects = s.bridgeRects;
+      else rects = [];
     }
     var boxes = rects.filter(function (r) { return r.width > 0 && r.height > 0; }).map(function (r) {
       var box = document.createElement('div');
@@ -842,6 +873,7 @@
     style.textContent = 'html{scroll-padding-bottom:126px !important}body{padding-bottom:126px !important;box-sizing:border-box}';
   }
   function clearNativeText() {
+    sendBridge('bridge-clear-selection', {});
     if (!L.childWin) return;
     try { L.childWin.getSelection().removeAllRanges(); } catch (e) { /* 忽略 */ }
   }
@@ -864,6 +896,22 @@
     S.revision = next.revision || REV;
     S.viewedRevision = next.revision || S.revision;
     S.entryName = next.entryName || S.entryName;
+    // R1-1：产物独立 origin（contentUrl），跨源加载；仅在首次或切换成果/换 cap 时改 src，避免打断交互。
+    var contentUrl = typeof next.contentUrl === 'string' && next.contentUrl ? next.contentUrl : '';
+    if (contentUrl && contentUrl !== S.contentUrl) {
+      S.contentUrl = contentUrl;
+      // 换产物（新 cap/新 origin）：旧桥状态与旧几何全部作废，重新等待桥握手。
+      L.ready = false;
+      L.annotationGeometry = {};
+      L.childDoc = null; L.childWin = null;
+      if (L.selection) clearLocalSelection(false);
+      window.clearTimeout(L.bridgeReadyTimer);
+      try {
+        var nextUrl = new URL(contentUrl);
+        var curSrc = frame.getAttribute('src');
+        if (curSrc !== nextUrl.href) frame.src = nextUrl.href;
+      } catch (e) { /* 非法 contentUrl 忽略，沿用当前帧 */ }
+    }
     S.artifacts = Array.isArray(next.artifacts) ? next.artifacts : [];
     S.paused = Boolean(next.paused);
     S.busy = next.busy || null;
@@ -879,6 +927,7 @@
     S.versions = versions && Array.isArray(versions.items) ? versions : null;
     S.versionPolicy = next.versionPolicy && typeof next.versionPolicy === 'object' ? next.versionPolicy : null;
     S.annotations = Array.isArray(next.annotations) ? next.annotations : [];
+    sendBridge('bridge-annotations', currentAnnotationPayload());
     S.annotationDrawerOpen = Boolean(next.annotationDrawerOpen);
     S.theme = next.theme === 'light' ? 'light' : 'dark';
     S.annotationSelectedId = typeof next.annotationSelectedId === 'string' ? next.annotationSelectedId : null;
@@ -1498,6 +1547,10 @@
       height = Math.max(120, rect.top - gap - margin);
     }
     var top = openBelow ? rect.bottom + gap : Math.min(Math.max(margin, rect.top - gap - height), Math.max(margin, bottomLimit - height));
+    // 宿主常驻批注栏会把成果壳压到很矮（窄窗/堆叠布局），上面为 120px 最小高度兜底时可能超出视口。
+    // 这里再按视口钳制一次：宁可面板变矮并在内部滚动（覆盖入口方向），也不让面板溢出可视区被裁掉。
+    height = Math.max(0, Math.min(height, heightViewport - margin * 2));
+    top = Math.min(Math.max(margin, top), Math.max(margin, heightViewport - margin - height));
     versionPopover.style.left = Math.round(left) + 'px';
     versionPopover.style.top = Math.round(top) + 'px';
     versionPopover.style.width = Math.round(width) + 'px';
@@ -1613,7 +1666,13 @@
     artifact.hidden = false;
     workbench.dataset.history = 'false';
     workbench.style.removeProperty('--history-offset');
-    if (saved) { L.mode = saved.mode === 'annotate' ? 'annotate' : 'browse'; L.detailsOpen = saved.detailsOpen; }
+    if (saved) {
+      L.mode = saved.mode === 'annotate' ? 'annotate' : 'browse';
+      L.detailsOpen = saved.detailsOpen;
+      // 旧版回看期间桥在另一份只读快照上；回到当前页后把恢复的模式重新同步给桥，
+      // 否则恢复的批注模式只在壳本地生效，点选/拖选不会回传。
+      sendBridge('bridge-mode', { mode: L.mode });
+    }
     L.menu = null; L.confirmRemoveId = null;
     post({ type: 'history-state', active: false });
     renderAll();
@@ -1940,6 +1999,7 @@
     L.textPointerDown = false;
     L.suppressClick = false;
     hideHover();
+    sendBridge('bridge-mode', { mode: mode });
     if (mode === 'browse') {
       // Esc / 浏览 只退出批注，保留已保存的批注与当前选区。
       if (L.composer) { closeAnnotationComposer(false); return; }
@@ -1971,6 +2031,9 @@
     var receipt = S.stale.receipt;
     L.dismissedStale = receipt;
     L.mode = 'annotate';
+    // 产物已跨源加载（wb-bridge 接管点选）：直接切本地模式时也必须把模式同步给桥，
+    // 否则“重新选取”后的第一次点选会被仍处于 browse 的桥丢弃。
+    sendBridge('bridge-mode', { mode: 'annotate' });
     sendAction('stale-reselect', { receipt: receipt });
     renderAll(); updateSelectionSpace();
     setLive('已进入批注模式。请重新点选元素或拖选文字；按 Esc 可退出。');
@@ -2127,43 +2190,188 @@
   });
 
   // ── 加载成果、握手 ───────────────────────────────────────────────
+  // R1-1：产物在独立 origin，ready 一律由 bridge-ready 握手确认，不能靠 frame load 事件
+  // 或同源 contentDocument 判定（占位页/404/跨源都触发 load）。桥就绪后同步 mode 与批注，
+  // 桥据此回传字符级几何。同源分支仅作旧部署兼容，且不把 ready 置真。
+  function markArtifactReady() {
+    if (L.ready) return;
+    L.ready = true;
+    window.clearTimeout(L.bridgeReadyTimer);
+    loadingCard.hidden = true;
+    sendBridge('bridge-mode', { mode: L.mode });
+    sendBridge('bridge-annotations', currentAnnotationPayload());
+    scheduleOverlay();
+    post({ type: 'ready', revision: REV });
+    setLive('成果已载入。');
+  }
+  function waitForBridgeReady() {
+    L.ready = false;
+    L.childDoc = null; L.childWin = null;
+    L.annotationGeometry = {};
+    loadingCard.hidden = false;
+    loadingCard.textContent = '正在与成果页面建立安全连接…';
+    window.clearTimeout(L.bridgeReadyTimer);
+    L.bridgeReadyTimer = window.setTimeout(function () {
+      if (!L.ready) {
+        loadingCard.hidden = false;
+        loadingCard.textContent = '成果页面未能建立安全连接，请点击重试。';
+        setLive('成果页面未能建立连接，请点击重试。');
+      }
+    }, 8000);
+  }
   function onFrameLoad() {
     try {
       var doc = frame.contentDocument;
       var win = frame.contentWindow;
-      if (!doc || !win || !doc.documentElement) throw new Error('same-origin document unavailable');
-      L.childDoc = doc; L.childWin = win;
-      L.ready = true;
-      loadingCard.hidden = true;
-      attachChild();
-      updateSelectionSpace();
-      drawOverlay();
-      post({ type: 'ready', revision: REV });
-      setLive('成果已载入。');
-    } catch (error) {
-      L.ready = false;
-      loadingCard.textContent = '成果文档暂时无法载入';
-      L.connectionDismissed = '';
-      S.connection = { title: '成果文档暂时无法载入', copy: '请从共享案台重新打开，或稍后重试。', canRepair: false };
-      renderAll();
+      var loc = win && win.location;
+      var href = loc && loc.href ? loc.href : '';
+      var isHttp = href.indexOf('http://') === 0 || href.indexOf('https://') === 0;
+      var isHtml = doc && doc.contentType && String(doc.contentType).toLowerCase().indexOf('html') >= 0;
+      if (doc && win && doc.documentElement && isHtml && isHttp) {
+        // 同源旧部署兼容（产物仍嵌在壳 origin，未注入桥）：走旧 DOM 监听。
+        L.childDoc = doc; L.childWin = win;
+        attachChild();
+        updateSelectionSpace();
+        drawOverlay();
+        markArtifactReady();
+        return;
+      }
+    } catch (error) { /* 跨源：contentDocument 抛 SecurityError，走桥握手 */ }
+    // R1-1：桥在解析阶段（load 事件之前）就回 bridge-ready 并已置 ready=true；
+    // load 事件后到，不得再用 waitForBridgeReady 把 ready 重置回 false。
+    if (L.ready) return;
+    waitForBridgeReady();
+  }
+  function sendBridge(type, extra) {
+    if (!frame || !frame.contentWindow) return;
+    var origin = artifactOrigin();
+    if (!origin) return;
+    var message = { channel: BRIDGE_CHANNEL, type: type };
+    if (extra) Object.keys(extra).forEach(function (k) { message[k] = extra[k]; });
+    try { frame.contentWindow.postMessage(message, origin); } catch (e) { /* 跨源/未就绪时忽略 */ }
+  }
+  function onBridgeMessage(event) {
+    // 出站用精确 artifactOrigin，入站同样先验 origin（拒绝 'null'/'*' 与未知源），再验 source/channel。
+    var origin = artifactOrigin();
+    if (!origin || event.origin !== origin) return;
+    if (event.source !== frame.contentWindow || frame.contentWindow === window) return;
+    var data = event.data;
+    if (!data || data.channel !== BRIDGE_CHANNEL) return;
+    if (data.type === 'bridge-ready') {
+      if (data.protocol !== BRIDGE_PROTOCOL) return;
+      markArtifactReady();
+      return;
+    }
+    if (data.type === 'bridge-annotation-geometry') {
+      // 旧修订回传的几何直接丢弃，避免把过期高亮画到新画面上。
+      if (typeof data.revision === 'string' && data.revision && data.revision !== S.revision) return;
+      var geo = {};
+      if (Array.isArray(data.annotations)) {
+        data.annotations.forEach(function (item) {
+          if (item && typeof item.id === 'string' && Array.isArray(item.rects)) {
+            geo[item.id] = { rects: item.rects, anchor: item.anchor || null };
+          }
+        });
+      }
+      L.annotationGeometry = geo;
+      if (L.ready) scheduleOverlay();
+      return;
+    }
+    if (data.type === 'bridge-scroll') { if (L.ready) { scheduleOverlay(); hideHover(); } return; }
+    if (data.type === 'bridge-hover') {
+      if (!L.ready || L.mode !== 'annotate') { hideHover(); return; }
+      if (!data.selector) { hideHover(); return; }
+      L.hoverTarget = data.selector;
+      var hr = data.rect;
+      if (hr && hr.width > 0 && hr.height > 0) {
+        hoverBox.hidden = false;
+        hoverBox.style.left = hr.x + 'px';
+        hoverBox.style.top = hr.y + 'px';
+        hoverBox.style.width = hr.width + 'px';
+        hoverBox.style.height = hr.height + 'px';
+        hoverBox.dataset.placement = hr.y < 34 ? 'inside' : 'above';
+        hoverLabel.textContent = truncate(data.tag || '', 48);
+      } else hideHover();
+      return;
+    }
+    if (data.type === 'bridge-selection') {
+      onBridgeSelection(data);
+      return;
+    }
+  }
+  function onBridgeSelection(data) {
+    if (!L.ready || L.mode !== 'annotate') return;
+    if (data.kind === 'element') {
+      var next = {
+        kind: 'element', selector: data.selector || '', tag: data.tag || '',
+        label: truncate(data.label || '', 120), excerpt: truncate(data.text || data.label || '', 600),
+        bridgeRect: data.rect || null,
+      };
+      if (!next.selector) return;
+      prepareComposerForAnchor(next);
+      L.selection = next;
+      L.selectionPending = true;
+      L.preSelectionReceipt = S.selected ? S.selected.receipt : null;
+      L.selectionReceipt = null;
+      L.detailsOpen = false;
+      L.hoverTarget = null;
+      L.menu = null;
+      drawOverlay(); renderAll(); publishSelection();
+      return;
+    }
+    if (data.kind === 'text') {
+      var text = normalizeText(data.text || '');
+      if (!text) return;
+      // 桥回传精确 textStart/textEnd（产物内字符偏移），不再由壳按 normalizeText 长度推算。
+      var start = Number.isInteger(data.textStart) ? data.textStart : null;
+      var end = Number.isInteger(data.textEnd) ? data.textEnd : null;
+      var nextText = {
+        kind: 'text', selector: data.selector || '', tag: data.tag || null,
+        label: truncate(text, 120), excerpt: truncate(text, 600),
+        textStart: start, textEnd: end, bridgeRects: Array.isArray(data.rects) ? data.rects : [],
+      };
+      if (!nextText.selector) return;
+      prepareComposerForAnchor(nextText);
+      L.selection = nextText;
+      L.detailsOpen = false;
+      L.menu = null;
+      if (data.preview) {
+        // 拖选实时预览：只更新叠加层，不发布、不自动打开输入框，避免中间选区竞态。
+        drawOverlay();
+        return;
+      }
+      L.selectionPending = true;
+      L.preSelectionReceipt = S.selected ? S.selected.receipt : null;
+      L.selectionReceipt = null;
+      L.hoverTarget = null;
+      drawOverlay(); renderAll();
+      publishSelection();
+      return;
     }
   }
   frame.addEventListener('load', onFrameLoad);
   frame.addEventListener('error', function () {
     L.ready = false;
+    L.annotationGeometry = {};
+    window.clearTimeout(L.bridgeReadyTimer);
     loadingCard.hidden = false;
     loadingCard.textContent = '成果文档暂时无法载入';
   });
+  window.addEventListener('message', onBridgeMessage);
   historyFrame.addEventListener('load', onHistoryFrameLoad);
   historyFrame.addEventListener('error', onHistoryFrameError);
   if (!ENTRY) {
     loadingCard.textContent = '缺少成果入口';
   } else {
-    var safePath = ENTRY.split('/').filter(Boolean).map(encodeURIComponent).join('/');
-    frame.src = '../' + safePath + '?wb-shell=1';
+    // R1-1：真实产物地址由父级 state 的 contentUrl（独立产物 origin）注入；收到前不预载相对路径，
+    // 避免在壳 origin 上请求已被隔离拒绝的产物路径（会得到 404/占位页并被误判为已载入）。
+    loadingCard.textContent = '正在载入成果…';
   }
 
   window.addEventListener('message', function (event) {
+    // 入站同样先验 origin（拒绝 'null'/'*'/未知源），再验 source/channel。
+    var origin = parentOrigin();
+    if (!origin || event.origin !== origin) return;
     if (event.source !== window.parent || window.parent === window) return;
     var data = event.data;
     if (!data || data.channel !== CHANNEL) return;

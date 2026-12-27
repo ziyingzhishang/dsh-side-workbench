@@ -19,7 +19,8 @@ import { Probe2Server } from './server.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../..');
-const EVIDENCE = join(REPO, 'docs', 'evidence');
+// 默认写入临时目录，避免默认测试污染已跟踪的 docs/evidence；需要归档时显式设置 WB_SHOTS_DIR。
+const EVIDENCE = process.env.WB_SHOTS_DIR || join(tmpdir(), 'dsh-probe2-shots');
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 let failures = 0;
@@ -504,7 +505,7 @@ try {
     .filter((event) => event.method === 'Runtime.exceptionThrown')
     .map((event) => event.params.exceptionDetails.exception?.description || event.params.exceptionDetails.text);
   check(pageErrors.length === 0, '整个流程没有未捕获页面异常', pageErrors.join(' | ').slice(0, 180));
-  console.log(`\n证据截图：docs/evidence/probe2-element-480.png、probe2-text-480.png、probe2-text-380.png`);
+  console.log(`\n证据截图：${EVIDENCE}/probe2-element-480.png、probe2-text-480.png、probe2-text-380.png`);
 } finally {
   try { if (cdp) await cdp.send('Browser.close', {}, 3000); } catch { /* 关闭失败走杀进程 */ }
   await sleep(250);

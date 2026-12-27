@@ -13,7 +13,7 @@
 - 补齐 README、MIT `LICENSE`、`CHANGELOG.md`、根 `npm test`、`frame-ancestors` 金断言、真机 smoke 清单和 profile 链接回滚记录；`@local/html-live-preview` 保持 M0 行为不变。
 - M1：`@local/dsh-workbench` 在会话右侧栏提供共享案台。`workbench_present` 呈报当前工作目录内的 `.html`，`workbench_context` 核对回执与 target；源文件变化后自动检测修订，已有草稿/焦点/选区时暂缓并提示「有新修订」，由用户决定何时应用；元素/文字指认经引用进入下一句，由用户手动发送。状态机与安全契约在 `workbench-core`。
 - M2a：一个真实会话里有可切换的多份成果；Host 持久化成果、修订、指认与回执，完整重启后恢复；每份成果保留稳定 origin 与自己的站点存储；只读服务用 capability 路径隔离，源文件仍是唯一事实来源。动态提示只描述当前成果；失效/被替换的旧回执不能带入下一句。
-- M2b（**已验收**）：工作区点击 `.html` / `.htm` 时，从内置 HTML 预览或 `@local/html-live-preview` 的文档工具栏进入同一间共享案台；首次加入、已有成果聚焦、失败可见且不留下隐藏登记，不改写源文件、不新增 AI 登记工具。完整重启后，外层与内层都说明「页面已重载、页内高亮未恢复、外层指认已恢复且仍可引用」，不再互相矛盾。版本回看、多条批注与桥接 SDK 等后置项不在本范围。
+- M2b（**已验收**）：工作区点击 `.html` / `.htm` 时，从内置 HTML 预览进入同一间共享案台；首次加入、已有成果聚焦、失败可见且不留下隐藏登记，不改写源文件、不新增 AI 登记工具。完整重启后，外层与内层都说明「页面已重载、页内高亮未恢复、外层指认已恢复且仍可引用」，不再互相矛盾。版本回看、多条批注与桥接 SDK 等后置项不在本范围。
 - 后续已交付（实现与自动化验证已完成，验收状态以各自报告为准）：M3 全画布与按需交互；M4a 只读修订历史；M4b 语义版本线、版本面板与旧版文字对照；M5b 案台交互完善；M5c 单窗与多窗可行性探查；M5d 单窗右栏评审原型；M5e 生产评审插件；M6a 自动改稿与可撤销写回；M6b 单一共享案台内的批注模式（历史）；M6c 单画布共享选区与默认收起批注抽屉；M6d 去顶栏、就地批注与按需高度批注层；M6f 单一批注模式与可见消息去噪；M6g 宿主主题、右侧预留栏紧凑 callout、底部工具条与未发送批注持续编辑；M6h（WI-398 范围）联动双窗、索引聚焦、选中态、连线层级与 1024/900/768 堆叠适配。M5e 把批注、按批提交、真实聊天回执映射、确认与重新打开接到生产 DSH 输入区；M6a 在其上新增逐条确认的入口 HTML 精确写回与撤销最近一次；M6b 消除独立评审客户端入口并统一客户端状态归属；M6c 再取消底部入口与阅看/批注模式，把批注并入共享选区并按需展开右栏抽屉（详见 [M6c 验收记录](docs/m6c-acceptance-report.md)）；M6g 见 [M6g 验收报告](docs/m6g-acceptance-report.md)；M6h 见 [当前 M6h 验收记录](docs/m6h-acceptance-report.md)（余项未开工）。
 
 范围、批准原文与停止条件见 [docs/scope-m0-m1.md](docs/scope-m0-m1.md)；M1 设计冻结见 [docs/m1-design.md](docs/m1-design.md)，正式验收与用户确认见 [docs/m1-acceptance-report.md](docs/m1-acceptance-report.md)；三条探针的记录见 [docs/m1-probe1.md](docs/m1-probe1.md)、[docs/m1-probe2.md](docs/m1-probe2.md)、[docs/m1-probe3.md](docs/m1-probe3.md)。
@@ -23,12 +23,6 @@
 ```text
 dsh-side-workbench/
   packages/
-    html-live-preview/      # 既有预览插件，保持 M0 行为
-      index.js              # Host：/api/html-live/resolve 与 status
-      client.js             # Client：接管 html/htm 的预览渲染体
-      lib/server.js         # 独立 localhost 静态服务
-      verify-*.mjs          # 三组可重复离线验证
-      test/fixture/         # 相对资源、ESM 与主文档夹具
     workbench-core/         # 无 Node/DSH 依赖的成果、修订、target、引用与回执状态机
     dsh-workbench/          # Host / Client 半区、M1 只读成果服务与离线验证
       index.js              # 工具、会话路由与提示装配
@@ -74,6 +68,8 @@ dsh-side-workbench/
   LICENSE
 ```
 
+> **html-live-preview 已下线（R1-2）**：原 `@local/html-live-preview` 包（M0 的独立预览插件，`/api/html-live` 路由与 39417–39428 静态服务）已删除，不再参与 `npm test`。普通 `.html` / `.htm` 点击统一走共享案台入口；未安装共享案台时回退内置 HTML 预览。旧 origin 的 localStorage、相对资源与任意路径预览不做迁移——旧页面数据不保留、不回填到新入口。
+
 ## 验证
 
 记录环境：macOS、Node v24.14.1、npm 11.14.1、pnpm 10.33.0（2026-12-21）。插件没有第三方运行时依赖。
@@ -83,7 +79,7 @@ npm install
 npm test
 ```
 
-根 `npm test`（等同 `npm run verify`）先运行以下三组既有预览离线验证，再运行 `@local/dsh-workbench` 的探针 1–3、M1 核心 / Host / UI、M2a 回归与 NF-1 真渲染、M2b 入口离线验证、M6a 写回/撤销门禁、M6d 无顶栏/就地批注/按需批注层验证（56 项）与 M6h 当前交互门禁（448 项），最后运行 `@local/dsh-review-workbench` 的包级测试（26 项）；前面这些子套件含真实 headless Chrome 鼠标点击、拖选、跨源 iframe 往返与重启恢复提示。2026-12-22 M2b 验收所用最终门禁：M2a 回归 326 项、M2b 入口离线 75 项；日志见 [npm-run-verify.log](docs/evidence/m2b-final-20261222/npm-run-verify.log)。M1 独立集成验证另以 `node packages/dsh-workbench/verify-m1-integration.mjs` 运行，当时验收复跑 398/398，见 [verify-m1-integration.log](docs/evidence/m2b-final-20261222/verify-m1-integration.log)。M6h 的最终日志见 [docs/evidence/m6h/npm-test.log](docs/evidence/m6h/npm-test.log)；WI-401 复跑见 [锚点栈 npm-test.log](docs/evidence/m6h-anchor-stack/npm-test.log)。
+根 `npm test`（等同 `npm run verify`）运行 `@local/dsh-workbench` 的探针 1–3、M1 核心 / Host / UI、M2a 回归与 NF-1 真渲染、M2b 入口离线验证、M6a 写回/撤销门禁、M6d 无顶栏/就地批注/按需批注层验证（56 项）与 M6h 当前交互门禁（448 项），最后运行 `@local/dsh-review-workbench` 的包级测试（26 项）；前面这些子套件含真实 headless Chrome 鼠标点击、拖选、跨源 iframe 往返与重启恢复提示。2026-12-22 M2b 验收所用最终门禁：M2a 回归 326 项、M2b 入口离线 75 项；日志见 [npm-run-verify.log](docs/evidence/m2b-final-20261222/npm-run-verify.log)。M1 独立集成验证另以 `node packages/dsh-workbench/verify-m1-integration.mjs` 运行，当时验收复跑 398/398，见 [verify-m1-integration.log](docs/evidence/m2b-final-20261222/verify-m1-integration.log)。M6h 的最终日志见 [docs/evidence/m6h/npm-test.log](docs/evidence/m6h/npm-test.log)；WI-401 复跑见 [锚点栈 npm-test.log](docs/evidence/m6h-anchor-stack/npm-test.log)。
 
 评审资源包的快速门禁是 `npm run verify:m5e`（等同 `npm test --workspace=@local/dsh-review-workbench`，入口名保留）；它不需要浏览器或模型，核对协议、`review-assets` 与当前源文件一致、`client.js`/`src/client-core.js` 已移除且 manifest 不再导出客户端、Host 固定资源登记/卸载、同源 M2 服务的 MIME/HEAD/CSP、错误 Host、未登记名称、路径穿越与 realpath 逃逸拒绝。当前共享案台门禁是 `npm run verify:m6h`（448 项）；旧里程碑的 `verify:m6g` / `verify:m6f` / `verify:m6e` / `verify:m6b` 入口保留为兼容别名或历史入口，历史计数以各里程碑报告为准。包说明见 [`packages/dsh-review-workbench/README.md`](packages/dsh-review-workbench/README.md)。M5e 的真实浏览器接线验证（16 项）与当前桌面 GUI 真机复验是独立历史证据；当前 M6h 真机命令是 `npm run verify:m6h:live`（19 项，需本机可启动 headless Chrome，不需要模型凭据）；锚点栈真机命令是 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项，同一隔离环境）。
 
@@ -95,11 +91,11 @@ npm test
 
 Host 验证优先监听 39417；若当前 DSH 已占用，会顺延端口并明确检查 `stableOrigin=false`，不会停掉正在运行的应用。详细说明与手工 smoke 见 [docs/compatibility.md](docs/compatibility.md)。
 
-M2b 真机验收不在默认 `npm test` 内（它需要本机安装的 DSH 与 Chrome，并会在默认工作区短暂生成夹具）。在 macOS 本机可运行 `npm run verify:m2b-live`：脚本临时复制插件到隔离目录、分配彼此独立的 DSH / Chrome / 共享案台端口、使用临时 `DSH_HOME`，真实点击文件树、点击成果元素建立选区并完整重启 DSH；它不需要模型凭据，不调用模型，也不改桌面 profile。2026-12-22 最终运行 34/34 通过（安装 live-preview 28 项 + 不带 live-preview 的内置路径 6 项），结果见 [result.json](docs/evidence/m2b-live/result.json)（同目录有日志与 8 张截图），汇总见 [M2b 验收报告](docs/m2b-acceptance-report.md)。探针 2 / 3 的 Chrome 验证默认查找 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` 等候选路径；其他安装位置用 `CHROME_PATH=/path/to/chrome npm test` 指定。机检和真机自动化提供验收证据，用户已于 2026-12-23 08:42 CST 确认 M2b 通过。
+M2b 真机验收不在默认 `npm test` 内（它需要本机安装的 DSH 与 Chrome，并会在默认工作区短暂生成夹具）。在 macOS 本机可运行 `npm run verify:m2b-live`：脚本临时复制插件到隔离目录、分配彼此独立的 DSH / Chrome / 共享案台端口、使用临时 `DSH_HOME`，真实点击文件树、点击成果元素建立选区并完整重启 DSH；它不需要模型凭据，不调用模型，也不改桌面 profile。探针 2 / 3 的 Chrome 验证默认查找 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` 等候选路径；其他安装位置用 `CHROME_PATH=/path/to/chrome npm test` 指定。机检和真机自动化提供验收证据，用户已于 2026-12-23 08:42 CST 确认 M2b 通过。
 
 ## 作为 DSH desktop 插件链接
 
-desktop profile 通过本地 `link:` 依赖加载本包。先把 `~/.dsh/profiles/desktop/package.json` 中 `@local/html-live-preview` 的 `link:` 值改为本仓 `packages/html-live-preview`，再用与 profile 的 `.modules.yaml` 中 `packageManager` 一致的 pnpm 更新（本机是 `11.28.5`）：
+desktop profile 通过本地 `link:` 依赖加载本仓的 `@local/dsh-workbench` 与 `@local/dsh-review-workbench` 两个组合包；`workbench-core` 已作为 `dsh-workbench` 的内嵌 `vendor/workbench-core/` 副本打包（无跨包依赖），无需单独 link。把 `~/.dsh/profiles/desktop/package.json` 中这两个包的 `link:` 值改为本仓对应目录，再用与 profile 的 `.modules.yaml` 中 `packageManager` 一致的 pnpm 更新（本机是 `11.28.5`）：
 
 ```bash
 npx --yes pnpm@11.28.5 --dir "$HOME/.dsh/profiles/desktop" install --ignore-scripts --prefer-offline
@@ -110,7 +106,7 @@ npx --yes pnpm@11.28.5 --dir "$HOME/.dsh/profiles/desktop" install --ignore-scri
 
 ## 已知边界
 
-- `@local/html-live-preview` 保留 M0 的进程级/旧 query-token 兼容、宽 `Access-Control-Allow-Origin`、无 iframe `sandbox` 与字面路径校验；这些是既有预览插件的兼容行为，不是安全模型。共享案台的只读服务使用独立 origin、capability 路径与严格 CSP，不读挂载目录之外的文件。
+- 共享案台的只读服务使用独立 origin、capability 路径与严格 CSP，不读挂载目录之外的文件；原 `@local/html-live-preview` 的进程级/旧 query-token 兼容、宽 `Access-Control-Allow-Origin`、无 iframe `sandbox` 与字面路径校验随包下线一并移除。
 - M2a/M2b 只实现 HTML 成果：同一会话内可有多份，每份有各自稳定 origin 与站点存储（不同成果不共享 localStorage），不是通用浏览器、编辑器或跨用户隔离方案。M2b 的用户点击只登记被点的那份，不扫目录、不修改源文件；无会话、越界、非法扩展、隐藏文件、符号链接或不可读文件的入口被拒绝。
 - M2b 已由用户验收通过，NF-1 已完成并销账。M2b 交付时尚无版本回看与多条批注；这两项后由 M4 与 M5 实现。Markdown / 图片 / Office 等制品的统一适配仍未实施，见 [M2b 计划](docs/m2b-plan-proposal.md) 与 [制品模型约束](docs/artifact-model.md)。
 - M6a 起评审插件支持「逐条确认」的入口 HTML 精确写回与「撤销最近一次」：只改当前成果的入口 `.html`（按 `oldText→newText` 精确替换），不修改引用资源（CSS/JS）；写回不自动应用、不调用 AI，必须由用户对每条带改稿建议的批注点「应用」；撤销只针对最近一次成功写回，凭据跨完整重启持久化。评审草稿、批次与回执本身仍只保存在当前页面内存和父端缓存，完整退出 DSH 后不恢复。成果已变化时服务端拒绝写回，UI 显示冲突但不提供自动重试；同批未应用的旧修订建议仅显示「基于旧修订」提示，不改变状态、不自动重试，撤销后提示自动消失。写回边界、错误码与原子替换+失败回滚详见 [M6a 验收记录](docs/m6a-acceptance-report.md)。

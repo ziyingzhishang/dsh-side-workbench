@@ -9,7 +9,7 @@ import { M2Manager } from './lib/m2-manager.js';
 import { HistoryStore } from './lib/m4-history.js';
 import {
   createWorkbenchRecord, validateWorkbenchRecord, validateVersionsMetadata,
-} from '../workbench-core/index.js';
+} from './vendor/workbench-core/index.js';
 
 let passed = 0;
 const ok = (cond, label, detail) => {

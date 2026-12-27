@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { M2Manager, M2_HOST_CODES } from './lib/m2-manager.js';
 import { M2Server } from './lib/m2-server.js';
 import { defineTool, textContent } from './lib/define-tool.js';
-import { ERROR_CODES, WorkbenchError } from '../workbench-core/index.js';
+import { ERROR_CODES, WorkbenchError } from './vendor/workbench-core/index.js';
 import { WRITEBACK_CODES } from './lib/m6-writeback.js';
 import * as m1 from './index-m1.js';
 

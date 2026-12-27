@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// M2b 真机验收：临时复制当前插件并分配独立端口，启动真实 DSH 与 headless Chrome。
-// 用真实鼠标点击文件树中的 HTML：live-preview 安装时走其预览工具栏 action，卸载时走
-// 内置 HTML 预览的 action；两者都应进入同一间共享案台。另验证反复点击、选区恢复、
-// 完整重启、稳定站点存储与失败请求不留隐藏登记。不调用模型，不需要模型凭据。
+// m2b 真机验收（R1-2 后）：临时复制当前插件并分配独立端口，启动真实 DSH 与 headless Chrome。
+// 用真实鼠标点击文件树中的 HTML：未安装共享案台时走内置 HTML 预览的 action 回退；安装后
+// 从内置预览进入共享案台。另验证反复点击、选区恢复、完整重启、稳定站点存储与失败请求
+// 不留隐藏登记。不调用模型，不需要模型凭据。结果写入 remediation-r1/m2b-live，不覆盖
+// M2b 历史验收证据 docs/evidence/m2b-live。
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -17,7 +18,7 @@ const DSH_APP = process.env.DSH_APP_BIN || '/Applications/DeepSeek Harness.app/C
 const DSH_BIN = process.env.DSH_BIN || '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js';
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const WORKSPACE = process.env.M2B_LIVE_WORKSPACE || '/Users/xudong/Documents/deepseek-harness/default-workspace';
-const OUT = process.env.M2B_LIVE_OUT || join(REPO, 'docs/evidence/m2b-live');
+const OUT = process.env.M2B_LIVE_OUT || join(REPO, 'docs/evidence/remediation-r1/m2b-live');
 const KEEP = process.argv.includes('--keep');
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 const checks = [];
@@ -199,21 +200,17 @@ const env = {
   dshPort: 0, debugPort: 0, wbPort: 0, origin: '', dshLog: '', frameClients: new Map(), scenario: '',
 };
 const topPrefix = () => env.origin;
-const artPrefix = (id) => `http://${id}.localhost:${env.wbPort}`;
+// R1-1 跨源隔离：壳 origin 与产物 origin 分离（产物为 a-<id>.localhost）。
+const shellPrefix = (id) => `http://${id}.localhost:${env.wbPort}`;
+const artifactPrefix = (id) => `http://a-${id}.localhost:${env.wbPort}`;
 
-function makeProfile(home, withLivePreview) {
+function makeProfile(home) {
   const web = join(home, 'profiles', 'web');
   mkdirSync(join(web, 'node_modules', '@local'), { recursive: true });
   const wb = join(env.repo, 'packages/dsh-workbench');
-  const hlp = join(env.repo, 'packages/html-live-preview');
   const dependencies = { '@local/dsh-workbench': 'link:' + wb };
   const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench'];
   symlinkSync(wb, join(web, 'node_modules', '@local', 'dsh-workbench'), 'dir');
-  if (withLivePreview) {
-    dependencies['@local/html-live-preview'] = 'link:' + hlp;
-    bundles.push('@local/html-live-preview');
-    symlinkSync(hlp, join(web, 'node_modules', '@local', 'html-live-preview'), 'dir');
-  }
   writeFileSync(join(web, 'package.json'), JSON.stringify({
     name: 'dsh-profile-web', private: true, dependencies, dsh: { profile: { bundles } },
   }, null, 2) + '\n');
@@ -223,7 +220,15 @@ function readWorkspace(home) {
     const data = JSON.parse(readFileSync(join(home, 'storages', 'workspace.json'), 'utf8'));
     const id = data.global.defaultWorkspaceId;
     const ws = data.tables.workspaces[id];
-    return { id, path: ws.path, sessions: ws.sessionIds };
+    const sessions = ws.sessionIds;
+    // 新 DSH schema v3：workspace 记录不再含 path（旧版有）；工作区目录取自最新会话的 identity.cwd。
+    let path = ws.path;
+    if (!path && Array.isArray(sessions) && sessions.length) {
+      const sid = sessions[sessions.length - 1];
+      const rec = JSON.parse(readFileSync(join(home, 'storages', 'session_projcache', 'sessions', `${sid}.json`), 'utf8'));
+      path = rec?.record?.identity?.cwd;
+    }
+    return { id, path, sessions };
   } catch { return null; }
 }
 function startDsh(home) {
@@ -295,10 +300,10 @@ async function stateOf(cdp, sessionId) {
   if (response.status !== 200 || !response.body || !response.body.state) throw new Error('读取 M2 state 失败：' + JSON.stringify(response));
   return response.body.state;
 }
-function frameClient(id) {
+function frameClient(id, prefix) {
   return waitFor(async () => {
     const list = await (await fetch(`http://127.0.0.1:${env.debugPort}/json/list`)).json();
-    const target = list.find((item) => item.type === 'iframe' && item.url.startsWith(artPrefix(id) + '/'));
+    const target = list.find((item) => item.type === 'iframe' && item.url.startsWith(prefix + '/'));
     if (!target) return null;
     let client = env.frameClients.get(target.id);
     if (!client || client.ws.readyState !== 1) {
@@ -309,16 +314,18 @@ function frameClient(id) {
       env.frameClients.set(target.id, client);
     }
     return client;
-  }, 30000, 150, '成果 OOPIF target ' + id);
+  }, 30000, 150, 'OOPIF target ' + id + ' @' + prefix);
 }
 async function actualFrameEval(id, pathPart, expression, timeoutMs = 30000) {
+  // 壳上下文（__wb_shell__）与产物上下文分属不同 origin，各自找独立 OOPIF。
+  const prefix = pathPart.includes('__wb_shell__') ? shellPrefix(id) : artifactPrefix(id);
   let value;
   let lastError;
   try {
     await waitFor(async () => {
     try {
-      const client = await frameClient(id);
-      const contextId = await client.findContext(artPrefix(id), pathPart);
+      const client = await frameClient(id, prefix);
+      const contextId = await client.findContext(prefix, pathPart);
       if (!contextId) return false;
       const next = await client.evalContext(contextId, expression);
       if (next === undefined || next === null) return false;
@@ -330,7 +337,7 @@ async function actualFrameEval(id, pathPart, expression, timeoutMs = 30000) {
   } catch (error) {
     if (process.env.M2B_DEBUG) {
       try {
-        const client = await frameClient(id);
+        const client = await frameClient(id, prefix);
         const contexts = [];
         for (const context of client.contexts.values()) {
           let href = null;
@@ -483,8 +490,21 @@ async function selectTitle(cdp, state, target = { selector: '#alpha-title', tag:
 }
 async function clickArtifactTitle(cdp, artifactId, artifactPath, selector) {
   const outer = JSON.parse(await roomEval(cdp, `(() => { const f=document.querySelector('[data-m2-frame]'); if(!f) return JSON.stringify(null); const r=f.getBoundingClientRect(); return JSON.stringify({left:r.left,top:r.top,width:r.width,height:r.height}); })()`));
-  const shell = JSON.parse(await actualFrameEval(artifactId, '/__wb_shell__/shell.html', `(() => { const f=document.getElementById('artifact'); if(!f) return JSON.stringify(null); const r=f.getBoundingClientRect(); const s=window.__workbenchM2Shell&&window.__workbenchM2Shell.snapshot(); return JSON.stringify({left:r.left,top:r.top,width:r.width,height:r.height,mode:s&&s.mode}); })()`));
-  if (!outer || !shell || shell.mode !== 'element') throw new Error('无法点击成果元素：' + JSON.stringify({ outer, shell }));
+  // 进入批注模式（若尚未进入），并读取产物 iframe 几何。M6c 后选择模式名为 annotate。
+  const shell = JSON.parse(await actualFrameEval(artifactId, '/__wb_shell__/shell.html', `(() => {
+    const api = window.__dshM3;
+    const local = api && api.getLocal ? api.getLocal() : null;
+    if (local && local.mode !== 'annotate') {
+      const btn = document.querySelector('.mode-btn[data-mode="annotate"]');
+      if (btn) btn.click();
+    }
+    const f = document.getElementById('artifact');
+    if (!f) return JSON.stringify(null);
+    const r = f.getBoundingClientRect();
+    const mode = api && api.getLocal ? api.getLocal().mode : null;
+    return JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height, mode });
+  })()`));
+  if (!outer || !shell || shell.mode !== 'annotate') throw new Error('无法点击成果元素：' + JSON.stringify({ outer, shell }));
   const inner = JSON.parse(await actualFrameEval(artifactId, artifactPath, `(() => { const el=document.querySelector(${JSON.stringify(selector)}); if(!el) return JSON.stringify(null); el.scrollIntoView({block:'center',inline:'center'}); const r=el.getBoundingClientRect(); return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2}); })()`));
   if (!inner) throw new Error('成果内找不到元素：' + selector);
   const x = Math.round(outer.left + shell.left + inner.x), y = Math.round(outer.top + shell.top + inner.y);
@@ -498,7 +518,7 @@ function newScenarioRoot(label) {
   mkdirSync(root, { recursive: true });
   return root;
 }
-async function prepareScenario({ label, withLivePreview, fileName }) {
+async function prepareScenario({ label, fileName }) {
   env.scenario = label;
   const root = newScenarioRoot(label);
   env.repo = join(root, 'repo');
@@ -519,7 +539,7 @@ async function prepareScenario({ label, withLivePreview, fileName }) {
   writeFileSync(indexPath, indexSource.replace('const DEFAULT_PORT = 45831;', `const DEFAULT_PORT = ${env.wbPort};`));
   mkdirSync(env.home, { recursive: true });
   mkdirSync(chromeDir, { recursive: true });
-  makeProfile(env.home, withLivePreview);
+  makeProfile(env.home);
   return { root, chromeDir, fileName };
 }
 async function assertFileTreeFixture(fileName) {
@@ -532,196 +552,9 @@ async function assertFileTreeFixture(fileName) {
 
 const active = { dsh: null, chrome: null, cdp: null };
 
-async function livePreviewScenario() {
-  log('\n=== 场景 A：安装 html-live-preview，点击真实文件树入口 ===');
-  const prep = await prepareScenario({ label: 'live-preview', withLivePreview: true, fileName: 'alpha.html' });
-  const alphaPath = await assertFileTreeFixture('alpha.html');
-  const betaPath = join(env.fixtureDir, 'beta.html');
-  const beforeHashAlpha = sha256File(alphaPath);
-  const beforeHashBeta = sha256File(betaPath);
-  const result = { label: 'live-preview', ports: { dsh: env.dshPort, chrome: env.debugPort, workbench: env.wbPort }, steps: {} };
-
-  try {
-    active.dsh = await startDsh(env.home);
-    active.chrome = await startChrome(prep.chromeDir);
-    active.cdp = active.chrome.cdp;
-    const cdp = active.cdp;
-    log('1) 真实 DSH + Chrome 启动，创建空白会话');
-    const { sessionId, workspaceInfo } = await bootSession(cdp, env.home, '场景 A');
-    check('L1', '全新隔离 DSH_HOME 创建真实会话且 cwd 为真实工作区', typeof sessionId === 'string' && resolve(workspaceInfo.path) === resolve(WORKSPACE), sessionId);
-    result.sessionId = sessionId;
-    const empty = await stateOf(cdp, sessionId);
-    check('L2', '点击前共享案台为空，无预置登记', empty.artifacts.length === 0 && empty.currentId === null, JSON.stringify(sanitizeState(empty)));
-    result.steps.empty = sanitizeState(empty);
-    await screenshot(cdp, '01-files-before-click.png');
-
-    log('2) 真实鼠标点击 alpha.html，自动进入共享案台');
-    await realClickFile(cdp, 'alpha.html');
-    const state1 = await waitFor(async () => {
-      const s = await stateOf(cdp, sessionId);
-      return s.currentId ? s : null;
-    }, 30000, 200, '第一次点击后 Host 登记');
-    const alphaId = state1.currentId;
-    await waitRoom(cdp, alphaId, '第一次点击后共享案台就绪');
-    const first = sanitizeState(state1);
-    result.steps.first = first;
-    check('L3', '点击一份 HTML 只登记一份成果（以文件名命名），且它就是当前成果', state1.artifacts.length === 1 && state1.artifact.title === 'alpha.html', JSON.stringify(first));
-    check('L4', '自动打开的共享案台属于同一真实会话', (await roomEval(cdp, `document.querySelector('[data-side-workbench-m2]')?.getAttribute('data-m2-session')`)) === sessionId, sessionId);
-    const firstOrigin = new URL(state1.artifactUrl).origin;
-    check('L5', '成果在独立稳定 origin 上，而非 DSH 页面 origin', firstOrigin !== env.origin && new URL(state1.artifactUrl).port === String(env.wbPort), firstOrigin);
-    await screenshot(cdp, '02-live-preview-first-click.png');
-    if (process.env.M2B_DEBUG) {
-      await sleep(2000);
-      const targets = await (await fetch(`http://127.0.0.1:${env.debugPort}/json/list`)).json();
-      log('  debug targets: ' + JSON.stringify(targets.map((t) => ({ type: t.type, url: redact(t.url) }))));
-      log('  debug outer: ' + await roomEval(cdp, `JSON.stringify({ text: document.body.innerText.slice(0, 700), frames: [...document.querySelectorAll('iframe')].map((f) => ({ src: f.src, title: f.title })) })`));
-      log('  debug exceptions: ' + JSON.stringify(cdp.exceptions) + ' console: ' + JSON.stringify(cdp.console.slice(-10)));
-    }
-    const firstInner = JSON.parse(await actualFrameEval(alphaId, '/alpha.html', `JSON.stringify({ h1: document.querySelector('#alpha-title')?.textContent || null, origin: location.origin })`));
-    check('L6', '共享案台内真实加载了 Alpha 成果（非空白壳）', firstInner.h1 === 'M2b 入口成果 Alpha' && firstInner.origin === firstOrigin, JSON.stringify(firstInner));
-
-    log('3) 写入选区并为完整重启后的稳定存储留证');
-    await clickArtifactTitle(cdp, alphaId, '/alpha.html', '#alpha-title');
-    let selected;
-    try {
-      selected = await waitFor(async () => { const s = await stateOf(cdp, sessionId); const loc = s.target && s.target.locator && s.target.locator.value; return loc && loc.selector === '#alpha-title' && s.target.stale !== true ? { target: s.target } : null; }, 15000, 200, '真实点击产生 Alpha 指认');
-    } catch (error) {
-      log('  点击后诊断：' + JSON.stringify(await stateOf(cdp, sessionId)).slice(0, 1200));
-      log('  外层诊断：' + await roomEval(cdp, 'JSON.stringify({notice:document.querySelector("[data-side-workbench-m2]")?.innerText?.slice(0,1200),frames:[...document.querySelectorAll("iframe")].map(f=>({rect:(r=>({x:r.x,y:r.y,w:r.width,h:r.height}))(f.getBoundingClientRect()),src:f.src.slice(0,100)}))})').catch((e) => String(e)));
-      throw error;
-    }
-    const receipt = selected.target.receipt;
-    await waitFor(async () => (await roomEval(cdp, `document.querySelector('[data-side-workbench-m2]')?.getAttribute('data-m2-selected')`)) === 'true', 15000, 200, '外层显示已选');
-    result.receipt = receipt;
-    const stored = JSON.parse(await actualFrameEval(alphaId, '/alpha.html', `(() => { localStorage.setItem('m2b:stable', 'alpha-restart'); return JSON.stringify({ origin: location.origin, marker: localStorage.getItem('m2b:stable') }); })()`));
-    check('L7', '选区建立后可在成果内写入 localStorage，并记录稳定 origin', stored.marker === 'alpha-restart' && stored.origin === firstOrigin, JSON.stringify(stored));
-    await screenshot(cdp, '03-alpha-selected.png');
-
-    log('4) 切回文件树点击 beta.html，再点回 alpha.html：同一间案台、同一份成果身份');
-    await realClickFile(cdp, 'beta.html');
-    const stateBeta = await waitFor(async () => { const s = await stateOf(cdp, sessionId); return s.currentId && s.currentId !== alphaId ? s : null; }, 30000, 200, '第二次点击登记 Beta');
-    const betaId = stateBeta.currentId;
-    await waitRoom(cdp, betaId, 'Beta 打开后');
-    const betaInfo = sanitizeState(stateBeta);
-    result.steps.beta = betaInfo;
-    check('L8', '第二份 HTML 加入同一会话同一案台，成果顺序为 Alpha、Beta', stateBeta.artifacts.length === 2 && stateBeta.artifacts[0].id === alphaId && stateBeta.artifacts[1].id === betaId, JSON.stringify(betaInfo));
-    check('L9', 'Beta 的修订与 Alpha 各自独立，事实源未改文件', stateBeta.artifacts[0].revision === state1.artifacts[0].revision && stateBeta.artifacts[1].revision !== state1.artifacts[0].revision, JSON.stringify(betaInfo.artifacts));
-    const betaOrigin = new URL(stateBeta.artifactUrl).origin;
-    const betaInner = JSON.parse(await actualFrameEval(betaId, '/beta.html', `JSON.stringify({ h1: document.querySelector('#beta-title')?.textContent || null, origin: location.origin, marker: localStorage.getItem('m2b:stable') })`));
-    check('L10', 'Beta 在案台内加载并拥有自己的稳定 origin，不与 Alpha 串用站点存储', betaInner.h1 === 'M2b 入口成果 Beta' && betaInner.origin === betaOrigin && betaOrigin !== firstOrigin && betaInner.marker === null, JSON.stringify(betaInner));
-    await screenshot(cdp, '04-beta-same-workbench.png');
-
-    await realClickFile(cdp, 'alpha.html');
-    const stateAlphaAgain = await waitFor(async () => { const s = await stateOf(cdp, sessionId); return s.currentId === alphaId && s.openSeq > state1.openSeq ? s : null; }, 30000, 200, '再次点击 Alpha 聚焦原成果');
-    await waitRoom(cdp, alphaId, '再次点击 Alpha 后');
-    await waitFor(async () => (await roomEval(cdp, `document.querySelector('[data-side-workbench-m2]')?.getAttribute('data-m2-selected')`)) === 'true', 15000, 200, '切回 Alpha 后原指认仍是当前');
-    const again = sanitizeState(stateAlphaAgain);
-    result.steps.alphaAgain = again;
-    check('L11', '再点 Alpha 聚焦原有成果，不新建第三份也不改变成果顺序', stateAlphaAgain.artifacts.length === 2 && stateAlphaAgain.artifacts[0].id === alphaId && stateAlphaAgain.artifacts[1].id === betaId && stateAlphaAgain.openSeq > state1.openSeq, JSON.stringify(again));
-    check('L12', '切回 Alpha 后原成果修订与有效回执均保持', stateAlphaAgain.artifacts[0].revision === state1.artifacts[0].revision && stateAlphaAgain.target && stateAlphaAgain.target.receipt === receipt && stateAlphaAgain.target.stale === false, JSON.stringify({ target: again.target, revision: again.artifact?.revision }));
-    const alphaAgainStore = JSON.parse(await actualFrameEval(alphaId, '/alpha.html', `JSON.stringify({ origin: location.origin, marker: localStorage.getItem('m2b:stable') })`));
-    check('L12b', '切回 Alpha 后其 origin 与站点存储均未被点击其他成果扰动', alphaAgainStore.origin === firstOrigin && alphaAgainStore.marker === 'alpha-restart', JSON.stringify(alphaAgainStore));
-    const refocusOuter = JSON.parse(await waitFor(async () => {
-      const raw = await roomEval(cdp, `(() => { const w=document.querySelector('[data-side-workbench-m2]'); const n=w&&w.querySelector('[data-m2-recovery-note]'); return JSON.stringify(n ? { state:n.getAttribute('data-m2-recovery-note'), text:n.textContent } : null); })()`);
-      return raw && raw !== 'null' ? raw : null;
-    }, 25000, 200, '从文件树回点 Alpha 后外层恢复提示'));
-    const refocusInner = JSON.parse(await actualFrameEval(alphaId, '/__wb_shell__/shell.html', `(() => { const s = window.__workbenchM2Shell && window.__workbenchM2Shell.snapshot(); const note = document.getElementById('recovery-note'); return JSON.stringify({ recovery: s && s.recovery || null, kicker: document.getElementById('details-kicker')?.textContent || '', badge: document.getElementById('details-badge')?.textContent || '', note: note ? note.textContent : '', noteHidden: note ? note.hidden : null }); })()`));
-    check('L12c', '从文件树回点 Alpha 后新画面如实提示重载，不声称本地仍有高亮，也不误报另一窗口', refocusOuter.state === 'reloaded' && refocusOuter.text.includes('页面已重新载入') && refocusOuter.text.includes('页内高亮未恢复') && refocusInner.recovery && refocusInner.recovery.state === 'reloaded' && refocusInner.kicker === '页内高亮未恢复' && refocusInner.badge.startsWith('外层已恢复') && refocusInner.noteHidden === false, JSON.stringify({ outer: refocusOuter, inner: refocusInner }));
-    check('L13', '界面始终只有一个共享案台，反复点击不残留第二个 HTML 预览', (await waitRoom(cdp, alphaId, '最终保持单一案台')).count === 1, JSON.stringify(await waitRoom(cdp, alphaId, '最终保持单一案台')));
-    await screenshot(cdp, '05-alpha-refocused.png');
-
-    log('4b) 同一案台列表切到 Beta 再切回 Alpha：不把本页早先的指认误报为另一窗口');
-    await roomEval(cdp, `(() => { const b=[...document.querySelectorAll('[data-m2-artifact]')].find((x)=>x.getAttribute('data-m2-artifact') === ${JSON.stringify(betaId)}); if (!b) return false; b.click(); return true; })()`);
-    await waitRoom(cdp, betaId, '案台列表切到 Beta 后');
-    const betaListOuter = JSON.parse(await roomEval(cdp, `(() => { const w=document.querySelector('[data-side-workbench-m2]'); const n=w&&w.querySelector('[data-m2-recovery-note]'); return JSON.stringify({ artifactId:w?.getAttribute('data-m2-artifact-id'), selected:w?.getAttribute('data-m2-selected'), noteState:n?n.getAttribute('data-m2-recovery-note'):null }); })()`));
-    check('L12d', '同一案台切到 Beta 后不把 Alpha 的旧指认显示成 Beta 的当前已选', betaListOuter.artifactId === betaId && betaListOuter.selected !== 'true' && betaListOuter.noteState === null, JSON.stringify(betaListOuter));
-    await roomEval(cdp, `(() => { const b=[...document.querySelectorAll('[data-m2-artifact]')].find((x)=>x.getAttribute('data-m2-artifact') === ${JSON.stringify(alphaId)}); if (!b) return false; b.click(); return true; })()`);
-    await waitRoom(cdp, alphaId, '案台列表切回 Alpha 后');
-    await waitFor(async () => (await roomEval(cdp, `document.querySelector('[data-side-workbench-m2]')?.getAttribute('data-m2-selected')`)) === 'true', 15000, 200, '列表切回 Alpha 后原指认仍是当前');
-    const listOuter = JSON.parse(await waitFor(async () => {
-      const raw = await roomEval(cdp, `(() => { const w=document.querySelector('[data-side-workbench-m2]'); const n=w&&w.querySelector('[data-m2-recovery-note]'); return JSON.stringify(n ? { state:n.getAttribute('data-m2-recovery-note'), text:n.textContent } : null); })()`);
-      return raw && raw !== 'null' ? raw : null;
-    }, 25000, 200, '列表切回 Alpha 后外层恢复提示'));
-    const listInner = JSON.parse(await actualFrameEval(alphaId, '/__wb_shell__/shell.html', `(() => { const s = window.__workbenchM2Shell && window.__workbenchM2Shell.snapshot(); const note = document.getElementById('recovery-note'); return JSON.stringify({ recovery: s && s.recovery || null, kicker: document.getElementById('details-kicker')?.textContent || '', badge: document.getElementById('details-badge')?.textContent || '', note: note ? note.textContent : '', noteHidden: note ? note.hidden : null }); })()`));
-    check('L12e', '同一页面内用案台列表切回 Alpha：本页旧指认提示为画面重载而非另一窗口，页内不伪造高亮', listOuter.state === 'reloaded' && listOuter.text.includes('页面已重新载入') && listOuter.text.includes('页内高亮未恢复') && listInner.recovery && listInner.recovery.state === 'reloaded' && listInner.kicker === '页内高亮未恢复' && listInner.badge.startsWith('外层已恢复') && listInner.noteHidden === false, JSON.stringify({ outer: listOuter, inner: listInner }));
-
-    log('5) 失败入口不写隐藏登记：无会话、缺失文件分别被 Host 拒绝');
-    const fakeSession = 'session-m2b-live-missing-' + Date.now();
-    const beforeFailure = sanitizeState(await stateOf(cdp, sessionId));
-    const missingSession = await api(cdp, 'POST', '/api/dsh-workbench/m2/entry', { sessionId: fakeSession, path: alphaPath });
-    const missingFile = await api(cdp, 'POST', '/api/dsh-workbench/m2/entry', { sessionId, path: join(env.fixtureDir, 'not-exist.html') });
-    const afterFailure = sanitizeState(await stateOf(cdp, sessionId));
-    const fakeState = await stateOf(cdp, fakeSession);
-    result.steps.failures = { missingSession: { status: missingSession.status, body: missingSession.body }, missingFile: { status: missingFile.status, body: missingFile.body } };
-    check('L14', '无当前会话的入口请求被拒绝且不创建成果', missingSession.status === 404 && missingSession.body?.error?.code === 'SESSION_UNAVAILABLE' && fakeState.artifacts.length === 0, JSON.stringify(missingSession.body));
-    check('L15', '文件不可用的入口请求被拒绝，既有登记、修订和指认全程未变', missingFile.status >= 400 && missingFile.body?.ok === false && JSON.stringify(beforeFailure) === JSON.stringify(afterFailure) && afterFailure.order.length === 2, `status=${missingFile.status} ` + JSON.stringify(missingFile.body));
-
-    check('L16', '整个入口过程未改写源 HTML', sha256File(alphaPath) === beforeHashAlpha && sha256File(betaPath) === beforeHashBeta, 'sha256 未变');
-    result.steps.beforeRestart = sanitizeState(await stateOf(cdp, sessionId));
-
-    log('6) 完整重启 DSH：仍恢复 Alpha、原指认、恢复提示与同源存储');
-    await stopDsh(active.dsh);
-    active.dsh = null;
-    for (const client of env.frameClients.values()) { try { client.close(); } catch { /* */ } }
-    env.frameClients.clear();
-    active.dsh = await startDsh(env.home);
-    await navigate(cdp, active.dsh.url);
-    await sleep(700);
-    const restartDialog = await closeInitialDialog(cdp);
-    log(`  重启后首启弹窗：${JSON.stringify(restartDialog)}`);
-    await waitFor(async () => !(JSON.parse(await roomEval(cdp, `JSON.stringify({ dialog: !!document.querySelector('[role=dialog]') })`)).dialog), 8000, 200, '重启后首启弹窗关闭');
-    await waitFor(async () => {
-      const s = await stateOf(cdp, sessionId);
-      return s.currentId === alphaId && s.target && s.target.receipt === receipt ? s : null;
-    }, 30000, 250, '重启后 Host 状态恢复');
-    const restoredInfo = await waitRoom(cdp, alphaId, '重启后共享案台恢复');
-    const restored = sanitizeState(await stateOf(cdp, sessionId));
-    result.steps.afterRestart = restored;
-    check('L17', '完整重启 DSH 后仍是同一会话、同一成果并按原顺序恢复', restored.currentId === alphaId && restored.order.length === 2 && restored.order[0] === alphaId && restored.artifact.revision === state1.artifacts[0].revision, JSON.stringify(restored));
-    check('L18', '重启后原有效指认仍为当前，且工作台处于已选状态', restored.target.receipt === receipt && restored.target.stale === false && restoredInfo.selected === 'true' && restoredInfo.stale === 'false', JSON.stringify({ target: restored.target, selected: restoredInfo.selected, stale: restoredInfo.stale }));
-
-    const outerRecovery = JSON.parse(await waitFor(async () => {
-      const raw = await roomEval(cdp, `(() => { const w=document.querySelector('[data-side-workbench-m2]'); const n=w&&w.querySelector('[data-m2-recovery-note]'); return JSON.stringify(n ? { state:n.getAttribute('data-m2-recovery-note'), text:n.textContent, kicker: w.querySelector('[data-m2-selection-panel]')?.innerText?.slice(0,240) || '' } : null); })()`);
-      return raw && raw !== 'null' ? raw : null;
-    }, 25000, 200, '重启后外层恢复提示'));
-    const innerRecovery = JSON.parse(await actualFrameEval(alphaId, '/__wb_shell__/shell.html', `(() => {
-      const s = window.__workbenchM2Shell && window.__workbenchM2Shell.snapshot();
-      const note = document.getElementById('recovery-note');
-      return JSON.stringify({ recovery: s && s.recovery || null, kicker: document.getElementById('details-kicker')?.textContent || '', badge: document.getElementById('details-badge')?.textContent || '', note: note ? note.textContent : '', noteHidden: note ? note.hidden : null, selector: document.getElementById('detail-selector')?.textContent || '', excerpt: document.getElementById('detail-excerpt')?.textContent || '' });
-    })()`));
-    result.steps.recovery = { outer: outerRecovery, inner: innerRecovery };
-    check('L19', '完整重启后外层明确说明页面已重载且指认可继续引用', outerRecovery.state === 'reloaded' && outerRecovery.text.includes('页面已重新载入') && outerRecovery.text.includes('页内高亮未恢复'), outerRecovery.text);
-    check('L20', 'NF-1：内层「已选概要」不假装页内仍有高亮，提示页内高亮未恢复且外层已恢复', innerRecovery.recovery && innerRecovery.recovery.state === 'reloaded' && innerRecovery.kicker === '页内高亮未恢复' && innerRecovery.badge.startsWith('外层已恢复') && innerRecovery.noteHidden === false && innerRecovery.note.includes('页面已重新载入') && innerRecovery.note.includes('页内高亮未恢复') && innerRecovery.selector === '#alpha-title' && innerRecovery.excerpt === '（此元素无文字）', JSON.stringify(innerRecovery));
-    check('L21', 'NF-1：内外恢复说明对“页面已重载、页内高亮未恢复、外层已恢复、可继续引用”一致而不误报已选高亮', outerRecovery.text.includes('页面已重新载入') && outerRecovery.text.includes('页内高亮未恢复') && outerRecovery.text.includes('已恢复') && outerRecovery.text.includes('继续引用') && innerRecovery.note.includes('页面已重新载入') && innerRecovery.note.includes('页内高亮未恢复') && innerRecovery.note.includes('已恢复') && innerRecovery.note.includes('继续引用'), JSON.stringify({ outer: outerRecovery.text, inner: innerRecovery.note }));
-    await screenshot(cdp, '06-after-full-restart.png');
-
-    const storedAfter = JSON.parse(await actualFrameEval(alphaId, '/alpha.html', `JSON.stringify({ origin: location.origin, marker: localStorage.getItem('m2b:stable'), h1: document.querySelector('#alpha-title')?.textContent || null })`));
-    check('L22', '完整重启后成果 origin 未变，localStorage 读回同一标记', storedAfter.origin === firstOrigin && storedAfter.origin === new URL((await stateOf(cdp, sessionId)).artifactUrl).origin && storedAfter.marker === 'alpha-restart' && storedAfter.h1 === 'M2b 入口成果 Alpha', JSON.stringify(storedAfter));
-
-    log('7) 重启恢复后再从文件树点 alpha：仍聚焦恢复的案台，不叠第二个预览');
-    await realClickFile(cdp, 'alpha.html');
-    const afterReclick = await waitFor(async () => { const s = await stateOf(cdp, sessionId); return s.openSeq > restored.openSeq ? s : null; }, 30000, 200, '重启后再次点击 Alpha');
-    await waitRoom(cdp, alphaId, '重启后再次点击 Alpha 的单一案台');
-    await screenshot(cdp, '07-after-restart-reclick.png');
-    const againInfo = sanitizeState(afterReclick);
-    result.steps.afterRestartReclick = againInfo;
-    check('L23', '重启后再点文件树仍复用恢复的同一案台，不新增成果或临时预览', afterReclick.artifacts.length === 2 && afterReclick.currentId === alphaId && againInfo.order[0] === alphaId && againInfo.order[1] === betaId && againInfo.target && againInfo.target.receipt === receipt, JSON.stringify(againInfo));
-    check('L24', '重启后入口动作未改写源 HTML', sha256File(alphaPath) === beforeHashAlpha && sha256File(betaPath) === beforeHashBeta, 'sha256 未变');
-    result.checks = checks.filter((item) => item.id.startsWith('L'));
-    result.consoleTail = cdp.console.slice(-20);
-    result.exceptions = cdp.exceptions.slice();
-    log(`  浏览器异常记录：${JSON.stringify(result.exceptions)}`);
-    return result;
-  } finally {
-    active.cdp?.close(); active.cdp = null;
-    if (active.chrome) { killTree(active.chrome.child); await waitChildGone(active.chrome.child); active.chrome = null; }
-    if (active.dsh) { await stopDsh(active.dsh).catch(() => {}); active.dsh = null; }
-  }
-}
-
 async function builtinScenario() {
-  log('\n=== 场景 B：不安装 html-live-preview，验证内置 HTML 预览入口 ===');
-  const prep = await prepareScenario({ label: 'builtin-html', withLivePreview: false, fileName: 'gamma.html' });
+  log('\n=== 场景：不安装 html-live-preview（已下线），验证内置 HTML 预览入口 ===');
+  const prep = await prepareScenario({ label: 'builtin-html', fileName: 'gamma.html' });
   const gammaPath = await assertFileTreeFixture('gamma.html');
   const beforeHash = sha256File(gammaPath);
   const result = { label: 'builtin-html', ports: { dsh: env.dshPort, chrome: env.debugPort, workbench: env.wbPort }, steps: {} };
@@ -730,11 +563,11 @@ async function builtinScenario() {
     active.chrome = await startChrome(prep.chromeDir);
     active.cdp = active.chrome.cdp;
     const cdp = active.cdp;
-    log('1) 独立 DSH_HOME + Chrome 启动（profile 不含 html-live-preview）');
+    log('1) 独立 DSH_HOME + Chrome 启动（html-live-preview 已下线，profile 不再包含该包）');
     const { sessionId } = await bootSession(cdp, env.home, '场景 B');
     result.sessionId = sessionId;
     const profileSource = readFileSync(join(env.home, 'profiles', 'web', 'package.json'), 'utf8');
-    check('B1', '场景 B 的真实 profile 确实未安装 html-live-preview', !profileSource.includes('html-live-preview'), sessionId);
+    check('B1', '真实 profile 不再包含已下线的 html-live-preview', !profileSource.includes('html-live-preview'), sessionId);
     const empty = await stateOf(cdp, sessionId);
     check('B2', '内置路径点击前共享案台为空', empty.artifacts.length === 0, JSON.stringify(sanitizeState(empty)));
 
@@ -780,7 +613,6 @@ async function main() {
   let failure = null;
   try {
     log('准备：临时复制插件、分配彼此独立的 DSH / Chrome / 共享案台端口');
-    evidence.scenarios.livePreview = await livePreviewScenario();
     evidence.scenarios.builtin = await builtinScenario();
     evidence.ok = true;
     evidence.checks = checks;

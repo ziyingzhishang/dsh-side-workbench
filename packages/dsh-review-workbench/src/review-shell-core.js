@@ -1,8 +1,20 @@
 /* 评审壳页面控制器：与 DSH 宿主页面做跨帧握手，保存同一成果的批注快照，
    并把「添加到对话」作为请求交给宿主，由宿主追加进主窗输入区；绝不自动发送。 */
+// R1-3：边界上的保守标识/数值上限。合法批注 id 形如 n-<gen>-<number>，批次 id 形如 b-<number>。
+const REVIEW_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const REVIEW_WRITEBACK_ID_RE = /^wbk-[0-9a-f]{12,64}$/;
+const REVIEW_MAX_NOTE_NUMBER = 9999;
+const REVIEW_MAX_BATCH_NUMBER = 9999;
+const REVIEW_MAX_GENERATION = 9999;
+const REVIEW_MAX_SESSION_ID = 256;
+const REVIEW_MAX_ARTIFACT_ID = 128;
+function isReviewSafeId(value) {
+  return typeof value === 'string' && REVIEW_ID_RE.test(value);
+}
+
 function normalizeChangeField(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const baseRevision = typeof raw.baseRevision === 'string' ? raw.baseRevision : '';
+  const baseRevision = typeof raw.baseRevision === 'string' ? raw.baseRevision.slice(0, 128) : '';
   if (!Array.isArray(raw.edits)) return null;
   const edits = [];
   for (const edit of raw.edits.slice(0, 8)) {
@@ -17,13 +29,13 @@ function normalizeChangeField(raw) {
 function normalizeWriteback(raw) {
   if (!raw || typeof raw !== 'object' || !raw.last || typeof raw.last !== 'object') return { canUndo: false, last: null };
   const last = {
-    id: typeof raw.last.id === 'string' ? raw.last.id : '',
-    noteId: typeof raw.last.noteId === 'string' ? raw.last.noteId : '',
-    createdAt: typeof raw.last.createdAt === 'string' ? raw.last.createdAt : null,
-    fromRevision: typeof raw.last.fromRevision === 'string' ? raw.last.fromRevision : null,
-    toRevision: typeof raw.last.toRevision === 'string' ? raw.last.toRevision : null,
-    status: typeof raw.last.status === 'string' ? raw.last.status : '',
-    undoneAt: typeof raw.last.undoneAt === 'string' ? raw.last.undoneAt : null,
+    id: typeof raw.last.id === 'string' && REVIEW_WRITEBACK_ID_RE.test(raw.last.id) ? raw.last.id : '',
+    noteId: isReviewSafeId(raw.last.noteId) ? raw.last.noteId : '',
+    createdAt: typeof raw.last.createdAt === 'string' ? raw.last.createdAt.slice(0, 64) : null,
+    fromRevision: typeof raw.last.fromRevision === 'string' ? raw.last.fromRevision.slice(0, 128) : null,
+    toRevision: typeof raw.last.toRevision === 'string' ? raw.last.toRevision.slice(0, 128) : null,
+    status: typeof raw.last.status === 'string' ? raw.last.status.slice(0, 32) : '',
+    undoneAt: typeof raw.last.undoneAt === 'string' ? raw.last.undoneAt.slice(0, 64) : null,
   };
   if (!last.id) return { canUndo: false, last: null };
   return { canUndo: raw.canUndo === true, last };
@@ -101,6 +113,25 @@ function reconcileWritebackNotes(state, artifactRevision) {
 
 (function bootReviewShell() {
   const CHANNEL = 'dsh-review-bridge';
+  // R1-3：评审壳只与精确父源（Host 页面 origin）通信。优先取 location.ancestorOrigins[0]
+  // （Chrome 中为直接父窗 origin），回退 document.referrer 的 origin；都取不到时 fail-closed：
+  // 不发送任何消息、也不响应任何 Host 消息（包括 init），宁可保持未初始化也不放宽到 '*'。
+  function resolveParentOrigin() {
+    try {
+      if (location.ancestorOrigins && location.ancestorOrigins.length > 0) {
+        const first = location.ancestorOrigins[0];
+        if (typeof first === 'string' && first && first !== 'null') return first;
+      }
+    } catch { /* 继续回退 */ }
+    try {
+      if (document.referrer) {
+        const origin = new URL(document.referrer).origin;
+        if (origin && origin !== 'null') return origin;
+      }
+    } catch { /* 继续回退 */ }
+    return '';
+  }
+  const PARENT_ORIGIN = resolveParentOrigin();
   const root = document.getElementById('reviewRoot');
   if (!root || window.__dshReviewBooted) return;
   window.__dshReviewBooted = true;
@@ -136,7 +167,10 @@ function reconcileWritebackNotes(state, artifactRevision) {
   }
 
   function postToParent(message, delay) {
-    const send = () => window.parent.postMessage({ channel: CHANNEL, ...message }, '*');
+    const send = () => {
+      if (!PARENT_ORIGIN) return;
+      try { window.parent.postMessage({ channel: CHANNEL, ...message }, PARENT_ORIGIN); } catch { /* 父源失效时丢弃 */ }
+    };
     if (typeof delay !== 'number') { send(); return; }
     window.clearTimeout(postTimer);
     postTimer = window.setTimeout(() => { postTimer = 0; send(); }, delay);
@@ -209,11 +243,11 @@ function reconcileWritebackNotes(state, artifactRevision) {
     const notes = [];
     for (const item of Array.isArray(raw.notes) ? raw.notes.slice(0, 500) : []) {
       if (!item || typeof item !== 'object') continue;
-      const id = typeof item.id === 'string' ? item.id : '';
-      const number = Number(item.number);
+      const id = isReviewSafeId(item.id) ? item.id : '';
+      const number = Math.floor(Number(item.number));
       const comment = typeof item.comment === 'string' ? item.comment.trim() : '';
       const anchor = normalizeAnchor(item.anchor) || normalizeAnchor({ selector: item.targetId, label: item.label });
-      if (!id || seen.has(id) || !Number.isFinite(number) || number < 1 || !comment || !anchor) continue;
+      if (!id || seen.has(id) || !Number.isFinite(number) || number < 1 || number > REVIEW_MAX_NOTE_NUMBER || !comment || !anchor) continue;
       seen.add(id);
       const status = ['draft', 'sending', 'inserted', 'frozen', 'sent', 'waiting', 'resolved'].includes(item.status) ? item.status : 'draft';
       const change = normalizeChangeField(item.change);
@@ -232,23 +266,23 @@ function reconcileWritebackNotes(state, artifactRevision) {
         status,
         include: item.include !== false,
         reply: typeof item.reply === 'string' ? item.reply.slice(0, 20000) : null,
-        replyReceivedAt: typeof item.replyReceivedAt === 'string' ? item.replyReceivedAt : null,
-        resolvedAt: typeof item.resolvedAt === 'string' ? item.resolvedAt : null,
+        replyReceivedAt: typeof item.replyReceivedAt === 'string' ? item.replyReceivedAt.slice(0, 64) : null,
+        resolvedAt: typeof item.resolvedAt === 'string' ? item.resolvedAt.slice(0, 64) : null,
         change,
         changeStatus,
         changeMessage,
-        appliedRevision: typeof item.appliedRevision === 'string' ? item.appliedRevision : null,
-        appliedAt: typeof item.appliedAt === 'string' ? item.appliedAt : null,
-        writebackId: typeof item.writebackId === 'string' ? item.writebackId : null,
+        appliedRevision: typeof item.appliedRevision === 'string' ? item.appliedRevision.slice(0, 128) : null,
+        appliedAt: typeof item.appliedAt === 'string' ? item.appliedAt.slice(0, 64) : null,
+        writebackId: typeof item.writebackId === 'string' ? item.writebackId.slice(0, 128) : null,
       });
     }
     const noteIds = new Set(notes.map((note) => note.id));
     const batches = [];
     for (const item of Array.isArray(raw.batches) ? raw.batches.slice(0, 200) : []) {
       if (!item || typeof item !== 'object') continue;
-      const id = typeof item.id === 'string' ? item.id : '';
-      const number = Number(item.number);
-      if (!id || !Number.isFinite(number) || number < 1) continue;
+      const id = isReviewSafeId(item.id) ? item.id : '';
+      const number = Math.floor(Number(item.number));
+      if (!id || !Number.isFinite(number) || number < 1 || number > REVIEW_MAX_BATCH_NUMBER) continue;
       batches.push({
         id,
         number: Math.floor(number),
@@ -256,11 +290,11 @@ function reconcileWritebackNotes(state, artifactRevision) {
         message: typeof item.message === 'string' ? item.message.slice(0, 40000) : '',
         status: ['inserting', 'inserted', 'frozen', 'updating', 'sending', 'submitted', 'replied', 'error', 'error-ai'].includes(item.status) ? item.status : 'error',
         error: typeof item.error === 'string' ? item.error.slice(0, 2000) : '',
-        replyCount: Number.isFinite(Number(item.replyCount)) ? Math.max(0, Math.floor(Number(item.replyCount))) : 0,
-        createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
-        submittedAt: typeof item.submittedAt === 'string' ? item.submittedAt : null,
-        insertedAt: typeof item.insertedAt === 'string' ? item.insertedAt : null,
-        repliedAt: typeof item.repliedAt === 'string' ? item.repliedAt : null,
+        replyCount: Number.isFinite(Number(item.replyCount)) ? Math.min(100000, Math.max(0, Math.floor(Number(item.replyCount)))) : 0,
+        createdAt: typeof item.createdAt === 'string' ? item.createdAt.slice(0, 64) : new Date().toISOString(),
+        submittedAt: typeof item.submittedAt === 'string' ? item.submittedAt.slice(0, 64) : null,
+        insertedAt: typeof item.insertedAt === 'string' ? item.insertedAt.slice(0, 64) : null,
+        repliedAt: typeof item.repliedAt === 'string' ? item.repliedAt.slice(0, 64) : null,
         baseRevision: isValidBaseRevision(item.baseRevision) ? item.baseRevision : '',
       });
     }
@@ -298,22 +332,26 @@ function reconcileWritebackNotes(state, artifactRevision) {
       if (editing) { editingId = editing.id; editingText = typeof raw.editingText === 'string' ? raw.editingText.slice(0, 20000) : editing.comment; }
     }
     const maxNoteNumber = notes.reduce((max, note) => Math.max(max, note.number), 0);
+    const rawGeneration = Math.floor(Number(raw.generation));
+    const rawNextNumber = Math.floor(Number(raw.nextNumber));
+    const rawBatchSeq = Math.floor(Number(raw.batchSeq));
+    const rawNoticeSeq = Math.floor(Number(raw.noticeSeq));
     return {
       ...base,
-      generation: Number.isFinite(Number(raw.generation)) && Number(raw.generation) > 0 ? Math.floor(Number(raw.generation)) : 1,
-      nextNumber: Math.max(maxNoteNumber + 1, Number.isFinite(Number(raw.nextNumber)) ? Math.floor(Number(raw.nextNumber)) : 1),
+      generation: Number.isFinite(rawGeneration) && rawGeneration > 0 ? Math.min(REVIEW_MAX_GENERATION, rawGeneration) : 1,
+      nextNumber: Math.min(REVIEW_MAX_NOTE_NUMBER + 1, Math.max(maxNoteNumber + 1, Number.isFinite(rawNextNumber) ? rawNextNumber : 1)),
       notes,
       composer,
       editingId,
       editingText,
       editingError: '',
       selectedId,
-      batchSeq: Math.max(batches.reduce((max, batch) => Math.max(max, batch.number), 0), Number.isFinite(Number(raw.batchSeq)) ? Math.floor(Number(raw.batchSeq)) : 0),
+      batchSeq: Math.min(REVIEW_MAX_BATCH_NUMBER, Math.max(batches.reduce((max, batch) => Math.max(max, batch.number), 0), Number.isFinite(rawBatchSeq) ? rawBatchSeq : 0)),
       activeBatchId: latest ? latest.id : null,
       batches,
       submitting: false,
       notice: typeof raw.notice === 'string' ? raw.notice.slice(0, 1000) : '',
-      noticeSeq: Number.isFinite(Number(raw.noticeSeq)) ? Number(raw.noticeSeq) : 0,
+      noticeSeq: Number.isFinite(rawNoticeSeq) && rawNoticeSeq >= 0 ? rawNoticeSeq : 0,
       writeback: normalizeWriteback(raw.writeback),
     };
   }
@@ -591,6 +629,22 @@ function reconcileWritebackNotes(state, artifactRevision) {
     const requestId = typeof message.requestId === 'string' ? message.requestId : '';
     const pendingReq = writebackPending.get(requestId);
     if (!pendingReq) return;
+    // 确认阶段（R1-1）：Host 已收到写回意图并在自己的页内展示确认条，等待用户真实点击。
+    // 这里清除 15s 超时、进入「等待确认」，最终结果由用户确认/取消后由 Host 再回一次。
+    if (message.confirming) {
+      window.clearTimeout(pendingReq.timer);
+      pendingReq.timer = null;
+      pendingReq.confirming = true;
+      const confirmingNoteId = message.noteId || pendingReq.noteId || '';
+      const confirmingNote = confirmingNoteId ? state.notes.find((item) => item.id === confirmingNoteId) : null;
+      if (confirmingNote) {
+        confirmingNote.changeStatus = 'applying';
+        confirmingNote.changeMessage = pendingReq.operation === 'apply' ? '等待确认写回…' : '等待确认撤销…';
+      }
+      notify();
+      scheduleStatePost(0);
+      return;
+    }
     window.clearTimeout(pendingReq.timer);
     writebackPending.delete(requestId);
     const noteId = (message.patch && message.patch.noteId) || message.noteId || (pendingReq && pendingReq.noteId) || '';
@@ -656,23 +710,140 @@ function reconcileWritebackNotes(state, artifactRevision) {
     return true;
   }
 
+  // R1-3：入站消息的身份/形状校验。未知类型一律丢弃；除 Host 回执外都必须带匹配的会话/成果标识。
+  function messageIdsMatch(message) {
+    return typeof message.sessionId === 'string' && message.sessionId === sessionId
+      && typeof message.artifactId === 'string' && message.artifactId === artifactId;
+  }
+
+  // 旧 Host 的 insert-result / writeback-result 不带 sessionId/artifactId；这两个回执只与本壳发出、
+  // 尚未结束的 requestId 关联。若发送端带了任一标识，则必须两者齐全且匹配。
+  function replyIdsAcceptable(message) {
+    if (message.sessionId !== undefined || message.artifactId !== undefined) return messageIdsMatch(message);
+    return true;
+  }
+
+  function optionalText(value, maxLength) {
+    return value === undefined || value === null || (typeof value === 'string' && value.length <= maxLength);
+  }
+
+  function validateInsertResult(message) {
+    if (!replyIdsAcceptable(message)) return false;
+    if (!pending || typeof message.requestId !== 'string' || message.requestId !== pending.requestId) return false;
+    if (typeof message.ok !== 'boolean') return false;
+    if (!optionalText(message.error, 2000) || !optionalText(message.code, 64)) return false;
+    return true;
+  }
+
+  function validateWritebackResult(message) {
+    if (!replyIdsAcceptable(message)) return false;
+    if (typeof message.requestId !== 'string' || !writebackPending.has(message.requestId)) return false;
+    if (message.confirming !== undefined && typeof message.confirming !== 'boolean') return false;
+    if (message.ok !== undefined && typeof message.ok !== 'boolean') return false;
+    if (!optionalText(message.error, 2000) || !optionalText(message.errorCode, 64)) return false;
+    if (message.noteId !== undefined && message.noteId !== '' && !isReviewSafeId(message.noteId)) return false;
+    if (message.patch !== undefined && message.patch !== null) {
+      const patch = message.patch;
+      if (typeof patch !== 'object' || Array.isArray(patch)) return false;
+      if (patch.noteId !== undefined && !isReviewSafeId(patch.noteId)) return false;
+      if (patch.changeStatus !== undefined && typeof patch.changeStatus !== 'string') return false;
+      if (!optionalText(patch.changeMessage, 2000)) return false;
+      if (!optionalText(patch.appliedRevision, 128) || !optionalText(patch.appliedAt, 64) || !optionalText(patch.writebackId, 128)) return false;
+      if (patch.change !== undefined && patch.change !== null && normalizeChangeField(patch.change) === null) return false;
+    }
+    if (message.writeback !== undefined && message.writeback !== null
+      && (typeof message.writeback !== 'object' || Array.isArray(message.writeback))) return false;
+    return true;
+  }
+
+  // 只保留视图认识的字段；任一字段类型/长度越界即整条丢弃，不把半截补丁写进状态。
+  function sanitizeSyncPayload(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const out = {};
+    if (raw.batch !== undefined) {
+      const batch = raw.batch;
+      if (!batch || typeof batch !== 'object' || Array.isArray(batch)) return null;
+      const clean = {};
+      if (batch.id !== undefined) {
+        if (!isReviewSafeId(batch.id)) return null;
+        clean.id = batch.id;
+      }
+      if (batch.status !== undefined) {
+        if (typeof batch.status !== 'string' || batch.status.length > 32) return null;
+        clean.status = batch.status;
+      }
+      if (batch.error !== undefined) {
+        if (typeof batch.error !== 'string' || batch.error.length > 2000) return null;
+        clean.error = batch.error;
+      }
+      out.batch = clean;
+    }
+    if (raw.notes !== undefined) {
+      if (!Array.isArray(raw.notes) || raw.notes.length > 500) return null;
+      const notes = [];
+      for (const item of raw.notes) {
+        if (!item || typeof item !== 'object' || Array.isArray(item) || !isReviewSafeId(item.noteId)) return null;
+        if (item.status !== undefined && (typeof item.status !== 'string' || item.status.length > 32)) return null;
+        if (!optionalText(item.reply, 20000)) return null;
+        if (item.change !== undefined && item.change !== null && normalizeChangeField(item.change) === null) return null;
+        if (item.changeStatus !== undefined && (typeof item.changeStatus !== 'string' || item.changeStatus.length > 32)) return null;
+        if (!optionalText(item.changeMessage, 2000) || !optionalText(item.appliedRevision, 128)
+          || !optionalText(item.appliedAt, 64) || !optionalText(item.writebackId, 128)) return null;
+        const clean = { noteId: item.noteId };
+        if (item.status !== undefined) clean.status = item.status;
+        if (typeof item.reply === 'string') clean.reply = item.reply;
+        if (item.change !== undefined) clean.change = item.change === null ? null : normalizeChangeField(item.change);
+        if (item.changeStatus !== undefined) clean.changeStatus = item.changeStatus;
+        if (item.changeMessage !== undefined) clean.changeMessage = item.changeMessage;
+        if (Object.prototype.hasOwnProperty.call(item, 'appliedRevision')) clean.appliedRevision = item.appliedRevision;
+        if (Object.prototype.hasOwnProperty.call(item, 'appliedAt')) clean.appliedAt = item.appliedAt;
+        if (Object.prototype.hasOwnProperty.call(item, 'writebackId')) clean.writebackId = item.writebackId;
+        notes.push(clean);
+      }
+      out.notes = notes;
+    }
+    if (raw.writeback !== undefined) {
+      if (!raw.writeback || typeof raw.writeback !== 'object' || Array.isArray(raw.writeback)) return null;
+      out.writeback = raw.writeback;
+    }
+    return out;
+  }
+
   function boot(message) {
     if (initialized) return;
-    if (!message || !message.artifact || typeof message.artifactUrl !== 'string' || typeof message.artifactUrl !== 'string') return;
-    sessionId = typeof message.sessionId === 'string' ? message.sessionId : '';
-    artifactId = message.artifact && typeof message.artifact.id === 'string' ? message.artifact.id : '';
-    artifact = message.artifact;
+    if (!message || !message.artifact || typeof message.artifact !== 'object' || Array.isArray(message.artifact)) return;
+    if (typeof message.sessionId !== 'string' || !message.sessionId || message.sessionId.length > REVIEW_MAX_SESSION_ID
+      || /[\u0000-\u001f\u007f]/.test(message.sessionId)) return;
+    const rawArtifact = message.artifact;
+    const incomingArtifactId = typeof rawArtifact.id === 'string' ? rawArtifact.id : '';
+    if (!incomingArtifactId || incomingArtifactId.length > REVIEW_MAX_ARTIFACT_ID
+      || /[\u0000-\u001f\u007f]/.test(incomingArtifactId)) return;
+    if (message.artifactId !== undefined && message.artifactId !== incomingArtifactId) return;
+    if (typeof message.artifactUrl !== 'string') return;
+    let parsedArtifactUrl = null;
+    try { parsedArtifactUrl = new URL(message.artifactUrl); } catch { parsedArtifactUrl = null; }
+    if (!parsedArtifactUrl || (parsedArtifactUrl.protocol !== 'http:' && parsedArtifactUrl.protocol !== 'https:')
+      || message.artifactUrl.length > 2048) return;
+    sessionId = message.sessionId;
+    artifactId = incomingArtifactId;
+    artifact = {
+      id: incomingArtifactId,
+      title: typeof rawArtifact.title === 'string' ? rawArtifact.title.slice(0, 500) : '',
+      entryName: typeof rawArtifact.entryName === 'string' ? rawArtifact.entryName.slice(0, 500) : '',
+      revision: typeof rawArtifact.revision === 'string' ? rawArtifact.revision.slice(0, 128) : '',
+      type: typeof rawArtifact.type === 'string' ? rawArtifact.type.slice(0, 32) : '',
+    };
     artifactUrl = message.artifactUrl;
-    versionLabel = typeof message.versionLabel === 'string' ? message.versionLabel : '';
+    versionLabel = typeof message.versionLabel === 'string' ? message.versionLabel.slice(0, 300) : '';
     chatLineUnits = Number.isFinite(Number(message.chatLineUnits))
-      ? Math.max(16, Math.floor(Number(message.chatLineUnits))) : 34;
+      ? Math.min(500, Math.max(16, Math.floor(Number(message.chatLineUnits)))) : 34;
     state = normalizeSnapshot(message.snapshot);
     applyTheme(message.theme);
-    const artifactRevision = message.artifact && typeof message.artifact.revision === 'string' ? message.artifact.revision : '';
+    const artifactRevision = artifact.revision;
     state.currentRevision = artifactRevision;
     // 对账：父缓存(snapshot) 与 m2 轮询(message.writeback) 任一已更新都不回退；空 wrapper 不覆盖非空。
     const m2Writeback = message.writeback && typeof message.writeback === 'object' ? normalizeWriteback(message.writeback) : null;
-    const artifactWriteback = message.artifact && message.artifact.writeback && typeof message.artifact.writeback === 'object' ? normalizeWriteback(message.artifact.writeback) : null;
+    const artifactWriteback = rawArtifact.writeback && typeof rawArtifact.writeback === 'object' ? normalizeWriteback(rawArtifact.writeback) : null;
     let mergedWriteback = state.writeback;
     if (m2Writeback) mergedWriteback = pickNewerWriteback(mergedWriteback, m2Writeback);
     if (artifactWriteback) mergedWriteback = pickNewerWriteback(mergedWriteback, artifactWriteback);
@@ -748,85 +919,133 @@ function reconcileWritebackNotes(state, artifactRevision) {
   }
 
   window.addEventListener('message', (event) => {
+    if (!PARENT_ORIGIN) return;
+    if (event.origin !== PARENT_ORIGIN) return;
     if (event.source !== window.parent) return;
     const message = event.data;
-    if (!message || message.channel !== CHANNEL || typeof message.type !== 'string') return;
+    if (!message || typeof message !== 'object' || Array.isArray(message)
+      || message.channel !== CHANNEL || typeof message.type !== 'string') return;
     if (message.type === 'init') { boot(message); return; }
-    if (!initialized) return;
-    if (message.type === 'theme') { applyTheme(message.theme); return; }
-    if (message.type === 'ui-mode') {
-      if (app && typeof app.setArtifactMode === 'function') app.setArtifactMode(message.uiMode || message.mode);
-      return;
-    }
-    if (message.type === 'rail-anchors') {
-      if (app && typeof app.setRailAnchors === 'function') app.setRailAnchors(message.anchors, message.layout);
-      return;
-    }
-    if (message.type === 'open-composer' && message.artifactId === artifactId && message.sessionId === sessionId) {
-      if (!state) return;
-      const anchor = normalizeAnchor(message.anchor);
-      if (!anchor) return;
-      const previous = state.composer && typeof state.composer === 'object' ? state.composer : null;
-      const previousAnchor = previous && previous.anchor && typeof previous.anchor === 'object' ? previous.anchor : null;
-      const sameAnchor = Boolean(previousAnchor)
-        && previousAnchor.selector === anchor.selector
-        && previousAnchor.kind === anchor.kind
-        && previousAnchor.textStart === anchor.textStart
-        && previousAnchor.textEnd === anchor.textEnd;
-      state.composer = {
-        anchor,
-        text: sameAnchor && typeof previous.text === 'string' ? previous.text : '',
-        error: '',
-      };
-      state.selectedId = null;
-      notify();
-      scheduleStatePost(0);
-      if (app && typeof app.focusComposerInput === 'function') app.focusComposerInput();
-      return;
-    }
-    if (message.type === 'chat-metrics') {
-      chatLineUnits = Number.isFinite(Number(message.chatLineUnits))
-        ? Math.max(16, Math.floor(Number(message.chatLineUnits))) : chatLineUnits;
-      return;
-    }
-    if (message.type === 'insert-result') { onInsertResult(message); return; }
-    if (message.type === 'writeback-result') { onWritebackResult(message); return; }
-    if (message.type === 'create-note' && message.artifactId === artifactId && message.sessionId === sessionId) {
-      createNoteFromHost(message.anchor, message.comment);
-      return;
-    }
-    if (message.type === 'select-note' && message.artifactId === artifactId && message.sessionId === sessionId) {
-      if (state && state.notes.some((note) => note.id === message.noteId)) {
-        state.selectedId = message.noteId;
-        notify();
-        scheduleStatePost(0);
-        if (app && typeof app.selectNote === 'function') app.selectNote(message.noteId, { reveal: message.reveal || '' });
-      }
-      return;
-    }
-    // M6d：父窗无法直接读取跨 origin 子帧；由本壳临时解除拉伸量出批注栏自然高度。
-    if (message.type === 'measure-layer') {
-      const shell = root.querySelector('.m5d-shell.drawer-only');
-      const rail = shell ? shell.querySelector('.notes-rail') : null;
-      if (!shell || !rail || message.artifactId !== artifactId || message.sessionId !== sessionId) {
-        postToParent({ type: 'measure-layer-result', requestId: message.requestId, ok: false, naturalHeight: 0 });
+    if (!initialized || !state) return;
+    switch (message.type) {
+      case 'theme': {
+        if (!messageIdsMatch(message)) return;
+        if (message.theme !== 'light' && message.theme !== 'dark') return;
+        applyTheme(message.theme);
         return;
       }
-      shell.setAttribute('data-measure', 'true');
-      let naturalHeight = 0;
-      try { naturalHeight = rail.getBoundingClientRect().height; }
-      finally { shell.removeAttribute('data-measure'); }
-      postToParent({ type: 'measure-layer-result', requestId: message.requestId,
-        ok: Number.isFinite(naturalHeight) && naturalHeight > 0, naturalHeight });
-      return;
-    }
-    if (message.type === 'add-batch' && message.artifactId === artifactId && message.sessionId === sessionId) {
-      // M6g：底部工具条经 M2 转发到这里执行既有 addBatchToConversation；只入框或更新，绝不发送。
-      addBatchToConversation();
-      return;
-    }
-    if (message.type === 'sync' && app && message.artifactId === artifactId && message.sessionId === sessionId) {
-      app.applyParentSync(message.payload || message);
+      case 'ui-mode': {
+        if (!messageIdsMatch(message)) return;
+        const mode = message.uiMode !== undefined ? message.uiMode : message.mode;
+        if (mode !== 'annotate' && mode !== 'browse') return;
+        if (app && typeof app.setArtifactMode === 'function') app.setArtifactMode(mode);
+        return;
+      }
+      case 'rail-anchors': {
+        if (!messageIdsMatch(message) || !Array.isArray(message.anchors)) return;
+        const anchors = [];
+        for (const raw of message.anchors.slice(0, 1000)) {
+          if (!raw || typeof raw !== 'object' || !isReviewSafeId(raw.id)) continue;
+          const y = Number(raw.y);
+          if (!Number.isFinite(y)) continue;
+          anchors.push({ id: raw.id, y });
+        }
+        if (app && typeof app.setRailAnchors === 'function') {
+          app.setRailAnchors(anchors, message.layout === 'stacked' ? 'stacked' : 'split');
+        }
+        return;
+      }
+      case 'open-composer': {
+        if (!messageIdsMatch(message)) return;
+        const anchor = normalizeAnchor(message.anchor);
+        if (!anchor) return;
+        const previous = state.composer && typeof state.composer === 'object' ? state.composer : null;
+        const previousAnchor = previous && previous.anchor && typeof previous.anchor === 'object' ? previous.anchor : null;
+        const sameAnchor = Boolean(previousAnchor)
+          && previousAnchor.selector === anchor.selector
+          && previousAnchor.kind === anchor.kind
+          && previousAnchor.textStart === anchor.textStart
+          && previousAnchor.textEnd === anchor.textEnd;
+        state.composer = {
+          anchor,
+          text: sameAnchor && typeof previous.text === 'string' ? previous.text : '',
+          error: '',
+        };
+        state.selectedId = null;
+        notify();
+        scheduleStatePost(0);
+        if (app && typeof app.focusComposerInput === 'function') app.focusComposerInput();
+        return;
+      }
+      case 'chat-metrics': {
+        if (!messageIdsMatch(message)) return;
+        const units = Number(message.chatLineUnits);
+        if (!Number.isFinite(units)) return;
+        chatLineUnits = Math.min(500, Math.max(16, Math.floor(units)));
+        return;
+      }
+      case 'insert-result': {
+        if (!validateInsertResult(message)) return;
+        onInsertResult(message);
+        return;
+      }
+      case 'writeback-result': {
+        if (!validateWritebackResult(message)) return;
+        onWritebackResult(message);
+        return;
+      }
+      case 'create-note': {
+        if (!messageIdsMatch(message)) return;
+        if (!message.anchor || typeof message.anchor !== 'object' || Array.isArray(message.anchor)) return;
+        if (typeof message.comment !== 'string' || !message.comment.trim() || message.comment.length > 20000) return;
+        createNoteFromHost(message.anchor, message.comment);
+        return;
+      }
+      case 'select-note': {
+        if (!messageIdsMatch(message) || !isReviewSafeId(message.noteId)) return;
+        const reveal = message.reveal === undefined || message.reveal === '' ? '' : message.reveal;
+        if (reveal !== '' && reveal !== 'anchor' && reveal !== 'card') return;
+        if (state.notes.some((note) => note.id === message.noteId)) {
+          state.selectedId = message.noteId;
+          notify();
+          scheduleStatePost(0);
+          if (app && typeof app.selectNote === 'function') app.selectNote(message.noteId, { reveal });
+        }
+        return;
+      }
+      case 'measure-layer': {
+        // M6d：父窗无法直接读取跨 origin 子帧；由本壳临时解除拉伸量出批注栏自然高度。
+        if (!messageIdsMatch(message) || typeof message.requestId !== 'string' || !message.requestId || message.requestId.length > 128) return;
+        const shell = root.querySelector('.m5d-shell.drawer-only');
+        const rail = shell ? shell.querySelector('.notes-rail') : null;
+        if (!shell || !rail) {
+          postToParent({ type: 'measure-layer-result', requestId: message.requestId, ok: false, naturalHeight: 0 });
+          return;
+        }
+        shell.setAttribute('data-measure', 'true');
+        let naturalHeight = 0;
+        try { naturalHeight = rail.getBoundingClientRect().height; }
+        finally { shell.removeAttribute('data-measure'); }
+        postToParent({ type: 'measure-layer-result', requestId: message.requestId,
+          ok: Number.isFinite(naturalHeight) && naturalHeight > 0, naturalHeight });
+        return;
+      }
+      case 'add-batch': {
+        if (!messageIdsMatch(message)) return;
+        // M6g：底部工具条经 M2 转发到这里执行既有 addBatchToConversation；只入框或更新，绝不发送。
+        addBatchToConversation();
+        return;
+      }
+      case 'sync': {
+        if (!messageIdsMatch(message)) return;
+        const payload = sanitizeSyncPayload(message.payload !== undefined ? message.payload : message);
+        if (!payload || !app || typeof app.applyParentSync !== 'function') return;
+        app.applyParentSync(payload);
+        return;
+      }
+      default:
+        // 未知 type 一律忽略（入站白名单）。
+        return;
     }
   });
 

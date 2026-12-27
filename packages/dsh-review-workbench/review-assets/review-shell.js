@@ -273,10 +273,6 @@ function createReviewApp(root, bridge) {
   let markMode = true;
   let hovered = null;
   let hoverFrame = 0;
-  let childDoc = null;
-  let childWin = null;
-  let childCleanup = [];
-  let frameLoadSeen = false;
   // M6h：批注超过 4 条时，默认仍是「联动双窗」；用户可切到只留当前一条的「索引聚焦」。
   let railMode = 'linked';
   let railGeometryFrame = 0;
@@ -284,24 +280,140 @@ function createReviewApp(root, bridge) {
   let railLayout = 'split';
   // 宿主统一顶栏的操作方式；浏览空态才显示「开始批注」。
   let artifactMode = 'browse';
+  let artifactModeSynced = false;
   let openMenuId = null;
+  // R1-1：成果 iframe 已迁到独立产物 origin，与评审壳跨源。
+  // 一切测量、悬停、选择与批注几何都经受限 postMessage 桥（dsh-workbench-m2-bridge）回传。
+  const BRIDGE_CHANNEL = 'dsh-workbench-m2-bridge';
+  const LOAD_TIMEOUT_MS = 10000;
+  let artifactOrigin = '';
+  try { artifactOrigin = bridge.artifactUrl ? new URL(bridge.artifactUrl).origin : ''; } catch { artifactOrigin = ''; }
+  let bridgeReady = false;
+  let loadTimer = 0;
+  let retryTimer = 0;
+  // noteId -> { rects:[{x,y,width,height}], anchor:{x,y,width,height}|null }（产物视口坐标）。
+  let noteGeometry = new Map();
+  // 尚未存为批注的桥选区（composer 打开期间 / 文本选区）的几何，key 为 selector。
+  let selectionGeometry = new Map();
+  let lastAnnotationsSent = '';
 
   const getState = () => bridge.getState();
   const getFrame = () => byId('artifactFrame');
-  const getChildDoc = () => {
+
+  /* ── 跨源桥（R1-1）──────────────────────────────────── */
+
+  /** 只向产物精确 origin 发消息；桥未就绪时丢弃而不是缓存乱序旧指令。 */
+  function sendBridge(type, extra) {
+    if (!bridgeReady) return false;
     const frame = getFrame();
-    try { return frame && frame.contentDocument ? frame.contentDocument : null; } catch { return null; }
-  };
-  const getTarget = (selector) => {
-    if (!selector) return null;
-    const child = getChildDoc();
-    if (!child) return null;
-    try { return child.querySelector(selector); } catch { return null; }
-  };
+    if (!frame || !frame.contentWindow || !artifactOrigin) return false;
+    const message = { channel: BRIDGE_CHANNEL, type };
+    if (extra) Object.assign(message, extra);
+    try { frame.contentWindow.postMessage(message, artifactOrigin); return true; } catch { return false; }
+  }
+
+  function syncBridgeMode() {
+    return sendBridge('bridge-mode', { mode: markMode ? 'annotate' : 'browse' });
+  }
+
+  function bridgeAnnotations() {
+    const annotations = [];
+    for (const note of sortedNotes()) {
+      const selector = noteSelector(note);
+      if (!selector) continue;
+      const anchor = note.anchor || {};
+      annotations.push({
+        id: note.id,
+        number: note.number,
+        selector,
+        kind: anchor.kind === 'text' || anchor.kind === 'element' ? anchor.kind : 'element',
+        textStart: Number.isInteger(anchor.textStart) ? anchor.textStart : null,
+        textEnd: Number.isInteger(anchor.textEnd) ? anchor.textEnd : null,
+        status: note.status,
+      });
+    }
+    return annotations;
+  }
+
+  function syncBridgeAnnotations(force = false) {
+    if (!bridgeReady) return;
+    const annotations = bridgeAnnotations();
+    const signature = JSON.stringify(annotations);
+    if (!force && signature === lastAnnotationsSent) return;
+    lastAnnotationsSent = signature;
+    sendBridge('bridge-annotations', { annotations });
+  }
+
+  function boxOf(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const x = Number(raw.x); const y = Number(raw.y);
+    const width = Number(raw.width); const height = Number(raw.height);
+    if (![x, y, width, height].every(Number.isFinite)) return null;
+    if (!(width > 0 && height > 0)) return null;
+    return { x, y, width, height };
+  }
+
+  function unionBoxes(rects) {
+    if (!Array.isArray(rects) || !rects.length) return null;
+    let left = Infinity; let top = Infinity; let right = -Infinity; let bottom = -Infinity;
+    for (const rect of rects) {
+      left = Math.min(left, rect.x); top = Math.min(top, rect.y);
+      right = Math.max(right, rect.x + rect.width); bottom = Math.max(bottom, rect.y + rect.height);
+    }
+    if (![left, top, right, bottom].every(Number.isFinite)) return null;
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  }
+
+  function geometryEntry(raw) {
+    if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id) return null;
+    const rects = Array.isArray(raw.rects) ? raw.rects.map(boxOf).filter(Boolean) : [];
+    const anchor = boxOf(raw.anchor) || unionBoxes(rects);
+    return { rects, anchor };
+  }
+
   const noteSelector = (note) => (note && ((note.anchor && note.anchor.selector) || note.targetId)) || '';
   const noteLabel = (note) => (note && ((note.anchor && note.anchor.label) || note.label)) || '元素';
   const getNote = (noteId) => bridge.getState().notes.find((note) => note.id === noteId);
   const sortedNotes = () => [...bridge.getState().notes].sort((a, b) => a.number - b.number);
+
+  /** 当前批注的几何（桥回传）；同一 selector 优先取有 geometry 的批注。 */
+  function geometryForSelector(selector) {
+    if (!selector) return null;
+    for (const note of getState().notes) {
+      if (noteSelector(note) !== selector) continue;
+      const geo = noteGeometry.get(note.id);
+      if (geo && geo.anchor) return geo.anchor;
+    }
+    const pending = selectionGeometry.get(selector);
+    return pending && pending.anchor ? pending.anchor : null;
+  }
+
+  /** pin 的锚点：优先桥回传的官方 geometry，其次刚选择、尚未存批注的桥选区。 */
+  function noteAnchorRect(note) {
+    if (!note) return null;
+    const geo = noteGeometry.get(note.id);
+    if (geo && geo.anchor) return geo.anchor;
+    const pending = selectionGeometry.get(noteSelector(note));
+    return pending && pending.anchor ? pending.anchor : null;
+  }
+
+  /** 产物视口坐标 -> 评审壳视口坐标；visible 按产物 iframe 视口裁剪。 */
+  function rectInPane(box) {
+    const rect = boxOf(box);
+    const frame = getFrame();
+    const pane = byId('docPane');
+    if (!rect || !frame || !pane) return null;
+    let frameRect; let paneRect;
+    try {
+      frameRect = frame.getBoundingClientRect();
+      paneRect = pane.getBoundingClientRect();
+    } catch { return null; }
+    const left = frameRect.left + rect.x;
+    const top = frameRect.top + rect.y;
+    const visible = rect.x + rect.width > 0 && rect.x < frameRect.width
+      && rect.y + rect.height > 0 && rect.y < frameRect.height;
+    return { left, top, width: rect.width, height: rect.height, visible };
+  }
   const RAIL_FOCUS_THRESHOLD = 4;
   const usesFocusMode = () => sortedNotes().length > RAIL_FOCUS_THRESHOLD && railMode === 'focus';
   const statusLabel = (note) => STATUS_LABEL[note.status] || STATUS_LABEL.draft;
@@ -318,73 +430,6 @@ function createReviewApp(root, bridge) {
     bridge.touch();
   }
 
-  function selectorFor(el) {
-    const owner = el.ownerDocument;
-    if (!owner || !owner.defaultView) return '';
-    const css = owner.defaultView.CSS;
-    if (el.id) {
-      const direct = '#' + css.escape(el.id);
-      try { if (owner.querySelectorAll(direct).length === 1) return direct; } catch { /* fall through */ }
-    }
-    const parts = [];
-    let cur = el;
-    while (cur && cur.nodeType === 1 && cur !== owner.body && cur !== owner.documentElement) {
-      if (cur.id) {
-        parts.unshift('#' + css.escape(cur.id));
-        cur = null;
-        break;
-      }
-      let part = cur.tagName.toLowerCase();
-      const parent = cur.parentElement;
-      if (parent) {
-        const same = [...parent.children].filter((child) => child.tagName === cur.tagName);
-        if (same.length > 1) part += `:nth-of-type(${same.indexOf(cur) + 1})`;
-      }
-      parts.unshift(part);
-      cur = parent;
-    }
-    if (cur === owner.body) parts.unshift('body');
-    else if (cur === owner.documentElement) parts.unshift('html');
-    return parts.join(' > ');
-  }
-
-  function makeAnchor(el) {
-    if (!el || el.nodeType !== 1) return null;
-    const tag = el.tagName.toLowerCase();
-    if (tag === 'html' || tag === 'body') return null;
-    const selector = selectorFor(el);
-    if (!selector) return null;
-    const aria = (el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
-    const excerpt = (aria || el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-    const short = excerpt.slice(0, 24);
-    return { selector, tag, label: short ? `${tag} · ${short}` : tag, excerpt };
-  }
-
-  function targetAt(node) {
-    if (!node) return null;
-    let el = node.nodeType === 1 ? node : node.parentElement;
-    if (!el || !el.isConnected) return null;
-    const owner = el.ownerDocument;
-    if (el === owner.body || el === owner.documentElement) return null;
-    const control = el.closest('button, a, input, textarea, select, summary, label');
-    if (control) el = control;
-    return el;
-  }
-
-  function targetRectInPane(el) {
-    const frame = getFrame();
-    const pane = byId('docPane');
-    if (!el || !el.isConnected || !frame || !pane) return null;
-    let frameRect;
-    let rect;
-    try { frameRect = frame.getBoundingClientRect(); rect = el.getBoundingClientRect(); } catch { return null; }
-    if (!(rect.width > 0 && rect.height > 0)) return null;
-    const left = frameRect.left + rect.left;
-    const top = frameRect.top + rect.top;
-    const visible = rect.bottom > 0 && rect.top < frameRect.height && rect.right > 0 && rect.left < frameRect.width;
-    return { left, top, width: rect.width, height: rect.height, visible };
-  }
-
   function positionOverlay() {
     if (destroyed) return;
     const pane = byId('docPane');
@@ -394,9 +439,8 @@ function createReviewApp(root, bridge) {
     const counts = new Map();
     for (const pin of $$('.pin', layer)) {
       const note = getNote(pin.dataset.noteId);
-      const target = note ? getTarget(noteSelector(note)) : null;
-      const rect = targetRectInPane(target);
-      if (!note || !target || !rect || !rect.visible) { pin.hidden = true; continue; }
+      const rect = note ? rectInPane(noteAnchorRect(note)) : null;
+      if (!note || !rect || !rect.visible) { pin.hidden = true; continue; }
       pin.hidden = false;
       const selector = noteSelector(note);
       const index = counts.get(selector) || 0;
@@ -410,9 +454,10 @@ function createReviewApp(root, bridge) {
     const targetLayer = byId('targetLayer');
     if (targetLayer) {
       for (const outline of $$('.target-outline', targetLayer)) {
+        if (outline.id === 'hoverOutline') continue;
         const selector = outline.dataset.anchor;
         if (!selector) continue;
-        const rect = targetRectInPane(getTarget(selector));
+        const rect = rectInPane(geometryForSelector(selector));
         if (!rect || !rect.visible) { outline.hidden = true; continue; }
         outline.hidden = false;
         outline.style.left = `${Math.round(rect.left - paneRect.left)}px`;
@@ -423,7 +468,7 @@ function createReviewApp(root, bridge) {
       const hover = byId('hoverOutline');
       if (hover) {
         const active = getState().composer;
-        const rect = markMode && !active && hovered ? targetRectInPane(hovered) : null;
+        const rect = markMode && !active && hovered ? rectInPane(hovered.rect) : null;
         if (!rect || !rect.visible) hover.hidden = true;
         else {
           hover.hidden = false;
@@ -542,13 +587,13 @@ function createReviewApp(root, bridge) {
   }
 
   function revealTarget(selector) {
-    const target = getTarget(selector);
-    if (!target) {
+    const value = typeof selector === 'string' ? selector.trim() : '';
+    if (!value || !sendBridge('bridge-scroll-to', { selector: value })) {
       announce('这个元素在当前画面上找不到了，批注文字仍保留在右侧');
       return false;
     }
-    try { target.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch { /* ignore */ }
-    win.requestAnimationFrame(positionOverlay);
+    // 真正滚动由产物侧桥完成；它随后回传 bridge-scroll / geometry，这里先按需重绘。
+    scheduleOverlay();
     return true;
   }
 
@@ -559,7 +604,10 @@ function createReviewApp(root, bridge) {
     const s = getState();
     layer.innerHTML = sortedNotes().map((note) => {
       const selected = note.id === s.selectedId;
-      return `<button type="button" class="pin${selected ? ' is-selected' : ''}" data-action="select-note" data-note-id="${note.id}" data-target-id="${escapeHtml(noteSelector(note))}" data-status="${note.status}" data-focus-key="pin-${note.id}" aria-pressed="${selected}" aria-label="批注 ${note.number}，${escapeHtml(noteLabel(note))}，${statusLabel(note)}。点击在批注栏查看"><span>${note.number}</span></button>`;
+      const id = escapeHtml(note.id);
+      const status = escapeHtml(note.status);
+      const number = escapeHtml(note.number);
+      return `<button type="button" class="pin${selected ? ' is-selected' : ''}" data-action="select-note" data-note-id="${id}" data-target-id="${escapeHtml(noteSelector(note))}" data-status="${status}" data-focus-key="pin-${id}" aria-pressed="${selected}" aria-label="批注 ${number}，${escapeHtml(noteLabel(note))}，${escapeHtml(statusLabel(note))}。点击在批注栏查看"><span>${number}</span></button>`;
     }).join('');
 
     const activeSelectors = new Set();
@@ -642,10 +690,10 @@ function createReviewApp(root, bridge) {
     if (drawerOnly) return;
     const composer = byId('composer');
     const s = getState();
-    if (!composer || composer.hidden || !s.composer) return;
-    const target = getTarget(s.composer.anchor && s.composer.anchor.selector);
-    const rect = targetRectInPane(target);
-    if (!rect) { composer.hidden = true; return; }
+    if (!composer || !s.composer) return;
+    const rect = rectInPane(geometryForSelector(s.composer.anchor && s.composer.anchor.selector));
+    if (!rect || !rect.visible) { composer.hidden = true; return; }
+    composer.hidden = false;
     const pane = byId('docPane');
     if (!pane) return;
     const paneRect = pane.getBoundingClientRect();
@@ -665,9 +713,41 @@ function createReviewApp(root, bridge) {
     composer.style.setProperty('--arrow-left', `${Math.max(18, Math.min(width - 26, targetLeft - left + Math.min(16, rect.width / 2)))}px`);
   }
 
-  function openComposer(targetId) {
-    const target = targetId && typeof targetId === 'object' ? targetId : getTarget(targetId);
-    const anchor = target && target.isConnected ? makeAnchor(target) : null;
+  /** 把桥选择（或已构造的 anchor）规范为 { selector, tag, label, excerpt }，与 Host/review-core 兼容。 */
+  function makeComposerAnchor(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const selector = typeof raw.selector === 'string' ? raw.selector.trim() : '';
+    if (!selector) return null;
+    const tag = typeof raw.tag === 'string' ? raw.tag.slice(0, 40) : '';
+    const rawLabel = typeof raw.label === 'string' ? raw.label.replace(/\s+/g, ' ').trim() : '';
+    const rawExcerpt = typeof raw.excerpt === 'string'
+      ? raw.excerpt
+      : (typeof raw.text === 'string' ? raw.text : rawLabel);
+    const excerpt = rawExcerpt.replace(/\s+/g, ' ').trim().slice(0, 120);
+    const short = excerpt.slice(0, 24);
+    const label = rawLabel || (short ? `${tag || 'element'} · ${short}` : (tag || '元素'));
+    return { selector: selector.slice(0, 2000), tag, label: label.slice(0, 300), excerpt };
+  }
+
+  /** 桥的 element selection -> { selector, tag, label, excerpt }；与旧同源 makeAnchor 的展示格式一致。 */
+  function anchorFromBridgeSelection(message) {
+    if (!message || typeof message !== 'object' || typeof message.selector !== 'string' || !message.selector.trim()) return null;
+    const tag = typeof message.tag === 'string' ? message.tag.slice(0, 40) : '';
+    const rawText = typeof message.text === 'string' && message.text
+      ? message.text
+      : (typeof message.label === 'string' ? message.label : '');
+    const excerpt = rawText.replace(/\s+/g, ' ').trim().slice(0, 120);
+    const short = excerpt.slice(0, 24);
+    return makeComposerAnchor({
+      selector: message.selector,
+      tag,
+      label: short ? `${tag || 'element'} · ${short}` : (tag || '元素'),
+      excerpt,
+    });
+  }
+
+  function openComposer(anchorInput) {
+    const anchor = makeComposerAnchor(anchorInput);
     if (!anchor) return;
     const s = getState();
     if (s.editingId) {
@@ -681,6 +761,7 @@ function createReviewApp(root, bridge) {
       announce('上一批正在处理或在等待回应，请稍后再新增批注');
       return;
     }
+    hovered = null;
     bridge.update((draft) => {
       if (draft.composer) { draft.composer.anchor = anchor; draft.composer.error = ''; }
       else draft.composer = { anchor, text: '', error: '' };
@@ -754,7 +835,7 @@ function createReviewApp(root, bridge) {
       : '';
     return `
       <div class="note-edit">
-        <label class="note-edit__label" for="noteEditText">修改批注 ${note.number}</label>
+        <label class="note-edit__label" for="noteEditText">修改批注 ${escapeHtml(note.number)}</label>
         <textarea id="noteEditText" rows="3" placeholder="${escapeHtml(PLACEHOLDER)}" aria-describedby="noteEditHint${hasError ? ' noteEditError' : ''}"${hasError ? ' aria-invalid="true"' : ''}>${escapeHtml(s.editingText)}</textarea>
         <p class="note-edit__hint" id="noteEditHint">⌘/Ctrl + Enter 保存，Esc 取消。只改文字，不改元素。</p>
         ${error}
@@ -767,13 +848,15 @@ function createReviewApp(root, bridge) {
 
   function actionsHtml(note) {
     const expanded = openMenuId === note.id;
+    const id = escapeHtml(note.id);
+    const number = escapeHtml(note.number);
     return `<div class="note-card__actions">
-      <button type="button" class="note-menu__trigger" data-action="toggle-note-menu" data-note-id="${note.id}" data-focus-key="menu-${note.id}" aria-haspopup="menu" aria-expanded="${expanded}" aria-controls="noteMenu" aria-label="批注 ${note.number} 的更多操作" title="更多操作"><span aria-hidden="true">⋯</span></button>
+      <button type="button" class="note-menu__trigger" data-action="toggle-note-menu" data-note-id="${id}" data-focus-key="menu-${id}" aria-haspopup="menu" aria-expanded="${expanded}" aria-controls="noteMenu" aria-label="批注 ${number} 的更多操作" title="更多操作"><span aria-hidden="true">⋯</span></button>
     </div>`;
   }
 
   function noteMenuItems(note) {
-    const id = note.id;
+    const id = escapeHtml(note.id);
     const items = [`<button type="button" class="note-menu__item" role="menuitem" data-action="locate" data-note-id="${id}">定位到成果</button>`];
     if (note.status === 'draft' || note.status === 'inserted') {
       const included = note.include !== false;
@@ -804,6 +887,7 @@ function createReviewApp(root, bridge) {
     const edits = Array.isArray(note.change.edits) ? note.change.edits : [];
     if (!edits.length) return '';
     const status = note.changeStatus || 'ready';
+    const statusAttr = escapeHtml(status);
     const label = CHANGE_STATUS_LABEL[status] || CHANGE_STATUS_LABEL.ready;
     // 仅作展示层的「基于旧修订」提示，不改写权威 changeStatus，也不放宽服务端 CAS。
     // 应用成功后，其它同批 suggestion 的 baseRevision 已落后；撤销后 currentRevision 回到旧值，提示自动消失。
@@ -819,20 +903,22 @@ function createReviewApp(root, bridge) {
     const message = note.changeMessage ? `<p class="change-card__message" role="status">${escapeHtml(note.changeMessage)}</p>` : '';
     const revShort = note.appliedRevision ? note.appliedRevision.replace(/^rv-/, '').slice(0, 8) : '';
     const meta = status === 'applied'
-      ? `<span class="change-card__rev">已写回 新修订 ${revShort} · 可撤销最近一次</span>`
+      ? `<span class="change-card__rev">已写回 新修订 ${escapeHtml(revShort)} · 可撤销最近一次</span>`
       : (note.appliedRevision ? `<span class="change-card__rev">已写回 ${escapeHtml(note.appliedRevision)}</span>` : '');
     let actions = '';
+    const id = escapeHtml(note.id);
+    const number = escapeHtml(note.number);
     if (status === 'ready') {
-      actions = `<button type="button" class="btn btn--primary btn--small" data-action="apply-change" data-note-id="${note.id}" aria-label="应用批注 ${note.number} 的改稿建议">应用此建议</button>`;
+      actions = `<button type="button" class="btn btn--primary btn--small" data-action="apply-change" data-note-id="${id}" aria-label="应用批注 ${number} 的改稿建议">应用此建议</button>`;
     } else if (status === 'applying') {
       actions = `<button type="button" class="btn btn--primary btn--small" disabled aria-label="正在应用改稿建议">应用中…</button>`;
     } else if (status === 'error') {
-      actions = `<button type="button" class="btn btn--primary btn--small" data-action="apply-change" data-note-id="${note.id}" aria-label="重试应用批注 ${note.number} 的改稿建议">重试应用此建议</button>`;
+      actions = `<button type="button" class="btn btn--primary btn--small" data-action="apply-change" data-note-id="${id}" aria-label="重试应用批注 ${number} 的改稿建议">重试应用此建议</button>`;
     }
-    return `<div class="change-card${staleBase ? ' change-card--stale' : ''}" data-status="${status}" data-revision-stale="${staleBase ? 'true' : 'false'}">
+    return `<div class="change-card${staleBase ? ' change-card--stale' : ''}" data-status="${statusAttr}" data-revision-stale="${staleBase ? 'true' : 'false'}">
       <div class="change-card__head">
         <span class="change-card__title" aria-hidden="true">改稿建议</span>
-        <span class="change-status change-status--${status}">${escapeHtml(label)}</span>
+        <span class="change-status change-status--${statusAttr}">${escapeHtml(label)}</span>
       </div>
       ${message}
       ${staleNote}
@@ -855,11 +941,16 @@ function createReviewApp(root, bridge) {
     const s = getState();
     const active = usesFocusMode() && s.selectedId && notes.some((note) => note.id === s.selectedId)
       ? s.selectedId : (usesFocusMode() ? notes[0].id : s.selectedId);
-    index.innerHTML = notes.map((note) => `<li>
-      <button type="button" class="rail-index__item${note.id === active ? ' is-selected' : ''}" data-action="focus-index" data-note-id="${note.id}" data-focus-key="index-${note.id}" data-status="${note.status}" title="${escapeHtml(note.label)}" aria-label="定位批注 ${note.number}：${escapeHtml(note.label)}${note.id === active ? '，当前' : ''}"${note.id === active ? ' aria-current="true"' : ''}>
-        <span class="rail-index__num">${note.number}</span>
+    index.innerHTML = notes.map((note) => {
+      const id = escapeHtml(note.id);
+      const status = escapeHtml(note.status);
+      const number = escapeHtml(note.number);
+      return `<li>
+      <button type="button" class="rail-index__item${note.id === active ? ' is-selected' : ''}" data-action="focus-index" data-note-id="${id}" data-focus-key="index-${id}" data-status="${status}" title="${escapeHtml(note.label)}" aria-label="定位批注 ${number}：${escapeHtml(note.label)}${note.id === active ? '，当前' : ''}"${note.id === active ? ' aria-current="true"' : ''}>
+        <span class="rail-index__num">${number}</span>
       </button>
-    </li>`).join('');
+    </li>`;
+    }).join('');
     for (const button of $$('.rail-mode__btn', controls)) {
       button.setAttribute('aria-pressed', String(button.dataset.mode === railMode));
     }
@@ -924,11 +1015,15 @@ function createReviewApp(root, bridge) {
     list.innerHTML = visible.map((note) => {
       const selected = note.id === s.selectedId;
       const editing = note.id === s.editingId;
+      const id = escapeHtml(note.id);
+      const status = escapeHtml(note.status);
+      const number = escapeHtml(note.number);
+      const targetId = escapeHtml(note.targetId);
       const body = editing ? editorHtml(note)
         : `<p class="note-card__comment">${textHtml(note.comment)}</p>${replyHtml(note)}${changeHtml(note)}`;
-      return `<li class="note-card${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}" data-note-id="${note.id}" data-focus-key="note-${note.id}" data-status="${note.status}" data-number="${note.number}" data-target-id="${note.targetId}" ${selected ? ' aria-current="true"' : ''} tabindex="-1">
+      return `<li class="note-card${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}" data-note-id="${id}" data-focus-key="note-${id}" data-status="${status}" data-number="${number}" data-target-id="${targetId}" ${selected ? ' aria-current="true"' : ''} tabindex="-1">
         <div class="note-card__head">
-          <span class="note-number">${note.number}</span>
+          <span class="note-number">${number}</span>
           <span class="note-card__anchor">${escapeHtml(note.label)}</span>
           ${editing || note.status === 'frozen' ? '' : actionsHtml(note)}
         </div>
@@ -1066,7 +1161,7 @@ function createReviewApp(root, bridge) {
     bar.innerHTML = `
       <div class="batch-bar__row">
         <div class="batch-bar__title"><i aria-hidden="true"></i><span>${escapeHtml(view.title)}</span></div>
-        ${view.badge ? `<span class="status-pill" data-status="${view.badgeStatus || 'draft'}">${escapeHtml(view.badge)}</span>` : ''}
+        ${view.badge ? `<span class="status-pill" data-status="${escapeHtml(view.badgeStatus || 'draft')}">${escapeHtml(view.badge)}</span>` : ''}
       </div>
       ${view.hint ? `<p class="batch-bar__hint">${escapeHtml(view.hint)}</p>` : ''}
       ${view.actions || ''}`;
@@ -1207,6 +1302,8 @@ function createReviewApp(root, bridge) {
     renderBatchBar();
     renderUndo();
     restoreFocus(snapshot);
+    // 批注集合/状态变化后把 anchors 同步给产物桥；桥回传 geometry 后重绘浮层。
+    syncBridgeAnnotations();
     scheduleRailGeometry();
     if (bridge.reportRailMode) bridge.reportRailMode(railMode);
   }
@@ -1434,6 +1531,7 @@ function createReviewApp(root, bridge) {
       case 'undo-writeback': undoWriteback(); break;
       case 'add-batch': bridge.addBatchToConversation(); break;
       case 'toggle-mark-mode': toggleMarkMode(); break;
+      case 'retry-artifact-load': retryArtifactLoad(); break;
       default: break;
     }
   }
@@ -1457,14 +1555,22 @@ function createReviewApp(root, bridge) {
     if (toggle) toggle.setAttribute('aria-pressed', String(markMode));
   }
 
-  function toggleMarkMode() {
-    markMode = !markMode;
+  /** markMode 同时驱动评审壳内浮层与产物侧桥的交互模式（Host uiMode 是唯一外部来源）。 */
+  function setMarkMode(next) {
+    const value = typeof next === 'boolean' ? next : next === 'annotate';
+    if (markMode === value) return;
+    markMode = value;
     hovered = null;
     const toggle = byId('markModeToggle');
     const label = byId('markModeLabel');
     if (toggle) toggle.setAttribute('aria-pressed', String(markMode));
     if (label) label.textContent = markMode ? '批注模式' : '浏览模式';
+    syncBridgeMode();
     positionOverlay();
+  }
+
+  function toggleMarkMode() {
+    setMarkMode(!markMode);
     announce(markMode
       ? '批注模式已开启：点击成果元素可以写批注'
       : '浏览模式：点击成果元素不再新建批注，可正常操作成果');
@@ -1511,80 +1617,174 @@ function createReviewApp(root, bridge) {
     });
   }
 
-  function cleanupChild() {
-    for (const cleanup of childCleanup) { try { cleanup(); } catch { /* ignore */ } }
-    childCleanup = [];
-    childDoc = null;
-    childWin = null;
+  /* ── R1-1 跨源握手 / 桥消息 ─────────────────────────── */
+
+  function showLoading() {
+    const loading = byId('docLoading');
+    if (!loading) return;
+    loading.hidden = false;
+    loading.removeAttribute('aria-hidden');
+    loading.textContent = '正在载入成果…';
   }
 
-  function attachChild() {
-    cleanupChild();
-    const frame = getFrame();
-    let cd = null;
-    try { cd = frame.contentDocument; } catch { cd = null; }
+  function hideLoading() {
     const loading = byId('docLoading');
-    if (!cd || !cd.documentElement) {
-      if (loading) { loading.hidden = false; loading.textContent = '正在载入成果…'; }
+    if (!loading) return;
+    loading.hidden = true;
+    loading.setAttribute('aria-hidden', 'true');
+  }
+
+  function showLoadFailure() {
+    const loading = byId('docLoading');
+    if (!loading) return;
+    loading.hidden = false;
+    loading.removeAttribute('aria-hidden');
+    loading.innerHTML = '<div><p style="margin:0 0 10px">成果载入超时，暂时无法显示。请确认成果服务已就绪后重试。</p>'
+      + '<button type="button" data-action="retry-artifact-load" style="border:1px solid rgba(52,61,52,0.35);border-radius:6px;padding:6px 12px;background:transparent;color:#26342c;font:inherit;cursor:pointer">重新载入</button></div>';
+  }
+
+  /** 开始/重启一次桥握手；成功只以产物 iframe 的 bridge-ready 为准，超时给出可重试提示。 */
+  function beginBridgeHandshake() {
+    win.clearTimeout(loadTimer);
+    bridgeReady = false;
+    hovered = null;
+    noteGeometry = new Map();
+    selectionGeometry = new Map();
+    lastAnnotationsSent = '';
+    showLoading();
+    loadTimer = win.setTimeout(() => {
+      loadTimer = 0;
+      if (destroyed || bridgeReady) return;
+      showLoadFailure();
+    }, LOAD_TIMEOUT_MS);
+  }
+
+  function retryArtifactLoad() {
+    if (destroyed) return;
+    const frame = getFrame();
+    if (!frame || !artifactOrigin || !bridge.artifactUrl) { showLoadFailure(); return; }
+    beginBridgeHandshake();
+    win.clearTimeout(retryTimer);
+    try {
+      // 同一 URL 再赋值不一定触发重新导航；先落到空页，下一拍再回到产物地址。
+      frame.src = 'about:blank';
+      retryTimer = win.setTimeout(() => {
+        retryTimer = 0;
+        if (destroyed) return;
+        const again = getFrame();
+        if (again) again.src = bridge.artifactUrl;
+      }, 30);
+    } catch { showLoadFailure(); }
+  }
+
+  function onBridgeReady() {
+    if (destroyed) return;
+    bridgeReady = true;
+    win.clearTimeout(loadTimer);
+    loadTimer = 0;
+    hideLoading();
+    hovered = null;
+    noteGeometry = new Map();
+    selectionGeometry = new Map();
+    lastAnnotationsSent = '';
+    syncBridgeMode();
+    syncBridgeAnnotations(true);
+    scheduleOverlay();
+  }
+
+  function applyBridgeGeometry(message) {
+    const list = Array.isArray(message.annotations) ? message.annotations : [];
+    const next = new Map();
+    for (const raw of list) {
+      const entry = geometryEntry(raw);
+      if (entry) next.set(raw.id, entry);
+    }
+    noteGeometry = next;
+    scheduleOverlay();
+  }
+
+  function recordBridgeSelectionGeometry(message) {
+    const selector = typeof message.selector === 'string' ? message.selector.trim() : '';
+    if (!selector) return;
+    if (message.kind === 'text') {
+      const rects = Array.isArray(message.rects) ? message.rects.map(boxOf).filter(Boolean) : [];
+      const anchor = unionBoxes(rects);
+      if (anchor) selectionGeometry.set(selector, { rects, anchor });
       return;
     }
-    childDoc = cd;
-    childWin = frame.contentWindow;
-    if (loading) { loading.hidden = true; loading.setAttribute('aria-hidden', 'true'); }
-    const onChildClick = (event) => {
-      const el = event.target && event.target.nodeType === 1 ? event.target : event.target && event.target.parentElement;
-      if (!el) return;
-      const link = el.closest('a[href]');
-      if (link) {
-        event.preventDefault();
-        if (!markMode) { announce('评审工作台保持当前成果，不打开链接'); return; }
-      }
-      if (!markMode) return;
-      const target = targetAt(el);
-      if (!target) return;
-      event.preventDefault();
-      openComposer(target);
-    };
-    const onChildMove = (event) => {
-      if (!markMode || getState().composer) return;
-      const next = targetAt(event.target);
-      if (next === hovered) return;
-      hovered = next;
-      scheduleOverlay();
-    };
-    const onChildLeave = () => { hovered = null; scheduleOverlay(); };
-    childDoc.addEventListener('click', onChildClick, true);
-    childDoc.addEventListener('pointermove', onChildMove, true);
-    childDoc.addEventListener('pointerleave', onChildLeave, true);
-    childDoc.addEventListener('scroll', scheduleOverlay, true);
-    if (childWin) {
-      childWin.addEventListener('resize', scheduleOverlay);
-      childCleanup.push(() => {
-        childDoc && childDoc.removeEventListener('click', onChildClick, true);
-        childDoc && childDoc.removeEventListener('pointermove', onChildMove, true);
-        childDoc && childDoc.removeEventListener('pointerleave', onChildLeave, true);
-        childDoc && childDoc.removeEventListener('scroll', scheduleOverlay, true);
-        childWin.removeEventListener('resize', scheduleOverlay);
-      });
-      try {
-        const childObserver = new childWin.ResizeObserver(scheduleOverlay);
-        childObserver.observe(childDoc.documentElement);
-        if (childDoc.body) childObserver.observe(childDoc.body);
-        childCleanup.push(() => childObserver.disconnect());
-      } catch { /* fall back to scroll/resize events */ }
+    const rect = boxOf(message.rect);
+    if (rect) selectionGeometry.set(selector, { rects: [rect], anchor: rect });
+  }
+
+  function consumeBridgeSelection(message) {
+    if (!message || typeof message !== 'object') return;
+    recordBridgeSelectionGeometry(message);
+    if (message.kind === 'element') {
+      // 桥只在批注模式发 selection；若消息自带 mode 也以 bridge 的语义为准。
+      if (!markMode || message.mode === 'browse') { scheduleOverlay(); return; }
+      const anchor = anchorFromBridgeSelection(message);
+      if (!anchor) return;
+      hovered = null;
+      openComposer(anchor);
     }
     scheduleOverlay();
   }
 
+  function onBridgeMessage(event) {
+    if (destroyed) return;
+    const frame = getFrame();
+    if (!frame || !frame.contentWindow || event.source !== frame.contentWindow) return;
+    if (!artifactOrigin || event.origin !== artifactOrigin) return;
+    const message = event.data;
+    if (!message || typeof message !== 'object' || message.channel !== BRIDGE_CHANNEL || typeof message.type !== 'string') return;
+    switch (message.type) {
+      case 'bridge-ready':
+        onBridgeReady();
+        return;
+      case 'bridge-hover': {
+        if (!bridgeReady) return;
+        const rect = boxOf(message.rect);
+        const active = getState().composer;
+        if (!markMode || active || typeof message.selector !== 'string' || !message.selector || !rect) {
+          if (hovered) { hovered = null; scheduleOverlay(); }
+          return;
+        }
+        hovered = {
+          selector: message.selector,
+          tag: typeof message.tag === 'string' ? message.tag : '',
+          label: typeof message.label === 'string' ? message.label : '',
+          rect,
+        };
+        scheduleOverlay();
+        return;
+      }
+      case 'bridge-scroll':
+        hovered = null;
+        scheduleOverlay();
+        return;
+      case 'bridge-selection':
+        if (!bridgeReady) return;
+        consumeBridgeSelection(message);
+        return;
+      case 'bridge-annotation-geometry':
+        if (!bridgeReady) return;
+        applyBridgeGeometry(message);
+        return;
+      default:
+        return;
+    }
+  }
+
   const frameElement = getFrame();
-  const onFrameLoad = () => {
-    frameLoadSeen = true;
-    attachChild();
-    win.setTimeout(() => { if (!destroyed) attachChild(); }, 120);
-  };
-  frameElement.addEventListener('load', onFrameLoad);
   syncDocIdentity();
-  frameElement.src = bridge.artifactUrl;
+  win.addEventListener('message', onBridgeMessage);
+  if (artifactOrigin && bridge.artifactUrl) {
+    frameElement.src = bridge.artifactUrl;
+    beginBridgeHandshake();
+  } else {
+    // 非法/缺失的产物地址没有可等待的桥，直接给出失败提示。
+    showLoadFailure();
+  }
 
   /* ── 事件 ───────────────────────────────────────────── */
 
@@ -1728,9 +1928,12 @@ function createReviewApp(root, bridge) {
     /** 宿主顶栏切换浏览/批注后同步到批注栏，用于空态入口。 */
     setArtifactMode(mode) {
       const next = mode === 'annotate' ? 'annotate' : 'browse';
-      if (artifactMode === next) return;
+      if (artifactMode === next && artifactModeSynced) return;
       artifactMode = next;
+      artifactModeSynced = true;
       if (destroyed) return;
+      // R1-1：Host 的 uiMode 同时是产物桥的交互模式来源（批注/浏览）。
+      setMarkMode(next === 'annotate');
       renderNotes(byId('notesList').scrollTop);
     },
     /** 宿主同步成果正文中当前可见锚点的纵坐标，用于四条以内的纵向落位。 */
@@ -1738,9 +1941,9 @@ function createReviewApp(root, bridge) {
       railLayout = layout === 'stacked' ? 'stacked' : 'split';
       railAnchors = new Map();
       if (Array.isArray(anchors)) {
-        for (const anchor of anchors) {
+        for (const anchor of anchors.slice(0, 1000)) {
           const y = Number(anchor && anchor.y);
-          if (anchor && typeof anchor.id === 'string' && Number.isFinite(y)) railAnchors.set(anchor.id, y);
+          if (anchor && typeof anchor.id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(anchor.id) && Number.isFinite(y)) railAnchors.set(anchor.id, y);
         }
       }
       if (destroyed) return;
@@ -1768,6 +1971,7 @@ function createReviewApp(root, bridge) {
       return true;
     },
     applyParentSync(payload) {
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return;
       const s = getState();
       let changed = false;
       if (payload && payload.batch && typeof payload.batch.id === 'string') {
@@ -1775,14 +1979,15 @@ function createReviewApp(root, bridge) {
         if (batch) {
           const allowed = ['inserting', 'inserted', 'frozen', 'updating', 'sending', 'submitted', 'replied', 'error', 'error-ai'];
           if (allowed.includes(payload.batch.status)) { batch.status = payload.batch.status; changed = true; }
-          if (payload.batch.error) { batch.error = String(payload.batch.error); changed = true; }
+          if (payload.batch.error) { batch.error = String(payload.batch.error).slice(0, 1000); changed = true; }
           if (payload.batch.status === 'submitted') batch.submittedAt = batch.submittedAt || new Date().toISOString();
           if (payload.batch.status === 'inserted') batch.insertedAt = batch.insertedAt || new Date().toISOString();
           if (payload.batch.status === 'replied') batch.repliedAt = batch.repliedAt || new Date().toISOString();
         }
       }
       if (Array.isArray(payload && payload.notes)) {
-        for (const patch of payload.notes) {
+        for (const patch of payload.notes.slice(0, 500)) {
+          if (!patch || typeof patch !== 'object' || typeof patch.noteId !== 'string') continue;
           const note = s.notes.find((item) => item.id === patch.noteId);
           if (!note) continue;
           if (patch.status && ['inserted', 'frozen', 'sent', 'waiting', 'draft'].includes(patch.status)) {
@@ -1794,14 +1999,14 @@ function createReviewApp(root, bridge) {
             note.status = patch.status; changed = true;
           }
           if (typeof patch.reply === 'string' && note.status !== 'draft') {
-            note.reply = patch.reply; note.replyReceivedAt = new Date().toISOString(); changed = true;
+            note.reply = patch.reply.slice(0, 20000); note.replyReceivedAt = new Date().toISOString(); changed = true;
           }
           if (patch.change) { const ch = normalizeChangeField(patch.change); if (ch) { note.change = ch; changed = true; } }
           if (['none', 'ready', 'applying', 'applied', 'conflict', 'error'].includes(patch.changeStatus)) { note.changeStatus = patch.changeStatus; changed = true; }
           if (typeof patch.changeMessage === 'string') { note.changeMessage = patch.changeMessage.slice(0, 2000); changed = true; }
-          if (Object.prototype.hasOwnProperty.call(patch, 'appliedRevision')) { note.appliedRevision = typeof patch.appliedRevision === 'string' ? patch.appliedRevision : null; changed = true; }
-          if (Object.prototype.hasOwnProperty.call(patch, 'appliedAt')) { note.appliedAt = typeof patch.appliedAt === 'string' ? patch.appliedAt : null; changed = true; }
-          if (Object.prototype.hasOwnProperty.call(patch, 'writebackId')) { note.writebackId = typeof patch.writebackId === 'string' ? patch.writebackId : null; changed = true; }
+          if (Object.prototype.hasOwnProperty.call(patch, 'appliedRevision')) { note.appliedRevision = typeof patch.appliedRevision === 'string' ? patch.appliedRevision.slice(0, 128) : null; changed = true; }
+          if (Object.prototype.hasOwnProperty.call(patch, 'appliedAt')) { note.appliedAt = typeof patch.appliedAt === 'string' ? patch.appliedAt.slice(0, 64) : null; changed = true; }
+          if (Object.prototype.hasOwnProperty.call(patch, 'writebackId')) { note.writebackId = typeof patch.writebackId === 'string' ? patch.writebackId.slice(0, 64) : null; changed = true; }
         }
       }
       if (payload && payload.writeback && typeof payload.writeback === 'object') {
@@ -1817,22 +2022,35 @@ function createReviewApp(root, bridge) {
       win.clearTimeout(announceTimer);
       win.cancelAnimationFrame(resizeFrame);
       win.cancelAnimationFrame(hoverFrame);
+      win.clearTimeout(loadTimer);
+      win.clearTimeout(retryTimer);
       win.removeEventListener('resize', onResize);
       win.removeEventListener('blur', onWindowBlur);
+      win.removeEventListener('message', onBridgeMessage);
       root.removeEventListener('click', onRootClick);
       if (railListForScroll) railListForScroll.removeEventListener('scroll', onRailScroll);
       if (resizeObserver) resizeObserver.disconnect();
-      frameElement.removeEventListener('load', onFrameLoad);
-      cleanupChild();
     },
   };
 }
 
 /* 评审壳页面控制器：与 DSH 宿主页面做跨帧握手，保存同一成果的批注快照，
    并把「添加到对话」作为请求交给宿主，由宿主追加进主窗输入区；绝不自动发送。 */
+// R1-3：边界上的保守标识/数值上限。合法批注 id 形如 n-<gen>-<number>，批次 id 形如 b-<number>。
+const REVIEW_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const REVIEW_WRITEBACK_ID_RE = /^wbk-[0-9a-f]{12,64}$/;
+const REVIEW_MAX_NOTE_NUMBER = 9999;
+const REVIEW_MAX_BATCH_NUMBER = 9999;
+const REVIEW_MAX_GENERATION = 9999;
+const REVIEW_MAX_SESSION_ID = 256;
+const REVIEW_MAX_ARTIFACT_ID = 128;
+function isReviewSafeId(value) {
+  return typeof value === 'string' && REVIEW_ID_RE.test(value);
+}
+
 function normalizeChangeField(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const baseRevision = typeof raw.baseRevision === 'string' ? raw.baseRevision : '';
+  const baseRevision = typeof raw.baseRevision === 'string' ? raw.baseRevision.slice(0, 128) : '';
   if (!Array.isArray(raw.edits)) return null;
   const edits = [];
   for (const edit of raw.edits.slice(0, 8)) {
@@ -1847,13 +2065,13 @@ function normalizeChangeField(raw) {
 function normalizeWriteback(raw) {
   if (!raw || typeof raw !== 'object' || !raw.last || typeof raw.last !== 'object') return { canUndo: false, last: null };
   const last = {
-    id: typeof raw.last.id === 'string' ? raw.last.id : '',
-    noteId: typeof raw.last.noteId === 'string' ? raw.last.noteId : '',
-    createdAt: typeof raw.last.createdAt === 'string' ? raw.last.createdAt : null,
-    fromRevision: typeof raw.last.fromRevision === 'string' ? raw.last.fromRevision : null,
-    toRevision: typeof raw.last.toRevision === 'string' ? raw.last.toRevision : null,
-    status: typeof raw.last.status === 'string' ? raw.last.status : '',
-    undoneAt: typeof raw.last.undoneAt === 'string' ? raw.last.undoneAt : null,
+    id: typeof raw.last.id === 'string' && REVIEW_WRITEBACK_ID_RE.test(raw.last.id) ? raw.last.id : '',
+    noteId: isReviewSafeId(raw.last.noteId) ? raw.last.noteId : '',
+    createdAt: typeof raw.last.createdAt === 'string' ? raw.last.createdAt.slice(0, 64) : null,
+    fromRevision: typeof raw.last.fromRevision === 'string' ? raw.last.fromRevision.slice(0, 128) : null,
+    toRevision: typeof raw.last.toRevision === 'string' ? raw.last.toRevision.slice(0, 128) : null,
+    status: typeof raw.last.status === 'string' ? raw.last.status.slice(0, 32) : '',
+    undoneAt: typeof raw.last.undoneAt === 'string' ? raw.last.undoneAt.slice(0, 64) : null,
   };
   if (!last.id) return { canUndo: false, last: null };
   return { canUndo: raw.canUndo === true, last };
@@ -1931,6 +2149,25 @@ function reconcileWritebackNotes(state, artifactRevision) {
 
 (function bootReviewShell() {
   const CHANNEL = 'dsh-review-bridge';
+  // R1-3：评审壳只与精确父源（Host 页面 origin）通信。优先取 location.ancestorOrigins[0]
+  // （Chrome 中为直接父窗 origin），回退 document.referrer 的 origin；都取不到时 fail-closed：
+  // 不发送任何消息、也不响应任何 Host 消息（包括 init），宁可保持未初始化也不放宽到 '*'。
+  function resolveParentOrigin() {
+    try {
+      if (location.ancestorOrigins && location.ancestorOrigins.length > 0) {
+        const first = location.ancestorOrigins[0];
+        if (typeof first === 'string' && first && first !== 'null') return first;
+      }
+    } catch { /* 继续回退 */ }
+    try {
+      if (document.referrer) {
+        const origin = new URL(document.referrer).origin;
+        if (origin && origin !== 'null') return origin;
+      }
+    } catch { /* 继续回退 */ }
+    return '';
+  }
+  const PARENT_ORIGIN = resolveParentOrigin();
   const root = document.getElementById('reviewRoot');
   if (!root || window.__dshReviewBooted) return;
   window.__dshReviewBooted = true;
@@ -1966,7 +2203,10 @@ function reconcileWritebackNotes(state, artifactRevision) {
   }
 
   function postToParent(message, delay) {
-    const send = () => window.parent.postMessage({ channel: CHANNEL, ...message }, '*');
+    const send = () => {
+      if (!PARENT_ORIGIN) return;
+      try { window.parent.postMessage({ channel: CHANNEL, ...message }, PARENT_ORIGIN); } catch { /* 父源失效时丢弃 */ }
+    };
     if (typeof delay !== 'number') { send(); return; }
     window.clearTimeout(postTimer);
     postTimer = window.setTimeout(() => { postTimer = 0; send(); }, delay);
@@ -2039,11 +2279,11 @@ function reconcileWritebackNotes(state, artifactRevision) {
     const notes = [];
     for (const item of Array.isArray(raw.notes) ? raw.notes.slice(0, 500) : []) {
       if (!item || typeof item !== 'object') continue;
-      const id = typeof item.id === 'string' ? item.id : '';
-      const number = Number(item.number);
+      const id = isReviewSafeId(item.id) ? item.id : '';
+      const number = Math.floor(Number(item.number));
       const comment = typeof item.comment === 'string' ? item.comment.trim() : '';
       const anchor = normalizeAnchor(item.anchor) || normalizeAnchor({ selector: item.targetId, label: item.label });
-      if (!id || seen.has(id) || !Number.isFinite(number) || number < 1 || !comment || !anchor) continue;
+      if (!id || seen.has(id) || !Number.isFinite(number) || number < 1 || number > REVIEW_MAX_NOTE_NUMBER || !comment || !anchor) continue;
       seen.add(id);
       const status = ['draft', 'sending', 'inserted', 'frozen', 'sent', 'waiting', 'resolved'].includes(item.status) ? item.status : 'draft';
       const change = normalizeChangeField(item.change);
@@ -2062,23 +2302,23 @@ function reconcileWritebackNotes(state, artifactRevision) {
         status,
         include: item.include !== false,
         reply: typeof item.reply === 'string' ? item.reply.slice(0, 20000) : null,
-        replyReceivedAt: typeof item.replyReceivedAt === 'string' ? item.replyReceivedAt : null,
-        resolvedAt: typeof item.resolvedAt === 'string' ? item.resolvedAt : null,
+        replyReceivedAt: typeof item.replyReceivedAt === 'string' ? item.replyReceivedAt.slice(0, 64) : null,
+        resolvedAt: typeof item.resolvedAt === 'string' ? item.resolvedAt.slice(0, 64) : null,
         change,
         changeStatus,
         changeMessage,
-        appliedRevision: typeof item.appliedRevision === 'string' ? item.appliedRevision : null,
-        appliedAt: typeof item.appliedAt === 'string' ? item.appliedAt : null,
-        writebackId: typeof item.writebackId === 'string' ? item.writebackId : null,
+        appliedRevision: typeof item.appliedRevision === 'string' ? item.appliedRevision.slice(0, 128) : null,
+        appliedAt: typeof item.appliedAt === 'string' ? item.appliedAt.slice(0, 64) : null,
+        writebackId: typeof item.writebackId === 'string' ? item.writebackId.slice(0, 128) : null,
       });
     }
     const noteIds = new Set(notes.map((note) => note.id));
     const batches = [];
     for (const item of Array.isArray(raw.batches) ? raw.batches.slice(0, 200) : []) {
       if (!item || typeof item !== 'object') continue;
-      const id = typeof item.id === 'string' ? item.id : '';
-      const number = Number(item.number);
-      if (!id || !Number.isFinite(number) || number < 1) continue;
+      const id = isReviewSafeId(item.id) ? item.id : '';
+      const number = Math.floor(Number(item.number));
+      if (!id || !Number.isFinite(number) || number < 1 || number > REVIEW_MAX_BATCH_NUMBER) continue;
       batches.push({
         id,
         number: Math.floor(number),
@@ -2086,11 +2326,11 @@ function reconcileWritebackNotes(state, artifactRevision) {
         message: typeof item.message === 'string' ? item.message.slice(0, 40000) : '',
         status: ['inserting', 'inserted', 'frozen', 'updating', 'sending', 'submitted', 'replied', 'error', 'error-ai'].includes(item.status) ? item.status : 'error',
         error: typeof item.error === 'string' ? item.error.slice(0, 2000) : '',
-        replyCount: Number.isFinite(Number(item.replyCount)) ? Math.max(0, Math.floor(Number(item.replyCount))) : 0,
-        createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
-        submittedAt: typeof item.submittedAt === 'string' ? item.submittedAt : null,
-        insertedAt: typeof item.insertedAt === 'string' ? item.insertedAt : null,
-        repliedAt: typeof item.repliedAt === 'string' ? item.repliedAt : null,
+        replyCount: Number.isFinite(Number(item.replyCount)) ? Math.min(100000, Math.max(0, Math.floor(Number(item.replyCount)))) : 0,
+        createdAt: typeof item.createdAt === 'string' ? item.createdAt.slice(0, 64) : new Date().toISOString(),
+        submittedAt: typeof item.submittedAt === 'string' ? item.submittedAt.slice(0, 64) : null,
+        insertedAt: typeof item.insertedAt === 'string' ? item.insertedAt.slice(0, 64) : null,
+        repliedAt: typeof item.repliedAt === 'string' ? item.repliedAt.slice(0, 64) : null,
         baseRevision: isValidBaseRevision(item.baseRevision) ? item.baseRevision : '',
       });
     }
@@ -2128,22 +2368,26 @@ function reconcileWritebackNotes(state, artifactRevision) {
       if (editing) { editingId = editing.id; editingText = typeof raw.editingText === 'string' ? raw.editingText.slice(0, 20000) : editing.comment; }
     }
     const maxNoteNumber = notes.reduce((max, note) => Math.max(max, note.number), 0);
+    const rawGeneration = Math.floor(Number(raw.generation));
+    const rawNextNumber = Math.floor(Number(raw.nextNumber));
+    const rawBatchSeq = Math.floor(Number(raw.batchSeq));
+    const rawNoticeSeq = Math.floor(Number(raw.noticeSeq));
     return {
       ...base,
-      generation: Number.isFinite(Number(raw.generation)) && Number(raw.generation) > 0 ? Math.floor(Number(raw.generation)) : 1,
-      nextNumber: Math.max(maxNoteNumber + 1, Number.isFinite(Number(raw.nextNumber)) ? Math.floor(Number(raw.nextNumber)) : 1),
+      generation: Number.isFinite(rawGeneration) && rawGeneration > 0 ? Math.min(REVIEW_MAX_GENERATION, rawGeneration) : 1,
+      nextNumber: Math.min(REVIEW_MAX_NOTE_NUMBER + 1, Math.max(maxNoteNumber + 1, Number.isFinite(rawNextNumber) ? rawNextNumber : 1)),
       notes,
       composer,
       editingId,
       editingText,
       editingError: '',
       selectedId,
-      batchSeq: Math.max(batches.reduce((max, batch) => Math.max(max, batch.number), 0), Number.isFinite(Number(raw.batchSeq)) ? Math.floor(Number(raw.batchSeq)) : 0),
+      batchSeq: Math.min(REVIEW_MAX_BATCH_NUMBER, Math.max(batches.reduce((max, batch) => Math.max(max, batch.number), 0), Number.isFinite(rawBatchSeq) ? rawBatchSeq : 0)),
       activeBatchId: latest ? latest.id : null,
       batches,
       submitting: false,
       notice: typeof raw.notice === 'string' ? raw.notice.slice(0, 1000) : '',
-      noticeSeq: Number.isFinite(Number(raw.noticeSeq)) ? Number(raw.noticeSeq) : 0,
+      noticeSeq: Number.isFinite(rawNoticeSeq) && rawNoticeSeq >= 0 ? rawNoticeSeq : 0,
       writeback: normalizeWriteback(raw.writeback),
     };
   }
@@ -2421,6 +2665,22 @@ function reconcileWritebackNotes(state, artifactRevision) {
     const requestId = typeof message.requestId === 'string' ? message.requestId : '';
     const pendingReq = writebackPending.get(requestId);
     if (!pendingReq) return;
+    // 确认阶段（R1-1）：Host 已收到写回意图并在自己的页内展示确认条，等待用户真实点击。
+    // 这里清除 15s 超时、进入「等待确认」，最终结果由用户确认/取消后由 Host 再回一次。
+    if (message.confirming) {
+      window.clearTimeout(pendingReq.timer);
+      pendingReq.timer = null;
+      pendingReq.confirming = true;
+      const confirmingNoteId = message.noteId || pendingReq.noteId || '';
+      const confirmingNote = confirmingNoteId ? state.notes.find((item) => item.id === confirmingNoteId) : null;
+      if (confirmingNote) {
+        confirmingNote.changeStatus = 'applying';
+        confirmingNote.changeMessage = pendingReq.operation === 'apply' ? '等待确认写回…' : '等待确认撤销…';
+      }
+      notify();
+      scheduleStatePost(0);
+      return;
+    }
     window.clearTimeout(pendingReq.timer);
     writebackPending.delete(requestId);
     const noteId = (message.patch && message.patch.noteId) || message.noteId || (pendingReq && pendingReq.noteId) || '';
@@ -2486,23 +2746,140 @@ function reconcileWritebackNotes(state, artifactRevision) {
     return true;
   }
 
+  // R1-3：入站消息的身份/形状校验。未知类型一律丢弃；除 Host 回执外都必须带匹配的会话/成果标识。
+  function messageIdsMatch(message) {
+    return typeof message.sessionId === 'string' && message.sessionId === sessionId
+      && typeof message.artifactId === 'string' && message.artifactId === artifactId;
+  }
+
+  // 旧 Host 的 insert-result / writeback-result 不带 sessionId/artifactId；这两个回执只与本壳发出、
+  // 尚未结束的 requestId 关联。若发送端带了任一标识，则必须两者齐全且匹配。
+  function replyIdsAcceptable(message) {
+    if (message.sessionId !== undefined || message.artifactId !== undefined) return messageIdsMatch(message);
+    return true;
+  }
+
+  function optionalText(value, maxLength) {
+    return value === undefined || value === null || (typeof value === 'string' && value.length <= maxLength);
+  }
+
+  function validateInsertResult(message) {
+    if (!replyIdsAcceptable(message)) return false;
+    if (!pending || typeof message.requestId !== 'string' || message.requestId !== pending.requestId) return false;
+    if (typeof message.ok !== 'boolean') return false;
+    if (!optionalText(message.error, 2000) || !optionalText(message.code, 64)) return false;
+    return true;
+  }
+
+  function validateWritebackResult(message) {
+    if (!replyIdsAcceptable(message)) return false;
+    if (typeof message.requestId !== 'string' || !writebackPending.has(message.requestId)) return false;
+    if (message.confirming !== undefined && typeof message.confirming !== 'boolean') return false;
+    if (message.ok !== undefined && typeof message.ok !== 'boolean') return false;
+    if (!optionalText(message.error, 2000) || !optionalText(message.errorCode, 64)) return false;
+    if (message.noteId !== undefined && message.noteId !== '' && !isReviewSafeId(message.noteId)) return false;
+    if (message.patch !== undefined && message.patch !== null) {
+      const patch = message.patch;
+      if (typeof patch !== 'object' || Array.isArray(patch)) return false;
+      if (patch.noteId !== undefined && !isReviewSafeId(patch.noteId)) return false;
+      if (patch.changeStatus !== undefined && typeof patch.changeStatus !== 'string') return false;
+      if (!optionalText(patch.changeMessage, 2000)) return false;
+      if (!optionalText(patch.appliedRevision, 128) || !optionalText(patch.appliedAt, 64) || !optionalText(patch.writebackId, 128)) return false;
+      if (patch.change !== undefined && patch.change !== null && normalizeChangeField(patch.change) === null) return false;
+    }
+    if (message.writeback !== undefined && message.writeback !== null
+      && (typeof message.writeback !== 'object' || Array.isArray(message.writeback))) return false;
+    return true;
+  }
+
+  // 只保留视图认识的字段；任一字段类型/长度越界即整条丢弃，不把半截补丁写进状态。
+  function sanitizeSyncPayload(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const out = {};
+    if (raw.batch !== undefined) {
+      const batch = raw.batch;
+      if (!batch || typeof batch !== 'object' || Array.isArray(batch)) return null;
+      const clean = {};
+      if (batch.id !== undefined) {
+        if (!isReviewSafeId(batch.id)) return null;
+        clean.id = batch.id;
+      }
+      if (batch.status !== undefined) {
+        if (typeof batch.status !== 'string' || batch.status.length > 32) return null;
+        clean.status = batch.status;
+      }
+      if (batch.error !== undefined) {
+        if (typeof batch.error !== 'string' || batch.error.length > 2000) return null;
+        clean.error = batch.error;
+      }
+      out.batch = clean;
+    }
+    if (raw.notes !== undefined) {
+      if (!Array.isArray(raw.notes) || raw.notes.length > 500) return null;
+      const notes = [];
+      for (const item of raw.notes) {
+        if (!item || typeof item !== 'object' || Array.isArray(item) || !isReviewSafeId(item.noteId)) return null;
+        if (item.status !== undefined && (typeof item.status !== 'string' || item.status.length > 32)) return null;
+        if (!optionalText(item.reply, 20000)) return null;
+        if (item.change !== undefined && item.change !== null && normalizeChangeField(item.change) === null) return null;
+        if (item.changeStatus !== undefined && (typeof item.changeStatus !== 'string' || item.changeStatus.length > 32)) return null;
+        if (!optionalText(item.changeMessage, 2000) || !optionalText(item.appliedRevision, 128)
+          || !optionalText(item.appliedAt, 64) || !optionalText(item.writebackId, 128)) return null;
+        const clean = { noteId: item.noteId };
+        if (item.status !== undefined) clean.status = item.status;
+        if (typeof item.reply === 'string') clean.reply = item.reply;
+        if (item.change !== undefined) clean.change = item.change === null ? null : normalizeChangeField(item.change);
+        if (item.changeStatus !== undefined) clean.changeStatus = item.changeStatus;
+        if (item.changeMessage !== undefined) clean.changeMessage = item.changeMessage;
+        if (Object.prototype.hasOwnProperty.call(item, 'appliedRevision')) clean.appliedRevision = item.appliedRevision;
+        if (Object.prototype.hasOwnProperty.call(item, 'appliedAt')) clean.appliedAt = item.appliedAt;
+        if (Object.prototype.hasOwnProperty.call(item, 'writebackId')) clean.writebackId = item.writebackId;
+        notes.push(clean);
+      }
+      out.notes = notes;
+    }
+    if (raw.writeback !== undefined) {
+      if (!raw.writeback || typeof raw.writeback !== 'object' || Array.isArray(raw.writeback)) return null;
+      out.writeback = raw.writeback;
+    }
+    return out;
+  }
+
   function boot(message) {
     if (initialized) return;
-    if (!message || !message.artifact || typeof message.artifactUrl !== 'string' || typeof message.artifactUrl !== 'string') return;
-    sessionId = typeof message.sessionId === 'string' ? message.sessionId : '';
-    artifactId = message.artifact && typeof message.artifact.id === 'string' ? message.artifact.id : '';
-    artifact = message.artifact;
+    if (!message || !message.artifact || typeof message.artifact !== 'object' || Array.isArray(message.artifact)) return;
+    if (typeof message.sessionId !== 'string' || !message.sessionId || message.sessionId.length > REVIEW_MAX_SESSION_ID
+      || /[\u0000-\u001f\u007f]/.test(message.sessionId)) return;
+    const rawArtifact = message.artifact;
+    const incomingArtifactId = typeof rawArtifact.id === 'string' ? rawArtifact.id : '';
+    if (!incomingArtifactId || incomingArtifactId.length > REVIEW_MAX_ARTIFACT_ID
+      || /[\u0000-\u001f\u007f]/.test(incomingArtifactId)) return;
+    if (message.artifactId !== undefined && message.artifactId !== incomingArtifactId) return;
+    if (typeof message.artifactUrl !== 'string') return;
+    let parsedArtifactUrl = null;
+    try { parsedArtifactUrl = new URL(message.artifactUrl); } catch { parsedArtifactUrl = null; }
+    if (!parsedArtifactUrl || (parsedArtifactUrl.protocol !== 'http:' && parsedArtifactUrl.protocol !== 'https:')
+      || message.artifactUrl.length > 2048) return;
+    sessionId = message.sessionId;
+    artifactId = incomingArtifactId;
+    artifact = {
+      id: incomingArtifactId,
+      title: typeof rawArtifact.title === 'string' ? rawArtifact.title.slice(0, 500) : '',
+      entryName: typeof rawArtifact.entryName === 'string' ? rawArtifact.entryName.slice(0, 500) : '',
+      revision: typeof rawArtifact.revision === 'string' ? rawArtifact.revision.slice(0, 128) : '',
+      type: typeof rawArtifact.type === 'string' ? rawArtifact.type.slice(0, 32) : '',
+    };
     artifactUrl = message.artifactUrl;
-    versionLabel = typeof message.versionLabel === 'string' ? message.versionLabel : '';
+    versionLabel = typeof message.versionLabel === 'string' ? message.versionLabel.slice(0, 300) : '';
     chatLineUnits = Number.isFinite(Number(message.chatLineUnits))
-      ? Math.max(16, Math.floor(Number(message.chatLineUnits))) : 34;
+      ? Math.min(500, Math.max(16, Math.floor(Number(message.chatLineUnits)))) : 34;
     state = normalizeSnapshot(message.snapshot);
     applyTheme(message.theme);
-    const artifactRevision = message.artifact && typeof message.artifact.revision === 'string' ? message.artifact.revision : '';
+    const artifactRevision = artifact.revision;
     state.currentRevision = artifactRevision;
     // 对账：父缓存(snapshot) 与 m2 轮询(message.writeback) 任一已更新都不回退；空 wrapper 不覆盖非空。
     const m2Writeback = message.writeback && typeof message.writeback === 'object' ? normalizeWriteback(message.writeback) : null;
-    const artifactWriteback = message.artifact && message.artifact.writeback && typeof message.artifact.writeback === 'object' ? normalizeWriteback(message.artifact.writeback) : null;
+    const artifactWriteback = rawArtifact.writeback && typeof rawArtifact.writeback === 'object' ? normalizeWriteback(rawArtifact.writeback) : null;
     let mergedWriteback = state.writeback;
     if (m2Writeback) mergedWriteback = pickNewerWriteback(mergedWriteback, m2Writeback);
     if (artifactWriteback) mergedWriteback = pickNewerWriteback(mergedWriteback, artifactWriteback);
@@ -2578,85 +2955,133 @@ function reconcileWritebackNotes(state, artifactRevision) {
   }
 
   window.addEventListener('message', (event) => {
+    if (!PARENT_ORIGIN) return;
+    if (event.origin !== PARENT_ORIGIN) return;
     if (event.source !== window.parent) return;
     const message = event.data;
-    if (!message || message.channel !== CHANNEL || typeof message.type !== 'string') return;
+    if (!message || typeof message !== 'object' || Array.isArray(message)
+      || message.channel !== CHANNEL || typeof message.type !== 'string') return;
     if (message.type === 'init') { boot(message); return; }
-    if (!initialized) return;
-    if (message.type === 'theme') { applyTheme(message.theme); return; }
-    if (message.type === 'ui-mode') {
-      if (app && typeof app.setArtifactMode === 'function') app.setArtifactMode(message.uiMode || message.mode);
-      return;
-    }
-    if (message.type === 'rail-anchors') {
-      if (app && typeof app.setRailAnchors === 'function') app.setRailAnchors(message.anchors, message.layout);
-      return;
-    }
-    if (message.type === 'open-composer' && message.artifactId === artifactId && message.sessionId === sessionId) {
-      if (!state) return;
-      const anchor = normalizeAnchor(message.anchor);
-      if (!anchor) return;
-      const previous = state.composer && typeof state.composer === 'object' ? state.composer : null;
-      const previousAnchor = previous && previous.anchor && typeof previous.anchor === 'object' ? previous.anchor : null;
-      const sameAnchor = Boolean(previousAnchor)
-        && previousAnchor.selector === anchor.selector
-        && previousAnchor.kind === anchor.kind
-        && previousAnchor.textStart === anchor.textStart
-        && previousAnchor.textEnd === anchor.textEnd;
-      state.composer = {
-        anchor,
-        text: sameAnchor && typeof previous.text === 'string' ? previous.text : '',
-        error: '',
-      };
-      state.selectedId = null;
-      notify();
-      scheduleStatePost(0);
-      if (app && typeof app.focusComposerInput === 'function') app.focusComposerInput();
-      return;
-    }
-    if (message.type === 'chat-metrics') {
-      chatLineUnits = Number.isFinite(Number(message.chatLineUnits))
-        ? Math.max(16, Math.floor(Number(message.chatLineUnits))) : chatLineUnits;
-      return;
-    }
-    if (message.type === 'insert-result') { onInsertResult(message); return; }
-    if (message.type === 'writeback-result') { onWritebackResult(message); return; }
-    if (message.type === 'create-note' && message.artifactId === artifactId && message.sessionId === sessionId) {
-      createNoteFromHost(message.anchor, message.comment);
-      return;
-    }
-    if (message.type === 'select-note' && message.artifactId === artifactId && message.sessionId === sessionId) {
-      if (state && state.notes.some((note) => note.id === message.noteId)) {
-        state.selectedId = message.noteId;
-        notify();
-        scheduleStatePost(0);
-        if (app && typeof app.selectNote === 'function') app.selectNote(message.noteId, { reveal: message.reveal || '' });
-      }
-      return;
-    }
-    // M6d：父窗无法直接读取跨 origin 子帧；由本壳临时解除拉伸量出批注栏自然高度。
-    if (message.type === 'measure-layer') {
-      const shell = root.querySelector('.m5d-shell.drawer-only');
-      const rail = shell ? shell.querySelector('.notes-rail') : null;
-      if (!shell || !rail || message.artifactId !== artifactId || message.sessionId !== sessionId) {
-        postToParent({ type: 'measure-layer-result', requestId: message.requestId, ok: false, naturalHeight: 0 });
+    if (!initialized || !state) return;
+    switch (message.type) {
+      case 'theme': {
+        if (!messageIdsMatch(message)) return;
+        if (message.theme !== 'light' && message.theme !== 'dark') return;
+        applyTheme(message.theme);
         return;
       }
-      shell.setAttribute('data-measure', 'true');
-      let naturalHeight = 0;
-      try { naturalHeight = rail.getBoundingClientRect().height; }
-      finally { shell.removeAttribute('data-measure'); }
-      postToParent({ type: 'measure-layer-result', requestId: message.requestId,
-        ok: Number.isFinite(naturalHeight) && naturalHeight > 0, naturalHeight });
-      return;
-    }
-    if (message.type === 'add-batch' && message.artifactId === artifactId && message.sessionId === sessionId) {
-      // M6g：底部工具条经 M2 转发到这里执行既有 addBatchToConversation；只入框或更新，绝不发送。
-      addBatchToConversation();
-      return;
-    }
-    if (message.type === 'sync' && app && message.artifactId === artifactId && message.sessionId === sessionId) {
-      app.applyParentSync(message.payload || message);
+      case 'ui-mode': {
+        if (!messageIdsMatch(message)) return;
+        const mode = message.uiMode !== undefined ? message.uiMode : message.mode;
+        if (mode !== 'annotate' && mode !== 'browse') return;
+        if (app && typeof app.setArtifactMode === 'function') app.setArtifactMode(mode);
+        return;
+      }
+      case 'rail-anchors': {
+        if (!messageIdsMatch(message) || !Array.isArray(message.anchors)) return;
+        const anchors = [];
+        for (const raw of message.anchors.slice(0, 1000)) {
+          if (!raw || typeof raw !== 'object' || !isReviewSafeId(raw.id)) continue;
+          const y = Number(raw.y);
+          if (!Number.isFinite(y)) continue;
+          anchors.push({ id: raw.id, y });
+        }
+        if (app && typeof app.setRailAnchors === 'function') {
+          app.setRailAnchors(anchors, message.layout === 'stacked' ? 'stacked' : 'split');
+        }
+        return;
+      }
+      case 'open-composer': {
+        if (!messageIdsMatch(message)) return;
+        const anchor = normalizeAnchor(message.anchor);
+        if (!anchor) return;
+        const previous = state.composer && typeof state.composer === 'object' ? state.composer : null;
+        const previousAnchor = previous && previous.anchor && typeof previous.anchor === 'object' ? previous.anchor : null;
+        const sameAnchor = Boolean(previousAnchor)
+          && previousAnchor.selector === anchor.selector
+          && previousAnchor.kind === anchor.kind
+          && previousAnchor.textStart === anchor.textStart
+          && previousAnchor.textEnd === anchor.textEnd;
+        state.composer = {
+          anchor,
+          text: sameAnchor && typeof previous.text === 'string' ? previous.text : '',
+          error: '',
+        };
+        state.selectedId = null;
+        notify();
+        scheduleStatePost(0);
+        if (app && typeof app.focusComposerInput === 'function') app.focusComposerInput();
+        return;
+      }
+      case 'chat-metrics': {
+        if (!messageIdsMatch(message)) return;
+        const units = Number(message.chatLineUnits);
+        if (!Number.isFinite(units)) return;
+        chatLineUnits = Math.min(500, Math.max(16, Math.floor(units)));
+        return;
+      }
+      case 'insert-result': {
+        if (!validateInsertResult(message)) return;
+        onInsertResult(message);
+        return;
+      }
+      case 'writeback-result': {
+        if (!validateWritebackResult(message)) return;
+        onWritebackResult(message);
+        return;
+      }
+      case 'create-note': {
+        if (!messageIdsMatch(message)) return;
+        if (!message.anchor || typeof message.anchor !== 'object' || Array.isArray(message.anchor)) return;
+        if (typeof message.comment !== 'string' || !message.comment.trim() || message.comment.length > 20000) return;
+        createNoteFromHost(message.anchor, message.comment);
+        return;
+      }
+      case 'select-note': {
+        if (!messageIdsMatch(message) || !isReviewSafeId(message.noteId)) return;
+        const reveal = message.reveal === undefined || message.reveal === '' ? '' : message.reveal;
+        if (reveal !== '' && reveal !== 'anchor' && reveal !== 'card') return;
+        if (state.notes.some((note) => note.id === message.noteId)) {
+          state.selectedId = message.noteId;
+          notify();
+          scheduleStatePost(0);
+          if (app && typeof app.selectNote === 'function') app.selectNote(message.noteId, { reveal });
+        }
+        return;
+      }
+      case 'measure-layer': {
+        // M6d：父窗无法直接读取跨 origin 子帧；由本壳临时解除拉伸量出批注栏自然高度。
+        if (!messageIdsMatch(message) || typeof message.requestId !== 'string' || !message.requestId || message.requestId.length > 128) return;
+        const shell = root.querySelector('.m5d-shell.drawer-only');
+        const rail = shell ? shell.querySelector('.notes-rail') : null;
+        if (!shell || !rail) {
+          postToParent({ type: 'measure-layer-result', requestId: message.requestId, ok: false, naturalHeight: 0 });
+          return;
+        }
+        shell.setAttribute('data-measure', 'true');
+        let naturalHeight = 0;
+        try { naturalHeight = rail.getBoundingClientRect().height; }
+        finally { shell.removeAttribute('data-measure'); }
+        postToParent({ type: 'measure-layer-result', requestId: message.requestId,
+          ok: Number.isFinite(naturalHeight) && naturalHeight > 0, naturalHeight });
+        return;
+      }
+      case 'add-batch': {
+        if (!messageIdsMatch(message)) return;
+        // M6g：底部工具条经 M2 转发到这里执行既有 addBatchToConversation；只入框或更新，绝不发送。
+        addBatchToConversation();
+        return;
+      }
+      case 'sync': {
+        if (!messageIdsMatch(message)) return;
+        const payload = sanitizeSyncPayload(message.payload !== undefined ? message.payload : message);
+        if (!payload || !app || typeof app.applyParentSync !== 'function') return;
+        app.applyParentSync(payload);
+        return;
+      }
+      default:
+        // 未知 type 一律忽略（入站白名单）。
+        return;
     }
   });
 

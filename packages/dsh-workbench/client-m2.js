@@ -32,7 +32,6 @@ window.__ModuleLoader__.load({
     const DOCUMENT_ACTION_SLOT = "sidebar.right.tab.document.action";
     const DOCUMENT_ENTRY_KEYS = [
       "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/html",
-      "@local/html-live-preview/html",
     ];
     const WB_INITIAL_UI = {
       snapshot: null, frame: null, deferred: null, paused: false,
@@ -487,8 +486,14 @@ const reviewListeners = new Set();
 let reviewVersion = 0;
 let chatObserver = null;
 let domSyncTimer = 0;
-let observerRetry = 0;
+let observerRetry = 0;        // 等待 document.body 的已重试次数（上限 40）
+let observerRetryTimer = 0;   // 该重试的计时器句柄；旧实现只计数不保存句柄，无法清理
 let pluginContext = null;
+// R1-4：聊天 DOM 观察器、DOM 防抖计时器与 body 重试计时器都由当前 apply 的唯一 owner 持有。
+// HMR/卸载/apply 重入时先释放上一代：disconnect + clearTimeout + 重置计数；计时器回调还会
+// 比对 owner，过期回调即使被环境强行触发也不会再同步旧会话。
+let reviewResourceOwner = null;
+let reviewResourceSeq = 0;
 
 function normalizeReviewSessionId(value) {
   return typeof value === 'string' && value.trim() ? value.trim() : 'default';
@@ -619,7 +624,11 @@ function reviewUrlFor(artifactUrl) {
     return url.toString();
   } catch { return null; }
 }
-function artifactContentUrlFor(artifactUrl, artifact) {
+function artifactContentUrlFor(artifactUrl, artifact, contentUrl) {
+  // R1-1：优先使用后端在 state() 里给出的产物 origin URL（contentUrl），不再从壳 URL 推导。
+  if (typeof contentUrl === 'string' && contentUrl) {
+    try { new URL(contentUrl); return contentUrl; } catch { /* 回退到旧推导 */ }
+  }
   if (typeof artifactUrl !== 'string' || !artifactUrl || !artifact || typeof artifact.entryName !== 'string') return null;
   try {
     const url = new URL(artifactUrl);
@@ -627,7 +636,9 @@ function artifactContentUrlFor(artifactUrl, artifact) {
     const parts = artifact.entryName.split('/');
     if (!parts.length || parts.some((part) => !part || part === '.' || part === '..')) return null;
     const safe = parts.map((part) => encodeURIComponent(part)).join('/');
-    return new URL('../' + safe + '?wb-shell=1', url).toString();
+    // 兼容旧后端（无 contentUrl）：推导到产物 origin 的等价路径。
+    const origin = url.origin.replace(/^http:\/\/([^.]+)\.localhost:/, 'http://a-$1.localhost:');
+    return new URL('../' + safe + '?wb-shell=1', url).toString().replace(url.origin, origin);
   } catch { return null; }
 }
 function reviewVersionLabel(artifact) {
@@ -747,6 +758,42 @@ function reviewM2Refresh() {
   }
 }
 
+// ── 写回所有权确认（R1-1 / ADR-003）──────────────────────────────────────
+// review shell 只发“意图”（writeback-apply / writeback-undo）；Host 收到后先在
+// 自己的页内展示确认条，用户真实点击「确认」后才由 Host 调用写回 API；取消则回写错误。
+// 这样产物/评审壳都没有直接写回 API 能力，且每次写回都绑定一次真实用户手势。
+let writebackConfirm = null; // { operation, requestId, noteId, writebackId, baseRevision, edits, source, origin, current, reply, summary }
+let writebackConfirmListener = null;
+function setWritebackConfirmListener(fn) { writebackConfirmListener = fn; }
+function notifyWritebackConfirm() { if (writebackConfirmListener) writebackConfirmListener(writebackConfirm); }
+function rejectCurrentWriteback(reason) {
+  if (!writebackConfirm) return;
+  const c = writebackConfirm;
+  writebackConfirm = null; notifyWritebackConfirm();
+  c.reply({ operation: c.operation, ok: false, noteId: c.noteId, writebackId: c.writebackId, error: reason, errorCode: 'WRITEBACK_CANCELLED' });
+}
+function confirmCurrentWriteback() {
+  const c = writebackConfirm;
+  if (!c) return;
+  writebackConfirm = null; notifyWritebackConfirm();
+  if (c.operation === 'apply') void performWritebackApply(c);
+  else if (c.operation === 'undo') void performWritebackUndo(c);
+}
+// M6h 融合顶栏后评审壳以抽屉形态嵌入（toolbar 隐藏），撤销入口改由 Host 顶栏提供：
+// 仍然只发“意图”，先生成写回确认条，用户真实点击「确认撤销」后才调用写回 API。
+function requestHostUndoWriteback(sessionId, artifactId) {
+  const snapshot = getReviewSnapshot(sessionId, artifactId);
+  const wb = snapshot && snapshot.writeback;
+  if (!wb || !wb.canUndo || !wb.last || !wb.last.id) return;
+  writebackConfirm = {
+    operation: 'undo', requestId: '', noteId: wb.last.noteId || '', writebackId: wb.last.id,
+    source: null, origin: null, current: { sessionId, artifactId },
+    reply: () => {},
+    summary: { title: '撤销最近一次写回', detail: '恢复入口 HTML 到写回前的版本。' },
+  };
+  notifyWritebackConfirm();
+}
+
 async function handleReviewWritebackApply(data, source, origin, current) {
   const requestId = typeof data.requestId === 'string' ? data.requestId : '';
   const noteId = typeof data.noteId === 'string' ? data.noteId : '';
@@ -760,8 +807,21 @@ async function handleReviewWritebackApply(data, source, origin, current) {
   if (!snapshot || !note || !note.change || !Array.isArray(note.change.edits) || !note.change.edits.length) {
     reply({ operation: 'apply', ok: false, noteId, error: '该批注没有可应用的改稿建议，请重新载入' }); return;
   }
-  const baseRevision = note.change.baseRevision;
-  const edits = note.change.edits;
+  writebackConfirm = {
+    operation: 'apply', requestId, noteId, writebackId: '',
+    baseRevision: note.change.baseRevision, edits: note.change.edits,
+    source, origin, current, reply, summary: { title: `应用批注 ${note.number || ''} 的改稿建议`, detail: note.comment || '' },
+  };
+  notifyWritebackConfirm();
+  // 立即回执“等待确认”，评审壳据此取消 15s 超时并显示等待确认，最终结果由确认/取消后再回。
+  reply({ operation: 'apply', noteId, confirming: true });
+}
+
+async function performWritebackApply(c) {
+  const { requestId, noteId, baseRevision, edits, current, reply } = c;
+  const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
+  const note = snapshot && snapshot.notes.find((item) => item.id === noteId);
+  if (!snapshot || !note) { reply({ operation: 'apply', ok: false, noteId, error: '批注已不存在，请刷新' }); return; }
   try {
     const result = await reviewWritebackPost('/api/dsh-workbench/m2/writeback/apply', {
       sessionId: current.sessionId, artifactId: current.artifactId, noteId, baseRevision, edits,
@@ -810,6 +870,21 @@ async function handleReviewWritebackUndo(data, source, origin, current) {
     catch (error) { console.error('[dsh-review-workbench] writeback-result post failed', error); }
   };
   if (!requestId || !writebackId) { reply({ operation: 'undo', ok: false, writebackId, error: '撤销请求内容不完整' }); return; }
+  const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
+  const wb = snapshot && snapshot.writeback;
+  if (!wb || !wb.last || wb.last.id !== writebackId) {
+    reply({ operation: 'undo', ok: false, writebackId, error: '没有可撤销的写回，可能已过期' }); return;
+  }
+  writebackConfirm = {
+    operation: 'undo', requestId, noteId: wb.last.noteId || '', writebackId,
+    source, origin, current, reply, summary: { title: '撤销最近一次写回', detail: '恢复入口 HTML 到写回前的版本。' },
+  };
+  notifyWritebackConfirm();
+  reply({ operation: 'undo', writebackId, confirming: true });
+}
+
+async function performWritebackUndo(c) {
+  const { requestId, writebackId, current, reply } = c;
   const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
   const wb = snapshot && snapshot.writeback;
   if (!wb || !wb.last || wb.last.id !== writebackId) {
@@ -1010,20 +1085,107 @@ function syncAllReviewSessions() {
     try { syncReviewFrameFromDom(entry); } catch (error) { console.error('[dsh-review-workbench] DOM sync failed', error); }
   }
 }
-function scheduleReviewDomSync(delay) {
+function scheduleReviewDomSyncForOwner(owner, delay) {
   if (typeof window === 'undefined') return;
+  if (!owner || !owner.alive || reviewResourceOwner !== owner) return;
   if (domSyncTimer) clearTimeout(domSyncTimer);
-  domSyncTimer = setTimeout(() => { domSyncTimer = 0; syncAllReviewSessions(); }, typeof delay === 'number' ? delay : 160);
+  domSyncTimer = setTimeout(() => {
+    domSyncTimer = 0;
+    // owner 已被 disposer 释放或被下一次 apply 取代：旧计时器回调不得再同步。
+    if (reviewResourceOwner !== owner || !owner.alive) return;
+    syncAllReviewSessions();
+  }, typeof delay === 'number' ? delay : 160);
 }
 function ensureReviewChatObserver() {
-  if (typeof document === 'undefined' || chatObserver) return;
+  if (typeof document === 'undefined') return;
+  const owner = reviewResourceOwner;
+  // 只有仍存活的 apply owner 才能安装观察器；组件 effect 在卸载后迟到的调用不会复活它。
+  if (!owner || !owner.alive || chatObserver) return;
   if (!document.body) {
-    if (observerRetry < 40) { observerRetry += 1; setTimeout(ensureReviewChatObserver, 250); }
+    if (observerRetry < 40 && !observerRetryTimer) {
+      observerRetry += 1;
+      observerRetryTimer = setTimeout(() => {
+        observerRetryTimer = 0;
+        if (reviewResourceOwner !== owner || !owner.alive) return;
+        ensureReviewChatObserver();
+      }, 250);
+    }
     return;
   }
+  if (observerRetryTimer) { clearTimeout(observerRetryTimer); observerRetryTimer = 0; }
+  // 以同名局部闭包绑定本代 owner：观察器回调仍写成已验证的既有形式，
+  // 而旧观察器即使被宿主误触发，也不会替新 owner 排同步。
+  const scheduleReviewDomSync = () => { scheduleReviewDomSyncForOwner(owner); };
   chatObserver = new MutationObserver(() => scheduleReviewDomSync());
   chatObserver.observe(document.body, { subtree: true, childList: true, characterData: true });
-  scheduleReviewDomSync(60);
+  scheduleReviewDomSyncForOwner(owner, 60);
+}
+// R1-4：调试全局默认不暴露。只有显式打开以下任一开发开关才设置两个诊断别名：
+//   window.__DSH_WORKBENCH_DEBUG__ === true
+//   localStorage['dsh-workbench:debug'] === '1'
+// 任一读取失败（宿主冻结对象、隐私模式禁用存储）都按关闭处理。
+function isReviewDebugEnabled() {
+  try {
+    if (typeof window !== 'undefined' && window.__DSH_WORKBENCH_DEBUG__ === true) return true;
+  } catch { /* 宿主拒绝属性访问时视为关闭 */ }
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('dsh-workbench:debug') === '1') return true;
+  } catch { /* localStorage 不可用时视为关闭 */ }
+  return false;
+}
+function resetReviewDomSyncState() {
+  if (domSyncTimer) { clearTimeout(domSyncTimer); domSyncTimer = 0; }
+  if (observerRetryTimer) { clearTimeout(observerRetryTimer); observerRetryTimer = 0; }
+  observerRetry = 0;
+  if (chatObserver) {
+    try { chatObserver.disconnect(); } catch { /* 已断开 */ }
+    chatObserver = null;
+  }
+}
+function activateReviewResources() {
+  // 重入时旧 apply 可能还没 dispose：先释放上一代的观察器/计时器/调试全局，
+  // 但不清理仍被挂载组件使用的审查状态（那要等最后一个 owner 真正卸载）。
+  if (reviewResourceOwner) releaseReviewRuntime(reviewResourceOwner);
+  reviewResourceSeq += 1;
+  reviewResourceOwner = { id: reviewResourceSeq, alive: true, released: false, debugGlobals: {} };
+  return reviewResourceOwner;
+}
+function releaseReviewRuntime(owner) {
+  if (!owner || owner.released) return;
+  owner.released = true;
+  owner.alive = false;
+  // 只删除仍指向本代诊断对象的全局；别人后来赋的值一律不动。
+  if (typeof window !== 'undefined') {
+    for (const [name, value] of Object.entries(owner.debugGlobals || {})) {
+      try { if (window[name] === value) delete window[name]; } catch { /* 宿主冻结 window 时忽略 */ }
+    }
+  }
+  owner.debugGlobals = {};
+  if (reviewResourceOwner !== owner) return;
+  reviewResourceOwner = null;
+  resetReviewDomSyncState();
+  pluginContext = null;
+}
+function resetReviewModuleState() {
+  // 只在最后一个 owner 真正卸载时执行。reviewListeners 由 useReviewVersion 的 cleanup
+  // 在组件卸载时逐个删除；这里不整包清空，避免卸载顺序不同时误伤仍挂载的视图监听。
+  pluginContext = null;
+  writebackConfirm = null;
+  writebackConfirmListener = null;
+  reviewCache.clear();
+  activeFrames.clear();
+  reviewPendingCommands.clear();
+  reviewActionsBySession.clear();
+  latestInputSnapshots.clear();
+  insertedBatchBoundaries.clear();
+  WB_LOCAL_RECEIPTS.clear();
+  lastInputAt = 0;
+  reviewVersion = 0;
+}
+function disposeReviewResources(owner) {
+  const wasCurrent = Boolean(owner) && reviewResourceOwner === owner;
+  releaseReviewRuntime(owner);
+  if (wasCurrent) resetReviewModuleState();
 }
 
 /* DSH 的通用插槽只给 sessionId/inputActions，不直接给“当前成果”。成果与同源 URL
@@ -1046,10 +1208,10 @@ function useReviewM2State(sessionId) {
         const artifact = state.artifact || null;
         const wb = state.writeback || null;
         const wbKey = wb && wb.last ? [wb.last.id, wb.last.status, wb.canUndo].join('\u0000') : '';
-        const key = [artifact && artifact.id, artifact && artifact.revision, state.artifactUrl || '', state.currentId || '', wbKey].join('\u0000');
+        const key = [artifact && artifact.id, artifact && artifact.revision, state.artifactUrl || '', state.contentUrl || '', state.currentId || '', wbKey].join('\u0000');
         if (!alive || key === latestKey) return;
         latestKey = key;
-        setM2({ artifact, artifactUrl: typeof state.artifactUrl === 'string' ? state.artifactUrl : null, writeback: wb });
+        setM2({ artifact, artifactUrl: typeof state.artifactUrl === 'string' ? state.artifactUrl : null, contentUrl: typeof state.contentUrl === 'string' ? state.contentUrl : null, writeback: wb });
       } catch { /* 下一轮再试；无成果时保持空态 */ }
     };
     void load();
@@ -1075,15 +1237,21 @@ function ReviewWorkbenchView(props) {
   const m2 = props.m2 || null;
   const artifact = (m2 && m2.artifact) || props.artifact || null;
   const artifactUrl = (m2 && m2.artifactUrl) || (typeof props.artifactUrl === 'string' ? props.artifactUrl : null);
+  const contentUrl = (m2 && m2.contentUrl) || null;
   const writeback = (m2 && m2.writeback) || null;
   const reviewSrc = React.useMemo(() => reviewUrlFor(artifactUrl), [artifactUrl]);
   const artifactId = artifact && typeof artifact.id === 'string' ? artifact.id : '';
   const frameRef = React.useRef(null);
   const [loadCount, setLoadCount] = React.useState(0);
-  const activeRef = React.useRef({ sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, theme: hostTheme,
+  const [writebackConfirm, setWritebackConfirm] = React.useState(null);
+  React.useEffect(() => {
+    setWritebackConfirmListener(setWritebackConfirm);
+    return () => setWritebackConfirmListener(null);
+  }, []);
+  const activeRef = React.useRef({ sessionId, artifact, artifactUrl, contentUrl, reviewSrc, artifactId, writeback, theme: hostTheme,
     artifactMode: props.artifactMode,
     railAnchors: props.railAnchors, railLayout: props.railLayout });
-  activeRef.current = { sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, theme: hostTheme, inputActions: props.inputActions, artifactMode: props.artifactMode,
+  activeRef.current = { sessionId, artifact, artifactUrl, contentUrl, reviewSrc, artifactId, writeback, theme: hostTheme, inputActions: props.inputActions, artifactMode: props.artifactMode,
     railAnchors: props.railAnchors, railLayout: props.railLayout,
     onRailGeometry: props.onRailGeometry, onRevealAnchor: props.onRevealAnchor, onRailMode: props.onRailMode,
     onComposerDone: props.onComposerDone, onEnterAnnotate: props.onEnterAnnotate };
@@ -1176,9 +1344,9 @@ function ReviewWorkbenchView(props) {
     if (!current.reviewSrc || !frame || !frame.contentWindow) return false;
     let origin;
     try { origin = new URL(current.reviewSrc).origin; } catch { return false; }
-    const { sessionId: sid, artifact: art, artifactUrl: aurl, artifactId: aid } = current;
+    const { sessionId: sid, artifact: art, artifactUrl: aurl, contentUrl: curl, artifactId: aid } = current;
     if (!art || !aurl) return false;
-    const contentUrl = artifactContentUrlFor(aurl, art);
+    const contentUrl = artifactContentUrlFor(aurl, art, curl);
     if (!contentUrl) return false;
     const snapshot = getReviewSnapshot(sid, aid);
     const payload = {
@@ -1362,12 +1530,28 @@ function ReviewWorkbenchView(props) {
   }
 
   const frameBackground = hostTheme === 'light' ? '#f6f6f3' : '#151f29';
-  const frameStyle = { display: 'block', width: '100%', height: '100%', border: 0, background: frameBackground };
+  // 父容器是纵向 flex，并会在顶部插入写回确认条；iframe 必须作为可伸缩子项吃掉剩余高度，
+  // 不能写 height:'100%'，否则确认条出现时总高超过父容器、底部被 overflow:hidden 裁掉。
+  const frameStyle = { display: 'block', flex: '1 1 0%', width: '100%', height: 'auto', minHeight: 0, border: 0, background: frameBackground };
+  const confirmSummary = writebackConfirm && writebackConfirm.summary ? writebackConfirm.summary : null;
   return h('div', {
     'data-dsh-review-tab': 'true', 'data-dsh-review-tab-session': sessionId,
     'data-dsh-review-tab-artifact': artifactId || '', lang: 'zh-CN',
-    style: { display: 'flex', flex: '1 1 0%', alignSelf: 'stretch', width: '100%', height: '100%', minWidth: 0, minHeight: 0, maxHeight: '100%', overflow: 'hidden', background: '#151f29' },
+    style: { display: 'flex', flexDirection: 'column', flex: '1 1 0%', alignSelf: 'stretch', width: '100%', height: '100%', minWidth: 0, minHeight: 0, maxHeight: '100%', overflow: 'hidden', background: '#151f29' },
   },
+    writebackConfirm ? h('div', {
+      'data-dsh-writeback-confirm': 'true', role: 'dialog', 'aria-live': 'polite',
+      style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', background: '#223044', borderBottom: '1px solid #2c3a50', color: '#dfe6ee', fontSize: '13px', lineHeight: 1.4 },
+    },
+      h('div', { style: { flex: '1 1 auto', minWidth: 0 } },
+        h('div', { style: { fontWeight: 600 } }, writebackConfirm.operation === 'apply' ? '确认写回改稿建议？' : '确认撤销最近一次写回？'),
+        confirmSummary ? h('div', { style: { color: '#9aa7b5', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, confirmSummary.title) : null),
+      h('button', { type: 'button', onClick: () => confirmCurrentWriteback(),
+        style: { padding: '6px 14px', borderRadius: '6px', border: 0, cursor: 'pointer', background: '#3b82f6', color: '#fff', fontSize: '13px' } },
+        writebackConfirm.operation === 'apply' ? '确认应用' : '确认撤销'),
+      h('button', { type: 'button', onClick: () => rejectCurrentWriteback('已取消写回'),
+        style: { padding: '6px 14px', borderRadius: '6px', border: '1px solid #3a4a5e', cursor: 'pointer', background: 'transparent', color: '#c6d0db', fontSize: '13px' } }, '取消'),
+    ) : null,
     reviewSrc && artifactId
       ? h('iframe', {
           ref: frameRef, key: reviewSrc + ':' + loadCount, src: reviewSrc, title: '共享案台 · 批注',
@@ -1375,7 +1559,7 @@ function ReviewWorkbenchView(props) {
           onLoad: () => { if (sendReviewInit()) reportReviewApplied(); },
           style: frameStyle,
         })
-      : h('div', { 'data-dsh-review-empty': 'true', style: { display: 'flex', flex: '1 1 auto', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', padding: '20px', color: '#a8b1be', fontSize: '12px', textAlign: 'center' } },
+      : h('div', { 'data-dsh-review-empty': 'true', style: { display: 'flex', flex: '1 1 0%', alignItems: 'center', justifyContent: 'center', width: '100%', height: 'auto', minHeight: 0, padding: '20px', color: '#a8b1be', fontSize: '12px', textAlign: 'center' } },
           artifact ? '正在等待成果服务就绪…' : '本会话还没有当前成果。请先用 workbench_present 呈报一份 HTML 成果。')
   );
 }
@@ -1616,8 +1800,10 @@ let lastInputAt = 0;
         const frame = frameRef.current;
         const currentFrame = uiRef.current.frame;
         if (!frame || !frame.contentWindow || !currentFrame) return;
-        let origin = "*";
-        try { origin = new URL(currentFrame.src).origin; } catch { origin = "*"; }
+        // R1-3：跨帧指令必须带精确 origin；解析失败或得到不透明源 'null' 时宁可不下发，也不回退通配目标。
+        let origin = null;
+        try { origin = new URL(currentFrame.src, window.location.href).origin; } catch { origin = null; }
+        if (!origin || origin === "null" || origin === "*") return;
         try { frame.contentWindow.postMessage({ channel: WB_CHANNEL, ...payload }, origin); } catch { /* ignore */ }
       }
 
@@ -1645,8 +1831,10 @@ let lastInputAt = 0;
         const frame = wrapper && wrapper.querySelector('iframe[data-dsh-review-frame]');
         if (!stage || !frame || !frame.contentWindow || !ui.frame) return false;
         if (Math.floor(stage.getBoundingClientRect().height) - ANNOTATION_DRAWER_TOP - ANNOTATION_DRAWER_BOTTOM <= 0) return false;
-        let targetOrigin = "*";
-        try { targetOrigin = new URL(frame.src).origin; } catch { targetOrigin = "*"; }
+        // R1-3：只向批注壳的精确 origin 发消息；解析失败/不透明源时不发，也不回退通配目标。
+        let targetOrigin = null;
+        try { targetOrigin = new URL(frame.src, window.location.href).origin; } catch { targetOrigin = null; }
+        if (!targetOrigin || targetOrigin === "null" || targetOrigin === "*") return false;
         annotationMeasureSeqRef.current += 1;
         const requestId = "measure-" + annotationMeasureSeqRef.current;
         annotationMeasurePendingRef.current = requestId;
@@ -1845,6 +2033,7 @@ let lastInputAt = 0;
           state: {
             artifactId: frame.artifactId, revision: frame.revision, viewedRevision: frame.revision,
             entryName: artifact && artifact.entryName ? artifact.entryName : "",
+            contentUrl: st && typeof st.contentUrl === 'string' ? st.contentUrl : '',
             artifacts, paused: Boolean(cur.paused), busy: cur.busy || null,
             pendingUpdate, selected, stale,
             notice: cur.notice || "", connection,
@@ -2359,6 +2548,8 @@ let lastInputAt = 0;
       const topbarVersion = artifactTopbar.versionNumber !== null ? "v" + artifactTopbar.versionNumber : "版本";
       const topbarMenuRevision = ui.frame && typeof ui.frame.revision === "string" ? ui.frame.revision.replace(/^rv-/, "").slice(0, 8) : "—";
       const topbarViewedRevision = artifact && typeof artifact.viewedRevision === "string" ? artifact.viewedRevision.replace(/^rv-/, "").slice(0, 8) : topbarMenuRevision;
+      const topbarWriteback = reviewSnapForLayer && reviewSnapForLayer.writeback;
+      const canUndoWriteback = Boolean(topbarWriteback && topbarWriteback.canUndo && topbarWriteback.last && topbarWriteback.last.id);
       const canvasStage = hasCanvas ? h("div", {
         "data-m2-workspace": "true",
         style: { display: "flex", flexDirection: "column", flex: "1 1 auto", minHeight: 0, minWidth: 0, position: "relative" },
@@ -2387,7 +2578,13 @@ let lastInputAt = 0;
             h("button", {
               type: "button", className: "wb-bar__btn", "aria-pressed": artifactTopbar.mode === "annotate" ? "true" : "false",
               onClick: () => applyTopbarMode("annotate"),
-            }, "批注", annotationCount > 0 ? h("span", { className: "wb-bar__count", "aria-hidden": "true" }, String(annotationCount)) : null)
+            }, "批注", annotationCount > 0 ? h("span", { className: "wb-bar__count", "aria-hidden": "true" }, String(annotationCount)) : null),
+            canUndoWriteback ? h("span", { className: "wb-bar__sep", role: "separator", "aria-orientation": "vertical" }) : null,
+            canUndoWriteback ? h("button", {
+              type: "button", className: "wb-bar__btn", "data-m6h-undo-writeback": "true",
+              title: "撤销最近一次写回，恢复入口 HTML",
+              onClick: () => requestHostUndoWriteback(reviewSessionId, ui.frame.artifactId),
+            }, "撤销写回") : null
           ),
           h("span", { className: "wb-bar__sep", role: "separator", "aria-orientation": "vertical" }),
           h("label", { className: "wb-bar__select" },
@@ -2543,25 +2740,33 @@ let lastInputAt = 0;
       name: "dsh-workbench",
       inject: ["slots", "sidebarRightTabs", "sidebarRight"],
       apply(ctx) {
-        pluginContext = ctx;
-        ensureReviewChatObserver();
-        if (typeof window !== "undefined") {
-          const diagnostic = {
-            tabKind: WB_KIND,
-            getCache(sessionId, artifactId) {
-              const snapshot = getReviewSnapshot(normalizeReviewSessionId(sessionId), artifactId);
-              return snapshot ? cloneReviewValue(snapshot) : null;
-            },
-            sessions() { return [...reviewCache.keys()]; },
-            activeEntries() { return [...activeFrames.values()]; },
-            getVersion() { return reviewVersion; },
-            hasActions(sessionId) { return Boolean(getReviewActions(sessionId)); },
-            sync() { syncAllReviewSessions(); return reviewVersion; },
-          };
-          window.__dshWorkbenchReview = diagnostic;
-          // 兼容 M6a 真机脚本和旧诊断；它指向同一个对象、同一个 store，不是第二个入口。
-          window.__dshReviewWorkbench = diagnostic;
-        }
+        // R1-4：观察器、两个计时器与（可选的）调试全局归本代 owner 所有；
+        // 卸载/重入时由 disposer 一次性释放，并清空模块级会话状态。
+        ctx.effect(() => {
+          const owner = activateReviewResources();
+          pluginContext = ctx;
+          ensureReviewChatObserver();
+          if (typeof window !== "undefined" && isReviewDebugEnabled()) {
+            const diagnostic = {
+              tabKind: WB_KIND,
+              getCache(sessionId, artifactId) {
+                const snapshot = getReviewSnapshot(normalizeReviewSessionId(sessionId), artifactId);
+                return snapshot ? cloneReviewValue(snapshot) : null;
+              },
+              sessions() { return [...reviewCache.keys()]; },
+              activeEntries() { return [...activeFrames.values()]; },
+              getVersion() { return reviewVersion; },
+              hasActions(sessionId) { return Boolean(getReviewActions(sessionId)); },
+              sync() { syncAllReviewSessions(); return reviewVersion; },
+            };
+            owner.debugGlobals.__dshWorkbenchReview = diagnostic;
+            owner.debugGlobals.__dshReviewWorkbench = diagnostic;
+            window.__dshWorkbenchReview = diagnostic;
+            // 兼容 M6a 真机脚本和旧诊断；它指向同一个对象、同一个 store，不是第二个入口。
+            window.__dshReviewWorkbench = diagnostic;
+          }
+          return () => disposeReviewResources(owner);
+        }, "dsh-workbench: review chat observer, timers & debug globals");
         ctx.effect(() => ctx.sidebarRightTabs.register({
           id: WB_ID, kind: WB_KIND, title: () => "共享案台",
           guide: [{ id: "workbench", order: 0, title: () => "共享案台", description: () => "与 AI 对同一组 HTML 成果连续协作；可切换、更新保护、指认带入输入框" }],
