@@ -1,0 +1,10 @@
+
+> dsh-side-workbench@0.1.0 verify:m6h
+> npm run verify:m6h --workspace=@local/dsh-workbench
+
+
+> @local/dsh-workbench@0.2.0 verify:m6h
+> node verify-m6h.mjs
+
+
+M6h 门禁：448 项断言全部通过。

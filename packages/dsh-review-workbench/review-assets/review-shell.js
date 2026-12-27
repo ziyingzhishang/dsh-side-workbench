@@ -874,6 +874,7 @@ function createReviewApp(root, bridge) {
     renderRailIndex();
     const list = byId('notesList');
     if (!notes.length) {
+      if (resizeObserver) for (const card of $$('.note-card', list)) resizeObserver.unobserve(card);
       list.innerHTML = '<li class="rail-empty" tabindex="-1"><span class="rail-empty__glyph" aria-hidden="true">＋</span><strong>这版还没有批注</strong><p>在左侧成果上点一个元素，写下第一条；再回本栏添加到对话。</p></li>';
       list.scrollTop = 0;
       resetAnchorPlacement();
@@ -885,6 +886,7 @@ function createReviewApp(root, bridge) {
       const selected = notes.find((note) => note.id === s.selectedId) || notes[0];
       visible = selected ? [selected] : [];
     }
+    if (resizeObserver) for (const card of $$('.note-card', list)) resizeObserver.unobserve(card);
     list.innerHTML = visible.map((note) => {
       const selected = note.id === s.selectedId;
       const editing = note.id === s.editingId;
@@ -899,6 +901,7 @@ function createReviewApp(root, bridge) {
         ${body}
       </li>`;
     }).join('');
+    if (resizeObserver) for (const card of $$('.note-card', list)) resizeObserver.observe(card);
     list.scrollTop = previousListScroll;
     applyAnchorPlacement();
   }
@@ -948,15 +951,20 @@ function createReviewApp(root, bridge) {
     for (const entry of entries) {
       const { card, y } = entry;
       const head = $('.note-card__head', card) || card;
-      const headHeight = head.getBoundingClientRect().height || 22;
+      const headRect = head.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      // 头部中心相对卡片顶边的偏移（含卡片内边距与边框），保证对齐的是头部中心而不是高度数字。
+      const headOffset = (headRect.top + headRect.height / 2 - cardRect.top) || (cardRect.height / 2);
       const flowTop = previousBottom + gap;
       const desiredTop = Number.isFinite(y)
-        ? Math.max(padTop, y - listRect.top + list.scrollTop - headHeight / 2)
+        ? Math.max(padTop, y - listRect.top + list.scrollTop - headOffset)
         : null;
       const targetTop = desiredTop === null ? flowTop : Math.max(desiredTop, flowTop);
       const height = card.offsetHeight;
-      card.style.marginTop = `${Math.max(0, Math.round(targetTop - flowTop))}px`;
-      previousBottom = targetTop + height;
+      const marginTop = Math.max(0, Math.round(targetTop - flowTop));
+      card.style.marginTop = `${marginTop}px`;
+      // 用实际写入的整数边距推进下一条的 flowTop，保证相邻卡片间距精确为 8px。
+      previousBottom = flowTop + marginTop + height;
     }
   }
 
@@ -1192,16 +1200,19 @@ function createReviewApp(root, bridge) {
     });
   }
 
-  // 批注栏索引或卡片被选中：只选中卡片，不让成果跟着滚动；定位动作在次级菜单里显式触发。
-  function selectFromRail(noteId) {
+  // 批注栏索引或卡片被选中：选中卡片；联动双窗下索引定位两端、卡片把成果滚到对应锚点。
+  function selectFromRail(noteId, options = {}) {
     const note = getNote(noteId);
     if (!note) return;
+    const revealAnchor = options.revealAnchor === true;
     if (getState().selectedId !== noteId) bridge.update((draft) => { draft.selectedId = noteId; });
     if (bridge.reportRailMode) bridge.reportRailMode(railMode);
     win.requestAnimationFrame(() => {
+      if (revealAnchor) bridge.revealAnchor(noteId, noteSelector(note));
       focusNoteCard(noteId);
       scheduleRailGeometry();
-      announce(`已选中批注 ${note.number}，可在批注栏查看或使用更多操作`);
+      if (revealAnchor) announce(`已定位批注 ${note.number}：${noteLabel(note)}`);
+      else announce(`已选中批注 ${note.number}，可在批注栏查看或使用更多操作`);
     });
   }
 
@@ -1353,7 +1364,7 @@ function createReviewApp(root, bridge) {
       case 'cancel-composer': closeComposer({ focusTarget: true }); break;
       case 'add-note': addCurrentNote(); break;
       case 'select-note': if (noteId) selectPin(noteId); break;
-      case 'focus-index': if (noteId) selectFromRail(noteId); break;
+      case 'focus-index': if (noteId) selectFromRail(noteId, { revealAnchor: true }); break;
       case 'set-rail-mode': setRailMode(element.dataset.mode); break;
       case 'toggle-include': {
         if (!noteId) break;
@@ -1546,7 +1557,7 @@ function createReviewApp(root, bridge) {
     const card = event.target.closest('.note-card');
     if (card && !event.target.closest('button, input, textarea, a, label, summary')) {
       event.preventDefault();
-      selectFromRail(card.dataset.noteId);
+      selectFromRail(card.dataset.noteId, { revealAnchor: sortedNotes().length > RAIL_FOCUS_THRESHOLD && railMode === 'linked' });
       return;
     }
     const quick = event.target.closest('[data-quick-text]');
@@ -1638,6 +1649,7 @@ function createReviewApp(root, bridge) {
     win.cancelAnimationFrame(resizeFrame);
     resizeFrame = win.requestAnimationFrame(() => {
       positionOverlay();
+      applyAnchorPlacement();
       if (openMenuId) renderNoteMenu();
       scheduleRailGeometry();
     });
@@ -1651,7 +1663,14 @@ function createReviewApp(root, bridge) {
     resizeObserver.observe(byId('docPane'));
     resizeObserver.observe(byId('notesList'));
   } catch { /* older Chromium fallback to window resize */ }
-  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => { if (!destroyed) positionOverlay(); }).catch(() => {});
+  if (doc.fonts && doc.fonts.ready) {
+    doc.fonts.ready.then(() => {
+      if (destroyed) return;
+      positionOverlay();
+      applyAnchorPlacement();
+      scheduleRailGeometry();
+    }).catch(() => {});
+  }
 
   const unsubscribe = bridge.subscribe(() => {
     if (destroyed) return;

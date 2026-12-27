@@ -203,7 +203,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     '已切到索引聚焦：只显示当前一条批注，点上方编号切换',
   ], '超过 4 条时可在联动双窗与索引聚焦间切换，聚焦模式只保留当前卡片');
   has(view, [
-    'function selectFromRail(noteId) {',
+    'function selectFromRail(noteId, options = {}) {',
     'bridge.revealAnchor(noteId, noteSelector(note));',
     'function reportRailGeometry() {',
     'if (destroyed || !bridge.reportRailGeometry) return;',
@@ -225,10 +225,53 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'selectNote(noteId, options) {',
     "if (reveal === 'card' || reveal === 'anchor') focusNoteCard(noteId);",
   ], '画布与批注栏双向选中时联动定位，批注壳对外暴露 selectNote');
-  has(view, ['const card = event.target.closest(\'.note-card\');', 'selectFromRail(card.dataset.noteId);'],
-    '点击批注卡片本身也会定位左侧锚点');
+  const railSelect = between(view, 'function selectFromRail(noteId, options = {}) {', 'function setRailMode(mode) {', '批注栏选中');
+  has(railSelect, [
+    'const revealAnchor = options.revealAnchor === true;',
+    'if (revealAnchor) bridge.revealAnchor(noteId, noteSelector(note));',
+    'focusNoteCard(noteId);',
+  ], '联动双窗下批注栏选中有显式正文定位路径，同时保留卡片焦点');
+  const indexClick = between(view, "case 'focus-index':", "case 'set-rail-mode':", '索引点击');
+  has(indexClick, ['selectFromRail(noteId, { revealAnchor: true })'],
+    '联动双窗点击索引同时定位正文锚点与卡片');
+  const cardClick = between(view, "const card = event.target.closest('.note-card');", "const quick = event.target.closest('[data-quick-text]');", '卡片点击');
+  has(cardClick, [
+    'selectFromRail(card.dataset.noteId, { revealAnchor: sortedNotes().length > RAIL_FOCUS_THRESHOLD && railMode === \'linked\' });',
+  ], '点击批注卡片本身在联动双窗下把正文滚到对应锚点；≤4 条与聚焦模式不带动正文');
   has(view, ['data-action="select-note"', 'data-action="focus-index"', 'data-action="set-rail-mode"'],
     '批注栏保留卡片操作并新增索引与模式操作');
+  const placement = between(view, 'function applyAnchorPlacement() {', 'function renderNoteMenu() {', '锚点落位');
+  has(placement, [
+    "if (!drawerOnly || railLayout === 'stacked' || usesFocusMode() || cards.length > 4 || !railAnchors.size) {",
+    'const padTop = parseFloat(style.paddingTop) || 0;',
+    'const gap = parseFloat(style.rowGap) || parseFloat(style.gap) || 8;',
+    'const headOffset = (headRect.top + headRect.height / 2 - cardRect.top) || (cardRect.height / 2);',
+    'y - listRect.top + list.scrollTop - headOffset',
+    'Math.max(desiredTop, flowTop)',
+    'const marginTop = Math.max(0, Math.round(targetTop - flowTop));',
+    'card.style.marginTop = `${marginTop}px`;',
+    'previousBottom = flowTop + marginTop + height;',
+    'entry.card.style.order = String(position);',
+  ], '4 条以内完整气泡按可见锚点纵坐标下排，只向下避让并保持 8px 间距');
+  const renderAll = between(view, 'function renderAll() {', '/* ── 案台内动作', '总渲染');
+  has(renderAll, [
+    "const railScroll = byId('notesList').scrollTop;",
+    'renderNotes(railScroll);',
+    'restoreFocus(snapshot);',
+  ], '重排前保存并交回右栏 scrollTop，焦点仍按标识恢复');
+  const renderNotes = between(view, 'function renderNotes(previousListScroll = 0) {', 'function resetAnchorPlacement() {', '批注列表渲染');
+  has(renderNotes, [
+    'resizeObserver.unobserve(card);',
+    'resizeObserver.observe(card);',
+    'list.scrollTop = previousListScroll;',
+    'applyAnchorPlacement();',
+  ], '重建卡片时保留右栏 scrollTop，并重新观察卡片高度与落位');
+  const resizeHandler = between(view, 'const onResize = () => {', "win.addEventListener('resize', onResize);", '尺寸变化');
+  has(resizeHandler, ['positionOverlay();', 'applyAnchorPlacement();', 'scheduleRailGeometry();'],
+    '窗口或右栏尺寸变化会重新测量锚点落位');
+  const fontReady = between(view, 'if (doc.fonts && doc.fonts.ready) {', 'const unsubscribe = bridge.subscribe', '字体就绪');
+  has(fontReady, ['positionOverlay();', 'applyAnchorPlacement();', 'scheduleRailGeometry();'],
+    '字体就绪后重新测量锚点落位与连线');
   has(reviewCss, [
     '.rail-controls[hidden], .rail-index[hidden] { display: none; }',
     '.rail-mode__btn[aria-pressed="true"] {',

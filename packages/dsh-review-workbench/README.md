@@ -69,13 +69,13 @@ npm run build --workspace=@local/dsh-review-workbench
 
 ```bash
 npm run verify:m5e                               # 仓库根：运行本包测试（历史入口名保留）
-npm run verify:m6h                               # 仓库根：运行当前共享案台门禁（309 项）
+npm run verify:m6h                               # 仓库根：运行当前共享案台门禁（448 项）
 npm test                                         # 根门禁：既有预览/工作台 + 本包
 ```
 
 包级测试不依赖 DSH、浏览器或模型，覆盖协议、Host 固定资源登记/卸载、同源 M2 服务的 MIME/HEAD/CSP 与路径逃逸拒绝，以及 `review-assets/` 构建一致性。共享案台集成（唯一画布、两态批注、常驻右栏、联动双窗/索引聚焦、选中态与连线层级、1024/900/768 堆叠、入框更新/手动冻结、单一状态归属与成果/修订上下文）由 `packages/dsh-workbench/verify-m6h.mjs` 验证；`verify:m6g` / `verify:m6f` / `verify:m6e` / `verify:m6b` 入口保留为历史入口或兼容别名。
 
-M6h（WI-398 范围）的实现、隔离真机 19/19 与回归证据见 [M6h 验收记录](../../docs/m6h-acceptance-report.md)；4 条以内锚点落位、右栏新批注输入与写给 AI 的自然文本未开工。M6g 的主题与批注生命周期基线、隔离真机 13/13 见 [M6g 验收报告](../../docs/m6g-acceptance-report.md)；M6c 的隔离真机 12/12 与当前桌面重启观察作为历史记录保留在 [M6c 验收记录](../../docs/m6c-acceptance-report.md)，M6b 亦保留为历史。历史 M5e 生产接线与 M6a 写回记录保留在仓库 `docs/` 中作为背景，不再代表当前客户端入口。
+M6h（WI-398 范围）的实现、隔离真机 19/19 与回归证据见 [M6h 验收记录](../../docs/m6h-acceptance-report.md)；4 条以内锚点落位/避让/滚动补偿已由 WI-401 补齐（隔离真机 10/10，见 [锚点栈真机验收](../../docs/evidence/m6h-anchor-stack/README.md)），右栏新批注输入与写给 AI 的自然文本未开工。M6g 的主题与批注生命周期基线、隔离真机 13/13 见 [M6g 验收报告](../../docs/m6g-acceptance-report.md)；M6c 的隔离真机 12/12 与当前桌面重启观察作为历史记录保留在 [M6c 验收记录](../../docs/m6c-acceptance-report.md)，M6b 亦保留为历史。历史 M5e 生产接线与 M6a 写回记录保留在仓库 `docs/` 中作为背景，不再代表当前客户端入口。
 
 ## 故障排查
 

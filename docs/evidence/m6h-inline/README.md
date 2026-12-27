@@ -74,5 +74,5 @@ node packages/dsh-workbench/verify-m6h.mjs
 ## 未纳入本轮 / 已知边界
 
 - 成果内容滚动到最顶部时，悬浮的版本/模式工具条会覆盖最上方内容（既有工具条布局行为）。本轮未改动该布局，不影响编辑窗式样与旗标同步结论。
-- Timeline 中 `m6h-anchor-stack`（4 条以内锚点避让/滚动补偿）仍保持 paused，未纳入本轮。
+- Timeline 中 `m6h-anchor-stack`（4 条以内锚点避让/滚动补偿）在本轮时仍保持 paused；后由 WI-401 于 2026-12-27 补齐，见 [锚点栈真机验收](../m6h-anchor-stack/README.md)。
 - 真机为隔离 DSH origin + Chrome/CDP + 夹具成果；未重启用户当前桌面 DSH、未在真实会话新建批注、未调用真实模型。
