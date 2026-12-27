@@ -105,6 +105,7 @@
     artifacts: [], paused: false, busy: null, pendingUpdate: null,
     selected: null, stale: null, notice: '', connection: null,
     versions: null, versionPolicy: null, annotations: [], annotationDrawerOpen: false,
+    hostTopbar: false,
     theme: 'dark', annotationSelectedId: null,
   };
   var L = {
@@ -117,6 +118,7 @@
     versionView: null, versionPanelOpen: false, versionPanelOpener: null, versionPanelTrigger: null,
     currentReturn: null, versionOldScroll: null, versionListSignature: '',
     versionRequest: 0, versionDiffActiveKey: '', versionDiffCache: {}, versionFocusAfter: null,
+    topbarSignature: '',
     composer: null, composerHandledReceipt: null,
   };
 
@@ -880,6 +882,7 @@
     S.annotationDrawerOpen = Boolean(next.annotationDrawerOpen);
     S.theme = next.theme === 'light' ? 'light' : 'dark';
     S.annotationSelectedId = typeof next.annotationSelectedId === 'string' ? next.annotationSelectedId : null;
+    if (typeof next.hostTopbar === 'boolean') S.hostTopbar = next.hostTopbar;
 
     if (S.stale && L.dismissedStale && L.dismissedStale !== S.stale.receipt) L.dismissedStale = null;
     if (!S.stale) L.dismissedStale = null;
@@ -950,7 +953,8 @@
   function renderDock() {
     var historical = Boolean(L.versionView);
     // M6h：顶部案台工具栏常驻展示，移除折叠把手与悬浮展开。
-    dock.hidden = historical;
+    // M6h 生产：由宿主绘制统一顶栏时，成果壳不再渲染自己的悬浮坞。
+    dock.hidden = historical || S.hostTopbar;
     // M6g：主题跟随宿主；底部批注工具条显示总数与「添加到对话」，顶部不再保留重复入口。
     workbench.dataset.theme = S.theme;
     if (document.documentElement) { document.documentElement.dataset.theme = S.theme; document.documentElement.style.colorScheme = S.theme; }
@@ -1896,6 +1900,17 @@
     renderVersionTriggers();
     renderAnnotations();
     renderComposer();
+    postTopbarState();
+  }
+
+  function postTopbarState() {
+    if (window.parent === window) return;
+    var current = currentVersion();
+    var number = current ? current.number : null;
+    var signature = L.mode + '|' + (L.versionPanelOpen ? '1' : '0') + '|' + (number === null ? '' : number);
+    if (signature === L.topbarSignature) return;
+    L.topbarSignature = signature;
+    post({ type: 'topbar-state', mode: L.mode, versionOpen: Boolean(L.versionPanelOpen), versionNumber: number });
   }
 
   // ── 坞、菜单、键盘与按钮 ─────────────────────────────────────────
@@ -2152,6 +2167,15 @@
     if (event.source !== window.parent || window.parent === window) return;
     var data = event.data;
     if (!data || data.channel !== CHANNEL) return;
+    if (data.type === 'topbar-command') {
+      if (data.command === 'set-mode') { setMode(data.mode); return; }
+      if (data.command === 'set-version-open') {
+        if (data.open === true && !L.versionPanelOpen) openVersionPanel(dockVersionButton);
+        else if (data.open !== true && L.versionPanelOpen) closeVersionPanel(false);
+        return;
+      }
+      return;
+    }
     if (data.type === 'reveal-anchor') { revealAnnotation(data.noteId, data.selector); return; }
     if (data.type === 'clear-selection') {
       L.composer = null;

@@ -149,22 +149,16 @@ const hostIndex = read('packages/dsh-workbench/index.js');
 {
   const geo = between(client, 'const connectors = chromeNotes.map', 'const draftCount', '宿主连线生成');
   has(geo, [
+    'if (stacked) return null;',
     'const anchor = anchorById.get(note.id);',
     'const card = railById.get(note.id);',
     'if (!anchor || !card || anchor.visible === false || card.visible === false) return null;',
     'const selected = note.id === selectedNoteId;',
-    'const cardX = stacked ? card.x : railLeft + card.x;',
-    'const cardY = stacked ? railTop + card.y : card.y;',
-    'const curveY = Math.round((anchor.y + railTop) / 2);',
-    'const endY = Math.max(railTop, Math.round(cardY));',
-    'const d = stacked',
-    '? `M ${Math.round(anchor.x)} ${Math.round(anchor.y)} C ${Math.round(anchor.x)} ${curveY}, ${STACK_BUS_X} ${curveY}, ${STACK_BUS_X} ${railTop} `',
-    'L ${STACK_BUS_X} ${endY} L ${Math.round(cardX)} ${endY}`',
-    ': `M ${Math.round(anchor.x)} ${Math.round(anchor.y)} `',
-    'C ${Math.round(railLeft - 22)} ${Math.round(anchor.y)}',
-    'L ${Math.round(railLeft + card.x)} ${Math.round(card.y)}`;',
+    'const d = `M ${Math.round(anchor.x)} ${Math.round(anchor.y)} `',
+    '+ `C ${Math.round(railLeft - 22)} ${Math.round(anchor.y)}, ${Math.round(railLeft - 22)} ${Math.round(card.y)}, ${Math.round(railLeft)} ${Math.round(card.y)} `',
+    '+ `L ${Math.round(railLeft + card.x)} ${Math.round(card.y)}`;',
     'return { id: note.id, d, selected };',
-  ], '只对同时可见的锚点与卡片画贝塞尔连线，且记录是否属于当前选中；堆叠时把卡片坐标加上 railTop 偏移，并沿批注栏左侧留白走线以免跨过栏内文字');
+  ], '只对同时可见的锚点与卡片画贝塞尔连线，且记录是否属于当前选中；上下堆叠时不画跨区连线');
   const svg = between(client, 'connectors.length ? h("svg", {', 'h("aside", {', '连线 SVG');
   has(svg, [
     'data-m6h-connectors',
@@ -200,7 +194,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'data-action="focus-index"',
     'const focus = usesFocusMode();',
     'visible = selected ? [selected] : [];',
-    '已切到索引聚焦：只显示当前一条批注，点上方编号切换',
+    '已切到只看当前：只显示当前一条批注，点上方编号切换',
   ], '超过 4 条时可在联动双窗与索引聚焦间切换，聚焦模式只保留当前卡片');
   has(view, [
     'function selectFromRail(noteId, options = {}) {',
@@ -240,13 +234,15 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '点击批注卡片本身在联动双窗下把正文滚到对应锚点；≤4 条与聚焦模式不带动正文');
   has(view, ['data-action="select-note"', 'data-action="focus-index"', 'data-action="set-rail-mode"'],
     '批注栏保留卡片操作并新增索引与模式操作');
-  const placement = between(view, 'function applyAnchorPlacement() {', 'function renderNoteMenu() {', '锚点落位');
+  const placement = between(view, 'function applyAnchorPlacement(previousListScroll) {', 'function renderNoteMenu() {', '锚点落位');
   has(placement, [
     "if (!drawerOnly || railLayout === 'stacked' || usesFocusMode() || cards.length > 4 || !railAnchors.size) {",
     'const padTop = parseFloat(style.paddingTop) || 0;',
     'const gap = parseFloat(style.rowGap) || parseFloat(style.gap) || 8;',
     'const headOffset = (headRect.top + headRect.height / 2 - cardRect.top) || (cardRect.height / 2);',
-    'y - listRect.top + list.scrollTop - headOffset',
+    'const preservedScroll = Number.isFinite(previousListScroll) ? previousListScroll : list.scrollTop;',
+    'y - listRect.top + preservedScroll - headOffset',
+    'list.scrollTop = preservedScroll;',
     'Math.max(desiredTop, flowTop)',
     'const marginTop = Math.max(0, Math.round(targetTop - flowTop));',
     'card.style.marginTop = `${marginTop}px`;',
@@ -264,7 +260,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'resizeObserver.unobserve(card);',
     'resizeObserver.observe(card);',
     'list.scrollTop = previousListScroll;',
-    'applyAnchorPlacement();',
+    'applyAnchorPlacement(previousListScroll);',
   ], '重建卡片时保留右栏 scrollTop，并重新观察卡片高度与落位');
   const resizeHandler = between(view, 'const onResize = () => {', "win.addEventListener('resize', onResize);", '尺寸变化');
   has(resizeHandler, ['positionOverlay();', 'applyAnchorPlacement();', 'scheduleRailGeometry();'],
@@ -421,8 +417,8 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '成果壳恢复贴边批注输入卡与元素编号旗标容器');
   has(shellJs, [
     '// M6h：顶部案台工具栏常驻展示，移除折叠把手与悬浮展开。',
-    'dock.hidden = historical;',
-  ], '工具坞默认常驻，仅在回看历史版本时让位给版本上下文栏');
+    'dock.hidden = historical || S.hostTopbar;',
+  ], '宿主统一顶栏时成果壳隐藏自己的悬浮坞；历史版本仍让位给版本上下文栏');
   hasNot(shellJs, [
     'dockLauncher', 'openDock', 'closeDock', 'scheduleDockClose', 'dockOpen', 'dockPinned',
     'annotation-compose',
@@ -576,7 +572,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     "batch && batch.status === 'inserting'",
     "batch.status = 'inserted'",
     "batch.status = manual ? 'frozen' : 'inserted';",
-    '输入框里的这一批已被手动修改，已冻结为只读',
+    '这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。',
     'failBatch(batchId, message.error',
   ], '成功更新才提交新 message/noteIds；手动改动回执转 frozen，不覆盖用户文字');
   hasNot(result, ["status = 'sending'", "status = 'submitted'", 'insertQuote', 'setDraft', "note.status = 'sent'"],
@@ -623,6 +619,188 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     '请按序号逐条回应，先理解并围绕用户真正想解决的问题；只给必要、具体的修改建议',
     '"items":[{"ref":1,"reply":"给用户的具体回应或修改说明"',
   ], '隐藏系统提示保留序号回执与改稿规约，并优先理解真实改动意图');
+}
+
+// ── 9. M6h 宿主融合 UI：统一顶栏、单汇总状态、索引聚焦与空态入口 ────────
+{
+  const topbarCss = between(client, 'const M2_TOPBAR_CSS = `', '// 只在本页面 JS 生命周期内有效', '宿主统一顶栏样式');
+  has(topbarCss, [
+    '[data-m6h-topbar] {',
+    'flex: 0 0 44px; height: 44px;',
+    'position: relative; z-index: 40;',
+    '[data-m6h-topbar] .wb-bar__brand',
+    '[data-m6h-topbar] .wb-bar__title',
+    '[data-m6h-topbar] .wb-bar__select',
+    '[data-m6h-topbar] .wb-bar__menu',
+    '[data-m6h-topbar] .wb-bar__track',
+    '[data-m6h-topbar] .wb-bar__menu-row[aria-checked="true"] .wb-bar__track',
+    '.wb-bar__btn[aria-pressed="true"]',
+    '@media (max-width: 760px)',
+    '@media (prefers-reduced-motion: reduce)',
+    '[data-m2-theme="dark"] [data-m6h-topbar]',
+  ], '统一顶栏为 44px 单行，并具备版本按钮、成果选择、更多菜单与浅深主题和窄宽降级');
+  const topbarJsx = between(client, 'h("div", {\n          "data-m6h-topbar": "true"', 'h("div", {\n          ref: canvasStageRef,', '宿主统一顶栏 JSX');
+  has(topbarJsx, [
+    'role: "toolbar"',
+    '"aria-label": "共享案台工具栏"',
+    'className: "wb-bar__brand"',
+    '"共享案台"',
+    'className: "wb-bar__title"',
+    'title: "查看这份成果的版本"',
+    '"aria-haspopup": "dialog"',
+    '"aria-expanded": artifactTopbar.versionOpen ? "true" : "false"',
+    'onClick: () => applyTopbarVersion(!artifactTopbar.versionOpen)',
+    'onClick: () => applyTopbarMode("browse")',
+    'onClick: () => applyTopbarMode("annotate")',
+    'className: "wb-bar__count"',
+    'h("span", null, "成果")',
+    '"aria-label": "选择成果"',
+    'value: ui.frame && ui.frame.artifactId ? ui.frame.artifactId : ""',
+    'activateArtifact(next)',
+    '"aria-haspopup": "menu"',
+    'topbarMenuOpen ? h("div", { className: "wb-bar__menu", role: "menu"',
+    'role: "menuitemcheckbox", "aria-checked": ui.paused ? "false" : "true"',
+    'h("strong", null, "自动更新")',
+    '"当前修订"',
+    '"已查看修订"',
+    '"只更新这份成果的画面，不会发送消息。"',
+  ], '顶栏只保留一个品牌标题、版本按钮、浏览/批注切换、成果选择与更多菜单；自动更新、修订摘要集中在菜单内');
+  hasNot(topbarJsx, ['className: "wb-bar__annotate"', 'data-annotation-trigger', '"添加到对话"'],
+    '顶栏不再重复批注总数入口或批注提交入口');
+
+  const topbarBridge = between(client, 'function topbarCommand(command, extra) {', '// M6d：批注层高度随列表内容伸缩', '顶栏跨帧指令');
+  has(topbarBridge, [
+    'postToCanvasFrame({ type: "topbar-command", command, ...(extra || {}) });',
+    'function applyTopbarMode(mode) {',
+    'if (mode !== "annotate" && mode !== "browse") return;',
+    'topbarCommand("set-mode", { mode });',
+    'function applyTopbarVersion(open) {',
+    'topbarCommand("set-version-open", { open: Boolean(open) });',
+  ], '顶栏的浏览/批注与版本开关经跨帧 topbar-command 驱动成果壳');
+  has(client, [
+    "if (data.type === \"topbar-state\") {",
+    'const mode = data.mode === "annotate" ? "annotate" : "browse";',
+    'const versionOpen = data.versionOpen === true;',
+    'const versionNumber = Number.isInteger(data.versionNumber) ? data.versionNumber : null;',
+    'hostTopbar: true,',
+    'artifactMode: artifactTopbar.mode,',
+    'onEnterAnnotate: () => applyTopbarMode("annotate"),',
+  ], '宿主从成果壳回读当前模式与版本面板状态，并把批注态下发给批注栏');
+  has(shellJs, [
+    'hostTopbar: false,',
+    "if (typeof next.hostTopbar === 'boolean') S.hostTopbar = next.hostTopbar;",
+    'dock.hidden = historical || S.hostTopbar;',
+    'postTopbarState();',
+    "var signature = L.mode + '|' + (L.versionPanelOpen ? '1' : '0') + '|' + (number === null ? '' : number);",
+    "post({ type: 'topbar-state', mode: L.mode, versionOpen: Boolean(L.versionPanelOpen), versionNumber: number });",
+    "if (data.type === 'topbar-command') {",
+    "if (data.command === 'set-mode') { setMode(data.mode); return; }",
+    "if (data.command === 'set-version-open') {",
+    "if (data.open === true && !L.versionPanelOpen) openVersionPanel(dockVersionButton);",
+    "else if (data.open !== true && L.versionPanelOpen) closeVersionPanel(false);",
+  ], '成果壳在宿主顶栏模式下隐藏旧坞，并实现模式/版本开关与状态回传');
+
+  has(client, [
+    "if (data.type === 'enter-annotate') {",
+    "if (typeof current.onEnterAnnotate === 'function') current.onEnterAnnotate();",
+    "type: 'ui-mode', uiMode: current.artifactMode === 'annotate' ? 'annotate' : 'browse',",
+  ], '批注栏的「开始批注」请求回宿主；宿主把当前操作方式同步给批注栏');
+  has(core, [
+    'enterAnnotate() {',
+    "postToParent({ type: 'enter-annotate', sessionId, artifactId });",
+    "if (message.type === 'ui-mode') {",
+    "if (app && typeof app.setArtifactMode === 'function') app.setArtifactMode(message.uiMode || message.mode);",
+  ], '评审壳转发开始批注请求，并接收宿主下发的 ui-mode');
+  has(view, [
+    'let artifactMode = \'browse\';',
+    'setArtifactMode(mode) {',
+    "const next = mode === 'annotate' ? 'annotate' : 'browse';",
+    "case 'start-annotate': if (bridge.enterAnnotate) bridge.enterAnnotate(); break;",
+  ], '评审壳维护宿主顶栏的操作方式，并提供开始批注动作');
+
+  const emptyBranch = between(view, "const emptyCopy = drawerOnly && artifactMode === 'browse'", 'list.scrollTop = 0;', '浏览空态');
+  has(emptyBranch, [
+    "? '现在处于浏览模式。切到「批注」，点选成果上的文字或元素，写第一条。'",
+    "const emptyCta = drawerOnly && artifactMode === 'browse'",
+    "'<button type=\"button\" class=\"rail-empty__start\" data-action=\"start-annotate\">开始批注</button>'",
+    '${emptyCta}',
+  ], '只有抽屉模式的浏览空态显示开始批注按钮，批注态改为直接操作提示');
+
+  const railIndex = between(view, 'function renderRailIndex() {', 'function railStateInfo(notes) {', '索引只在聚焦时显示');
+  has(railIndex, [
+    'const multi = notes.length > RAIL_FOCUS_THRESHOLD;',
+    'controls.hidden = !multi;',
+    'index.hidden = !usesFocusMode();',
+    'if (!usesFocusMode()) { index.innerHTML = \'\'; return; }',
+    'data-action="focus-index"',
+  ], '超过四条才出模式控件；索引只在「只看当前」生成，全部展开时不占位');
+  hasNot(railIndex, ['index.hidden = !multi;'],
+    '全部展开时不再渲染批注索引');
+  has(view, [
+    'data-mode="linked" aria-pressed="true">全部展开</button>',
+    'data-mode="focus" aria-pressed="false">只看当前</button>',
+    "? '已切到只看当前：只显示当前一条批注，点上方编号切换'",
+    ": '已切回全部展开：批注栏完整列出全部批注');",
+  ], '模式控件改用全部展开/只看当前，并同步播报新语义');
+  has(view, [
+    'visible = selected ? [selected] : [];',
+    'list.innerHTML = visible.map((note) => {',
+  ], '只看当前模式下批注列表只渲染当前一条卡片');
+
+  has(view, [
+    '<span class="rail-state" id="railState" data-state="draft" hidden></span>',
+    '<div class="rail-notice" id="railNotice" role="status" hidden></div>',
+    'function railStateInfo(notes) {',
+    "if (notes.some((note) => note.status === 'frozen')) return { state: 'frozen', text: '已冻结' };",
+    "if (notes.some((note) => note.status === 'waiting')) return { state: 'waiting', text: '待确认' };",
+    "if (notes.some((note) => note.status === 'sent' || note.status === 'sending')) return { state: 'waiting', text: '等待回应' };",
+    "if (notes.some((note) => note.status === 'inserted' || note.status === 'inserting')) return { state: 'inserted', text: '已入框' };",
+    "if (notes.every((note) => note.status === 'resolved')) return { state: 'resolved', text: '已解决' };",
+    "return { state: 'draft', text: '待添加' };",
+    "railState.textContent = stateInfo ? stateInfo.text : '';",
+    "railNotice.textContent = frozen ? '这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。' : '';",
+  ], '栏头用单一汇总状态覆盖冻结/待确认/等待回应/已入框/已解决/待添加；冻结说明集中在栏头通知');
+  hasNot(view, ['输入框里的这一批已被手动修改'],
+    '冻结卡片不再重复显示说明，由栏头通知统一承担');
+  has(view, [
+    'class="note-menu__trigger" data-action="toggle-note-menu"',
+    'aria-haspopup="menu" aria-expanded="${expanded}" aria-controls="noteMenu" aria-label="批注 ${note.number} 的更多操作" title="更多操作"',
+    'data-action="locate"',
+    'data-action="toggle-include"',
+    'data-action="edit-note"',
+    'data-action="delete-note"',
+  ], '卡片头部只保留一个更多操作菜单，定位、纳入本批、编辑与删除收进菜单');
+  const menuOpen = between(view, "case 'toggle-note-menu': {", "case 'cancel-composer':", '更多菜单开合');
+  has(menuOpen, [
+    'if (openMenuId) closeNoteMenu();',
+    'openMenuId = noteId;',
+    "if (trigger) trigger.setAttribute('aria-expanded', 'true');",
+    'renderNoteMenu();',
+    'win.requestAnimationFrame(focusNoteMenu);',
+  ], '打开更多菜单只更新触发器与菜单，不重建批注列表');
+  hasNot(menuOpen, ['renderAll();'],
+    '菜单开合不再触发整表重渲染，避免重建时 scrollTop 复位触发的滚动监听把菜单立刻关闭');
+  has(view, [
+    '<div class="note-card__head">',
+    "${editing || note.status === 'frozen' ? '' : actionsHtml(note)}",
+    "</div>\n        ${body}",
+  ], '操作菜单位于卡片头部；冻结或编辑中不显示菜单，正文下不再重复按钮');
+  hasNot(view, [
+    '<span class="status-pill" data-status="${note.status}">${statusLabel(note)}</span>',
+    "${replyHtml(note)}${changeHtml(note)}${actionsHtml(note)}",
+  ], '卡片不再逐条渲染状态胶囊，也不在正文尾部重复操作按钮');
+  has(reviewCss, [
+    '.m5d-shell.drawer-only .rail-summary { display: none; }',
+    '.m5d-shell.drawer-only .rail-state {',
+    '.m5d-shell.drawer-only .rail-state[data-state="waiting"]',
+    '.m5d-shell.drawer-only .rail-notice {',
+    '.m5d-shell.drawer-only .rail-mode__btn[aria-pressed="true"]',
+    '.m5d-shell.drawer-only .note-card__actions',
+    '.m5d-shell.drawer-only .note-menu__trigger',
+    '.m5d-shell.drawer-only .rail-empty__start',
+    '.m5d-shell.drawer-only .rail-footer { display: none; }',
+    'word-break: keep-all; overflow-wrap: anywhere;',
+  ], '抽屉态样式移除重复汇总，统一状态胶囊、选中描边、更多菜单与空态主按钮');
 }
 
 if (process.exitCode) process.exit(process.exitCode);

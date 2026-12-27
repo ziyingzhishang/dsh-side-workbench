@@ -532,7 +532,7 @@ function reconcileWritebackNotes(state, artifactRevision) {
         }
         state.submitting = false;
         state.notice = manual
-          ? '输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。'
+          ? '这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。'
           : (message.error || '主窗没有接受本次更新') + '；输入框里的原批次保持不变，可重试。';
         state.noticeSeq += 1;
         notify();
@@ -712,6 +712,10 @@ function reconcileWritebackNotes(state, artifactRevision) {
       reportRailMode(mode) {
         postToParent({ type: 'rail-mode', sessionId, artifactId, mode: mode === 'focus' ? 'focus' : 'linked' });
       },
+      /** 空状态「开始批注」：请宿主把成果壳切到批注模式。 */
+      enterAnnotate() {
+        postToParent({ type: 'enter-annotate', sessionId, artifactId });
+      },
       /** 右栏批注输入完成（保存或取消）后通知宿主清理成果壳选区。 */
       composerDone(outcome) {
         postToParent({ type: 'composer-done', sessionId, artifactId, outcome: outcome === 'saved' ? 'saved' : 'cancelled' });
@@ -722,6 +726,9 @@ function reconcileWritebackNotes(state, artifactRevision) {
       initialized = true;
       if (app && typeof app.setRailAnchors === 'function') {
         app.setRailAnchors(message.railAnchors, message.railLayout);
+      }
+      if (app && typeof app.setArtifactMode === 'function') {
+        app.setArtifactMode(message.uiMode);
       }
       // 首次 boot 的 applyTheme 发生在 app 挂载前；挂载后立即补写一次 shell[data-theme]，避免初始无批注时属性缺失。
       applyTheme(document.documentElement.getAttribute('data-review-theme'));
@@ -747,6 +754,10 @@ function reconcileWritebackNotes(state, artifactRevision) {
     if (message.type === 'init') { boot(message); return; }
     if (!initialized) return;
     if (message.type === 'theme') { applyTheme(message.theme); return; }
+    if (message.type === 'ui-mode') {
+      if (app && typeof app.setArtifactMode === 'function') app.setArtifactMode(message.uiMode || message.mode);
+      return;
+    }
     if (message.type === 'rail-anchors') {
       if (app && typeof app.setRailAnchors === 'function') app.setRailAnchors(message.anchors, message.layout);
       return;

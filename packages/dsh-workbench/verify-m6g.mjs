@@ -99,7 +99,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     "batch.message = typeof batch.pendingMessage === 'string' ? batch.pendingMessage : batch.message;",
     "batch.status = manual ? 'frozen' : 'inserted';",
     "state.notice = manual",
-    '输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。',
+    '这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。',
     '已放入输入框，尚未发送；请到主窗确认后手动发送。',
     'failBatch(batchId, message.error',
   ], '成功更新才提交新 message/noteIds；手动改动回执转 frozen，不覆盖用户文字');
@@ -217,7 +217,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     '只会把文字追加到主窗输入框，不会自动发送。请到主窗确认并手动发送，回执再按编号回到卡片。',
     '上一批正在处理或在等待回应，请稍后再新增批注',
     '已放入主窗输入框，尚未发送；可继续编辑、删除或调整选区，再用底部「更新到对话」同步。',
-    '输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。',
+    '这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。',
     '尚未发送',
     '草稿已保留，可修改后重新「添加到对话」。',
     '用画布底部的「添加到对话」',

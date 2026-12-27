@@ -39,6 +39,111 @@ window.__ModuleLoader__.load({
       selection: null, inserted: false, busy: null, notice: "",
       entryError: null, confirmRemove: null, historyMode: false,
     };
+    // M6h：宿主统一顶栏。放在宿主页，才能盖过右侧批注栏；成果壳只通过跨帧指令驱动。
+    const M2_TOPBAR_CSS = `
+      [data-m6h-topbar] {
+        flex: 0 0 44px; height: 44px; display: flex; align-items: center; gap: 8px;
+        padding: 0 10px; box-sizing: border-box; position: relative; z-index: 40;
+        border-bottom: 1px solid rgba(22,34,44,0.12); background: #ffffff; color: #2f3744;
+        font: 12px/1 system-ui, -apple-system, "PingFang SC", sans-serif;
+      }
+      [data-m2-theme="dark"] [data-m6h-topbar] {
+        border-bottom-color: rgba(255,255,255,0.08); background: #151517; color: #dfe2e8;
+      }
+      [data-m6h-topbar] .wb-bar__brand { font-size: 13px; font-weight: 700; white-space: nowrap; }
+      [data-m6h-topbar] .wb-bar__title {
+        min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        color: #6c7280; font-size: 12px;
+      }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__title { color: #9b9ba2; }
+      [data-m6h-topbar] .wb-bar__spacer { flex: 1 1 auto; min-width: 4px; }
+      [data-m6h-topbar] .wb-bar__group { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+      [data-m6h-topbar] .wb-bar__sep { width: 1px; height: 20px; background: rgba(22,34,44,0.12); margin: 0 2px; }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__sep { background: rgba(255,255,255,0.1); }
+      [data-m6h-topbar] button {
+        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        height: 30px; min-width: 28px; padding: 0 9px; border: 1px solid transparent; border-radius: 8px;
+        background: transparent; color: #4a5260; font: inherit; font-size: 12px; white-space: nowrap;
+      }
+      [data-m2-theme="dark"] [data-m6h-topbar] button { color: #c5c9d2; }
+      [data-m6h-topbar] button:hover { background: rgba(22,34,44,0.06); }
+      [data-m2-theme="dark"] [data-m6h-topbar] button:hover { background: rgba(255,255,255,0.07); }
+      [data-m6h-topbar] button:focus-visible,
+      [data-m6h-topbar] select:focus-visible { outline: 2px solid #5b8def; outline-offset: 2px; }
+      [data-m6h-topbar] .wb-bar__btn--version {
+        background: #f3f5f8; border-color: rgba(22,34,44,0.08); color: #394252;
+      }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__btn--version {
+        background: #24262e; border-color: rgba(255,255,255,0.08); color: #d5d9e2;
+      }
+      [data-m6h-topbar] .wb-bar__version-current { color: #2f63d6; font-weight: 600; }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__version-current { color: #9fc1ff; }
+      [data-m6h-topbar] .wb-bar__btn[aria-pressed="true"] {
+        background: #e8f0ff; color: #2f63d6; border-color: rgba(47,99,214,0.18);
+      }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__btn[aria-pressed="true"] {
+        background: #1d2c47; color: #a9c7ff; border-color: rgba(122,170,255,0.2);
+      }
+      [data-m6h-topbar] .wb-bar__count {
+        display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
+        padding: 0 4px; border-radius: 8px; background: rgba(47,99,214,0.12); font-size: 10px; font-weight: 700;
+      }
+      [data-m6h-topbar] .wb-bar__select {
+        display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: #4a5260;
+      }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__select { color: #c5c9d2; }
+      [data-m6h-topbar] select {
+        max-width: 144px; height: 30px; padding: 0 6px; border: 1px solid rgba(22,34,44,0.1);
+        border-radius: 8px; background: #ffffff; color: #303744; font: inherit; font-size: 12px;
+      }
+      [data-m2-theme="dark"] [data-m6h-topbar] select {
+        border-color: rgba(255,255,255,0.1); background: #1b1d24; color: #dfe2e8; color-scheme: dark;
+      }
+      [data-m6h-topbar] .wb-bar__menu {
+        position: absolute; top: 38px; right: 10px; z-index: 55; box-sizing: border-box;
+        width: 280px; padding: 10px; border: 1px solid rgba(22,34,44,0.12); border-radius: 10px;
+        background: #ffffff; color: #303744; box-shadow: 0 14px 36px rgba(15,23,42,0.18);
+      }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__menu {
+        border-color: rgba(255,255,255,0.1); background: #1b1d24; color: #dfe2e8;
+        box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+      }
+      [data-m6h-topbar] .wb-bar__menu-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 8px; font-weight: 600; }
+      [data-m6h-topbar] .wb-bar__menu-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        width: 100%; height: auto; padding: 8px 4px; border: 0; border-radius: 6px; text-align: left;
+        white-space: normal;
+      }
+      [data-m6h-topbar] .wb-bar__menu-row strong { display: block; font-size: 12px; font-weight: 600; }
+      [data-m6h-topbar] .wb-bar__menu-row small { display: block; margin-top: 3px; color: #7b8390; font-size: 10px; line-height: 1.4; }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__menu-row small { color: #949aa6; }
+      [data-m6h-topbar] .wb-bar__track {
+        display: inline-block; position: relative; flex: 0 0 auto; width: 30px; height: 17px; border-radius: 9px;
+        background: #cfd5de; transition: background 120ms ease;
+      }
+      [data-m6h-topbar] .wb-bar__track::after {
+        content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%;
+        background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.2); transition: transform 120ms ease;
+      }
+      [data-m6h-topbar] .wb-bar__menu-row[aria-checked="true"] .wb-bar__track { background: #3b70de; }
+      [data-m6h-topbar] .wb-bar__menu-row[aria-checked="true"] .wb-bar__track::after { transform: translateX(13px); }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__track { background: #3a3d48; }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__menu-row[aria-checked="true"] .wb-bar__track { background: #7aaaff; }
+      [data-m6h-topbar] .wb-bar__meta { display: flex; justify-content: space-between; gap: 10px; padding: 6px 4px; font-size: 11px; color: #6c7280; }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__meta { color: #9b9ba2; }
+      [data-m6h-topbar] .wb-bar__meta code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+      [data-m6h-topbar] .wb-bar__note { margin: 6px 4px 2px; color: #7b8390; font-size: 10px; line-height: 1.5; }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__note { color: #949aa6; }
+      @media (max-width: 760px) {
+        [data-m6h-topbar] .wb-bar__title, [data-m6h-topbar] .wb-bar__brand { display: none; }
+        [data-m6h-topbar] .wb-bar__select > span { display: none; }
+        [data-m6h-topbar] select { max-width: 112px; }
+        [data-m6h-topbar] button { padding: 0 7px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [data-m6h-topbar] .wb-bar__track, [data-m6h-topbar] .wb-bar__track::after { transition: none; }
+      }
+    `;
     // 只在本页面 JS 生命周期内有效：完整重载后清空，组件重挂载/切换成果仍保留。
     // 本页建过的回执因换成果或重开案台而重新恢复时，页内高亮已随画面重建而丢失，
     // 应与完整重载一样提示 reloaded；不能因 createdAt 晚于页面启动而误报 other-window。
@@ -976,12 +1081,27 @@ function ReviewWorkbenchView(props) {
   const frameRef = React.useRef(null);
   const [loadCount, setLoadCount] = React.useState(0);
   const activeRef = React.useRef({ sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, theme: hostTheme,
+    artifactMode: props.artifactMode,
     railAnchors: props.railAnchors, railLayout: props.railLayout });
-  activeRef.current = { sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, theme: hostTheme, inputActions: props.inputActions,
+  activeRef.current = { sessionId, artifact, artifactUrl, reviewSrc, artifactId, writeback, theme: hostTheme, inputActions: props.inputActions, artifactMode: props.artifactMode,
     railAnchors: props.railAnchors, railLayout: props.railLayout,
     onRailGeometry: props.onRailGeometry, onRevealAnchor: props.onRevealAnchor, onRailMode: props.onRailMode,
-    onComposerDone: props.onComposerDone };
+    onComposerDone: props.onComposerDone, onEnterAnnotate: props.onEnterAnnotate };
   useReviewVersion();
+
+  React.useEffect(() => {
+    const current = activeRef.current;
+    const frame = frameRef.current;
+    if (!current.reviewSrc || !frame || !frame.contentWindow) return;
+    let origin;
+    try { origin = new URL(current.reviewSrc).origin; } catch { return; }
+    try {
+      frame.contentWindow.postMessage({
+        channel: REVIEW_CHANNEL, type: 'ui-mode', uiMode: current.artifactMode === 'annotate' ? 'annotate' : 'browse',
+        sessionId: current.sessionId, artifactId: current.artifactId,
+      }, origin);
+    } catch { /* ignore */ }
+  }, [props.artifactMode, reviewSrc]);
 
   React.useEffect(() => {
     ensureReviewChatObserver();
@@ -1041,6 +1161,10 @@ function ReviewWorkbenchView(props) {
         if (typeof current.onComposerDone === 'function') current.onComposerDone(data.outcome);
         return;
       }
+      if (data.type === 'enter-annotate') {
+        if (typeof current.onEnterAnnotate === 'function') current.onEnterAnnotate();
+        return;
+      }
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
@@ -1064,6 +1188,7 @@ function ReviewWorkbenchView(props) {
     };
     if (current.writeback && typeof current.writeback === 'object') payload.writeback = current.writeback;
     payload.theme = current.theme || 'dark';
+    payload.uiMode = current.artifactMode === 'annotate' ? 'annotate' : 'browse';
     payload.chatLineUnits = measureChatLineUnits();
     payload.railAnchors = Array.isArray(current.railAnchors) ? current.railAnchors : [];
     payload.railLayout = current.railLayout === 'stacked' ? 'stacked' : 'split';
@@ -1408,6 +1533,7 @@ let lastInputAt = 0;
       const ANNOTATION_DRAWER_BOTTOM = 64;
       const actionsRef = React.useRef(props.inputActions);
       actionsRef.current = props.inputActions;
+      const topbarRef = React.useRef(null);
       const frameRef = React.useRef(null);
       const canvasStageRef = React.useRef(null);
       const annotationFrameRef = React.useRef(null);
@@ -1419,6 +1545,8 @@ let lastInputAt = 0;
       const [railGeometry, setRailGeometry] = React.useState([]);
       const [stageSize, setStageSize] = React.useState({ w: 0, h: 0 });
       const [railMode, setRailMode] = React.useState('linked');
+      const [artifactTopbar, setArtifactTopbar] = React.useState({ mode: 'browse', versionOpen: false, versionNumber: null });
+      const [topbarMenuOpen, setTopbarMenuOpen] = React.useState(false);
       const reviewTick = useReviewVersion();
       const reviewSessionId = normalizeReviewSessionId(sessionId);
       const reviewSnapForLayer = ui.frame ? getReviewSnapshot(reviewSessionId, ui.frame.artifactId) : null;
@@ -1464,6 +1592,26 @@ let lastInputAt = 0;
         setRailGeometry([]);
       }, [ui.frame && ui.frame.key, ui.frame && ui.frame.revision]);
 
+      React.useEffect(() => {
+        setArtifactTopbar({ mode: 'browse', versionOpen: false, versionNumber: null });
+        setTopbarMenuOpen(false);
+      }, [ui.frame && ui.frame.key]);
+
+      React.useEffect(() => {
+        if (!topbarMenuOpen) return undefined;
+        const onPointer = (event) => {
+          const root = topbarRef.current;
+          if (root && !root.contains(event.target)) setTopbarMenuOpen(false);
+        };
+        const onKey = (event) => { if (event.key === 'Escape') setTopbarMenuOpen(false); };
+        window.addEventListener('pointerdown', onPointer, true);
+        window.addEventListener('keydown', onKey);
+        return () => {
+          window.removeEventListener('pointerdown', onPointer, true);
+          window.removeEventListener('keydown', onKey);
+        };
+      }, [topbarMenuOpen]);
+
       function postToCanvasFrame(payload) {
         const frame = frameRef.current;
         const currentFrame = uiRef.current.frame;
@@ -1471,6 +1619,21 @@ let lastInputAt = 0;
         let origin = "*";
         try { origin = new URL(currentFrame.src).origin; } catch { origin = "*"; }
         try { frame.contentWindow.postMessage({ channel: WB_CHANNEL, ...payload }, origin); } catch { /* ignore */ }
+      }
+
+      function topbarCommand(command, extra) {
+        postToCanvasFrame({ type: "topbar-command", command, ...(extra || {}) });
+      }
+      function applyTopbarMode(mode) {
+        if (mode !== "annotate" && mode !== "browse") return;
+        setTopbarMenuOpen(false);
+        setArtifactTopbar((p) => (p.mode === mode ? p : { ...p, mode }));
+        topbarCommand("set-mode", { mode });
+      }
+      function applyTopbarVersion(open) {
+        setTopbarMenuOpen(false);
+        setArtifactTopbar((p) => ({ ...p, versionOpen: Boolean(open) }));
+        topbarCommand("set-version-open", { open: Boolean(open) });
       }
 
       // M6d：批注层高度随列表内容伸缩，最多占满页面留给案台的可用高度。
@@ -1694,6 +1857,7 @@ let lastInputAt = 0;
             annotationDrawerOpen,
             theme: hostTheme,
             annotationSelectedId: reviewSnap && reviewSnap.selectedId ? reviewSnap.selectedId : null,
+            hostTopbar: true,
           },
         };
         try { frameEl.contentWindow.postMessage(payload, origin); } catch { /* 壳就绪消息会再次触发同步 */ }
@@ -2093,6 +2257,14 @@ let lastInputAt = 0;
             if (Boolean(cur.historyMode) !== active) setUi((p) => p.historyMode === active ? p : { ...p, historyMode: active });
             return;
           }
+          if (data.type === "topbar-state") {
+            const mode = data.mode === "annotate" ? "annotate" : "browse";
+            const versionOpen = data.versionOpen === true;
+            const versionNumber = Number.isInteger(data.versionNumber) ? data.versionNumber : null;
+            setArtifactTopbar((p) => (p.mode === mode && p.versionOpen === versionOpen && p.versionNumber === versionNumber
+              ? p : { mode, versionOpen, versionNumber }));
+            return;
+          }
           if (data.type === "action") shellAction(data);
         };
         window.addEventListener("message", handler);
@@ -2156,22 +2328,17 @@ let lastInputAt = 0;
       const railById = new Map();
       for (const item of railGeometry) if (item && typeof item.id === "string") railById.set(item.id, item);
       const focusOnly = railMode === "focus" && chromeNotes.length > 4;
+      // M6h：窄宽上下堆叠时不画跨区连线，只保留编号与选中；连线仅在左右并排时出现。
       const connectors = chromeNotes.map((note) => {
+        if (stacked) return null;
         const anchor = anchorById.get(note.id);
         const card = railById.get(note.id);
         if (!anchor || !card || anchor.visible === false || card.visible === false) return null;
         if (![anchor.x, anchor.y, card.x, card.y].every((value) => typeof value === "number" && Number.isFinite(value))) return null;
         const selected = note.id === selectedNoteId;
-        const cardX = stacked ? card.x : railLeft + card.x;
-        const cardY = stacked ? railTop + card.y : card.y;
-        const curveY = Math.round((anchor.y + railTop) / 2);
-        const endY = Math.max(railTop, Math.round(cardY));
-        const d = stacked
-          ? `M ${Math.round(anchor.x)} ${Math.round(anchor.y)} C ${Math.round(anchor.x)} ${curveY}, ${STACK_BUS_X} ${curveY}, ${STACK_BUS_X} ${railTop} `
-            + `L ${STACK_BUS_X} ${endY} L ${Math.round(cardX)} ${endY}`
-          : `M ${Math.round(anchor.x)} ${Math.round(anchor.y)} `
-            + `C ${Math.round(railLeft - 22)} ${Math.round(anchor.y)}, ${Math.round(railLeft - 22)} ${Math.round(card.y)}, ${Math.round(railLeft)} ${Math.round(card.y)} `
-            + `L ${Math.round(railLeft + card.x)} ${Math.round(card.y)}`;
+        const d = `M ${Math.round(anchor.x)} ${Math.round(anchor.y)} `
+          + `C ${Math.round(railLeft - 22)} ${Math.round(anchor.y)}, ${Math.round(railLeft - 22)} ${Math.round(card.y)}, ${Math.round(railLeft)} ${Math.round(card.y)} `
+          + `L ${Math.round(railLeft + card.x)} ${Math.round(card.y)}`;
         return { id: note.id, d, selected };
       }).filter(Boolean);
       const draftCount = chromeNotes.filter((note) => note.status === "draft").length;
@@ -2187,10 +2354,72 @@ let lastInputAt = 0;
       const footerTitle = footerDisabled
         ? (editableCount === 0 ? "当前没有可加入对话的批注" : "正在处理，请稍候")
         : (insertedCount > 0 ? "把当前可编辑批注同步到主窗输入框（不会自动发送）" : "把全部可编辑批注加入主窗输入框（不会自动发送）");
+      const topbarArtifacts = st && Array.isArray(st.artifacts) ? st.artifacts : [];
+      const topbarTitle = artifact ? (artifact.title || artifact.entryName || "当前成果") : "当前成果";
+      const topbarVersion = artifactTopbar.versionNumber !== null ? "v" + artifactTopbar.versionNumber : "版本";
+      const topbarMenuRevision = ui.frame && typeof ui.frame.revision === "string" ? ui.frame.revision.replace(/^rv-/, "").slice(0, 8) : "—";
+      const topbarViewedRevision = artifact && typeof artifact.viewedRevision === "string" ? artifact.viewedRevision.replace(/^rv-/, "").slice(0, 8) : topbarMenuRevision;
       const canvasStage = hasCanvas ? h("div", {
         "data-m2-workspace": "true",
         style: { display: "flex", flexDirection: "column", flex: "1 1 auto", minHeight: 0, minWidth: 0, position: "relative" },
       },
+        h("style", { key: "m6h-topbar-style", dangerouslySetInnerHTML: { __html: M2_TOPBAR_CSS } }),
+        h("div", {
+          "data-m6h-topbar": "true", ref: topbarRef, role: "toolbar", "aria-label": "共享案台工具栏",
+        },
+          h("span", { className: "wb-bar__brand" }, "共享案台"),
+          h("span", { className: "wb-bar__title", title: topbarTitle }, topbarTitle),
+          h("span", { className: "wb-bar__spacer" }),
+          h("div", { className: "wb-bar__group", role: "group", "aria-label": "版本与操作方式" },
+            h("button", {
+              type: "button", className: "wb-bar__btn wb-bar__btn--version",
+              "aria-haspopup": "dialog", "aria-expanded": artifactTopbar.versionOpen ? "true" : "false",
+              title: "查看这份成果的版本", onClick: () => applyTopbarVersion(!artifactTopbar.versionOpen),
+            },
+              h("span", null, topbarVersion),
+              h("span", { className: "wb-bar__version-current" }, "当前")
+            ),
+            h("span", { className: "wb-bar__sep", role: "separator", "aria-orientation": "vertical" }),
+            h("button", {
+              type: "button", className: "wb-bar__btn", "aria-pressed": artifactTopbar.mode === "browse" ? "true" : "false",
+              onClick: () => applyTopbarMode("browse"),
+            }, "浏览"),
+            h("button", {
+              type: "button", className: "wb-bar__btn", "aria-pressed": artifactTopbar.mode === "annotate" ? "true" : "false",
+              onClick: () => applyTopbarMode("annotate"),
+            }, "批注", annotationCount > 0 ? h("span", { className: "wb-bar__count", "aria-hidden": "true" }, String(annotationCount)) : null)
+          ),
+          h("span", { className: "wb-bar__sep", role: "separator", "aria-orientation": "vertical" }),
+          h("label", { className: "wb-bar__select" },
+            h("span", null, "成果"),
+            h("select", {
+              "aria-label": "选择成果", value: ui.frame && ui.frame.artifactId ? ui.frame.artifactId : "",
+              onChange: (event) => { const next = event.target.value; if (next && next !== (ui.frame && ui.frame.artifactId)) activateArtifact(next); },
+            }, topbarArtifacts.map((item) => h("option", {
+              key: item.id, value: item.id, disabled: item.available === false,
+            }, (item.title || item.entryName || item.id) + (item.hasUpdate ? " · 有更新" : ""))))
+          ),
+          h("button", {
+            type: "button", className: "wb-bar__btn", "aria-haspopup": "menu",
+            "aria-expanded": topbarMenuOpen ? "true" : "false",
+            onClick: () => setTopbarMenuOpen((open) => !open),
+          }, "更多"),
+          topbarMenuOpen ? h("div", { className: "wb-bar__menu", role: "menu", "aria-label": "更多工作台操作" },
+            h("div", { className: "wb-bar__menu-head" }, "成果状态"),
+            h("button", {
+              type: "button", className: "wb-bar__menu-row", role: "menuitemcheckbox", "aria-checked": ui.paused ? "false" : "true",
+              onClick: () => { if (!ui.busy) togglePaused(); },
+            },
+              h("span", null,
+                h("strong", null, "自动更新"),
+                h("small", null, "新修订到达时自动应用")),
+              h("span", { className: "wb-bar__track", "aria-hidden": "true" })
+            ),
+            h("div", { className: "wb-bar__meta" }, h("span", null, "当前修订"), h("code", null, topbarMenuRevision)),
+            h("div", { className: "wb-bar__meta" }, h("span", null, "已查看修订"), h("code", null, topbarViewedRevision)),
+            h("p", { className: "wb-bar__note" }, "只更新这份成果的画面，不会发送消息。")
+          ) : null
+        ),
         h("div", {
           ref: canvasStageRef,
           "data-m2-canvas-stage": "true",
@@ -2234,11 +2463,13 @@ let lastInputAt = 0;
             }, h(ReviewWorkbenchView, {
               key: "annotation:" + ui.frame.artifactId + ":" + ui.frame.revision,
               drawer: true, sessionId, inputActions: props.inputActions,
+              artifactMode: artifactTopbar.mode,
               railAnchors: anchorGeometry,
               railLayout: stacked ? "stacked" : "split",
               onRailGeometry: (cards) => setRailGeometry(cards),
               onRailMode: (mode) => setRailMode(mode),
               onRevealAnchor: (noteId, selector) => postToCanvasFrame({ type: "reveal-anchor", noteId, selector }),
+              onEnterAnnotate: () => applyTopbarMode("annotate"),
               onComposerDone: () => {
                 postToCanvasFrame({ type: "clear-selection" });
                 cancelSelection();

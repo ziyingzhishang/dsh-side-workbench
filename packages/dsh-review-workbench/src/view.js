@@ -36,6 +36,8 @@ function createReviewApp(root, bridge) {
   let railGeometryFrame = 0;
   let railAnchors = new Map();
   let railLayout = 'split';
+  // 宿主统一顶栏的操作方式；浏览空态才显示「开始批注」。
+  let artifactMode = 'browse';
   let openMenuId = null;
 
   const getState = () => bridge.getState();
@@ -226,13 +228,15 @@ function createReviewApp(root, bridge) {
             <header class="rail-head">
               <div><span class="rail-kicker">REVIEW NOTES</span><h2>这版上的批注</h2></div>
               <span class="rail-total" id="railTotal">0 条</span>
+              <span class="rail-state" id="railState" data-state="draft" hidden></span>
             </header>
+            <div class="rail-notice" id="railNotice" role="status" hidden></div>
             <div class="rail-summary" id="railSummary"></div>
             <div class="rail-controls" id="railControls" hidden>
               <span class="rail-controls__label">多条批注</span>
               <div class="rail-mode" role="group" aria-label="批注形态">
-                <button type="button" class="rail-mode__btn" data-action="set-rail-mode" data-mode="linked" aria-pressed="true">联动双窗</button>
-                <button type="button" class="rail-mode__btn" data-action="set-rail-mode" data-mode="focus" aria-pressed="false">索引聚焦</button>
+                <button type="button" class="rail-mode__btn" data-action="set-rail-mode" data-mode="linked" aria-pressed="true">全部展开</button>
+                <button type="button" class="rail-mode__btn" data-action="set-rail-mode" data-mode="focus" aria-pressed="false">只看当前</button>
               </div>
             </div>
             <ol class="rail-index" id="railIndex" aria-label="批注索引" hidden></ol>
@@ -544,7 +548,6 @@ function createReviewApp(root, bridge) {
     }
     if (note.status === 'waiting') return '<div class="note-card__waiting">AI 已回应这条批注，待你确认是否解决。</div>';
     if (note.status === 'inserted') return '<div class="note-card__waiting">已放入主窗输入框，尚未发送；可继续编辑、删除或调整选区，再用底部「更新到对话」同步。</div>';
-    if (note.status === 'frozen') return '<div class="note-card__waiting">输入框里的这一批已被手动修改，已冻结为只读；不会再覆盖你的文字，请直接在主窗编辑并发送。</div>';
     if (note.status === 'sent') return '<div class="note-card__waiting">已发送，等待 AI 回应。</div>';
     if (note.status === 'sending') return '<div class="note-card__waiting">正在随这批添加到主窗输入框…</div>';
     return '';
@@ -600,8 +603,9 @@ function createReviewApp(root, bridge) {
     const index = byId('railIndex');
     if (!controls || !index) return;
     controls.hidden = !multi;
-    index.hidden = !multi;
-    if (!multi) { index.innerHTML = ''; return; }
+    // M6h：完全展开时不显示索引；索引只在「只看当前」出现。
+    index.hidden = !usesFocusMode();
+    if (!usesFocusMode()) { index.innerHTML = ''; return; }
     const s = getState();
     const active = usesFocusMode() && s.selectedId && notes.some((note) => note.id === s.selectedId)
       ? s.selectedId : (usesFocusMode() ? notes[0].id : s.selectedId);
@@ -615,12 +619,36 @@ function createReviewApp(root, bridge) {
     }
   }
 
+  /** 栏头只保留一个汇总状态；细粒度状态仍在各卡操作与地栏说明里。 */
+  function railStateInfo(notes) {
+    if (!notes.length) return null;
+    if (notes.some((note) => note.status === 'frozen')) return { state: 'frozen', text: '已冻结' };
+    if (notes.some((note) => note.status === 'waiting')) return { state: 'waiting', text: '待确认' };
+    if (notes.some((note) => note.status === 'sent' || note.status === 'sending')) return { state: 'waiting', text: '等待回应' };
+    if (notes.some((note) => note.status === 'inserted' || note.status === 'inserting')) return { state: 'inserted', text: '已入框' };
+    if (notes.every((note) => note.status === 'resolved')) return { state: 'resolved', text: '已解决' };
+    return { state: 'draft', text: '待添加' };
+  }
+
   function renderNotes(previousListScroll = 0) {
     const s = getState();
     const notes = sortedNotes();
     const counts = { draft: 0, inserting: 0, inserted: 0, frozen: 0, sending: 0, sent: 0, waiting: 0, resolved: 0 };
     for (const note of notes) counts[note.status] = (counts[note.status] || 0) + 1;
     byId('railTotal').textContent = `${notes.length} 条`;
+    const railState = byId('railState');
+    const stateInfo = railStateInfo(notes);
+    if (railState) {
+      railState.hidden = !stateInfo;
+      railState.textContent = stateInfo ? stateInfo.text : '';
+      if (stateInfo) railState.dataset.state = stateInfo.state;
+    }
+    const railNotice = byId('railNotice');
+    if (railNotice) {
+      const frozen = notes.some((note) => note.status === 'frozen');
+      railNotice.hidden = !frozen;
+      railNotice.textContent = frozen ? '这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。' : '';
+    }
     byId('railSummary').innerHTML = notes.length
       ? Object.entries(counts).filter(([, count]) => count > 0)
         .map(([status, count]) => `<span class="summary-chip" data-status="${status}"><i aria-hidden="true"></i>${SUMMARY_LABEL[status]} ${count}</span>`).join('')
@@ -629,7 +657,13 @@ function createReviewApp(root, bridge) {
     const list = byId('notesList');
     if (!notes.length) {
       if (resizeObserver) for (const card of $$('.note-card', list)) resizeObserver.unobserve(card);
-      list.innerHTML = '<li class="rail-empty" tabindex="-1"><span class="rail-empty__glyph" aria-hidden="true">＋</span><strong>这版还没有批注</strong><p>在左侧成果上点一个元素，写下第一条；再回本栏添加到对话。</p></li>';
+      const emptyCopy = drawerOnly && artifactMode === 'browse'
+        ? '现在处于浏览模式。切到「批注」，点选成果上的文字或元素，写第一条。'
+        : '在左侧成果上点一个元素，写下第一条；再回本栏添加到对话。';
+      const emptyCta = drawerOnly && artifactMode === 'browse'
+        ? '<button type="button" class="rail-empty__start" data-action="start-annotate">开始批注</button>'
+        : '';
+      list.innerHTML = `<li class="rail-empty" tabindex="-1"><span class="rail-empty__glyph" aria-hidden="true">＋</span><strong>这版还没有批注</strong><p>${emptyCopy}</p>${emptyCta}</li>`;
       list.scrollTop = 0;
       resetAnchorPlacement();
       return;
@@ -645,19 +679,19 @@ function createReviewApp(root, bridge) {
       const selected = note.id === s.selectedId;
       const editing = note.id === s.editingId;
       const body = editing ? editorHtml(note)
-        : `<p class="note-card__comment">${textHtml(note.comment)}</p>${replyHtml(note)}${changeHtml(note)}${actionsHtml(note)}`;
+        : `<p class="note-card__comment">${textHtml(note.comment)}</p>${replyHtml(note)}${changeHtml(note)}`;
       return `<li class="note-card${selected ? ' is-selected' : ''}${editing ? ' is-editing' : ''}" data-note-id="${note.id}" data-focus-key="note-${note.id}" data-status="${note.status}" data-number="${note.number}" data-target-id="${note.targetId}" ${selected ? ' aria-current="true"' : ''} tabindex="-1">
         <div class="note-card__head">
           <span class="note-number">${note.number}</span>
           <span class="note-card__anchor">${escapeHtml(note.label)}</span>
-          <span class="status-pill" data-status="${note.status}">${statusLabel(note)}</span>
+          ${editing || note.status === 'frozen' ? '' : actionsHtml(note)}
         </div>
         ${body}
       </li>`;
     }).join('');
     if (resizeObserver) for (const card of $$('.note-card', list)) resizeObserver.observe(card);
     list.scrollTop = previousListScroll;
-    applyAnchorPlacement();
+    applyAnchorPlacement(previousListScroll);
   }
 
   function resetAnchorPlacement() {
@@ -674,7 +708,7 @@ function createReviewApp(root, bridge) {
    * 只向下避让（保持从上到下的阅读顺序），不回推，避免卡片叠压；
    * 窄屏堆叠、索引聚焦、超过四条或锚点均不可见时回落为普通列表。
    */
-  function applyAnchorPlacement() {
+  function applyAnchorPlacement(previousListScroll) {
     const list = byId('notesList');
     if (!list) return;
     const cards = $$('.note-card', list);
@@ -693,6 +727,9 @@ function createReviewApp(root, bridge) {
       resetAnchorPlacement();
       return;
     }
+    // 重排时临时清空外边距会缩短内容高度；用重渲染前保存的值，避免浏览器在中间
+    // 布局把 scrollTop 夹到 0 后再被当作物证，最后按原位置计算落位并显式恢复。
+    const preservedScroll = Number.isFinite(previousListScroll) ? previousListScroll : list.scrollTop;
     for (const entry of entries) { entry.card.style.order = ''; entry.card.style.marginTop = ''; }
     entries.sort((a, b) => {
       const ay = Number.isFinite(a.y) ? a.y : Infinity;
@@ -711,7 +748,7 @@ function createReviewApp(root, bridge) {
       const headOffset = (headRect.top + headRect.height / 2 - cardRect.top) || (cardRect.height / 2);
       const flowTop = previousBottom + gap;
       const desiredTop = Number.isFinite(y)
-        ? Math.max(padTop, y - listRect.top + list.scrollTop - headOffset)
+        ? Math.max(padTop, y - listRect.top + preservedScroll - headOffset)
         : null;
       const targetTop = desiredTop === null ? flowTop : Math.max(desiredTop, flowTop);
       const height = card.offsetHeight;
@@ -720,6 +757,7 @@ function createReviewApp(root, bridge) {
       // 用实际写入的整数边距推进下一条的 flowTop，保证相邻卡片间距精确为 8px。
       previousBottom = flowTop + marginTop + height;
     }
+    list.scrollTop = preservedScroll;
   }
 
   function renderNoteMenu() {
@@ -985,8 +1023,8 @@ function createReviewApp(root, bridge) {
     renderAll();
     scheduleRailGeometry();
     announce(next === 'focus'
-      ? '已切到索引聚焦：只显示当前一条批注，点上方编号切换'
-      : '已切回联动双窗：批注栏完整列出全部批注');
+      ? '已切到只看当前：只显示当前一条批注，点上方编号切换'
+      : '已切回全部展开：批注栏完整列出全部批注');
   }
 
   function startEdit(noteId) {
@@ -1110,14 +1148,20 @@ function createReviewApp(root, bridge) {
       case 'toggle-note-menu': {
         if (!noteId) break;
         if (openMenuId === noteId) { closeNoteMenu({ focusTrigger: true }); break; }
+        if (openMenuId) closeNoteMenu();
         openMenuId = noteId;
-        renderAll();
+        // 打开菜单只改触发器与菜单本身，不重建批注列表；否则重建期间的
+        // scrollTop 复位会触发 onRailScroll 把刚打开的菜单立刻关掉。
+        const trigger = $$('.note-menu__trigger').find((el) => el.dataset.noteId === noteId);
+        if (trigger) trigger.setAttribute('aria-expanded', 'true');
+        renderNoteMenu();
         win.requestAnimationFrame(focusNoteMenu);
         break;
       }
       case 'cancel-composer': closeComposer({ focusTarget: true }); break;
       case 'add-note': addCurrentNote(); break;
       case 'select-note': if (noteId) selectPin(noteId); break;
+      case 'start-annotate': if (bridge.enterAnnotate) bridge.enterAnnotate(); break;
       case 'focus-index': if (noteId) selectFromRail(noteId, { revealAnchor: true }); break;
       case 'set-rail-mode': setRailMode(element.dataset.mode); break;
       case 'toggle-include': {
@@ -1435,6 +1479,14 @@ function createReviewApp(root, bridge) {
   renderAll();
 
   return {
+    /** 宿主顶栏切换浏览/批注后同步到批注栏，用于空态入口。 */
+    setArtifactMode(mode) {
+      const next = mode === 'annotate' ? 'annotate' : 'browse';
+      if (artifactMode === next) return;
+      artifactMode = next;
+      if (destroyed) return;
+      renderNotes(byId('notesList').scrollTop);
+    },
     /** 宿主同步成果正文中当前可见锚点的纵坐标，用于四条以内的纵向落位。 */
     setRailAnchors(anchors, layout) {
       railLayout = layout === 'stacked' ? 'stacked' : 'split';
