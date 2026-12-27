@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// M6h 隔离真机验收：主题跟随、紧凑批注、底部工具条、入框后原地更新与手动改动冻结；
-// 画布按精确文字范围高亮并显示编号+截断摘要的 callout。覆盖两条部分重叠文字选区、callout 避让、
-// 抽屉默认收起、callout 点击打开对应批注、用户手动发送、真实聊天回执对账，以及全程不写回成果。
+// M6h 宿主融合 UI 与锚点栈隔离真机验收：宿主统一顶栏（版本/成果/浏览批注/更多）、浏览空态入口联动、
+// 栏头单汇总与卡片 ⋯ 菜单、四条以内锚点落位/避让/重渲染滚动与焦点保持，以及超过四条的
+// 完全展开/只看当前（索引仅聚焦显示、点击索引切换当前卡片并定位正文）。
 // 基座复用 M6d verify-live.mjs：隔离 DSH_HOME（mkdtempSync）+ 独立临时 DSH + headless Chrome/CDP，
 // 加载本仓 packages/dsh-workbench 与 packages/dsh-review-workbench 链接。不触碰真实 ~/.dsh。
 import { spawn } from 'node:child_process';
@@ -1081,6 +1081,42 @@ async function waitHost(cdp, label, predicate, timeoutMs = 12000) {
   catch (error) { throw new Error(error.message + ' last=' + String(JSON.stringify(last)).slice(0, 1800)); }
   return last;
 }
+
+async function topbarUi(cdp) {
+  return JSON.parse(await cdp.roomEval(`(() => {
+    const norm = (v) => String(v || '').replace(/\\s+/g, ' ').trim();
+    const bars = [...document.querySelectorAll('[data-m6h-topbar="true"]')];
+    const bar = bars[0];
+    const rect = bar ? bar.getBoundingClientRect() : null;
+    const stage = document.querySelector('[data-m2-canvas-stage="true"]');
+    const stageRect = stage ? stage.getBoundingClientRect() : null;
+    const buttons = bar ? [...bar.querySelectorAll('button')].map((b) => ({
+      text: norm(b.textContent), label: b.getAttribute('aria-label') || '', pressed: b.getAttribute('aria-pressed'),
+      expanded: b.getAttribute('aria-expanded'), disabled: Boolean(b.disabled),
+    })) : [];
+    const select = bar ? bar.querySelector('select') : null;
+    const menu = bar ? bar.querySelector('.wb-bar__menu') : null;
+    return JSON.stringify({
+      count: bars.length, rect: rect ? { x: rect.left, y: rect.top, w: rect.width, h: rect.height, bottom: rect.bottom } : null,
+      stageTop: stageRect ? stageRect.top : null, buttons,
+      select: select ? { value: select.value, options: [...select.options].map((o) => ({ value: o.value, text: norm(o.textContent), disabled: o.disabled })) } : null,
+      menu: menu ? { hidden: menu.hidden, text: norm(menu.textContent), rows: [...menu.querySelectorAll('button')].map((b) => ({ text: norm(b.textContent), checked: b.getAttribute('aria-checked') })) } : null,
+    });
+  })()`));
+}
+
+async function m3TopbarUi(cdp) {
+  return JSON.parse(await m3Eval(cdp, `(() => {
+    const dock = document.querySelector('#dock');
+    const modeButtons = [...document.querySelectorAll('.mode-btn')];
+    const local = window.__dshM3 && window.__dshM3.getLocal ? window.__dshM3.getLocal() : null;
+    return JSON.stringify({
+      mode: local ? local.mode : null, versionPanelOpen: Boolean(local && local.versionPanelOpen),
+      dockHidden: dock ? dock.hidden : null, dockVisible: Boolean(dock && dock.getBoundingClientRect().height > 0),
+      modeButtonsVisible: modeButtons.filter((b) => b.getBoundingClientRect().height > 0 && b.getBoundingClientRect().width > 0).length,
+    });
+  })()`));
+}
 async function clickHost(cdp, selector) {
   const info = JSON.parse(await cdp.roomEval(`(() => {
     const el = document.querySelector(${JSON.stringify(selector)});
@@ -1265,6 +1301,33 @@ async function openNoteMenuQuiet(cdp, noteId) {
   await sleep(160);
 }
 
+async function triggerNoteAction(cdp, noteId, action) {
+  const result = await reviewEval(cdp, `(() => {
+    const trigger = document.querySelector('.note-card[data-note-id="${noteId}"] [data-action="toggle-note-menu"]');
+    if (!trigger) return 'menu-trigger-missing';
+    trigger.click();
+    const item = document.querySelector('#noteMenu [data-action="${action}"][data-note-id="${noteId}"]')
+      || document.querySelector('#noteMenu [data-action="${action}"]');
+    if (!item) return 'menu-item-missing';
+    item.click();
+    return 'ok';
+  })()`);
+  if (result !== 'ok') throw new Error('note action failed: ' + action + ' → ' + result);
+  await sleep(120);
+}
+
+async function clickOpenNoteAction(cdp, noteId, action) {
+  const result = await reviewEval(cdp, `(() => {
+    const item = document.querySelector('#noteMenu [data-action="${action}"][data-note-id="${noteId}"]')
+      || document.querySelector('#noteMenu [data-action="${action}"]');
+    if (!item) return 'menu-item-missing';
+    item.click();
+    return 'ok';
+  })()`);
+  if (result !== 'ok') throw new Error('open note action failed: ' + action + ' → ' + result);
+  await sleep(120);
+}
+
 async function main() {
   rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
   if (!existsSync(DSH_APP) || !existsSync(CHROME) || !existsSync(PLUGIN)) throw new Error('missing prerequisite');
@@ -1313,6 +1376,60 @@ async function main() {
     await waitReviewE(cdp, 'review shell handshake', (u) => u.cards.length === 0, 20000);
     await sleep(400);
 
+    // M6h 宿主融合：统一顶栏在宿主页；成果壳旧坞隐藏；浏览空态提供「开始批注」。
+    const topbar0 = await topbarUi(cdp);
+    const m3Topbar0 = await m3TopbarUi(cdp);
+    const empty0 = JSON.parse(await reviewEval(cdp, `(() => {
+      const start = document.querySelector('.rail-empty__start');
+      const empty = document.querySelector('.rail-empty');
+      return JSON.stringify({ start: start ? start.textContent.trim() : null, copy: empty ? empty.textContent.replace(/\\s+/g, ' ').trim() : '', startVisible: Boolean(start && start.getBoundingClientRect().height > 0) });
+    })()`));
+    const topbarBrowse = topbar0.buttons.find((b) => b.text === '浏览');
+    const topbarAnnotate = topbar0.buttons.find((b) => b.text === '批注');
+    check('UI-0', '宿主页绘制唯一的 44px 统一顶栏，成果壳旧坞及模式按钮隐藏；首次进入为浏览空态并显示开始批注入口',
+      topbar0.count === 1 && topbar0.rect && Math.abs(topbar0.rect.h - 44) <= 1 && topbar0.stageTop !== null && Math.abs(topbar0.rect.bottom - topbar0.stageTop) <= 1
+        && topbarBrowse && topbarBrowse.pressed === 'true' && topbarAnnotate && topbarAnnotate.pressed === 'false'
+        && topbar0.buttons.some((b) => b.text === '更多') && topbar0.buttons.some((b) => /当前/.test(b.text))
+        && topbar0.select && topbar0.select.options.length >= 1 && topbar0.select.options.some((o) => o.value === env.artifactId)
+        && m3Topbar0.dockHidden === true && m3Topbar0.dockVisible === false && m3Topbar0.modeButtonsVisible === 0 && m3Topbar0.mode === 'browse'
+        && empty0.start === '开始批注' && empty0.startVisible === true && empty0.copy.includes('浏览模式'),
+      { topbar: topbar0, m3: m3Topbar0, empty: empty0 });
+    await screenshot(cdp, 'ui-00-browse-empty.png');
+
+    // 顶栏入口：版本面板、更多菜单开合均经跨帧指令驱动成果壳。
+    await cdp.roomEval(`(() => { const b = [...document.querySelectorAll('[data-m6h-topbar] button')].find((x) => /当前/.test(x.textContent)); b.click(); return true; })()`);
+    await waitFor(async () => { const m = await m3TopbarUi(cdp); const t = await topbarUi(cdp); return m.versionPanelOpen === true && t.buttons.some((b) => /当前/.test(b.text) && b.expanded === 'true'); }, 5000, 120, 'host topbar opens version panel');
+    const versionOpen = { m3: await m3TopbarUi(cdp), topbar: await topbarUi(cdp) };
+    await sleep(240);
+    await screenshot(cdp, 'ui-01-version-panel.png');
+    await cdp.roomEval(`(() => { const b = [...document.querySelectorAll('[data-m6h-topbar] button')].find((x) => /当前/.test(x.textContent)); b.click(); return true; })()`);
+    await waitFor(async () => { const m = await m3TopbarUi(cdp); const t = await topbarUi(cdp); return m.versionPanelOpen === false && t.buttons.some((b) => /当前/.test(b.text) && b.expanded === 'false'); }, 5000, 120, 'host topbar closes version panel');
+    await cdp.roomEval(`(() => { const b = [...document.querySelectorAll('[data-m6h-topbar] button')].find((x) => x.textContent.trim() === '更多'); b.click(); return true; })()`);
+    await waitFor(async () => Boolean((await topbarUi(cdp)).menu), 3000, 100, 'host topbar opens more menu');
+    const moreOpen = await topbarUi(cdp);
+    await screenshot(cdp, 'ui-02-more-menu.png');
+    await cdp.roomEval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); true`);
+    await waitFor(async () => !(await topbarUi(cdp)).menu, 3000, 100, 'Escape closes more menu');
+    check('UI-1', '宿主顶栏的版本入口驱动成果壳版本面板开合并回传 aria-expanded；更多菜单展示自动更新开关与当前/已查看修订',
+      versionOpen.m3.versionPanelOpen === true && versionOpen.m3.dockHidden === true
+        && moreOpen.menu && moreOpen.menu.rows.some((row) => row.text.includes('自动更新') && row.checked === 'true')
+        && moreOpen.menu.text.includes('当前修订') && moreOpen.menu.text.includes('已查看修订')
+        && moreOpen.menu.text.includes('只更新这份成果的画面，不会发送消息。'),
+      { versionOpen, moreOpen });
+
+    // 浏览空态 CTA → 顶栏批注态；再用顶栏切回浏览，验证双向联动。
+    await reviewEval(cdp, `(() => { const b = document.querySelector('.rail-empty__start'); if (!b) throw new Error('start annotate missing'); b.click(); return true; })()`);
+    await waitFor(async () => { const t = await topbarUi(cdp); const m = await m3TopbarUi(cdp); return t.buttons.some((b) => b.text === '批注' && b.pressed === 'true') && m.mode === 'annotate'; }, 5000, 120, 'start annotate switches host topbar to annotate');
+    const emptyAfter = JSON.parse(await reviewEval(cdp, `(() => { const start = document.querySelector('.rail-empty__start'); const empty = document.querySelector('.rail-empty'); return JSON.stringify({ startVisible: Boolean(start && start.getBoundingClientRect().height > 0), copy: empty ? empty.textContent.replace(/\\s+/g, ' ').trim() : '' }); })()`));
+    await cdp.roomEval(`(() => { const b = [...document.querySelectorAll('[data-m6h-topbar] button')].find((x) => x.textContent.trim() === '浏览'); b.click(); return true; })()`);
+    await waitFor(async () => { const t = await topbarUi(cdp); const m = await m3TopbarUi(cdp); return t.buttons.some((b) => b.text === '浏览' && b.pressed === 'true') && m.mode === 'browse'; }, 5000, 120, 'topbar browse switches shell mode');
+    const emptyBack = JSON.parse(await reviewEval(cdp, `(() => { const start = document.querySelector('.rail-empty__start'); return JSON.stringify({ startVisible: Boolean(start && start.getBoundingClientRect().height > 0) }); })()`));
+    await cdp.roomEval(`(() => { const b = [...document.querySelectorAll('[data-m6h-topbar] button')].find((x) => x.textContent.trim() === '批注'); b.click(); return true; })()`);
+    await waitFor(async () => { const t = await topbarUi(cdp); const m = await m3TopbarUi(cdp); return t.buttons.some((b) => b.text === '批注' && b.pressed === 'true') && m.mode === 'annotate'; }, 5000, 120, 'topbar annotate switches shell mode');
+    check('UI-2', '批注栏浏览空态的「开始批注」与宿主顶栏双向联动：切批注后入口收起，切回浏览后入口恢复',
+      emptyAfter.startVisible === false && emptyAfter.copy.includes('在左侧成果上点一个元素') && emptyBack.startVisible === true,
+      { emptyAfter, emptyBack });
+
     // 四条以内：锚点分散在正文可见区，四张长卡片足以让右栏滚动。
     const labels = ['标题判断', '增长来源', '交付周期', '下季行动', '复购结构', '客户分层', '交付节奏', '投入优先级'];
     for (let i = 0; i < 4; i += 1) await createTallNote(cdp, '#t' + (i + 1), labels[i], TALL_COMMENT);
@@ -1324,6 +1441,25 @@ async function main() {
     }, 10000, 150, 'four anchors visible');
     snap = await collectAnchorSnapshot(cdp);
     const offset = snap.host.artifact.y + snap.shell.artifactTop - snap.host.reviewFrame.y;
+    const topbar4 = await topbarUi(cdp);
+    const rail4 = JSON.parse(await reviewEval(cdp, `(() => {
+      const state = document.getElementById('railState');
+      const total = document.getElementById('railTotal');
+      const summary = document.querySelector('.rail-summary');
+      return JSON.stringify({
+        stateText: state ? state.textContent.trim() : null, stateHidden: state ? state.hidden : null,
+        total: total ? total.textContent.trim() : null,
+        statusPills: document.querySelectorAll('.note-card__head .status-pill, .note-card .status-pill').length,
+        menuTriggers: document.querySelectorAll('.note-card__head .note-menu__trigger').length,
+        summaryDisplay: summary ? getComputedStyle(summary).display : null,
+      });
+    })()`));
+    const annotate4 = topbar4.buttons.find((b) => /^批注/.test(b.text));
+    check('UI-3', '批注加入后宿主顶栏批注数与批注栏条数同步；栏头只保留一个汇总状态，逐卡状态胶囊与重复汇总均已移除',
+      annotate4 && annotate4.pressed === 'true' && /^批注4$/.test(annotate4.text)
+        && rail4.stateHidden === false && rail4.stateText === '待添加' && rail4.total === '4 条'
+        && rail4.statusPills === 0 && rail4.menuTriggers === 4 && rail4.summaryDisplay === 'none',
+      { topbar: topbar4, rail: rail4 });
     check('STACK-0', '真机右栏以抽屉模式挂载、与成果顶边对齐，四条批注与四个可见锚点就绪',
       snap.review.drawerOnly === true && Math.abs(offset) <= 1 && snap.review.cards.length === 4 && ['t1', 't2', 't3', 't4'].every((key) => snap.shell.anchors[ids[key]]),
       { offset, drawer: snap.review.drawerOnly, artifact: { top: snap.host.artifact.y, w: snap.host.artifact.w, h: snap.host.artifact.h }, reviewTop: snap.host.reviewFrame.y, list: snap.review.list, art: snap.art });
@@ -1378,8 +1514,7 @@ async function main() {
     // STACK-3：编辑中拉高卡片后，后续卡片立即重新避让；列表与焦点不跳。
     await evalIn(cdp, env.shellOrigin, ARTIFACT_NAME, `window.scrollTo(0, 0)`);
     await sleep(260);
-    await openNoteMenuQuiet(cdp, ids.t1);
-    await reviewEval(cdp, `(() => { document.querySelector('#noteMenu [data-action="edit-note"]').click(); return true; })()`);
+    await triggerNoteAction(cdp, ids.t1, 'edit-note');
     await waitFor(async () => Boolean(await reviewEval(cdp, `!!document.getElementById('noteEditText')`)), 5000, 120, 'edit textarea open');
     await sleep(220);
     await reviewEval(cdp, `(() => { const l = document.querySelector('.rail-list'); l.scrollTop = 70; const ta = document.getElementById('noteEditText'); ta.focus({ preventScroll: true }); return { scrollTop: l.scrollTop, active: document.activeElement && document.activeElement.id }; })()`);
@@ -1413,11 +1548,14 @@ async function main() {
     // STACK-4：一次完整重渲染（纳入/移出本批）后，右栏 scrollTop 与卡片焦点仍保持。
     await reviewEval(cdp, `(() => { const l = document.querySelector('.rail-list'); l.scrollTop = 110; return l.scrollTop; })()`);
     await sleep(220);
-    await openNoteMenuQuiet(cdp, ids.t2);
     await reviewEval(cdp, `(() => { const card = document.querySelector('.note-card[data-note-id="${ids.t2}"]'); card.focus({ preventScroll: true }); return document.activeElement && document.activeElement.getAttribute('data-focus-key'); })()`);
     await sleep(160);
+    await openNoteMenuQuiet(cdp, ids.t2);
+    // 菜单自动聚焦首个菜单项；先把焦点放回卡片，验证动作触发的完整重渲染仍恢复卡片焦点。
+    await reviewEval(cdp, `(() => { const card = document.querySelector('.note-card[data-note-id="${ids.t2}"]'); card.focus({ preventScroll: true }); return document.activeElement && document.activeElement.getAttribute('data-focus-key'); })()`);
+    await sleep(80);
     const beforeRerender = await collectAnchorSnapshot(cdp);
-    await reviewEval(cdp, `(() => { document.querySelector('#noteMenu [data-action="toggle-include"]').click(); return true; })()`);
+    await clickOpenNoteAction(cdp, ids.t2, 'toggle-include');
     await waitFor(async () => {
       const s = await collectAnchorSnapshot(cdp);
       return s.review.notes.some((note) => note.id === ids.t2 && note.include === false) && s.review.active && s.review.active.key === 'note-' + ids.t2;
@@ -1431,11 +1569,11 @@ async function main() {
         && Math.abs(afterRerender.art.scrollY - beforeRerender.art.scrollY) <= 1,
       { before: { scrollTop: beforeRerender.review.list.scrollTop, active: beforeRerender.review.active }, after: { scrollTop: afterRerender.review.list.scrollTop, active: afterRerender.review.active, artScrollY: afterRerender.art.scrollY } });
 
-    // 超过四条：加入另外四条，恢复普通列表与索引/模式控件。
+    // 超过四条：加入另外四条，恢复普通列表与模式控件；完全展开时不显示索引。
     for (let i = 4; i < 8; i += 1) await createTallNote(cdp, '#t' + (i + 1), labels[i], TALL_COMMENT);
     await waitFor(async () => {
       const s = await collectAnchorSnapshot(cdp);
-      return s.review.cards.length === 8 && s.review.cards.every((card) => card.marginTop === '' && card.order === '') && s.review.controlsHidden === false && s.review.indexHidden === false && s.review.modeButtons.length === 2;
+      return s.review.cards.length === 8 && s.review.cards.every((card) => card.marginTop === '' && card.order === '') && s.review.controlsHidden === false && s.review.indexHidden === true && s.review.modeButtons.length === 2;
     }, 10000, 160, 'eight notes reset stacked placement');
     snap = await collectAnchorSnapshot(cdp);
     const modeLinked = snap.review.modeButtons.find((button) => button.mode === 'linked');
@@ -1447,8 +1585,8 @@ async function main() {
     await sleep(500);
     let linkSnap = await collectAnchorSnapshot(cdp);
     const allIds = anchorIds(linkSnap);
-    check('LINK-1', '超过四条时取消锚点落位与卡片重排，恢复普通列表并显示索引和模式控件',
-      linkSnap.review.cards.length === 8 && linkSnap.review.cards.every((card) => card.marginTop === '' && card.order === '') && linkSnap.review.controlsHidden === false && linkSnap.review.indexHidden === false && linkSnap.review.modeButtons.some((button) => button.mode === 'linked' && button.pressed === 'true'),
+    check('LINK-1', '超过四条时取消锚点落位与卡片重排，恢复普通列表与模式控件；完全展开时不显示索引',
+      linkSnap.review.cards.length === 8 && linkSnap.review.cards.every((card) => card.marginTop === '' && card.order === '') && linkSnap.review.controlsHidden === false && linkSnap.review.indexHidden === true && linkSnap.review.modeButtons.some((button) => button.mode === 'linked' && button.pressed === 'true'),
       { cards: linkSnap.review.cards.map((card) => ({ id: card.id, marginTop: card.marginTop, order: card.order })), modeButtons: linkSnap.review.modeButtons, controlsHidden: linkSnap.review.controlsHidden, indexHidden: linkSnap.review.indexHidden, list: linkSnap.review.list });
 
     // LINK-2：双窗各自滚动互不带动。
@@ -1495,15 +1633,51 @@ async function main() {
       const s = await collectAnchorSnapshot(cdp);
       return Boolean(s.shell.anchors[allIds.t1]) && s.review.list.scrollTop > 300;
     }, 8000, 160, 't1 anchor visible while rail at bottom');
-    const flagPoint = JSON.parse(await m3Eval(cdp, `(() => { const f = document.querySelector('.annotation-flag[data-note-id="${allIds.t1}"]'); if (!f) return JSON.stringify({ ok: false }); const r = f.getBoundingClientRect(); return JSON.stringify({ ok: r.width > 0 && r.height > 0, x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()`));
-    if (!flagPoint.ok) throw new Error('t1 flag missing: ' + flagPoint);
-    await clickAt(env.shellCdp, flagPoint.x, flagPoint.y);
-    await waitFor(async () => {
-      const s = await collectAnchorSnapshot(cdp);
-      const c = s.review.cards.find((card) => card.id === allIds.t1);
-      const listRect = s.review.list.rect;
-      return s.review.selectedId === allIds.t1 && c && c.top >= listRect.top - 1 && c.top < listRect.bottom - 20 && s.review.list.scrollTop < beforeFlagClick.review.list.scrollTop - 50;
-    }, 6000, 150, 'flag click scrolls rail to card');
+    const readFlagPoint = async () => JSON.parse(await m3Eval(cdp, `(() => {
+      const f = document.querySelector('.annotation-flag[data-note-id="${allIds.t1}"]');
+      if (!f) return JSON.stringify({ ok: false });
+      const r = f.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return JSON.stringify({ ok: r.width > 0 && r.height > 0, x, y, hitFlag: Boolean(hit && hit.closest && hit.closest('.annotation-flag') === f) });
+    })()`));
+    // 正文滚动后的标注叠加层由一个 rAF 重画；等旗标命中点连续两次采样一致再点击，避免点到重画中的旧坐标。
+    let flagPoint = null;
+    let flagStable = false;
+    for (let sample = 0; sample < 15 && !flagStable; sample += 1) {
+      const nextPoint = await readFlagPoint();
+      if (!nextPoint.ok) throw new Error('t1 flag missing: ' + JSON.stringify(nextPoint));
+      if (nextPoint.hitFlag && flagPoint && Math.abs(nextPoint.x - flagPoint.x) <= 0.5 && Math.abs(nextPoint.y - flagPoint.y) <= 0.5) flagStable = true;
+      flagPoint = nextPoint;
+      if (!flagStable) await sleep(120);
+    }
+    if (!flagStable || !flagPoint.hitFlag) throw new Error('t1 flag not stable/clickable: ' + JSON.stringify(flagPoint));
+    let flagClickPassed = false;
+    for (let attempt = 1; attempt <= 2 && !flagClickPassed; attempt += 1) {
+      if (attempt > 1) {
+        flagPoint = await readFlagPoint();
+        if (!flagPoint.ok || !flagPoint.hitFlag) throw new Error('t1 flag retry unavailable: ' + JSON.stringify(flagPoint));
+        await sleep(300);
+      }
+      await clickAt(env.shellCdp, flagPoint.x, flagPoint.y);
+      try {
+        await waitFor(async () => {
+          const s = await collectAnchorSnapshot(cdp);
+          const c = s.review.cards.find((card) => card.id === allIds.t1);
+          const listRect = s.review.list.rect;
+          return s.review.selectedId === allIds.t1 && c && c.top >= listRect.top - 1 && c.top < listRect.bottom - 20 && s.review.list.scrollTop < beforeFlagClick.review.list.scrollTop - 50;
+        }, attempt === 1 ? 2500 : 6000, 150, 'flag click scrolls rail to card');
+        flagClickPassed = true;
+      } catch (error) {
+        if (attempt === 2) {
+          const s = await collectAnchorSnapshot(cdp);
+          throw new Error(error.message + ' state=' + JSON.stringify({ selectedId: s.review.selectedId, scrollTop: s.review.list.scrollTop, cards: s.review.cards.map((card) => ({ id: card.id, top: card.top })) }));
+        }
+        console.log('  RETRY LINK-4 flag click at ' + JSON.stringify(flagPoint));
+        await sleep(300);
+      }
+    }
     await sleep(300);
     const afterFlagClick = await collectAnchorSnapshot(cdp);
     const card1 = afterFlagClick.review.cards.find((card) => card.id === allIds.t1);
@@ -1514,12 +1688,12 @@ async function main() {
       { before: { artScrollY: beforeFlagClick.art.scrollY, railScrollTop: beforeFlagClick.review.list.scrollTop, anchorVisible: Boolean(beforeFlagClick.shell.anchors[allIds.t1]) }, after: { artScrollY: afterFlagClick.art.scrollY, railScrollTop: afterFlagClick.review.list.scrollTop, selectedId: afterFlagClick.review.selectedId, card1Top: card1 && card1.top, listTop: afterFlagClick.review.list.rect.top } });
     await screenshot(cdp, 'link-02-flag-reveals-card.png');
 
-    // LINK-5：点击索引同时定位两端（正文到锚点、右栏到卡片）。
+    // LINK-5：切到「只看当前」才显示索引；点索引切换当前批注并定位正文锚点。
     await evalIn(cdp, env.shellOrigin, ARTIFACT_NAME, `window.scrollTo(0, 0)`);
-    await reviewEval(cdp, `(() => { const l = document.querySelector('.rail-list'); l.scrollTop = l.scrollHeight; return l.scrollTop; })()`);
+    await reviewEval(cdp, `(() => { const b = document.querySelector('.rail-mode__btn[data-mode="focus"]'); if (!b) throw new Error('focus mode button missing'); b.click(); return true; })()`);
     await sleep(500);
     const beforeIndexClick = await collectAnchorSnapshot(cdp);
-    // 选第 5 条：正文在顶部时它的锚点在视口外，右栏在底部时它的卡片也在视口外，两端都必须被带动。
+    // 选第 5 条：正文在顶部时它的锚点在视口外，索引必须把当前批注切到第 5 条并带正文过去。
     const indexId = allIds.t5;
     const indexPoint = JSON.parse(await reviewEval(cdp, `(() => { const b = document.querySelector('.rail-index__item[data-note-id="${indexId}"]'); if (!b) return JSON.stringify({ ok: false }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(); const box = b.closest('.rail-index').getBoundingClientRect(); return JSON.stringify({ ok: r.width > 0 && r.height > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1, x: r.left + r.width / 2, y: r.top + r.height / 2, rect: { top: r.top, bottom: r.bottom }, box: { top: box.top, bottom: box.bottom } }); })()`));
     if (!indexPoint.ok) throw new Error('index item 5 not clickable: ' + JSON.stringify(indexPoint));
@@ -1527,20 +1701,19 @@ async function main() {
     await waitFor(async () => {
       const s = await collectAnchorSnapshot(cdp);
       const c = s.review.cards.find((card) => card.id === indexId);
-      const listRect = s.review.list.rect;
-      return s.review.selectedId === indexId && s.art.scrollY > 300 && s.shell.anchors[indexId] && c && c.bottom > listRect.top + 10 && c.top < listRect.bottom - 10 && s.review.list.scrollTop < beforeIndexClick.review.list.scrollTop - 50;
-    }, 8000, 160, 'index click reveals both anchor and card');
+      return s.review.selectedId === indexId && s.art.scrollY > 300 && s.shell.anchors[indexId] && s.review.cards.length === 1 && c;
+    }, 8000, 160, 'index click switches current note and reveals anchor');
     await sleep(350);
     const afterIndexClick = await collectAnchorSnapshot(cdp);
     const indexCard = afterIndexClick.review.cards.find((card) => card.id === indexId);
-    const indexSelected = JSON.parse(await reviewEval(cdp, `(() => { const b = document.querySelector('.rail-index__item[data-note-id="${indexId}"]'); return JSON.stringify({ selected: b ? b.classList.contains('is-selected') : false, current: b ? b.getAttribute('aria-current') : null }); })()`));
-    check('LINK-5', '联动双窗点击索引同时定位两端：正文滚到对应锚点，右栏把目标卡片滚入可视区并选中',
-      afterIndexClick.review.selectedId === indexId && afterIndexClick.art.scrollY > 300 && Boolean(afterIndexClick.shell.anchors[indexId])
-        && indexCard && indexCard.top < afterIndexClick.review.list.rect.bottom - 10 && indexCard.bottom > afterIndexClick.review.list.rect.top + 10
-        && afterIndexClick.review.list.scrollTop < beforeIndexClick.review.list.scrollTop - 50
-        && indexSelected.selected,
-      { target: indexId, before: { artScrollY: beforeIndexClick.art.scrollY, railScrollTop: beforeIndexClick.review.list.scrollTop, anchorVisible: Boolean(beforeIndexClick.shell.anchors[indexId]) }, after: { artScrollY: afterIndexClick.art.scrollY, railScrollTop: afterIndexClick.review.list.scrollTop, selectedId: afterIndexClick.review.selectedId, card: indexCard && { top: indexCard.top, bottom: indexCard.bottom }, list: { top: afterIndexClick.review.list.rect.top, bottom: afterIndexClick.review.list.rect.bottom }, indexSelected } });
-    await screenshot(cdp, 'link-03-index-reveals-both.png');
+    const indexSelected = JSON.parse(await reviewEval(cdp, `(() => { const b = document.querySelector('.rail-index__item[data-note-id="${indexId}"]'); return JSON.stringify({ selected: b ? b.classList.contains('is-selected') : false, current: b ? b.getAttribute('aria-current') : null, count: document.querySelectorAll('.rail-index__item').length }); })()`));
+    check('LINK-5', '切到只看当前才显示索引；点索引切换当前批注、只保留当前卡片并把正文带到对应锚点',
+      beforeIndexClick.review.indexHidden === false && beforeIndexClick.review.cards.length === 1
+        && afterIndexClick.review.selectedId === indexId && afterIndexClick.art.scrollY > 300 && Boolean(afterIndexClick.shell.anchors[indexId])
+        && afterIndexClick.review.cards.length === 1 && indexCard
+        && indexSelected.selected && indexSelected.count === 8,
+      { target: indexId, before: { artScrollY: beforeIndexClick.art.scrollY, indexHidden: beforeIndexClick.review.indexHidden, cards: beforeIndexClick.review.cards.length, anchorVisible: Boolean(beforeIndexClick.shell.anchors[indexId]) }, after: { artScrollY: afterIndexClick.art.scrollY, selectedId: afterIndexClick.review.selectedId, cards: afterIndexClick.review.cards.length, card: indexCard && { top: indexCard.top, bottom: indexCard.bottom }, indexSelected } });
+    await screenshot(cdp, 'link-03-index-switches-current.png');
 
     evidence.finishedAt = new Date().toISOString();
     evidence.checks = checks;
