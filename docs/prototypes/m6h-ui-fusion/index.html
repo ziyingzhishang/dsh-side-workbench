@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共享案台 M6h · UI 宿主融合原型</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-theme="light">
+  <a class="skip-link" href="#artifact">跳到成果正文</a>
+
+  <!-- 原型控制条：不属于产品界面，只用于切换宿主主题与演示场景。 -->
+  <header class="prototype-bar" aria-label="原型演示控制">
+    <div class="prototype-brand">
+      <span class="prototype-tag">M6h · UI 融合</span>
+      <strong>共享案台原型</strong>
+      <span class="prototype-disclaimer">演示控制，不属于产品界面</span>
+    </div>
+    <div class="prototype-control" role="group" aria-label="宿主主题">
+      <span>主题</span>
+      <button type="button" class="proto-button" data-theme-btn="light" aria-pressed="true">浅色</button>
+      <button type="button" class="proto-button" data-theme-btn="dark" aria-pressed="false">深色</button>
+    </div>
+    <div class="prototype-control" role="group" aria-label="演示场景">
+      <span>场景</span>
+      <button type="button" class="proto-button" data-scenario="empty" aria-pressed="false">空态</button>
+      <button type="button" class="proto-button" data-scenario="five" aria-pressed="true">5 条</button>
+      <button type="button" class="proto-button" data-scenario="ten" aria-pressed="false">10 条</button>
+      <button type="button" class="proto-button" data-scenario="inserted" aria-pressed="false">已入框</button>
+      <button type="button" class="proto-button" data-scenario="frozen" aria-pressed="false">已冻结</button>
+    </div>
+  </header>
+
+  <div class="host-app" id="hostApp" data-theme="light">
+    <!-- 宿主左栏：仅作外观参照，不含真实会话。 -->
+    <aside class="host-sidebar" aria-label="宿主侧栏演示">
+      <div class="host-brand">
+        <span class="host-brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5c2.6-5.8 6.2-8.3 10.8-7.4 3.1.6 5.2 2.8 5.2 5.4 0 3.3-3 5.5-7.1 5.5-3.3 0-6-1.2-8.9-3.5Z"/><path d="M17.2 9.1 20 7.2"/><path d="M5.4 14.1 3.3 15.7"/><circle cx="15.3" cy="10.7" r=".8" fill="currentColor" stroke="none"/></svg>
+        </span>
+        <strong>deepseek</strong>
+        <span class="host-brand__badge">HARNESS</span>
+        <button type="button" class="host-sidebar__toggle" aria-label="收起侧栏演示" title="收起侧栏（演示）">
+          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2.5" y="3.2" width="13" height="11.6" rx="2"/><path d="M7 3.5v11"/></svg>
+        </button>
+      </div>
+      <button type="button" class="host-new-chat"><span aria-hidden="true">＋</span> 新会话</button>
+      <nav class="host-nav" aria-label="宿主导航演示">
+        <span>
+          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9a4.8 4.8 0 1 0 9.6 0 4.8 4.8 0 0 0-9.6 0Z"/><path d="M9 6.2v5.6M6.2 9h5.6"/></svg>
+          插件
+        </span>
+        <span>
+          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M9 5.5V9l2.4 1.5"/></svg>
+          自动化任务
+        </span>
+        <span>
+          <svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/></svg>
+          更多
+        </span>
+      </nav>
+      <div class="host-workspace">
+        <div class="host-workspace__head">
+          <span>工作区</span>
+          <span class="host-workspace__tools" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><circle cx="7" cy="7" r="4"/><path d="m10.2 10.2 3 3"/></svg>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><path d="M3 5h10M5.5 8h5M7 11h2"/></svg>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><path d="M3.5 4.5h9v7h-9zM11 8H6"/></svg>
+          </span>
+        </div>
+        <div class="host-workspace__name"><span aria-hidden="true">▱</span> m6h-ux</div>
+        <div class="host-workspace__session">新会话</div>
+      </div>
+      <div class="host-sidebar__foot">
+        <svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/></svg>
+        更多
+      </div>
+    </aside>
+
+    <!-- 宿主主窗：左侧为对话区示意，右侧为共享案台。 -->
+    <main class="host-chat" id="hostChat">
+      <div class="host-chat__content">
+        <div class="host-welcome" id="hostWelcome">
+          <div class="host-welcome__title">
+            <span class="host-welcome__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5c2.6-5.8 6.2-8.3 10.8-7.4 3.1.6 5.2 2.8 5.2 5.4 0 3.3-3 5.5-7.1 5.5-3.3 0-6-1.2-8.9-3.5Z"/><path d="M17.2 9.1 20 7.2"/><path d="M5.4 14.1 3.3 15.7"/><circle cx="15.3" cy="10.7" r=".8" fill="currentColor" stroke="none"/></svg>
+            </span>
+            探索未至之境 <span>预览版</span>
+          </div>
+        </div>
+        <div class="host-context">
+          <span><span aria-hidden="true">▱</span> m6h-ux <b>⌄</b></span>
+          <span><span aria-hidden="true">◇</span> 标准模式 <b>⌄</b></span>
+        </div>
+        <div class="host-composer" id="hostComposer">
+          <textarea id="chatInput" aria-label="与 AI 对话的输入框；批注只会写入这里，不会自动发送" rows="1" spellcheck="false" placeholder="有什么可以帮你？"></textarea>
+          <div class="host-composer__tools" aria-hidden="true">
+            <span class="host-plus">＋</span>
+            <span>◉⌄</span>
+            <span class="host-model">请选择模型 ⌄</span>
+            <span class="host-send" id="hostSend">↑</span>
+          </div>
+        </div>
+        <p class="host-footnote">内容由 AI 生成，请核实重要信息</p>
+      </div>
+    </main>
+
+    <!-- 宿主右栏的页签属于宿主；下面的共享案台才是本产品。 -->
+    <section class="host-pane" aria-label="共享案台宿主侧栏">
+      <div class="host-tabstrip">
+        <div class="host-tab"><span>共享案台</span><span class="host-tab__close" aria-hidden="true">×</span></div>
+        <button type="button" class="host-tab-add" aria-label="新建页签（演示）">＋</button>
+        <div class="host-window-icons" aria-hidden="true">
+          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><rect x="2.5" y="3.2" width="13" height="11.6" rx="2"/><path d="M9 3.5v11"/></svg>
+          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><path d="M6.5 4.5h7v7M4 7.5h7v7"/></svg>
+          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><rect x="3" y="4" width="12" height="10" rx="1.8"/></svg>
+        </div>
+      </div>
+
+      <section class="workbench" id="workbench" data-mode="annotate" data-rail-mode="all" aria-label="共享案台">
+        <!-- 固定的文档工具条：通栏、单行，不再悬浮在成果上。 -->
+        <header class="wb-bar" aria-label="文档工具条">
+          <div class="wb-bar__left">
+            <button type="button" class="version-btn" id="versionButton" aria-haspopup="dialog" aria-expanded="false" title="查看这份成果的版本">
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.6-3.9"/><path d="M3.2 3.2v2.9h2.9"/><path d="M9 5.7v3.7l2.3 1.3"/></svg>
+              <span>第 1 版</span>
+              <svg class="chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+            </button>
+            <span class="vsep" aria-hidden="true"></span>
+            <button type="button" class="artifact-btn" id="artifactButton" aria-haspopup="dialog" aria-expanded="false" title="切换成果">
+              <span class="artifact-icon" aria-hidden="true">
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.6h5.4l3.6 3.6v9.2H4.5z"/><path d="M9.9 2.6V6.2h3.6"/></svg>
+              </span>
+              <span class="artifact-copy">
+                <strong>季度增长复盘</strong>
+                <small class="artifact-meta artifact-meta--wide">1 份成果 · 自动更新中</small>
+                <small class="artifact-meta artifact-meta--narrow">第 1 版 · 自动更新中</small>
+              </span>
+              <svg class="chevron artifact-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+            </button>
+          </div>
+          <div class="wb-bar__right">
+            <div class="mode-control" role="group" aria-label="操作方式">
+              <button type="button" data-mode-btn="browse" aria-pressed="false" title="浏览与操作成果">浏览</button>
+              <button type="button" data-mode-btn="annotate" aria-pressed="true" title="在成果上点选文字或元素来写批注">批注</button>
+            </div>
+            <span class="vsep" aria-hidden="true"></span>
+            <button type="button" class="icon-btn" id="moreButton" aria-label="更多工作台操作" aria-haspopup="menu" aria-expanded="false" title="更多操作">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3.2" cy="8" r="1.15"/><circle cx="8" cy="8" r="1.15"/><circle cx="12.8" cy="8" r="1.15"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="workbench-body" id="workbenchBody" data-rail-mode="all">
+          <div class="doc-viewport" id="docViewport" tabindex="0" aria-label="成果阅读区">
+            <article class="artifact" id="artifact" aria-label="季度增长复盘成果页面">
+              <p class="artifact-eyebrow">QUARTERLY REVIEW · 2026 Q4</p>
+              <h1 class="artifact-title"><span class="anchor anchor--text" data-anchor="headline" data-note-id="n1" role="button" tabindex="0">季度增长复盘：把有效的方法留下来</span></h1>
+              <p class="artifact-lede"><span class="anchor anchor--text" data-anchor="lede" role="button" tabindex="0">这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。</span></p>
+              <div class="artifact-actions">
+                <span class="anchor anchor--cta" data-anchor="cta" role="button" tabindex="0">查看下季度行动</span>
+              </div>
+              <div class="metric-target" data-anchor="metricCard">
+                <strong class="anchor anchor--value" data-anchor="metricValue" role="button" tabindex="0">+37%</strong>
+                <p><span class="anchor anchor--text" data-anchor="metricDesc" role="button" tabindex="0">来自现有客户的复购增长，交付周期缩短是主要驱动力。</span></p>
+              </div>
+              <p class="artifact-note">为下一季度，先确定一件值得重复做的事。</p>
+              <section class="artifact-extra" id="artifactExtra" hidden aria-label="多批注演示补充内容">
+                <p class="artifact-extra__kicker">三个重复动作</p>
+                <h2 class="artifact-extra__title"><span class="anchor anchor--text" data-anchor="section" role="button" tabindex="0">增长不是偶然，而是三个动作重复发生。</span></h2>
+                <p class="artifact-extra__body">先把复购守住，再谈新增渠道。把方法写成下一季度可以逐周检查的动作，团队才知道先做什么。</p>
+                <ol class="artifact-extra__steps">
+                  <li><span class="anchor anchor--text" data-anchor="step1" role="button" tabindex="0">把交付周期从 18 天压到 12 天。</span></li>
+                  <li><span class="anchor anchor--text" data-anchor="step2" role="button" tabindex="0">把复购拆成可回访的客户名单。</span></li>
+                  <li><span class="anchor anchor--text" data-anchor="step3" role="button" tabindex="0">每周只复盘一个瓶颈，不改整张表。</span></li>
+                </ol>
+                <div class="artifact-extra__rule" aria-hidden="true"></div>
+                <blockquote class="artifact-extra__risk"><span class="anchor anchor--text" data-anchor="risk" role="button" tabindex="0">不要为了追新增，牺牲已成交客户的交付。</span></blockquote>
+                <p class="artifact-extra__foot">本页只讨论方法，不承诺下季度收入。</p>
+              </section>
+            </article>
+          </div>
+
+          <aside class="rail" id="commentRail" aria-label="这版上的批注">
+            <header class="rail-head">
+              <div class="rail-head__left">
+                <h2>这版上的批注</h2>
+                <span class="rail-count" id="railCount">5 条</span>
+              </div>
+              <span class="rail-state" id="railState" data-state="draft">待添加</span>
+            </header>
+            <div class="rail-notice" id="railNotice" role="status" hidden></div>
+            <div class="rail-modes" id="railModes" hidden>
+              <div class="segmented" role="group" aria-label="批注显示方式">
+                <button type="button" data-rail-mode-btn="all" aria-pressed="true" title="所有批注全文按编号排列，点编号、卡片或原文可定位">全部展开</button>
+                <button type="button" data-rail-mode-btn="focus" aria-pressed="false" title="只在栏内展开当前一条批注">只看当前</button>
+              </div>
+            </div>
+            <ol class="rail-index" id="railIndex" aria-label="批注索引" hidden></ol>
+            <div class="rail-list" id="railList" role="list"></div>
+            <div class="rail-empty" id="railEmpty" hidden>
+              <span class="rail-empty__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5h14v10H9l-4 3v-13Z"/><path d="M9 9.5h6M9 12.2h4"/></svg>
+              </span>
+              <strong>这版还没有批注</strong>
+              <p id="emptyCopy">在成果上点选文字或元素，写下第一条批注。</p>
+              <button type="button" class="empty-cta" id="emptyCta" hidden>开始批注</button>
+              <small>写完后点底部「添加到对话」，只会写入输入框，不会自动发送。</small>
+            </div>
+          </aside>
+
+          <svg class="connector-layer" id="connectorLayer" aria-hidden="true"></svg>
+        </div>
+
+        <footer class="wb-footer" id="workbenchFooter">
+          <div class="wb-status" id="batchStatus" aria-live="polite"></div>
+          <button type="button" class="primary-btn" id="primaryBtn">添加到对话</button>
+        </footer>
+      </section>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="./app.js"></script>
+</body>
+</html>

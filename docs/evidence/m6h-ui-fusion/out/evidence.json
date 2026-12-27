@@ -1,0 +1,1427 @@
+{
+  "generatedAt": "2026-12-27T08:39:26.128Z",
+  "page": "file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/prototypes/m6h-ui-fusion/index.html",
+  "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "checks": [
+    {
+      "name": "1440 浅色 5 条：工具条固定在正文上方，不遮挡正文",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        },
+        "doc": {
+          "left": 801,
+          "top": 84,
+          "right": 1208,
+          "bottom": 954,
+          "width": 407,
+          "height": 870,
+          "bg": "rgb(255, 255, 255)",
+          "scrollTop": 0,
+          "scrollHeight": 870,
+          "clientHeight": 870
+        },
+        "workbench": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 960
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 5 条：工具条单行，无横向溢出，无浮层阴影",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 5 条：页面无横向溢出",
+      "pass": true,
+      "detail": {
+        "overflowX": 0,
+        "innerWidth": 1440
+      }
+    },
+    {
+      "name": "1440 浅色 5 条：所有可见按钮都有可读名称",
+      "pass": true,
+      "detail": {
+        "missing": 0,
+        "total": 21
+      }
+    },
+    {
+      "name": "1440 浅色 5 条：右栏 640px，批注栏约 232px，成果约 408px",
+      "pass": true,
+      "detail": {
+        "workbench": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 960
+        },
+        "rail": {
+          "left": 1208,
+          "top": 84,
+          "right": 1440,
+          "bottom": 954,
+          "width": 232,
+          "height": 870,
+          "bg": "rgb(246, 247, 249)",
+          "scrollHeight": 870,
+          "clientHeight": 870
+        },
+        "doc": {
+          "left": 801,
+          "top": 84,
+          "right": 1208,
+          "bottom": 954,
+          "width": 407,
+          "height": 870,
+          "bg": "rgb(255, 255, 255)",
+          "scrollTop": 0,
+          "scrollHeight": 870,
+          "clientHeight": 870
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 5 条：标题、总数与唯一状态并存，不再有“多条批注/联动双窗/索引聚焦”",
+      "pass": true,
+      "detail": {
+        "header": {
+          "text": "这版上的批注 5 条 待添加",
+          "count": "5 条",
+          "state": "待添加",
+          "stateHidden": false,
+          "box": {
+            "left": 1208,
+            "top": 84,
+            "right": 1440,
+            "bottom": 125,
+            "width": 232,
+            "height": 41
+          }
+        },
+        "railText": "这版上的批注 5 条 待添加 这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。 全部展开 只看当前 1 2 3 4 5 1 季度增长复盘：把有效的方法留下来 ⋯ 标题开头请直接给出增长结论，不要先铺背景。 2 查看下季度行动 ⋯ 这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。 3 这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。 ⋯ 这段导语可以再短一些，先交代这份底稿要决定什么。 4 +37% ⋯ 这个数字应补上统计口径和时间范围。 5 来自现有客户的复购增长，交付周期缩短是主要驱动力。 ⋯ 这里的行动项需要明确负责人和截止时间。 这版还没有批注 在成果上点选文字或元素，写下第一条批注。 开始批注 写完后点底部「添加到对话」，只会写入输入框，不会自动发送。"
+      }
+    },
+    {
+      "name": "1440 浅色 5 条：5 条批注全部展开，索引 1–5，选中第 1 条",
+      "pass": true,
+      "detail": {
+        "cards": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5"
+        ],
+        "index": [
+          {
+            "id": "n1",
+            "selected": true,
+            "box": {
+              "left": 1218,
+              "top": 161,
+              "right": 1246,
+              "bottom": 189,
+              "width": 28,
+              "height": 28
+            },
+            "text": "1"
+          },
+          {
+            "id": "n2",
+            "selected": false,
+            "box": {
+              "left": 1250,
+              "top": 161,
+              "right": 1278,
+              "bottom": 189,
+              "width": 28,
+              "height": 28
+            },
+            "text": "2"
+          },
+          {
+            "id": "n3",
+            "selected": false,
+            "box": {
+              "left": 1282,
+              "top": 161,
+              "right": 1310,
+              "bottom": 189,
+              "width": 28,
+              "height": 28
+            },
+            "text": "3"
+          },
+          {
+            "id": "n4",
+            "selected": false,
+            "box": {
+              "left": 1314,
+              "top": 161,
+              "right": 1342,
+              "bottom": 189,
+              "width": 28,
+              "height": 28
+            },
+            "text": "4"
+          },
+          {
+            "id": "n5",
+            "selected": false,
+            "box": {
+              "left": 1346,
+              "top": 161,
+              "right": 1374,
+              "bottom": 189,
+              "width": 28,
+              "height": 28
+            },
+            "text": "5"
+          }
+        ],
+        "anchors": [
+          {
+            "target": "headline",
+            "selected": true,
+            "flags": "1"
+          },
+          {
+            "target": "lede",
+            "selected": false,
+            "flags": "3"
+          },
+          {
+            "target": "cta",
+            "selected": false,
+            "flags": "2"
+          },
+          {
+            "target": "metricValue",
+            "selected": false,
+            "flags": "4"
+          },
+          {
+            "target": "metricDesc",
+            "selected": false,
+            "flags": "5"
+          }
+        ]
+      }
+    },
+    {
+      "name": "1440 浅色 5 条：卡片正文 13px、锚点 12px，“更多”在卡片头内，无底部动作行",
+      "pass": true,
+      "detail": {
+        "cards": [
+          {
+            "id": "n1",
+            "bodyFont": "13px",
+            "anchorFont": "12px",
+            "more": true,
+            "body": "标题开头请直接给出增长结论，不要先铺背景。"
+          },
+          {
+            "id": "n2",
+            "bodyFont": "13px",
+            "anchorFont": "12px",
+            "more": true,
+            "body": "这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。"
+          },
+          {
+            "id": "n3",
+            "bodyFont": "13px",
+            "anchorFont": "12px",
+            "more": true,
+            "body": "这段导语可以再短一些，先交代这份底稿要决定什么。"
+          },
+          {
+            "id": "n4",
+            "bodyFont": "13px",
+            "anchorFont": "12px",
+            "more": true,
+            "body": "这个数字应补上统计口径和时间范围。"
+          },
+          {
+            "id": "n5",
+            "bodyFont": "13px",
+            "anchorFont": "12px",
+            "more": true,
+            "body": "这里的行动项需要明确负责人和截止时间。"
+          }
+        ]
+      }
+    },
+    {
+      "name": "1440 浅色 5 条：选中态收敛为底色+描边+左侧色条，无外圈光晕/大阴影",
+      "pass": true,
+      "detail": {
+        "shadow": "rgb(47, 99, 214) 3px 0px 0px 0px inset",
+        "bg": "rgb(237, 244, 255)",
+        "borderStyle": "solid"
+      }
+    },
+    {
+      "name": "1440 浅色 5 条：底部只说明批次与“不自动发送”，按钮为“添加到对话”；对话区为空",
+      "pass": true,
+      "detail": {
+        "footer": {
+          "left": 801,
+          "top": 954,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 46,
+          "text": "5 条可编辑 · 只加入输入框，不自动发送 添加到对话",
+          "status": "5 条可编辑 · 只加入输入框，不自动发送",
+          "button": "添加到对话",
+          "disabled": false,
+          "bg": "rgb(255, 255, 255)"
+        },
+        "chat": {
+          "value": "",
+          "height": 59,
+          "box": {
+            "left": 321,
+            "top": 871,
+            "right": 743,
+            "bottom": 930,
+            "width": 422,
+            "height": 59
+          },
+          "fontSize": "13.5px",
+          "hasDraft": false,
+          "welcomeHidden": false,
+          "composer": {
+            "left": 308,
+            "top": 858,
+            "right": 756,
+            "bottom": 970,
+            "width": 448,
+            "height": 112
+          }
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 5 条：选中卡连接到选中锚点，连线位于正文/卡片之间",
+      "pass": true,
+      "detail": {
+        "connectors": [
+          {
+            "id": "n1",
+            "selected": true
+          },
+          {
+            "id": "n2",
+            "selected": false
+          },
+          {
+            "id": "n3",
+            "selected": false
+          },
+          {
+            "id": "n4",
+            "selected": false
+          },
+          {
+            "id": "n5",
+            "selected": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "1440 浅色 10 条：工具条固定在正文上方，不遮挡正文",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        },
+        "doc": {
+          "left": 801,
+          "top": 84,
+          "right": 1208,
+          "bottom": 954,
+          "width": 407,
+          "height": 870,
+          "bg": "rgb(255, 255, 255)",
+          "scrollTop": 0,
+          "scrollHeight": 948,
+          "clientHeight": 870
+        },
+        "workbench": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 960
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 10 条：工具条单行，无横向溢出，无浮层阴影",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 10 条：页面无横向溢出",
+      "pass": true,
+      "detail": {
+        "overflowX": 0,
+        "innerWidth": 1440
+      }
+    },
+    {
+      "name": "1440 浅色 10 条：所有可见按钮都有可读名称",
+      "pass": true,
+      "detail": {
+        "missing": 0,
+        "total": 31
+      }
+    },
+    {
+      "name": "1440 浅色 10 条：索引 1–10，10 张卡全部展开，默认第 1 条",
+      "pass": true,
+      "detail": {
+        "count": 10,
+        "index": 10,
+        "railMode": "all",
+        "modes": {
+          "hidden": false,
+          "text": "全部展开 只看当前"
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 10 条：正文补充章节出现，10 个原文锚点各有编号 1–10",
+      "pass": true,
+      "detail": {
+        "anchors": [
+          {
+            "target": "headline",
+            "selected": true,
+            "flags": "1"
+          },
+          {
+            "target": "lede",
+            "selected": false,
+            "flags": "3"
+          },
+          {
+            "target": "cta",
+            "selected": false,
+            "flags": "2"
+          },
+          {
+            "target": "metricValue",
+            "selected": false,
+            "flags": "4"
+          },
+          {
+            "target": "metricDesc",
+            "selected": false,
+            "flags": "5"
+          },
+          {
+            "target": "section",
+            "selected": false,
+            "flags": "6"
+          },
+          {
+            "target": "step1",
+            "selected": false,
+            "flags": "7"
+          },
+          {
+            "target": "step2",
+            "selected": false,
+            "flags": "8"
+          },
+          {
+            "target": "step3",
+            "selected": false,
+            "flags": "9"
+          },
+          {
+            "target": "risk",
+            "selected": false,
+            "flags": "10"
+          }
+        ]
+      }
+    },
+    {
+      "name": "1440 浅色 10 条：点索引第 10 条，选中同步到正文、索引、卡片与连线",
+      "pass": true,
+      "detail": {
+        "selected": [
+          "n10"
+        ],
+        "anchors": [
+          {
+            "target": "risk",
+            "selected": true,
+            "flags": "10"
+          }
+        ],
+        "connectors": [
+          {
+            "id": "n10",
+            "selected": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "1440 浅色 10 条：切到“只看当前”后，栏内只保留当前一条批注，索引仍是 10 个",
+      "pass": true,
+      "detail": {
+        "cards": [
+          "n10"
+        ],
+        "index": 10,
+        "railMode": "focus"
+      }
+    },
+    {
+      "name": "1440 浅色 空态：工具条固定在正文上方，不遮挡正文",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        },
+        "doc": {
+          "left": 801,
+          "top": 84,
+          "right": 1208,
+          "bottom": 954,
+          "width": 407,
+          "height": 870,
+          "bg": "rgb(255, 255, 255)",
+          "scrollTop": 0,
+          "scrollHeight": 870,
+          "clientHeight": 870
+        },
+        "workbench": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 960
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 空态：工具条单行，无横向溢出，无浮层阴影",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 空态：页面无横向溢出",
+      "pass": true,
+      "detail": {
+        "overflowX": 0,
+        "innerWidth": 1440
+      }
+    },
+    {
+      "name": "1440 浅色 空态：所有可见按钮都有可读名称",
+      "pass": true,
+      "detail": {
+        "missing": 0,
+        "total": 9
+      }
+    },
+    {
+      "name": "1440 浅色 空态（批注模式）：无卡片/索引，显示单条入口文案，按钮禁用",
+      "pass": true,
+      "detail": {
+        "empty": {
+          "hidden": false,
+          "text": "这版还没有批注 在成果上点选文字或元素，写下第一条批注。 开始批注 写完后点底部「添加到对话」，只会写入输入框，不会自动发送。",
+          "ctaHidden": true,
+          "box": {
+            "left": 1208,
+            "top": 121.8,
+            "right": 1440,
+            "bottom": 954,
+            "width": 232,
+            "height": 832.2
+          }
+        },
+        "header": {
+          "text": "这版上的批注 0 条 待添加",
+          "count": "0 条",
+          "state": "待添加",
+          "stateHidden": true,
+          "box": {
+            "left": 1208,
+            "top": 84,
+            "right": 1440,
+            "bottom": 121.8,
+            "width": 232,
+            "height": 37.8
+          }
+        },
+        "footer": {
+          "left": 801,
+          "top": 954,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 46,
+          "text": "写一条批注后，可加入对话 添加到对话",
+          "status": "写一条批注后，可加入对话",
+          "button": "添加到对话",
+          "disabled": true,
+          "bg": "rgb(255, 255, 255)"
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 空态（浏览模式）：引导切换到批注模式，给出唯一“开始批注”动作",
+      "pass": true,
+      "detail": {
+        "mode": "browse",
+        "empty": {
+          "hidden": false,
+          "text": "这版还没有批注 现在处于浏览模式。切到「批注」，在成果上点选文字或元素来写第一条。 开始批注 写完后点底部「添加到对话」，只会写入输入框，不会自动发送。",
+          "ctaHidden": false,
+          "box": {
+            "left": 1208,
+            "top": 121.8,
+            "right": 1440,
+            "bottom": 954,
+            "width": 232,
+            "height": 832.2
+          }
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 空态：点“开始批注”回到批注模式",
+      "pass": true,
+      "detail": {
+        "mode": "annotate",
+        "empty": {
+          "hidden": false,
+          "text": "这版还没有批注 在成果上点选文字或元素，写下第一条批注。 开始批注 写完后点底部「添加到对话」，只会写入输入框，不会自动发送。",
+          "ctaHidden": true,
+          "box": {
+            "left": 1208,
+            "top": 121.8,
+            "right": 1440,
+            "bottom": 954,
+            "width": 232,
+            "height": 832.2
+          }
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 已入框：工具条固定在正文上方，不遮挡正文",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        },
+        "doc": {
+          "left": 801,
+          "top": 84,
+          "right": 1208,
+          "bottom": 954,
+          "width": 407,
+          "height": 870,
+          "bg": "rgb(255, 255, 255)",
+          "scrollTop": 0,
+          "scrollHeight": 870,
+          "clientHeight": 870
+        },
+        "workbench": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 960
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 已入框：工具条单行，无横向溢出，无浮层阴影",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 已入框：页面无横向溢出",
+      "pass": true,
+      "detail": {
+        "overflowX": 0,
+        "innerWidth": 1440
+      }
+    },
+    {
+      "name": "1440 浅色 已入框：所有可见按钮都有可读名称",
+      "pass": true,
+      "detail": {
+        "missing": 0,
+        "total": 21
+      }
+    },
+    {
+      "name": "1440 浅色 已入框：头部状态“已入框”，底部“更新到对话”，主窗输入框已写入 5 条但未发送",
+      "pass": true,
+      "detail": {
+        "header": {
+          "text": "这版上的批注 5 条 已入框",
+          "count": "5 条",
+          "state": "已入框",
+          "stateHidden": false,
+          "box": {
+            "left": 1208,
+            "top": 84,
+            "right": 1440,
+            "bottom": 125,
+            "width": 232,
+            "height": 41
+          }
+        },
+        "footer": {
+          "left": 801,
+          "top": 954,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 46,
+          "text": "已在输入框，可继续修改 · 不会自动发送 更新到对话",
+          "status": "已在输入框，可继续修改 · 不会自动发送",
+          "button": "更新到对话",
+          "disabled": false,
+          "bg": "rgb(255, 255, 255)"
+        },
+        "chat": {
+          "hasDraft": true,
+          "value": "《季度增长复盘》要调整这 5 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题开头请直接给出增长结论，不要先铺背景。\n2. 「查看下季度行动」\n   这个按钮没有说清下一步会发生什么，请把文案改成直接\n   表达动作和结果的短语。\n3. 「这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。」\n   这段导语可以再短一些，先交代这份底稿要决定什么。\n4. 「+37%」\n   这个数字应补上统计口径和时间范围。\n5. 「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行",
+          "height": 325
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 已冻结：工具条固定在正文上方，不遮挡正文",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        },
+        "doc": {
+          "left": 801,
+          "top": 84,
+          "right": 1208,
+          "bottom": 954,
+          "width": 407,
+          "height": 870,
+          "bg": "rgb(255, 255, 255)",
+          "scrollTop": 0,
+          "scrollHeight": 870,
+          "clientHeight": 870
+        },
+        "workbench": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 960
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 已冻结：工具条单行，无横向溢出，无浮层阴影",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        }
+      }
+    },
+    {
+      "name": "1440 浅色 已冻结：页面无横向溢出",
+      "pass": true,
+      "detail": {
+        "overflowX": 0,
+        "innerWidth": 1440
+      }
+    },
+    {
+      "name": "1440 浅色 已冻结：所有可见按钮都有可读名称",
+      "pass": true,
+      "detail": {
+        "missing": 0,
+        "total": 16
+      }
+    },
+    {
+      "name": "1440 浅色 已冻结：冻结说明只在栏顶出现一次，不再逐卡重复“已手动改动”",
+      "pass": true,
+      "detail": {
+        "notice": {
+          "hidden": false,
+          "text": "这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。",
+          "box": {
+            "left": 1220,
+            "top": 125,
+            "right": 1428,
+            "bottom": 196.2,
+            "width": 208,
+            "height": 71.2
+          }
+        },
+        "railText": "这版上的批注 5 条 已冻结 这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。 全部展开 只看当前 1 2 3 4 5 1 季度增长复盘：把有效的方法留下来 标题开头请直接给出增长结论，不要先铺背景。 2 查看下季度行动 这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。 3 这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。 这段导语可以再短一些，先交代这份底稿要决定什么。 4 +37% 这个数字应补上统计口径和时间范围。 5 来自现有客户的复购增长，交付周期缩短是主要驱动力。 这里的行动项需要明确负责人和截止时间。 这版还没有批注 在成果上点选文字或元素，写下第一条批注。 开始批注 写完后点底部「添加到对话」，只会写入输入框，不会自动发送。",
+        "cards": [
+          {
+            "id": "n1",
+            "body": "标题开头请直接给出增长结论，不要先铺背景。",
+            "status": "frozen",
+            "border": "solid",
+            "more": false
+          },
+          {
+            "id": "n2",
+            "body": "这个按钮没有说清下一步会发生什么，请把文案改成直接表达动作和结果的短语。",
+            "status": "frozen",
+            "border": "dashed",
+            "more": false
+          },
+          {
+            "id": "n3",
+            "body": "这段导语可以再短一些，先交代这份底稿要决定什么。",
+            "status": "frozen",
+            "border": "dashed",
+            "more": false
+          },
+          {
+            "id": "n4",
+            "body": "这个数字应补上统计口径和时间范围。",
+            "status": "frozen",
+            "border": "dashed",
+            "more": false
+          },
+          {
+            "id": "n5",
+            "body": "这里的行动项需要明确负责人和截止时间。",
+            "status": "frozen",
+            "border": "dashed",
+            "more": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "1440 浅色 已冻结：头部状态与底部“已冻结”，主窗保留用户手动补充，按钮禁用",
+      "pass": true,
+      "detail": {
+        "header": {
+          "text": "这版上的批注 5 条 已冻结",
+          "count": "5 条",
+          "state": "已冻结",
+          "stateHidden": false,
+          "box": {
+            "left": 1208,
+            "top": 84,
+            "right": 1440,
+            "bottom": 125,
+            "width": 232,
+            "height": 41
+          }
+        },
+        "footer": {
+          "left": 801,
+          "top": 954,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 46,
+          "text": "已冻结 · 5 条只读，请直接在主窗编辑并发送 已冻结",
+          "status": "已冻结 · 5 条只读，请直接在主窗编辑并发送",
+          "button": "已冻结",
+          "disabled": true,
+          "bg": "rgb(255, 255, 255)"
+        },
+        "chat": "计口径和时间范围。\n5. 「来自现有客户的复购增长，交付周期缩短是主要驱动力。」\n   这里的行动项需要明确负责人和截止时间。\n\n【补充】按钮先不改，等我确认。"
+      }
+    },
+    {
+      "name": "1440 深色 5 条：工具条固定在正文上方，不遮挡正文",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(21, 21, 23)",
+          "boxShadow": "none",
+          "position": "relative"
+        },
+        "doc": {
+          "left": 801,
+          "top": 84,
+          "right": 1208,
+          "bottom": 954,
+          "width": 407,
+          "height": 870,
+          "bg": "rgb(248, 242, 230)",
+          "scrollTop": 0,
+          "scrollHeight": 870,
+          "clientHeight": 870
+        },
+        "workbench": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 639,
+          "height": 960
+        }
+      }
+    },
+    {
+      "name": "1440 深色 5 条：工具条单行，无横向溢出，无浮层阴影",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 801,
+          "top": 40,
+          "right": 1440,
+          "bottom": 84,
+          "width": 639,
+          "height": 44,
+          "scrollWidth": 639,
+          "clientWidth": 639,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(21, 21, 23)",
+          "boxShadow": "none",
+          "position": "relative"
+        }
+      }
+    },
+    {
+      "name": "1440 深色 5 条：页面无横向溢出",
+      "pass": true,
+      "detail": {
+        "overflowX": 0,
+        "innerWidth": 1440
+      }
+    },
+    {
+      "name": "1440 深色 5 条：所有可见按钮都有可读名称",
+      "pass": true,
+      "detail": {
+        "missing": 0,
+        "total": 21
+      }
+    },
+    {
+      "name": "1440 深色：工具条/批注栏跟随宿主深色，成果纸张保持 own cream 设计",
+      "pass": true,
+      "detail": {
+        "bar": "rgb(21, 21, 23)",
+        "rail": "rgb(27, 27, 30)",
+        "doc": "rgb(248, 242, 230)",
+        "footer": "rgb(21, 21, 23)"
+      }
+    },
+    {
+      "name": "1440 深色 10 条：卡片与索引对比度继承宿主，仍 10 条",
+      "pass": true,
+      "detail": {
+        "cardBg": "rgb(30, 47, 75)",
+        "shadow": "rgb(167, 200, 255) 3px 0px 0px 0px inset"
+      }
+    },
+    {
+      "name": "1024 浅色 5 条：工具条固定在正文上方，不遮挡正文",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 682,
+          "top": 40,
+          "right": 1024,
+          "bottom": 84,
+          "width": 342,
+          "height": 44,
+          "scrollWidth": 342,
+          "clientWidth": 342,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        },
+        "doc": {
+          "left": 682,
+          "top": 84,
+          "right": 1024,
+          "bottom": 588.6,
+          "width": 342,
+          "height": 504.6,
+          "bg": "rgb(255, 255, 255)",
+          "scrollTop": 0,
+          "scrollHeight": 517,
+          "clientHeight": 504
+        },
+        "workbench": {
+          "left": 682,
+          "top": 40,
+          "right": 1024,
+          "bottom": 1000,
+          "width": 342,
+          "height": 960
+        }
+      }
+    },
+    {
+      "name": "1024 浅色 5 条：工具条单行，无横向溢出，无浮层阴影",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 682,
+          "top": 40,
+          "right": 1024,
+          "bottom": 84,
+          "width": 342,
+          "height": 44,
+          "scrollWidth": 342,
+          "clientWidth": 342,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        }
+      }
+    },
+    {
+      "name": "1024 浅色 5 条：页面无横向溢出",
+      "pass": true,
+      "detail": {
+        "overflowX": 0,
+        "innerWidth": 1024
+      }
+    },
+    {
+      "name": "1024 浅色 5 条：所有可见按钮都有可读名称",
+      "pass": true,
+      "detail": {
+        "missing": 0,
+        "total": 20
+      }
+    },
+    {
+      "name": "1024 浅色 5 条：宿主右栏 343px，正文与批注栏上下堆叠，工具条仍单行",
+      "pass": true,
+      "detail": {
+        "workbench": {
+          "left": 682,
+          "top": 40,
+          "right": 1024,
+          "bottom": 1000,
+          "width": 342,
+          "height": 960
+        },
+        "doc": {
+          "left": 682,
+          "top": 84,
+          "right": 1024,
+          "bottom": 588.6,
+          "width": 342,
+          "height": 504.6,
+          "bg": "rgb(255, 255, 255)",
+          "scrollTop": 0,
+          "scrollHeight": 517,
+          "clientHeight": 504
+        },
+        "rail": {
+          "left": 682,
+          "top": 588.6,
+          "right": 1024,
+          "bottom": 954,
+          "width": 342,
+          "height": 365.4,
+          "bg": "rgb(246, 247, 249)",
+          "scrollHeight": 365,
+          "clientHeight": 365
+        },
+        "bar": {
+          "left": 682,
+          "top": 40,
+          "right": 1024,
+          "bottom": 84,
+          "width": 342,
+          "height": 44,
+          "scrollWidth": 342,
+          "clientWidth": 342,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        }
+      }
+    },
+    {
+      "name": "1024 浅色 5 条：工具条收进 343px 内，“第 1 版”信息改由成果副标题显示",
+      "pass": true,
+      "detail": {
+        "barText": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+        "bar": {
+          "left": 682,
+          "top": 40,
+          "right": 1024,
+          "bottom": 84,
+          "width": 342,
+          "height": 44,
+          "scrollWidth": 342,
+          "clientWidth": 342,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(255, 255, 255)",
+          "boxShadow": "none",
+          "position": "relative"
+        }
+      }
+    },
+    {
+      "name": "1024 浅色 5 条：堆叠后批注卡滚动区域存在，页面不横向溢出",
+      "pass": true,
+      "detail": {
+        "list": {
+          "left": 682,
+          "top": 698.6,
+          "right": 1024,
+          "bottom": 954,
+          "width": 342,
+          "height": 255.4,
+          "scrollTop": 0,
+          "scrollHeight": 468,
+          "clientHeight": 255
+        },
+        "overflowX": 0
+      }
+    },
+    {
+      "name": "1024 浅色 10 条：索引 1–10 压成单行且全部留在栏内，10 张卡在下方滚动",
+      "pass": true,
+      "detail": {
+        "index": [
+          {
+            "left": 692,
+            "top": 661.6,
+            "right": 720,
+            "bottom": 689.6,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 724,
+            "top": 661.6,
+            "right": 752,
+            "bottom": 689.6,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 756,
+            "top": 661.6,
+            "right": 784,
+            "bottom": 689.6,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 788,
+            "top": 661.6,
+            "right": 816,
+            "bottom": 689.6,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 820,
+            "top": 661.6,
+            "right": 848,
+            "bottom": 689.6,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 852,
+            "top": 661.6,
+            "right": 880,
+            "bottom": 689.6,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 884,
+            "top": 661.6,
+            "right": 912,
+            "bottom": 689.6,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 916,
+            "top": 661.6,
+            "right": 944,
+            "bottom": 689.6,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 948,
+            "top": 661.6,
+            "right": 976,
+            "bottom": 689.6,
+            "width": 28,
+            "height": 28
+          },
+          {
+            "left": 980,
+            "top": 661.6,
+            "right": 1008,
+            "bottom": 689.6,
+            "width": 28,
+            "height": 28
+          }
+        ],
+        "rail": {
+          "left": 682,
+          "top": 588.6,
+          "right": 1024,
+          "bottom": 954,
+          "width": 342,
+          "height": 365.4,
+          "bg": "rgb(246, 247, 249)",
+          "scrollHeight": 365,
+          "clientHeight": 365
+        }
+      }
+    },
+    {
+      "name": "1024 浅色 已冻结：冻结说明与只读卡不挤占正文，底部按钮仍可达",
+      "pass": true,
+      "detail": {
+        "notice": {
+          "hidden": false,
+          "text": "这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。",
+          "box": {
+            "left": 694,
+            "top": 625.6,
+            "right": 1012,
+            "bottom": 678.4,
+            "width": 318,
+            "height": 52.8
+          }
+        },
+        "footer": {
+          "left": 682,
+          "top": 954,
+          "right": 1024,
+          "bottom": 1000,
+          "width": 342,
+          "height": 46,
+          "text": "已冻结 · 5 条只读，请直接在主窗编辑并发送 已冻结",
+          "status": "已冻结 · 5 条只读，请直接在主窗编辑并发送",
+          "button": "已冻结",
+          "disabled": true,
+          "bg": "rgb(255, 255, 255)"
+        },
+        "rail": {
+          "left": 682,
+          "top": 588.6,
+          "right": 1024,
+          "bottom": 954,
+          "width": 342,
+          "height": 365.4,
+          "bg": "rgb(246, 247, 249)",
+          "scrollHeight": 365,
+          "clientHeight": 365
+        }
+      }
+    },
+    {
+      "name": "1024 深色 10 条：工具条单行且无遮挡，页面无横向溢出",
+      "pass": true,
+      "detail": {
+        "bar": {
+          "left": 682,
+          "top": 40,
+          "right": 1024,
+          "bottom": 84,
+          "width": 342,
+          "height": 44,
+          "scrollWidth": 342,
+          "clientWidth": 342,
+          "text": "第 1 版 季度增长复盘 1 份成果 · 自动更新中 第 1 版 · 自动更新中 浏览 批注",
+          "bg": "rgb(21, 21, 23)",
+          "boxShadow": "none",
+          "position": "relative"
+        },
+        "overflowX": 0,
+        "railTop": 588.6,
+        "docBottom": 588.6
+      }
+    },
+    {
+      "name": "离线运行没有控制台错误或异常",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "runtimeErrors": [],
+  "summary": {
+    "total": 54,
+    "passed": 54,
+    "failed": 0
+  }
+}
