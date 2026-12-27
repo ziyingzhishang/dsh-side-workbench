@@ -228,8 +228,9 @@ async function main() {
   check('1440 浅色 5 条：标题、总数与唯一状态并存，不再有“多条批注/联动双窗/索引聚焦”', s.header.text.includes('这版上的批注')
     && s.header.text.includes('5 条') && s.header.state === '待添加'
     && !/多条批注|联动双窗|索引聚焦/.test(s.workbenchText), { header: s.header, railText: s.railText });
-  check('1440 浅色 5 条：5 条批注全部展开，索引 1–5，选中第 1 条', s.cards.length === 5 && s.cards.every((c) => c.moreBox.top < c.box.top + 30)
-    && s.index.buttons.length === 5 && s.index.buttons[0].selected && s.cards[0].selected && s.anchors.filter((a) => a.selected).length === 1,
+  check('1440 浅色 5 条：5 条批注全部展开，不显示模式切换与索引，选中第 1 条', s.cards.length === 5 && s.cards.every((c) => c.moreBox.top < c.box.top + 30)
+    && s.index.hidden === true && s.index.buttons.length === 0
+    && s.cards[0].selected && s.anchors.filter((a) => a.selected).length === 1,
   { cards: s.cards.map((c) => c.id), index: s.index.buttons, anchors: s.anchors });
   check('1440 浅色 5 条：卡片正文 13px、锚点 12px，“更多”在卡片头内，无底部动作行', s.cards.every((c) => c.bodyFont === '13px' && c.anchorFont === '12px' && c.more)
     && s.cards.every((c) => !/已手动改动|待添加|已入框/.test(c.body)), { cards: s.cards.map((c) => ({ id: c.id, bodyFont: c.bodyFont, anchorFont: c.anchorFont, more: c.more, body: c.body })) });
@@ -245,27 +246,35 @@ async function main() {
   await scenario('ten');
   s = await snapshot();
   checkCommonLayout(s, '1440 浅色 10 条');
-  check('1440 浅色 10 条：索引 1–10，10 张卡全部展开，默认第 1 条', s.cards.length === 10 && s.index.buttons.length === 10
+  check('1440 浅色 10 条：10 张卡全部展开，默认第 1 条；完全展开时不显示索引', s.cards.length === 10
+    && s.index.hidden === true && s.index.buttons.length === 0
     && s.cards[0].selected && s.railMode === 'all' && s.railModes.text.includes('全部展开') && s.railModes.text.includes('只看当前'),
   { count: s.cards.length, index: s.index.buttons.length, railMode: s.railMode, modes: s.railModes });
   check('1440 浅色 10 条：正文补充章节出现，10 个原文锚点各有编号 1–10', s.anchors.length === 10
     && s.anchors.map((a) => Number(a.flags)).sort((a, b) => a - b).join(',') === '1,2,3,4,5,6,7,8,9,10', { anchors: s.anchors });
   await screenshot('02-light-ten-all-1440.png');
 
-  await click('[data-index-note="n10"]');
+  await click('.note-card[data-note-id="n10"]');
   await sleep(320);
   s = await snapshot();
-  check('1440 浅色 10 条：点索引第 10 条，选中同步到正文、索引、卡片与连线', s.cards.find((c) => c.id === 'n10')?.selected
-    && s.index.buttons.find((b) => b.id === 'n10')?.selected && s.anchors.find((a) => a.target === 'risk')?.selected
+  check('1440 浅色 10 条：点第 10 张卡片，选中同步到正文、卡片与连线', s.cards.find((c) => c.id === 'n10')?.selected
+    && s.index.hidden === true && s.anchors.find((a) => a.target === 'risk')?.selected
     && s.connectors.find((c) => c.selected)?.id === 'n10', { selected: s.cards.filter((c) => c.selected).map((c) => c.id), anchors: s.anchors.filter((a) => a.selected), connectors: s.connectors.filter((c) => c.selected) });
   await screenshot('02b-light-ten-all-n10-1440.png');
 
   await railMode('focus');
   await sleep(280);
   s = await snapshot();
-  check('1440 浅色 10 条：切到“只看当前”后，栏内只保留当前一条批注，索引仍是 10 个', s.cards.length === 1 && s.cards[0].id === 'n10'
-    && s.index.buttons.length === 10 && s.railMode === 'focus', { cards: s.cards.map((c) => c.id), index: s.index.buttons.length, railMode: s.railMode });
+  check('1440 浅色 10 条：切到“只看当前”后，栏内只保留当前一条批注，索引出现且仍为 10 个', s.cards.length === 1 && s.cards[0].id === 'n10'
+    && s.index.hidden === false && s.index.buttons.length === 10 && s.index.buttons.find((b) => b.id === 'n10')?.selected
+    && s.railMode === 'focus', { cards: s.cards.map((c) => c.id), index: s.index.buttons.length, railMode: s.railMode });
   await screenshot('03-light-ten-focus-1440.png');
+  await click('[data-index-note="n3"]');
+  await sleep(300);
+  s = await snapshot();
+  check('1440 浅色 10 条（只看当前）：点索引第 3 条，切换到该条且仍只显示这一条', s.cards.length === 1
+    && s.cards[0].id === 'n3' && s.index.buttons.find((b) => b.id === 'n3')?.selected
+    && s.anchors.find((a) => a.selected)?.flags === '3', { cards: s.cards.map((c) => c.id), index: s.index.buttons.filter((b) => b.selected) });
 
   /* ── 空态 ──────────────────────────────────────────────────────── */
   await scenario('empty');
@@ -325,7 +334,8 @@ async function main() {
   await scenario('ten');
   await screenshot('09-dark-ten-all-1440.png');
   s = await snapshot();
-  check('1440 深色 10 条：卡片与索引对比度继承宿主，仍 10 条', s.cards.length === 10 && s.index.buttons.length === 10
+  check('1440 深色 10 条：卡片对比度继承宿主，仍 10 条；完全展开不显示索引', s.cards.length === 10
+    && s.index.hidden === true && s.index.buttons.length === 0
     && s.cards[0].shadow.includes('inset'), { cardBg: s.cards[0].background, shadow: s.cards[0].shadow });
   await scenario('frozen');
   await screenshot('10-dark-frozen-1440.png');
@@ -348,13 +358,19 @@ async function main() {
 
   await scenario('ten');
   s = await snapshot();
-  check('1024 浅色 10 条：索引 1–10 压成单行且全部留在栏内，10 张卡在下方滚动', s.index.buttons.length === 10
-    && s.index.buttons.every((b) => b.box.left >= s.rail.left - 1 && b.box.right <= s.rail.right + 1)
-    && new Set(s.index.buttons.map((b) => b.box.top)).size === 1
-    && s.cards.length === 10 && s.overflowX <= 0, { index: s.index.buttons.map((b) => b.box), rail: s.rail });
+  check('1024 浅色 10 条：完全展开不显示索引，10 张卡在下方滚动且不横向溢出', s.index.hidden === true
+    && s.index.buttons.length === 0 && s.cards.length === 10 && s.overflowX <= 0,
+  { index: s.index, cards: s.cards.length, overflowX: s.overflowX });
   await screenshot('12-light-ten-1024.png');
 
   await railMode('focus');
+  await sleep(280);
+  s = await snapshot();
+  check('1024 浅色 10 条（只看当前）：索引出现并压成单行留栏内，仍只显示当前一条', s.index.hidden === false
+    && s.index.buttons.length === 10
+    && s.index.buttons.every((b) => b.box.left >= s.rail.left - 1 && b.box.right <= s.rail.right + 1)
+    && new Set(s.index.buttons.map((b) => b.box.top)).size === 1
+    && s.cards.length === 1 && s.overflowX <= 0, { index: s.index.buttons.map((b) => b.box), rail: s.rail, cards: s.cards.length });
   await screenshot('13-light-ten-focus-1024.png');
   await railMode('all');
   await scenario('frozen');

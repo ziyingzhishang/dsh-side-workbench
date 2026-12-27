@@ -197,7 +197,9 @@
     railNotice.textContent = '这一批已被手动改动，已冻结为只读。请直接在主窗输入框里编辑并发送。';
 
     railModes.hidden = !multi;
-    railIndex.hidden = !multi;
+    // 用户确认：完全展开时索引不是必要元素；索引仅在「只看当前」出现，用来切换当前批注。
+    const showIndex = multi && state.railMode === 'focus';
+    railIndex.hidden = !showIndex;
     railList.hidden = count === 0;
     railEmpty.hidden = count > 0;
 
@@ -209,7 +211,7 @@
       button.setAttribute('aria-pressed', String(button.dataset.railModeBtn === state.railMode));
     });
 
-    railIndex.innerHTML = multi ? sorted().map((note) => `
+    railIndex.innerHTML = showIndex ? sorted().map((note) => `
       <li><button type="button" class="${note.id === state.selectedId ? 'is-selected' : ''}" data-index-note="${note.id}" aria-label="定位批注 ${note.number}" aria-current="${note.id === state.selectedId ? 'true' : 'false'}">${note.number}</button></li>
     `).join('') : '';
 
