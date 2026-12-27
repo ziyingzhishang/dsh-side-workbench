@@ -1,0 +1,477 @@
+{
+  "schemaVersion": 1,
+  "task": "R0-1 基线冻结",
+  "status": "已完成（仅记录观察；未修复、未改生产代码）",
+  "executedAt": {
+    "environmentCapturedAt": "2026-12-27T21:17:34+08:00",
+    "firstStateLogAt": "2026-12-27T21:18:13+08:00",
+    "finishedAt": "2026-12-27T21:21:18+08:00",
+    "timezone": "Asia/Shanghai (UTC+08:00)"
+  },
+  "repo": {
+    "mainWorkspace": "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench",
+    "head": "51a452a0b6fc7aaa1b035e88ad1051e76c2cb22d",
+    "headSubject": "test(m6h): refresh host fusion and anchor evidence",
+    "branch": "main",
+    "preExistingUntracked": [
+      "docs/audit-20261227/"
+    ],
+    "packageLockSha256": "76d86be0577a4273acbf75f6fbaccdab46965c285149ec0483698983e4e1da61",
+    "trackedFileCount": 644
+  },
+  "isolation": {
+    "method": "git worktree add --detach <path> HEAD（未联网、未执行 npm install）",
+    "command": "git worktree add --detach /tmp/dsh-side-workbench-r0-1-51a452a HEAD",
+    "path": "/tmp/dsh-side-workbench-r0-1-51a452a",
+    "resolvedPath": "/private/tmp/dsh-side-workbench-r0-1-51a452a",
+    "headInWorktree": "51a452a0b6fc7aaa1b035e88ad1051e76c2cb22d",
+    "cleanBeforeTest": true,
+    "nodeModules": {
+      "installed": false,
+      "networkUsed": false,
+      "localWorkspaceLinks": [
+        "node_modules/@local/dsh-review-workbench -> ../../packages/dsh-review-workbench",
+        "node_modules/@local/dsh-workbench -> ../../packages/dsh-workbench",
+        "node_modules/@local/html-live-preview -> ../../packages/html-live-preview",
+        "node_modules/@local/workbench-core -> ../../packages/workbench-core"
+      ],
+      "note": "仓库无第三方依赖；仅手动重建 4 个工作区软链，未复制其它 node_modules；软链仅指向隔离副本自身 packages/。"
+    },
+    "retainedAfterRun": true,
+    "cleanupCommand": "git worktree remove --force /tmp/dsh-side-workbench-r0-1-51a452a"
+  },
+  "environment": {
+    "os": {
+      "productName": "macOS",
+      "version": "27.3.1",
+      "buildVersion": "26C91"
+    },
+    "cpu": {
+      "brandString": "Apple M4 Max",
+      "architecture": "arm64"
+    },
+    "git": {
+      "version": "git version 2.54.0 (Apple Git-157)"
+    },
+    "shellNode": {
+      "version": "v24.14.1",
+      "path": "/Users/xudong/.nvm/versions/node/v24.14.1/bin/node",
+      "execPath": "/Users/xudong/.nvm/versions/node/v24.14.1/bin/node",
+      "note": "本轮 npm test / verify:m4b 实际使用的 Node"
+    },
+    "npm": {
+      "version": "11.14.1",
+      "path": "/Users/xudong/.nvm/versions/node/v24.14.1/bin/npm"
+    },
+    "pnpm": {
+      "available": true,
+      "version": "10.33.0",
+      "path": "/Users/xudong/.nvm/versions/node/v24.14.1/bin/pnpm",
+      "note": "可用；pnpm --version 读取 manifest 时输出 WARN: The \"workspaces\" field in package.json is not supported by pnpm...；本轮未用 pnpm 执行任务"
+    },
+    "dshDesktop": {
+      "version": "0.4.0-rc.1",
+      "infoPlist": "/Applications/DeepSeek Harness.app/Contents/Info.plist",
+      "versionKey": "CFBundleShortVersionString",
+      "nodeExecutable": "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness",
+      "nodeExecutableEnv": "DSH_NODE_EXECUTABLE",
+      "embeddedNodeVersion": "v24.22.3",
+      "embeddedNodeCommand": "\"$DSH_NODE_EXECUTABLE\" --version",
+      "note": "仅采集版本；未启动或连接 DSH 桌面，未接触 desktop profile。"
+    },
+    "chrome": {
+      "version": "159.0.8154.113",
+      "binary": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "note": "verify-probe2/verify-probe3/verify-m3 以 headless 方式使用；未接触现有用户 profile。"
+    },
+    "packageLock": {
+      "sha256": "76d86be0577a4273acbf75f6fbaccdab46965c285149ec0483698983e4e1da61",
+      "dependencySummary": "仅根包与 4 个 workspace 的 link 条目，无第三方依赖",
+      "note": "测试前后哈希一致"
+    },
+    "machine": "arm64"
+  },
+  "commands": [
+    {
+      "id": "npm-test",
+      "command": "npm test",
+      "cwdType": "isolatedWorktreeRoot",
+      "cwd": "/tmp/dsh-side-workbench-r0-1-51a452a",
+      "externalTimeoutMs": 480000,
+      "externalTimeoutKillAfterMs": 15000,
+      "timedOut": false,
+      "exitCode": 0,
+      "durationMs": 12411,
+      "logFile": "logs/npm-test.txt",
+      "result": "通过；运行后改写 6 个已跟踪证据 PNG（见 changedTrackedFiles）",
+      "summary": "html-live-preview verify（route/client/host）通过；dsh-workbench verify 通过（含 M2a 284 项、M2b 76 项、M6 写回 121 项、M6d 56 项、M6h 579 项）；dsh-review-workbench 26 tests / pass 26 / fail 0"
+    },
+    {
+      "id": "verify-m4b",
+      "command": "npm run verify:m4b",
+      "cwdType": "isolatedWorktreeRoot",
+      "cwd": "/tmp/dsh-side-workbench-r0-1-51a452a",
+      "externalTimeoutMs": 180000,
+      "externalTimeoutKillAfterMs": 15000,
+      "timedOut": false,
+      "exitCode": 1,
+      "durationMs": 42919,
+      "logFile": "logs/verify-m4b.txt",
+      "result": "已知失败复现；exit 1 为脚本自身失败，不是外部 timeout（未出现 124）",
+      "failure": {
+        "stage": "verify-m4b-core.mjs 237 项断言通过后，verify-m3.mjs 在等待初始壳时失败",
+        "error": "Error: 等待超时：M3：初始壳加载到 r1",
+        "script": "packages/dsh-workbench/verify-m3.mjs",
+        "line": 488,
+        "call": "waitShell(firstRevision, '第一修订标题', 'M3：初始壳加载到 r1')",
+        "waitTimeoutMs": 30000,
+        "note": "外部 timeout -k 15 180 未触发；脚本自行失败退出，M3 后续浏览器交互断言未执行到"
+      }
+    },
+    {
+      "id": "pack-dry-run-root",
+      "command": "npm pack --dry-run --json",
+      "cwdType": "isolatedWorktreeRoot",
+      "cwd": "/tmp/dsh-side-workbench-r0-1-51a452a",
+      "exitCode": 0,
+      "durationMs": 1921,
+      "timedOut": false,
+      "logFile": "logs/pack-dry-run-root.json",
+      "stderrLogFile": "logs/pack-dry-run-root.stderr.txt",
+      "packSummary": {
+        "name": "dsh-side-workbench",
+        "version": "0.1.0",
+        "private": true,
+        "filesCount": 608,
+        "size": 70106760,
+        "unpackedSize": 78376485,
+        "breakdown": {
+          "rootFiles": 4,
+          "docs": 519,
+          "docsEvidence": 393,
+          "packages": 83,
+          "examples": 2
+        },
+        "hasNodeModules": false,
+        "stderr": "npm warn gitignore-fallback No .npmignore file found, using .gitignore for file exclusion. Consider creating a .npmignore file to explicitly control published files."
+      }
+    },
+    {
+      "id": "pack-dry-run-dsh-workbench",
+      "command": "npm pack --dry-run --json",
+      "cwdType": "isolatedWorktreePackage",
+      "cwd": "/tmp/dsh-side-workbench-r0-1-51a452a/packages/dsh-workbench",
+      "exitCode": 0,
+      "durationMs": 189,
+      "timedOut": false,
+      "logFile": "logs/pack-dry-run-dsh-workbench.json",
+      "stderrLogFile": "logs/pack-dry-run-dsh-workbench.stderr.txt",
+      "packSummary": {
+        "name": "@local/dsh-workbench",
+        "version": "0.2.0",
+        "private": true,
+        "filesCount": 26,
+        "size": 169954,
+        "unpackedSize": 684293,
+        "observations": [
+          "入口存在 4 处相对跨包导入 ../workbench-core/index.js（index.js:19、lib/workbench-manager.js:10、lib/m2-manager.js:12、index-m1.js:24）",
+          "内含 probe2/* 测试夹具 6 个文件（fixture.css、fixture.html、fixture.js、shell.css、shell.html、shell.js）",
+          "保留 index-m1.js、client.js 等历史入口；未包含 workbench-core"
+        ]
+      }
+    },
+    {
+      "id": "pack-dry-run-dsh-review-workbench",
+      "command": "npm pack --dry-run --json",
+      "cwdType": "isolatedWorktreePackage",
+      "cwd": "/tmp/dsh-side-workbench-r0-1-51a452a/packages/dsh-review-workbench",
+      "exitCode": 0,
+      "durationMs": 170,
+      "timedOut": false,
+      "logFile": "logs/pack-dry-run-dsh-review-workbench.json",
+      "stderrLogFile": "logs/pack-dry-run-dsh-review-workbench.stderr.txt",
+      "packSummary": {
+        "name": "@local/dsh-review-workbench",
+        "version": "0.1.0",
+        "private": true,
+        "filesCount": 12,
+        "size": 99634,
+        "unpackedSize": 406860,
+        "observations": [
+          "含 review-assets/、src/、README.md；test/ 未打入"
+        ]
+      }
+    },
+    {
+      "id": "pack-dry-run-html-live-preview",
+      "command": "npm pack --dry-run --json",
+      "cwdType": "isolatedWorktreePackage",
+      "cwd": "/tmp/dsh-side-workbench-r0-1-51a452a/packages/html-live-preview",
+      "exitCode": 0,
+      "durationMs": 162,
+      "timedOut": false,
+      "logFile": "logs/pack-dry-run-html-live-preview.json",
+      "stderrLogFile": "logs/pack-dry-run-html-live-preview.stderr.txt",
+      "packSummary": {
+        "name": "@local/html-live-preview",
+        "version": "1.0.0",
+        "private": true,
+        "filesCount": 5,
+        "size": 11183,
+        "unpackedSize": 29785,
+        "observations": [
+          "含 client.js、index.js、lib/server.js、cordis.patch.yml、package.json；包内本无 README；test/ 与 verify-*.mjs 未打入"
+        ]
+      }
+    },
+    {
+      "id": "pack-dry-run-workbench-core",
+      "command": "npm pack --dry-run --json",
+      "cwdType": "isolatedWorktreePackage",
+      "cwd": "/tmp/dsh-side-workbench-r0-1-51a452a/packages/workbench-core",
+      "exitCode": 0,
+      "durationMs": 158,
+      "timedOut": false,
+      "logFile": "logs/pack-dry-run-workbench-core.json",
+      "stderrLogFile": "logs/pack-dry-run-workbench-core.stderr.txt",
+      "packSummary": {
+        "name": "@local/workbench-core",
+        "version": "0.1.0",
+        "private": true,
+        "filesCount": 8,
+        "size": 5410,
+        "unpackedSize": 13328,
+        "missingFiles": [
+          {
+            "path": "m2.js",
+            "repoBytes": 15442,
+            "reason": "被 index.js:9 的 export * from './m2.js' 引用，但未列入 package.json 的 files，也不在打包清单中"
+          }
+        ]
+      }
+    }
+  ],
+  "state": {
+    "beforeTest": {
+      "gitStatusShort": [],
+      "gitStatusShortUntrackedAll": [],
+      "modifiedTrackedFiles": 0,
+      "untrackedFiles": [],
+      "manifestFile": "logs/sha256-before-test.txt",
+      "trackedFileCount": 644
+    },
+    "afterNpmTest": {
+      "gitStatusShort": [
+        " M docs/evidence/probe2-element-480.png",
+        " M docs/evidence/probe2-text-380.png",
+        " M docs/evidence/probe2-text-480.png",
+        " M docs/evidence/probe3-before-1280.png",
+        " M docs/evidence/probe3-inserted-1280.png",
+        " M docs/evidence/probe3-text-inserted-1280.png"
+      ],
+      "gitStatusShortUntrackedAll": [
+        " M docs/evidence/probe2-element-480.png",
+        " M docs/evidence/probe2-text-380.png",
+        " M docs/evidence/probe2-text-480.png",
+        " M docs/evidence/probe3-before-1280.png",
+        " M docs/evidence/probe3-inserted-1280.png",
+        " M docs/evidence/probe3-text-inserted-1280.png"
+      ],
+      "modifiedTrackedFiles": 6,
+      "untrackedFiles": [],
+      "manifestFile": "logs/sha256-after-test.txt",
+      "diffFile": "logs/sha256-diff-after-test.txt",
+      "statusLogFile": "logs/git-status-after-test.txt"
+    },
+    "afterVerifyM4b": {
+      "gitStatusShort": [
+        " M docs/evidence/probe2-element-480.png",
+        " M docs/evidence/probe2-text-380.png",
+        " M docs/evidence/probe2-text-480.png",
+        " M docs/evidence/probe3-before-1280.png",
+        " M docs/evidence/probe3-inserted-1280.png",
+        " M docs/evidence/probe3-text-inserted-1280.png"
+      ],
+      "modifiedTrackedFiles": 6,
+      "untrackedFiles": [],
+      "newChangesComparedToAfterNpmTest": 0,
+      "manifestFile": "logs/sha256-after-m4b.txt",
+      "diffFile": "logs/sha256-diff-after-m4b.txt",
+      "statusLogFile": "logs/git-status-after-m4b.txt"
+    },
+    "mainWorkspaceAfterAllRuns": {
+      "gitStatusShort": [
+        "?? docs/audit-20261227/",
+        "?? docs/evidence/remediation-r0/"
+      ],
+      "trackedFilesSha256IdenticalToBeforeTest": true,
+      "trackedHashCheckDiffExitCode": 0,
+      "trackedHashCheckFile": "logs/main-workspace-sha256-check.txt",
+      "statusLogFile": "logs/git-status-main-after.txt",
+      "note": "主工作区未运行 npm test / verify:m4b；644 个已跟踪文件 SHA-256 与隔离副本测试前清单完全一致；仅新增未跟踪目录 docs/audit-20261227/（执行前已存在）与本轮产出目录。"
+    }
+  },
+  "changedTrackedFiles": [
+    {
+      "path": "docs/evidence/probe2-element-480.png",
+      "bytesBefore": 149764,
+      "bytesAfter": 149723,
+      "sha256Before": "d59805e3f42a1f92e5dfd81bd79a9de7120902cae37c27b691832a7b163566a4",
+      "sha256After": "84b3a29e6f26923e8e7bcf3232c9ec41d319a4d0f93c6c48fbd344f05ece169d",
+      "writtenBy": "packages/dsh-workbench/verify-probe2.mjs"
+    },
+    {
+      "path": "docs/evidence/probe2-text-380.png",
+      "bytesBefore": 128095,
+      "bytesAfter": 128011,
+      "sha256Before": "da87d79ff3b92e879eac9d49268c9068e7fde7da3c81a6476ccc7b7503ec169a",
+      "sha256After": "9fab9095e087125da6d5bea754606071e30c1a8b3d6c2398acb6a27445cb0046",
+      "writtenBy": "packages/dsh-workbench/verify-probe2.mjs"
+    },
+    {
+      "path": "docs/evidence/probe2-text-480.png",
+      "bytesBefore": 155732,
+      "bytesAfter": 155683,
+      "sha256Before": "6ccc9f368a0779d321334f9620f6f18ac4f273e0c982b8dfead971626200e16d",
+      "sha256After": "fc9aa42aacb48b31155e2137c0f8f306ef5b5fe0999bb2ef4438e96f716927b3",
+      "writtenBy": "packages/dsh-workbench/verify-probe2.mjs"
+    },
+    {
+      "path": "docs/evidence/probe3-before-1280.png",
+      "bytesBefore": 247206,
+      "bytesAfter": 247049,
+      "sha256Before": "489b8f4b4bc1246f27ff7215b3d1a148bf73b4ce0ca2ac521711ced5a18805ba",
+      "sha256After": "e07064e4ddb3c7713e462a295d390d5d4a38ae24df7a8af731486ca8034cd60d",
+      "writtenBy": "packages/dsh-workbench/verify-probe3.mjs"
+    },
+    {
+      "path": "docs/evidence/probe3-inserted-1280.png",
+      "bytesBefore": 297300,
+      "bytesAfter": 297321,
+      "sha256Before": "b57f9cedbc1a8440d640c691cb260025bd4381e5e93e0968d8cbe66c4d74a8ca",
+      "sha256After": "a9b057294039f7a50d70caa0a2507f6a16881e36404a082f4ff74c84669d037f",
+      "writtenBy": "packages/dsh-workbench/verify-probe3.mjs"
+    },
+    {
+      "path": "docs/evidence/probe3-text-inserted-1280.png",
+      "bytesBefore": 322581,
+      "bytesAfter": 322008,
+      "sha256Before": "8dfa796b1ee5a6d01b749b59098e5fd5801ad47fea1db7f522f86a876b41ac7e",
+      "sha256After": "50bee70e43a0f5c42c289c3fd5aecb59632707ac2eea95f2d03921e55b0fc9de",
+      "writtenBy": "packages/dsh-workbench/verify-probe3.mjs"
+    }
+  ],
+  "changedTrackedFileCount": 6,
+  "tarballImportProbe": {
+    "supplementary": true,
+    "method": "在 /tmp/dsh-side-workbench-r0-1-tarballs 实际 npm pack --pack-destination（未联网、未安装），逐个解包后用 node --input-type=module import 入口；另模拟 node_modules/@local 并列安装 dsh-workbench + workbench-core",
+    "logFile": "logs/tarball-import-probe.txt",
+    "note": "非任务要求的 dry-run 本身；用于把 dry-run 清单中的缺文件/缺依赖转成可复核的真实报错，未修改任何代码",
+    "results": [
+      {
+        "package": "@local/dsh-workbench",
+        "standaloneImportExitCode": 1,
+        "result": "IMPORT_FAIL",
+        "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/private/tmp/dsh-side-workbench-r0-1-tarballs/x/dsh-workbench/workbench-core/index.js' imported from .../dsh-workbench/package/lib/m2-manager.js"
+      },
+      {
+        "package": "@local/dsh-review-workbench",
+        "standaloneImportExitCode": 0,
+        "result": "IMPORT_OK"
+      },
+      {
+        "package": "@local/html-live-preview",
+        "standaloneImportExitCode": 0,
+        "result": "IMPORT_OK"
+      },
+      {
+        "package": "@local/workbench-core",
+        "standaloneImportExitCode": 1,
+        "result": "IMPORT_FAIL",
+        "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/private/tmp/dsh-side-workbench-r0-1-tarballs/x/workbench-core/package/m2.js' imported from .../workbench-core/package/index.js"
+      },
+      {
+        "layout": "模拟 node_modules/@local 下并列安装 @local/dsh-workbench 与 @local/workbench-core",
+        "importExitCode": 1,
+        "result": "IMPORT_FAIL",
+        "error": "ERR_MODULE_NOT_FOUND: Cannot find module '/private/tmp/dsh-side-workbench-r0-1-tarballs/x/nm/node_modules/@local/workbench-core/m2.js' imported from .../workbench-core/index.js",
+        "note": "说明即使相对跨包路径可解析，workbench-core 缺 m2.js 仍阻断 dsh-workbench 导入"
+      }
+    ]
+  },
+  "crossPackageRelativeImports": [
+    {
+      "file": "packages/dsh-workbench/index.js",
+      "line": 19,
+      "specifier": "../workbench-core/index.js"
+    },
+    {
+      "file": "packages/dsh-workbench/lib/workbench-manager.js",
+      "line": 10,
+      "specifier": "../../workbench-core/index.js"
+    },
+    {
+      "file": "packages/dsh-workbench/lib/m2-manager.js",
+      "line": 12,
+      "specifier": "../../workbench-core/index.js"
+    },
+    {
+      "file": "packages/dsh-workbench/index-m1.js",
+      "line": 24,
+      "specifier": "../workbench-core/index.js"
+    }
+  ],
+  "credentialScan": {
+    "performed": true,
+    "scannedRoot": "logs/",
+    "patterns": [
+      "secret", "password", "passwd", "api[_-]?key", "authorization", "bearer", "credential",
+      "cookie", "session[_-]?id", "ghp_", "github_pat_", "sk-", "AKIA", "xox[baprs]-",
+      "JWT 形态 (eyJ...)", "PRIVATE KEY", "npm_ token"
+    ],
+    "findings": [
+      {
+        "kind": "本地回环测试临时生成的 capability token（非持久凭据；测试进程已退出）",
+        "logFile": "logs/npm-test.txt",
+        "occurrencesRedacted": 1,
+        "location": "第 51 行 verify-host.mjs 注册 URL 的 token 路径段",
+        "replacement": "<REDACTED_TEST_CAPABILITY_TOKEN>"
+      },
+      {
+        "kind": "同一轮本地测试临时生成的 capability token",
+        "logFile": "logs/verify-m4b.txt",
+        "occurrencesRedacted": 2,
+        "location": "第 11–12 行 DEBUG top / DEBUG backend 的 artifactUrl、iframeSrc 中的 token 路径段",
+        "replacement": "<REDACTED_TEST_CAPABILITY_TOKEN>"
+      }
+    ],
+    "residualExactTokenMatchCount": 0,
+    "otherCredentialPatternHits": 0,
+    "note": "原始 token 值未另存于任何产出文件；日志其它内容保持原样，行数未变。"
+  },
+  "keyFindings": [
+    "npm test exit 0（12411 ms），但改写 6 个已提交 PNG 证据，复现 REL-04。",
+    "verify:m4b exit 1（42919 ms）；M4b 核心 237 项通过后，M3 在“初始壳加载到 r1”处 30 s 等待超时；复现 REL-01，非外部 180 s 上限。",
+    "pack dry-run 全部 exit 0，但 workbench-core 缺 m2.js（15442 B，被 index.js:9 引用），独立导入失败；复现 REL-02。",
+    "dsh-workbench 存在 4 处 ../workbench-core/index.js 相对跨包导入，独立 tarball 导入失败；并列安装后仍因 workbench-core 缺 m2.js 失败；对应 REL-03/CMP-04。",
+    "dsh-review-workbench、html-live-preview 的 tarball 独立导入成功。",
+    "根包 608 files / 70,106,760 B，其中 docs/evidence 393 个文件；根包 private: true；无 node_modules。",
+    "主工作区 644 个已跟踪文件 SHA-256 与测试前完全一致；测试污染只发生在隔离副本。"
+  ],
+  "knownFailuresReproduced": {
+    "defaultTestRewritesEvidencePngs": true,
+    "verifyM4bFails": true,
+    "workbenchCoreTarballMissingM2": true,
+    "dshWorkbenchTarballRelativeDependency": true
+  },
+  "unverifiedOrLimited": [
+    "verify:m4b 在 M3 初始壳加载阶段失败，M3 后续及 M4b 的浏览器交互断言未执行到；仅确认 M4b 核心 237 项通过。",
+    "未运行任何 live/真机测试（如 verify:m2b-live、verify:m6g:live、verify:m6f:live、verify:m6h:live 等）；未启动/连接 DSH 桌面，未接触 desktop profile，未调用模型/网络。",
+    "未执行 npm install / pnpm install；tarball 仅做 Node 独立入口导入探针，未在真实 DSH 中安装、加载或验证 apply()/路由/客户端挂载。",
+    "测试运行在 shell Node v24.14.1，而非 DSH 嵌入 Node v24.22.3；未在其它 Node 版本复跑。",
+    "pnpm 未用于执行任务；未评估 pnpm 读取 package.json 时 workspaces 不受支持警告的影响。",
+    "根包仅做清单统计，未逐文件审阅，也未验证其可安装/可使用（private: true）。",
+    "未验证 Windows/Linux、其它 Chrome 版本或其它 macOS 版本；数值仅代表本次环境。",
+    "隔离副本与 tarball 探针目录保留在 /tmp，清理命令见 README §9。"
+  ]
+}

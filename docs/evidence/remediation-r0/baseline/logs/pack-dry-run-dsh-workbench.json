@@ -1,0 +1,146 @@
+[
+  {
+    "id": "@local/dsh-workbench@0.2.0",
+    "name": "@local/dsh-workbench",
+    "version": "0.2.0",
+    "size": 169954,
+    "unpackedSize": 684293,
+    "shasum": "5c2a007027951c79c0054cfcd36fb05e8fe49343",
+    "integrity": "sha512-1Q2MCIYHb/8kwLdkVmxdbvt9P5NcLo+o7RzXG+lb6WIburirvc95bNhl6xWtnfwTKbz1cY6Lx9+NVguB+2UFvA==",
+    "filename": "local-dsh-workbench-0.2.0.tgz",
+    "files": [
+      {
+        "path": "client-m2.js",
+        "size": 143121,
+        "mode": 420
+      },
+      {
+        "path": "client.js",
+        "size": 59701,
+        "mode": 420
+      },
+      {
+        "path": "cordis.patch.yml",
+        "size": 69,
+        "mode": 420
+      },
+      {
+        "path": "index-m1.js",
+        "size": 12100,
+        "mode": 420
+      },
+      {
+        "path": "index.js",
+        "size": 16501,
+        "mode": 420
+      },
+      {
+        "path": "lib/define-tool.js",
+        "size": 2601,
+        "mode": 420
+      },
+      {
+        "path": "lib/m1-server.js",
+        "size": 8283,
+        "mode": 420
+      },
+      {
+        "path": "lib/m2-manager.js",
+        "size": 95475,
+        "mode": 420
+      },
+      {
+        "path": "lib/m2-server.js",
+        "size": 16523,
+        "mode": 420
+      },
+      {
+        "path": "lib/m4-history.js",
+        "size": 16476,
+        "mode": 420
+      },
+      {
+        "path": "lib/m4-versions.js",
+        "size": 6206,
+        "mode": 420
+      },
+      {
+        "path": "lib/m6-writeback.js",
+        "size": 6574,
+        "mode": 420
+      },
+      {
+        "path": "lib/workbench-manager.js",
+        "size": 11949,
+        "mode": 420
+      },
+      {
+        "path": "m1-assets/shell.html",
+        "size": 21765,
+        "mode": 420
+      },
+      {
+        "path": "m2-assets/m3-shell.css",
+        "size": 54629,
+        "mode": 420
+      },
+      {
+        "path": "m2-assets/m3-shell.js",
+        "size": 105556,
+        "mode": 420
+      },
+      {
+        "path": "m2-assets/m4-history.css",
+        "size": 35182,
+        "mode": 420
+      },
+      {
+        "path": "m2-assets/shell.html",
+        "size": 16016,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 1396,
+        "mode": 420
+      },
+      {
+        "path": "probe2/fixture.css",
+        "size": 6992,
+        "mode": 420
+      },
+      {
+        "path": "probe2/fixture.html",
+        "size": 4393,
+        "mode": 420
+      },
+      {
+        "path": "probe2/fixture.js",
+        "size": 921,
+        "mode": 420
+      },
+      {
+        "path": "probe2/shell.css",
+        "size": 8384,
+        "mode": 420
+      },
+      {
+        "path": "probe2/shell.html",
+        "size": 3101,
+        "mode": 420
+      },
+      {
+        "path": "probe2/shell.js",
+        "size": 23866,
+        "mode": 420
+      },
+      {
+        "path": "server.js",
+        "size": 6513,
+        "mode": 420
+      }
+    ],
+    "entryCount": 26,
+    "bundled": []
+  }
+]

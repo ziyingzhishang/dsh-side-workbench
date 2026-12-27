@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>R1-3 跨源 Host 探针</title></head>
+<body style="margin:0">
+<pre id="log" style="position:fixed;right:8px;top:8px;width:420px;font:11px/1.4 monospace;background:#fff"></pre>
+<pre id="result" style="display:none"></pre>
+<script>
+(function () {
+  var P = __PORT__;
+  var HOST_ORIGIN = 'http://127.0.0.1:' + P;
+  var REVIEW_ORIGIN = 'http://localhost:' + P;
+  var checks = [];
+  var msgs = [];
+  function rec(ok, label, detail) {
+    checks.push({ ok: !!ok, label: label, detail: detail || '' });
+    document.getElementById('log').textContent = checks.map(function (c) { return (c.ok ? 'PASS ' : 'FAIL ') + c.label + (c.detail ? ' — ' + c.detail : ''); }).join('\n');
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function waitFor(fn, timeout, label) {
+    var t = Date.now();
+    while (Date.now() - t < timeout) {
+      try { var v = await fn(); if (v) return v; } catch (e) { /* ignore */ }
+      await sleep(50);
+    }
+    throw new Error('waitFor 超时：' + label);
+  }
+  window.addEventListener('message', function (event) {
+    var d = event.data;
+    if (d && d.channel === 'dsh-review-bridge') msgs.push({ type: d.type, data: d, origin: event.origin, source: event.source });
+  });
+  (async function () {
+    try {
+      var frame = document.createElement('iframe');
+      frame.style.cssText = 'width:1300px;height:860px;border:0';
+      frame.src = REVIEW_ORIGIN + '/review.html';
+      await new Promise(function (resolve) { frame.onload = resolve; document.body.appendChild(frame); });
+      // 与生产 Host 一致：等评审壳主动 hello，再回 init。
+      await waitFor(function () { return msgs.some(function (m) { return m.type === 'hello'; }); }, 5000, '评审壳 hello');
+      var hello = msgs.filter(function (m) { return m.type === 'hello'; }).pop();
+      rec(hello.origin === REVIEW_ORIGIN && hello.source === frame.contentWindow, '跨源 Host: 收到评审壳 hello',
+        hello.origin + '（Host=' + HOST_ORIGIN + '，评审壳=' + REVIEW_ORIGIN + '）');
+      var init = {
+        channel: 'dsh-review-bridge', type: 'init', sessionId: 'cross-session',
+        artifact: { id: 'wb-cross', title: '跨源测试', entryName: 'index.html', revision: 'rv-' + 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', type: 'html' },
+        artifactUrl: 'http://127.0.0.1:' + P + '/artifact.html?scenario=echo',
+        versionLabel: 'v1', snapshot: { notes: [] }, theme: 'light', uiMode: 'annotate',
+        chatLineUnits: 34, railAnchors: [], railLayout: 'split',
+      };
+      frame.contentWindow.postMessage(init, REVIEW_ORIGIN);
+      await waitFor(function () { return msgs.some(function (m) { return m.type === 'state' && m.data.sessionId === 'cross-session' && m.data.artifactId === 'wb-cross'; }); }, 8000, '评审壳 state');
+      var st = msgs.filter(function (m) { return m.type === 'state' && m.data.sessionId === 'cross-session'; }).pop();
+      rec(st.origin === REVIEW_ORIGIN && st.source === frame.contentWindow, '跨源 Host: init 被接受，state 仅从评审壳 origin 到达', st.origin);
+      frame.contentWindow.postMessage({ channel: 'dsh-review-bridge', type: 'open-composer', sessionId: 'cross-session', artifactId: 'wb-cross',
+        anchor: { kind: 'element', selector: '#target1', tag: 'button', label: 'button · 目标一', excerpt: '目标一' } }, REVIEW_ORIGIN);
+      await waitFor(function () {
+        var s = msgs.slice().reverse().find(function (m) { return m.type === 'state' && m.data.sessionId === 'cross-session'; });
+        return s && s.data.snapshot && s.data.snapshot.composer;
+      }, 5000, 'composer state');
+      rec(true, '跨源 Host: open-composer 生效，state 回传 composer.anchor.selector', '#target1');
+    } catch (e) {
+      rec(false, '跨源 Host: 异常', e && (e.stack || e.message || e));
+    } finally {
+      var failed = checks.filter(function (c) { return !c.ok; }).length;
+      document.getElementById('result').textContent = JSON.stringify({ done: true, failed: failed, total: checks.length });
+    }
+  })();
+})();
+</script>
+</body>
+</html>

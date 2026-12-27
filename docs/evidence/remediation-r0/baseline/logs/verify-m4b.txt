@@ -1,0 +1,28 @@
+
+> dsh-side-workbench@0.1.0 verify:m4b
+> npm run verify:m4b --workspace=@local/dsh-workbench
+
+
+> @local/dsh-workbench@0.2.0 verify:m4b
+> node verify-m4b-core.mjs && node verify-m3.mjs
+
+✅ M4b 核心验收通过（237 项断言）
+▶ 启动后端与浏览器
+DEBUG top: {"hasRoot":true,"phase":"ready","selected":"false","inserted":"false","hasStale":"false","revision":"rv-14e2e4dfaa60a0a09e874bc9a7012b0cea56b0ba601839c34fb5742184a7aefd","paused":"false","deferred":"false","hostError":"false","nonblockingError":"false","childCount":1,"frameCount":1,"iframeSrc":"http://wb-f5477ea9.localhost:50422/<REDACTED_TEST_CAPABILITY_TOKEN>/__wb_shell__/shell.html?rev=rv-14e2e4dfaa60a0a09e874bc9a7012b0cea56b0ba601839c34fb5742184a7aefd&entry=index.html","legacyArtifactList":false,"legacySelectionPanel":false,"insertedCount":0,"lastInserted":null,"reactErrors":[],"harnessLoaded":true}
+DEBUG backend: {"revision":"rv-14e2e4dfaa60a0a09e874bc9a7012b0cea56b0ba601839c34fb5742184a7aefd","viewedRevision":"rv-14e2e4dfaa60a0a09e874bc9a7012b0cea56b0ba601839c34fb5742184a7aefd","hasUpdate":false,"target":null,"seq":666,"status":"ready","error":null,"artifactUrl":"http://wb-f5477ea9.localhost:50422/<REDACTED_TEST_CAPABILITY_TOKEN>/__wb_shell__/shell.html?rev=rv-14e2e4dfaa60a0a09e874bc9a7012b0cea56b0ba601839c34fb5742184a7aefd&entry=index.html"}
+file:///private/tmp/dsh-side-workbench-r0-1-51a452a/packages/dsh-workbench/verify-m3.mjs:27
+    if (Date.now() >= deadline) throw new Error('等待超时：' + label);
+                                      ^
+
+Error: 等待超时：M3：初始壳加载到 r1
+    at waitFor (file:///private/tmp/dsh-side-workbench-r0-1-51a452a/packages/dsh-workbench/verify-m3.mjs:27:39)
+    at async file:///private/tmp/dsh-side-workbench-r0-1-51a452a/packages/dsh-workbench/verify-m3.mjs:488:11
+
+Node.js v24.14.1
+npm error Lifecycle script `verify:m4b` failed with error:
+npm error code 1
+npm error path /private/tmp/dsh-side-workbench-r0-1-51a452a/packages/dsh-workbench
+npm error workspace @local/dsh-workbench@0.2.0
+npm error location /private/tmp/dsh-side-workbench-r0-1-51a452a/packages/dsh-workbench
+npm error command failed
+npm error command sh -c node verify-m4b-core.mjs && node verify-m3.mjs

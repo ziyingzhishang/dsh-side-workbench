@@ -1,0 +1,31 @@
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: auto; }
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #17212b;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  line-height: 1.65;
+}
+.report { width: min(760px, calc(100% - 56px)); margin: 0 auto; padding: 36px 0 48px; }
+.kicker { margin: 0 0 6px; color: #b45309; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; }
+h1 { margin: 0 0 18px; font-size: 28px; line-height: 1.25; }
+h2 { margin: 0 0 8px; font-size: 17px; }
+p { margin: 0 0 12px; }
+.lead { color: #334155; font-size: 15px; }
+.insight {
+  margin: 26px 0;
+  padding: 18px 20px;
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid rgb(37, 99, 235);
+  border-radius: 10px;
+  background: #eff6ff;
+}
+.insight p { color: #334155; }
+.note-card { margin: 26px 0; padding: 18px 20px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
+.spacer { height: 1500px; border-left: 2px dashed #e2e8f0; margin-left: 8px; }
+.far { border-color: #86efac; border-left-color: #16a34a; background: #f0fdf4; }
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}

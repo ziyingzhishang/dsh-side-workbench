@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>D1 PoC · 不可信产物</title>
+  <link rel="stylesheet" href="./artifact.css">
+</head>
+<body>
+  <main id="report" class="report">
+    <p class="kicker">UNTRUSTED ARTIFACT · 独立 origin</p>
+    <h1 id="title">共享案台隔离 PoC 成果</h1>
+    <p id="copy" class="lead">
+      这段文字属于不可信产物自己的文档。它可以拥有自己的 localStorage、ESM 模块和相对资源，
+      但不应读取受信任评审壳的 DOM、全局状态或 Host 的写回凭据。
+    </p>
+
+    <section id="insight" class="insight">
+      <h2>一个可定位的批注锚点</h2>
+      <p>点选这个区块，受信任壳应该只收到选区文本、选择器与矩形，而不是产物里的脚本控制权。</p>
+    </section>
+
+    <section class="note-card">
+      <h2>正常产物能力仍在</h2>
+      <p>相对路径 CSS、ESM 模块、同源 JSON、localStorage 都应当可用；产物只是被隔离，不应被降级成静态文本。</p>
+    </section>
+
+    <div class="spacer" aria-hidden="true"></div>
+
+    <section id="far" class="insight far">
+      <h2>远处锚点</h2>
+      <p>这个锚点离顶部较远，用于验证“在壳里点定位 → 产物滚动到锚点 → 壳收到滚动状态”。</p>
+    </section>
+  </main>
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

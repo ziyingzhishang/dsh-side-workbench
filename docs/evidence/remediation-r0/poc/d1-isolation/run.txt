@@ -1,0 +1,22 @@
+Origins: http://host.localhost:54220 | http://wb-poc.localhost:54220 | http://a-wb-poc.localhost:54220
+PASS T01 三个 origin 相互独立，产物真正跨源
+PASS T02 CSP 将壳/产物嵌入限制在明确 origin
+PASS T03 产物保留 localStorage、相对 ESM 与相对资源
+PASS T04 产物无法读取父/顶层受信任 DOM 与全局状态
+PASS T05 产物跨源 fetch 无法读取壳/Host 文档
+PASS T06 产物直接 POST Host 写回 API 被拒绝且无副作用
+PASS T07 产物伪造 Host 通道消息给壳被拒绝
+PASS T08 产物伪造 Host 通道消息给 Host 被拒绝
+PASS T09 产物元素点选经跨源桥到受信任壳
+PASS T10 产物注入的选区 HTML 只作为文本显示
+PASS T11 正常流程：元素批注、Host 登记与产物高亮
+PASS T12 正常流程：文字选区批注与锚点定位
+PASS T13 正常流程：远处锚点批注
+PASS T14 跨源滚动桥与壳内点定位
+PASS T15 有批注时再次直连 Host API / 伪造消息仍被拒绝
+PASS T16 Host 所有权确认后由真实指针点击触发一次写回
+PASS T17 即使泄露壳 URL，frame-ancestors 也阻止产物嵌入壳
+PASS T18 产物 sandbox 与受信任代码有精确 targetOrigin
+PASS T19 截图前状态与证据整理
+PASS T20 受信任 origin 之间也按 channel/type 限制
+Result: OK (20/20)

@@ -1,0 +1,5 @@
+{
+  "ok": true,
+  "label": "relative-resource",
+  "purpose": "D1 PoC artifact same-origin fetch/ESM regression"
+}

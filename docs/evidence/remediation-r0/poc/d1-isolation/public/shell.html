@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="host-origin" content="{{HOST_ORIGIN}}">
+  <title>D1 PoC · 受信任评审壳</title>
+  <link rel="stylesheet" href="./shell.css">
+</head>
+<body>
+  <div class="shell-layout">
+    <aside class="review-rail" aria-label="受信任评审栏">
+      <header class="rail-head">
+        <p class="eyebrow">TRUSTED SHELL</p>
+        <h1>受信任评审壳</h1>
+        <p id="shell-status" class="muted">等待 Host 状态…</p>
+      </header>
+
+      <section class="card" aria-labelledby="selection-title">
+        <div class="card-head">
+          <h2 id="selection-title">当前选区</h2>
+          <span id="selection-kind" class="pill">无</span>
+        </div>
+        <p id="selection-text" class="selection-text">在产物中点选元素或拖选文字；选区数据只作为不可信数据接收。</p>
+        <label class="field-label" for="comment">批注</label>
+        <textarea id="comment" rows="3" maxlength="2000">请让这一段更简洁。</textarea>
+        <button id="add-note" type="button" disabled>添加批注</button>
+      </section>
+
+      <section class="card" aria-labelledby="notes-title">
+        <div class="card-head">
+          <h2 id="notes-title">批注列表</h2>
+          <span id="notes-count" class="pill">0</span>
+        </div>
+        <div id="notes-empty" class="empty">还没有批注。先在产物中选区，再添加批注。</div>
+        <div id="notes-list" class="notes-list"></div>
+      </section>
+
+      <footer class="rail-foot">
+        <p>写回必须由 Host 所有权 UI 确认；本壳不能直接写入。</p>
+        <p>滚动位置：<span id="scroll-position">—</span></p>
+      </footer>
+    </aside>
+
+    <main class="artifact-stage" aria-label="不可信产物评审区">
+      <iframe id="artifact-frame" title="不可信产物" sandbox="allow-scripts allow-same-origin"
+        referrerpolicy="no-referrer" src="about:blank"></iframe>
+      <div id="stage-empty" class="stage-empty">等待 Host 下发当前成果…</div>
+    </main>
+  </div>
+  <script src="./shell.js"></script>
+</body>
+</html>

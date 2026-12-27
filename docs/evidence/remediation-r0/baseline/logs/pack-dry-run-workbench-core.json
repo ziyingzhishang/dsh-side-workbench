@@ -1,0 +1,56 @@
+[
+  {
+    "id": "@local/workbench-core@0.1.0",
+    "name": "@local/workbench-core",
+    "version": "0.1.0",
+    "size": 5410,
+    "unpackedSize": 13328,
+    "shasum": "64f3bc24d11e0044562f007ec8b917dd2d3f5415",
+    "integrity": "sha512-K2b74ay01yAkIwOjbAQV9WlGxfp8JcPe7OyYnYhx1+OnL2cacJp9AaVKEfHQJxbQmOVuPOLJ9IXPl//5mAeAwA==",
+    "filename": "local-workbench-core-0.1.0.tgz",
+    "files": [
+      {
+        "path": "citation.js",
+        "size": 1651,
+        "mode": 420
+      },
+      {
+        "path": "errors.js",
+        "size": 612,
+        "mode": 420
+      },
+      {
+        "path": "index.js",
+        "size": 481,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 445,
+        "mode": 420
+      },
+      {
+        "path": "prompt.js",
+        "size": 823,
+        "mode": 420
+      },
+      {
+        "path": "receipt.js",
+        "size": 430,
+        "mode": 420
+      },
+      {
+        "path": "revision.js",
+        "size": 352,
+        "mode": 420
+      },
+      {
+        "path": "store.js",
+        "size": 8534,
+        "mode": 420
+      }
+    ],
+    "entryCount": 8,
+    "bundled": []
+  }
+]

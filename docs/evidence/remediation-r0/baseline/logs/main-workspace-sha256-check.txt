@@ -1,0 +1,1 @@
+main tracked hash diff exit=0 (0=identical)

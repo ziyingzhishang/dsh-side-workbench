@@ -1,0 +1,79 @@
+{
+  "env": {
+    "node": "v24.14.1",
+    "platform": "darwin",
+    "release": "node",
+    "cpus": "Apple M4 Max"
+  },
+  "fixture": {
+    "dir": "artifact-28m",
+    "files": 4,
+    "resources": 3,
+    "totalBytes": 29360197,
+    "totalMiB": 28,
+    "sha256": "17ed46bf1ca1…"
+  },
+  "measureRevisionMs": {
+    "n": 20,
+    "warmup": 3,
+    "min": 10.5,
+    "p50": 10.85,
+    "p95": 11.46,
+    "max": 12.27,
+    "mean": 10.93
+  },
+  "host": "27.3.0",
+  "capture28MiB": {
+    "state": "incomplete",
+    "reason": "too-large",
+    "totalBytes": 29360197
+  },
+  "captureSmallMiB": 3.5,
+  "captureMs": {
+    "n": 10,
+    "warmup": 2,
+    "min": 1.89,
+    "p50": 1.98,
+    "p95": 2.42,
+    "max": 2.42,
+    "mean": 2.04
+  },
+  "beforeBytes": {
+    "rawBytes": 4194304,
+    "base64Chars": 5592408,
+    "mib": 5.333
+  },
+  "syntheticUnitFixture": {
+    "sessions": 4,
+    "workbenches": 10,
+    "recordFillerBytes": 900,
+    "target": "wb-00000001",
+    "note": "fully synthetic; no DSH_HOME or profile data read"
+  },
+  "unitJson": {
+    "beforeRefField": "before",
+    "v1Bytes": 5608957,
+    "v1MiB": 5.349,
+    "v2Bytes": 16634,
+    "v2KiB": 16.2,
+    "v1StringifyMs": {
+      "min": 1.72,
+      "p50": 1.86,
+      "p95": 2.38,
+      "max": 2.38,
+      "mean": 1.94
+    },
+    "v2StringifyMs": {
+      "min": 0.01,
+      "p50": 0.01,
+      "p95": 0.02,
+      "max": 0.04,
+      "mean": 0.02
+    },
+    "targetRecordV1Bytes": 5593953,
+    "targetRecordV2Bytes": 1630
+  },
+  "historyDir": {
+    "files": 4
+  }
+}

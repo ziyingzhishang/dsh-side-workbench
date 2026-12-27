@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="host-action-token" content="{{HOST_TOKEN}}">
+  <meta name="artifact-url" content="{{ARTIFACT_URL}}">
+  <title>D1 PoC · Host</title>
+  <link rel="stylesheet" href="/host.css">
+</head>
+<body>
+  <header class="host-bar">
+    <div class="host-brand">受信任 Host（模拟 DSH）</div>
+    <div id="host-status" class="host-status">等待受信任壳握手…</div>
+    <div id="host-confirm" class="host-confirm" hidden>
+      <span id="host-confirm-text"></span>
+      <button id="host-confirm-apply" type="button">确认写入</button>
+      <button id="host-confirm-cancel" type="button">取消</button>
+    </div>
+  </header>
+  <iframe id="shell-frame" title="受信任评审壳" data-src="{{SHELL_URL}}"></iframe>
+  <script src="/host.js"></script>
+</body>
+</html>

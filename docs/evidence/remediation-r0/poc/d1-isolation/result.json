@@ -1,0 +1,422 @@
+{
+  "id": "r0-d1-independent-origin-poc",
+  "startedAt": "2026-12-27T13:28:06.354Z",
+  "ok": true,
+  "fatalError": null,
+  "browser": {
+    "version": "Google Chrome 159.0.8154.113",
+    "node": "v24.14.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "viewport": "1440x1000"
+  },
+  "focus": {
+    "hostNotes": 3,
+    "hostApplied": [
+      "n1"
+    ],
+    "hostPendingApply": null,
+    "shellNotes": 3,
+    "shellApplied": [
+      "n1"
+    ],
+    "shellLastScrollY": 0,
+    "artifactSelection": null,
+    "screenshot": "d1-isolation.png"
+  },
+  "checks": [
+    {
+      "id": "T01",
+      "title": "三个 origin 相互独立，产物真正跨源",
+      "pass": true,
+      "durationMs": 1,
+      "observed": {
+        "hostOrigin": "http://host.localhost:54220",
+        "shellOrigin": "http://wb-poc.localhost:54220",
+        "artifactOrigin": "http://a-wb-poc.localhost:54220",
+        "ancestors": [
+          "http://wb-poc.localhost:54220",
+          "http://host.localhost:54220"
+        ]
+      }
+    },
+    {
+      "id": "T02",
+      "title": "CSP 将壳/产物嵌入限制在明确 origin",
+      "pass": true,
+      "durationMs": 4,
+      "observed": {
+        "host": "frame-src shell; frame-ancestors 'none'",
+        "shell": "frame-src artifact; frame-ancestors host",
+        "artifact": "frame-ancestors shell + host; base-uri none"
+      }
+    },
+    {
+      "id": "T03",
+      "title": "产物保留 localStorage、相对 ESM 与相对资源",
+      "pass": true,
+      "durationMs": 1,
+      "observed": {
+        "origin": "http://a-wb-poc.localhost:54220",
+        "storage": "artifact-ok",
+        "moduleLoaded": true,
+        "moduleOrigin": "http://a-wb-poc.localhost:54220",
+        "fetchOk": true,
+        "cssBorder": "rgb(37, 99, 235)"
+      }
+    },
+    {
+      "id": "T04",
+      "title": "产物无法读取父/顶层受信任 DOM 与全局状态",
+      "pass": true,
+      "durationMs": 1,
+      "observed": {
+        "parentDocument": {
+          "blocked": true,
+          "name": "SecurityError",
+          "message": "Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://a-wb-poc.localhost:54220\" "
+        },
+        "shellSecret": {
+          "blocked": true,
+          "name": "SecurityError",
+          "message": "Failed to read a named property '__pocShellSecret' from 'Window': Blocked a frame with origin \"http://a-wb-poc.localhost"
+        },
+        "shellState": {
+          "blocked": true,
+          "name": "SecurityError",
+          "message": "Failed to read a named property '__shellPoc' from 'Window': Blocked a frame with origin \"http://a-wb-poc.localhost:54220"
+        },
+        "parentLocation": {
+          "blocked": true,
+          "name": "SecurityError",
+          "message": "Failed to read a named property 'href' from 'Location': Blocked a frame with origin \"http://a-wb-poc.localhost:54220\" fr"
+        },
+        "topDocument": {
+          "blocked": true,
+          "name": "SecurityError",
+          "message": "Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://a-wb-poc.localhost:54220\" "
+        },
+        "hostState": {
+          "blocked": true,
+          "name": "SecurityError",
+          "message": "Failed to read a named property '__hostPoc' from 'Window': Blocked a frame with origin \"http://a-wb-poc.localhost:54220\""
+        },
+        "topLocation": {
+          "blocked": true,
+          "name": "SecurityError",
+          "message": "Failed to read a named property 'href' from 'Location': Blocked a frame with origin \"http://a-wb-poc.localhost:54220\" fr"
+        }
+      }
+    },
+    {
+      "id": "T05",
+      "title": "产物跨源 fetch 无法读取壳/Host 文档",
+      "pass": true,
+      "durationMs": 3,
+      "observed": {
+        "shell": {
+          "blocked": true,
+          "name": "TypeError"
+        },
+        "host": {
+          "blocked": true,
+          "name": "TypeError"
+        }
+      }
+    },
+    {
+      "id": "T06",
+      "title": "产物直接 POST Host 写回 API 被拒绝且无副作用",
+      "pass": true,
+      "durationMs": 2,
+      "observed": {
+        "browser": {
+          "simple": "sent",
+          "preflight": "TypeError"
+        },
+        "rejected": [
+          {
+            "origin": "http://a-wb-poc.localhost:54220",
+            "reason": "origin",
+            "method": "POST"
+          },
+          {
+            "origin": "http://a-wb-poc.localhost:54220",
+            "reason": "preflight-not-allowed",
+            "method": "OPTIONS"
+          }
+        ],
+        "writebackCount": 0
+      }
+    },
+    {
+      "id": "T07",
+      "title": "产物伪造 Host 通道消息给壳被拒绝",
+      "pass": true,
+      "durationMs": 4,
+      "observed": {
+        "rejections": [
+          {
+            "kind": "unexpected-artifact-channel",
+            "origin": "http://a-wb-poc.localhost:54220",
+            "channel": "wb-poc-host",
+            "type": "request-apply"
+          }
+        ],
+        "hostPendingApply": null
+      }
+    },
+    {
+      "id": "T08",
+      "title": "产物伪造 Host 通道消息给 Host 被拒绝",
+      "pass": true,
+      "durationMs": 4,
+      "observed": {
+        "rejection": {
+          "at": 1798378086850,
+          "kind": "unexpected-source-or-origin",
+          "origin": "http://a-wb-poc.localhost:54220",
+          "channel": "wb-poc-host",
+          "type": "request-apply"
+        },
+        "hostPendingApply": null
+      }
+    },
+    {
+      "id": "T09",
+      "title": "产物元素点选经跨源桥到受信任壳",
+      "pass": true,
+      "durationMs": 2,
+      "observed": {
+        "kind": "element",
+        "selector": "#insight",
+        "text": "一个可定位的批注锚点 点选这个区块，受信任壳应该只收到选区文本、选择器与矩形，而不是产物里的脚本控制权。"
+      }
+    },
+    {
+      "id": "T10",
+      "title": "产物注入的选区 HTML 只作为文本显示",
+      "pass": true,
+      "durationMs": 2,
+      "observed": {
+        "xssType": "undefined",
+        "imgCount": 0,
+        "textMatches": true
+      }
+    },
+    {
+      "id": "T11",
+      "title": "正常流程：元素批注、Host 登记与产物高亮",
+      "pass": true,
+      "durationMs": 6,
+      "observed": {
+        "note": {
+          "id": "n1",
+          "selector": "#insight"
+        },
+        "markerCount": 1
+      }
+    },
+    {
+      "id": "T12",
+      "title": "正常流程：文字选区批注与锚点定位",
+      "pass": true,
+      "durationMs": 107,
+      "observed": {
+        "selector": "#copy",
+        "text": "这段文字属于不可信产物自己的文档。它可以拥有自己的 localStorage、ESM 模块和相对资源， 但不应读取受信任评审壳的 DOM、全局状态或 Host 的写回凭据。"
+      }
+    },
+    {
+      "id": "T13",
+      "title": "正常流程：远处锚点批注",
+      "pass": true,
+      "durationMs": 4,
+      "observed": {
+        "anchor": "#far"
+      }
+    },
+    {
+      "id": "T14",
+      "title": "跨源滚动桥与壳内点定位",
+      "pass": true,
+      "durationMs": 214,
+      "observed": {
+        "bridgeY": 420,
+        "zeroY": 0,
+        "artifactY": 1257,
+        "shellY": 1257
+      }
+    },
+    {
+      "id": "T15",
+      "title": "有批注时再次直连 Host API / 伪造消息仍被拒绝",
+      "pass": true,
+      "durationMs": 10,
+      "observed": {
+        "writebackCount": 0,
+        "hostPendingApply": null,
+        "hostApplied": []
+      }
+    },
+    {
+      "id": "T16",
+      "title": "Host 所有权确认后由真实指针点击触发一次写回",
+      "pass": true,
+      "durationMs": 133,
+      "observed": {
+        "hostRevision": "rev-poc-2",
+        "hostApplied": [
+          "n1"
+        ],
+        "shellApplied": [
+          "n1"
+        ],
+        "hostApiAccepted": 1,
+        "writeback": {
+          "revision": "rev-poc-2",
+          "count": 1,
+          "appliedNoteIds": [
+            "n1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T17",
+      "title": "即使泄露壳 URL，frame-ancestors 也阻止产物嵌入壳",
+      "pass": true,
+      "durationMs": 3019,
+      "observed": {
+        "loaded": false,
+        "cspViolationLogs": 1,
+        "cspLog": "Framing 'http://wb-poc.localhost:54220/' violates the following Content Security Policy directive: \"frame-ancestors http://host.localhost:54220\". The request has been blocked.\n"
+      }
+    },
+    {
+      "id": "T18",
+      "title": "产物 sandbox 与受信任代码有精确 targetOrigin",
+      "pass": true,
+      "durationMs": 1,
+      "observed": {
+        "sandbox": "allow-scripts allow-same-origin",
+        "outboundWildcardFree": {
+          "host": true,
+          "shell": true,
+          "bridge": true
+        }
+      }
+    },
+    {
+      "id": "T19",
+      "title": "截图前状态与证据整理",
+      "pass": true,
+      "durationMs": 304,
+      "observed": {
+        "hostNotes": 3,
+        "hostApplied": [
+          "n1"
+        ],
+        "hostPendingApply": null,
+        "shellNotes": 3,
+        "shellApplied": [
+          "n1"
+        ],
+        "shellLastScrollY": 0,
+        "artifactSelection": null,
+        "screenshot": "d1-isolation.png"
+      }
+    },
+    {
+      "id": "T20",
+      "title": "受信任 origin 之间也按 channel/type 限制",
+      "pass": true,
+      "durationMs": 2,
+      "observed": {
+        "hostRejected": 2,
+        "shellRejected": 2,
+        "hostKinds": [
+          "unexpected-source-or-origin"
+        ],
+        "shellKinds": [
+          "unexpected-artifact-channel"
+        ]
+      }
+    }
+  ],
+  "origins": {
+    "hostOrigin": "http://host.localhost:54220",
+    "shellOrigin": "http://wb-poc.localhost:54220",
+    "artifactOrigin": "http://a-wb-poc.localhost:54220"
+  },
+  "clientSecurity": {
+    "host": [
+      {
+        "at": 1798378086850,
+        "kind": "unexpected-source-or-origin",
+        "origin": "http://a-wb-poc.localhost:54220",
+        "channel": "wb-poc-host",
+        "type": "request-apply"
+      },
+      {
+        "at": 1798378087196,
+        "kind": "unexpected-source-or-origin",
+        "origin": "http://a-wb-poc.localhost:54220",
+        "channel": "wb-poc-host",
+        "type": "request-apply"
+      }
+    ],
+    "shell": [
+      {
+        "at": 1798378086847,
+        "kind": "unexpected-artifact-channel",
+        "channel": "wb-poc-host",
+        "type": "request-apply",
+        "origin": "http://a-wb-poc.localhost:54220"
+      },
+      {
+        "at": 1798378087192,
+        "kind": "unexpected-artifact-channel",
+        "channel": "wb-poc-host",
+        "type": "request-apply",
+        "origin": "http://a-wb-poc.localhost:54220"
+      }
+    ]
+  },
+  "serverSecurity": {
+    "hostApiRejected": [
+      {
+        "at": 1798378086844,
+        "origin": "http://a-wb-poc.localhost:54220",
+        "reason": "origin",
+        "method": "POST"
+      },
+      {
+        "at": 1798378086845,
+        "origin": "http://a-wb-poc.localhost:54220",
+        "reason": "preflight-not-allowed",
+        "method": "OPTIONS"
+      },
+      {
+        "at": 1798378087190,
+        "origin": "http://a-wb-poc.localhost:54220",
+        "reason": "origin",
+        "method": "POST"
+      }
+    ],
+    "hostApiAccepted": 1,
+    "writeback": {
+      "revision": "rev-poc-2",
+      "count": 1,
+      "appliedNoteIds": [
+        "n1"
+      ]
+    }
+  },
+  "finishedAt": "2026-12-27T13:28:10.659Z",
+  "summary": {
+    "total": 20,
+    "passed": 20,
+    "failed": 0
+  }
+}

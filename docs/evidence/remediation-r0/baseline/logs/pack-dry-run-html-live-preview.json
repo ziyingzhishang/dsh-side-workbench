@@ -1,0 +1,41 @@
+[
+  {
+    "id": "@local/html-live-preview@1.0.0",
+    "name": "@local/html-live-preview",
+    "version": "1.0.0",
+    "size": 11183,
+    "unpackedSize": 29785,
+    "shasum": "f2ac8b779672449a9a892be2181a2ecf6df2b3cc",
+    "integrity": "sha512-NjnKnBZnWI3j6x7sUDKWc2hvoSLGmW0BlMZSbiazd7aGqNX80KmFYl7cXeFYB4hOxbM0qtJ2j7ySnEtNI2fUyw==",
+    "filename": "local-html-live-preview-1.0.0.tgz",
+    "files": [
+      {
+        "path": "client.js",
+        "size": 11719,
+        "mode": 420
+      },
+      {
+        "path": "cordis.patch.yml",
+        "size": 76,
+        "mode": 420
+      },
+      {
+        "path": "index.js",
+        "size": 4582,
+        "mode": 420
+      },
+      {
+        "path": "lib/server.js",
+        "size": 12462,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 946,
+        "mode": 420
+      }
+    ],
+    "entryCount": 5,
+    "bundled": []
+  }
+]

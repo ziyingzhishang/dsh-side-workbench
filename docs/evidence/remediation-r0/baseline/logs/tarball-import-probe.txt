@@ -1,0 +1,23 @@
+=== 补充探针：实际 tarball 独立导入（非 dry-run） ===
+tarball 目录: /tmp/dsh-side-workbench-r0-1-tarballs/tar（由 npm pack --pack-destination 生成，未联网）
+解包目录: /tmp/dsh-side-workbench-r0-1-tarballs/x/<包名>/package
+
+--- dsh-workbench : 独立解包后 node import('./package/index.js') ---
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/dsh-side-workbench-r0-1-tarballs/x/dsh-workbench/workbench-core/index.js' imported from /private/tmp/dsh-side-workbench-r0-1-tarballs/x/dsh-workbench/package/lib/m2-manager.js
+node exit=1
+
+--- dsh-review-workbench : 独立解包后 node import('./package/index.js') ---
+IMPORT_OK
+node exit=0
+
+--- html-live-preview : 独立解包后 node import('./package/index.js') ---
+IMPORT_OK
+node exit=0
+
+--- workbench-core : 独立解包后 node import('./package/index.js') ---
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/dsh-side-workbench-r0-1-tarballs/x/workbench-core/package/m2.js' imported from /private/tmp/dsh-side-workbench-r0-1-tarballs/x/workbench-core/package/index.js
+node exit=1
+
+--- 模拟 node_modules/@local 并列安装 dsh-workbench + workbench-core ---
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/dsh-side-workbench-r0-1-tarballs/x/nm/node_modules/@local/workbench-core/m2.js' imported from /private/tmp/dsh-side-workbench-r0-1-tarballs/x/nm/node_modules/@local/workbench-core/index.js
+node exit=1

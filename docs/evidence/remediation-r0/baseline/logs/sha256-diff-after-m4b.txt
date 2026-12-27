@@ -1,0 +1,14 @@
+428,433c428,433
+< d59805e3f42a1f92e5dfd81bd79a9de7120902cae37c27b691832a7b163566a4  docs/evidence/probe2-element-480.png
+< da87d79ff3b92e879eac9d49268c9068e7fde7da3c81a6476ccc7b7503ec169a  docs/evidence/probe2-text-380.png
+< 6ccc9f368a0779d321334f9620f6f18ac4f273e0c982b8dfead971626200e16d  docs/evidence/probe2-text-480.png
+< 489b8f4b4bc1246f27ff7215b3d1a148bf73b4ce0ca2ac521711ced5a18805ba  docs/evidence/probe3-before-1280.png
+< b57f9cedbc1a8440d640c691cb260025bd4381e5e93e0968d8cbe66c4d74a8ca  docs/evidence/probe3-inserted-1280.png
+< 8dfa796b1ee5a6d01b749b59098e5fd5801ad47fea1db7f522f86a876b41ac7e  docs/evidence/probe3-text-inserted-1280.png
+---
+> 84b3a29e6f26923e8e7bcf3232c9ec41d319a4d0f93c6c48fbd344f05ece169d  docs/evidence/probe2-element-480.png
+> 9fab9095e087125da6d5bea754606071e30c1a8b3d6c2398acb6a27445cb0046  docs/evidence/probe2-text-380.png
+> fc9aa42aacb48b31155e2137c0f8f306ef5b5fe0999bb2ef4438e96f716927b3  docs/evidence/probe2-text-480.png
+> e07064e4ddb3c7713e462a295d390d5d4a38ae24df7a8af731486ca8034cd60d  docs/evidence/probe3-before-1280.png
+> a9b057294039f7a50d70caa0a2507f6a16881e36404a082f4ff74c84669d037f  docs/evidence/probe3-inserted-1280.png
+> 50bee70e43a0f5c42c289c3fd5aecb59632707ac2eea95f2d03921e55b0fc9de  docs/evidence/probe3-text-inserted-1280.png

@@ -1,0 +1,901 @@
+{
+  "suite": "R1-6 security browser regression",
+  "startedAt": "2026-12-27T15:35:32.010Z",
+  "finishedAt": "2026-12-27T15:35:53.074Z",
+  "ok": true,
+  "fatal": null,
+  "summary": {
+    "total": 20,
+    "passed": 20,
+    "failed": 0,
+    "blocked": 0
+  },
+  "blocked": [],
+  "cases": [
+    {
+      "id": "INFRA-01",
+      "label": "真实 Host + 真实壳 + 真实评审壳在 Chrome 中运行",
+      "status": "pass",
+      "detail": "{\"reactErrors\":[],\"state\":{\"hasRoot\":true,\"phase\":\"ready\",\"confirm\":null,\"reviewFrame\":\"http://wb-c3ce7aa4.localhost:57810/07a4e4dc10eb5559fad9d37a69ba5910a5709df07874c251/__wb_shell__/review.html?rev=rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67&entry=index.html&wb-drawer=1\",\"frameCount\":2,\"reactErrors\":[]},\"reviewTarget\":[\"http://wb-c3ce7aa4.localhost:57810/07a4e4dc10eb5559fad9d37a69ba5910a5709df07874c251/__wb_shell__/review.html?rev=rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67&entry=index.html&wb-drawer=1\"],\"artifactTargets\":[\"http://a-wb-c3ce7aa4.localhost:57810/07a4e4dc10eb5559fad9d37a69ba5910a5709df07874c251/index.html?wb-shell=1\",\"http://a-wb-c3ce7aa4.localhost:57810/07a4e4dc10eb5559fad9d37a69ba5910a5709df07874c251/index.html?wb-shell=1\"],\"apiLog\":5}"
+    },
+    {
+      "id": "ISO-01",
+      "label": "产物（画布壳内）读不到壳 DOM、全局与评审壳全局",
+      "status": "pass",
+      "detail": "{\"parentDoc\":\"BLOCKED:SecurityError\",\"parentM3\":\"BLOCKED:SecurityError\",\"parentReview\":\"BLOCKED:SecurityError\",\"topDoc\":\"BLOCKED:SecurityError\",\"topM3\":\"BLOCKED:SecurityError\",\"topReview\":\"BLOCKED:SecurityError\",\"reviewFrameDoc\":\"BLOCKED:SecurityError\",\"locationOrigin\":\"http://a-wb-c3ce7aa4.localhost:57810\"}"
+    },
+    {
+      "id": "ISO-02",
+      "label": "产物（画布壳内）读不到 Host DOM 与宿主写回确认函数",
+      "status": "pass",
+      "detail": "{\"topDoc\":\"BLOCKED:SecurityError\",\"topWindowProp\":\"BLOCKED:SecurityError\",\"topWritebackBtn\":\"BLOCKED:SecurityError\",\"directConfirmFn\":\"BLOCKED:SecurityError\"}"
+    },
+    {
+      "id": "ISO-03",
+      "label": "产物（评审壳内）读不到评审壳 DOM、全局与 Host DOM",
+      "status": "pass",
+      "detail": "{\"parentDoc\":\"BLOCKED:SecurityError\",\"parentState\":\"BLOCKED:SecurityError\",\"parentStateValue\":\"BLOCKED:SecurityError\",\"topDoc\":\"BLOCKED:SecurityError\",\"topHarness\":\"BLOCKED:SecurityError\"}"
+    },
+    {
+      "id": "ATK-01",
+      "label": "产物向 Host 伪造 action/annotation-create 被忽略（无 Host 请求）",
+      "status": "pass",
+      "detail": "{\"newPosts\":0,\"reviewNoteCount\":0}"
+    },
+    {
+      "id": "ATK-02",
+      "label": "产物向 Host 直接发 writeback-apply 被忽略",
+      "status": "pass",
+      "detail": "{\"confirm\":false,\"newApi\":0,\"fileUnchanged\":true}"
+    },
+    {
+      "id": "ATK-03",
+      "label": "同源评审壳向画布壳伪造 bridge-selection 被 source 校验拒绝",
+      "status": "pass",
+      "detail": "{\"sent\":\"sent\",\"result\":{\"hasForged\":false,\"selectionHidden\":true,\"mode\":\"browse\",\"selection\":\"false\"},\"before\":\"{\\\"sel\\\":{\\\"artifactId\\\":\\\"wb-c3ce7aa4\\\",\\\"revision\\\":\\\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\\\",\\\"viewedRevision\\\":\\\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\\\",\\\"entryName\\\":\\\"index.html\\\",\\\"contentUrl\\\":\\\"http://a-wb-c3ce7aa4.localhost:57810/07a4e4dc10eb5559fad9d37a69ba5910a5709df07874c251/index.html?wb-shell=1\\\",\\\"artifacts\\\":[{\\\"id\\\":\\\"wb-c3ce7aa4\\\",\\\"title\\\":\\\"R1-6 安全回归成果\\\",\\\"entryName\\\":\\\"index.html\\\",\\\"revision\\\":\\\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\\\",\\\"viewedRevision\\\":\\\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\\\",\\\"hasUpdate\\\":false,\\\"current\\\":true,\\\"available\\\":true,\\\"unavailableReason\\\":null}],\\\"paused\\\":false,\\\"busy\\\":null,\\\"pendingUpdate\\\":null,\\\"selected\\\":null,\\\"stale\\\":null,\\\"notice\\\":\\\"\\\",\\\"connection\\\":null,\\\"versions\\\":{\\\"currentId\\\":\\\"v1\\\",\\\"items\\\":[{\\\"id\\\":\\\"v1\\\",\\\"number\\\":1,\\\"revision\\\":\\\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\\\",\\\"state\\\":\\\"complete\\\",\\\"committedAt\\\":1798385732017,\\\"entryName\\\":\\\"index.html\\\",\\\"summary\\\":\\\"初始版本\\\",\\\"reason\\\":null}]},\\\"versionPolicy\\\":{\\\"maxVersions\\\":20,\\\"retentionDays\\\":30,\\\"idleMs\\\":900},\\\"annotations\\\":[],\\\"annotationDrawerOpen\\\":false,\\\"hostTopbar\\\":true,\\\"theme\\\":\\\"light\\\",\\\"annotationSelectedId\\\":null}}\"}"
+    },
+    {
+      "id": "WB-01",
+      "label": "评审壳提交写回意图：Host 只显示确认条，未确认前不写文件、不调写回 API",
+      "status": "pass",
+      "detail": "{\"confirmText\":\"确认写回改稿建议？应用批注 1 的改稿建议确认应用取消\",\"newWb\":0,\"unchanged\":true,\"writeback\":{\"canUndo\":false,\"last\":null}}"
+    },
+    {
+      "id": "XSS-01",
+      "label": "写回确认条不解析恶意批注 HTML（无元素注入/无脚本执行，仅显示固定文案）",
+      "status": "pass",
+      "detail": "{\"confirmPresent\":true,\"injectedEls\":0,\"eventAttrs\":0,\"xssFlag\":null,\"textHasMarkup\":false,\"hasFixedTitle\":true,\"barText\":\"确认写回改稿建议？应用批注 1 的改稿建议确认应用取消\"}"
+    },
+    {
+      "id": "WB-02",
+      "label": "产物直接调用写回 API（无 Host 会话 Cookie / 无用户手势）被拒绝，文件不变",
+      "status": "pass",
+      "detail": "{\"sent\":\"sent:opaque\",\"forged\":[{\"origin\":\"http://a-wb-c3ce7aa4.localhost:57810\",\"authenticated\":false,\"status\":403}],\"unchanged\":true,\"stateWriteback\":{\"canUndo\":false,\"last\":null}}"
+    },
+    {
+      "id": "ATK-04",
+      "label": "产物试图合成点击 Host 确认按钮/调用确认函数：跨源不可达",
+      "status": "pass",
+      "detail": "{\"result\":{\"syntheticClick\":\"BLOCKED:SecurityError\",\"confirmFn\":\"BLOCKED:SecurityError\"},\"confirmStill\":true}"
+    },
+    {
+      "id": "WB-03",
+      "label": "真实鼠标点击“确认应用”：真实写回成功，只改入口 HTML、引用资源不变",
+      "status": "pass",
+      "detail": "{\"clicked\":{\"x\":1311.71875,\"y\":110.578125,\"w\":66.28125,\"h\":48,\"text\":\"确认应用\",\"buttons\":[\"确认应用\",\"取消\"],\"bar\":\"确认写回改稿建议？应用批注 1 的改稿建议确认应用取消\"},\"beforeRevision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"appliedRevision\":\"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1\",\"writeback\":{\"id\":\"wbk-22ba90d1e8bad1589ab34e8d\",\"noteId\":\"r1-note-1\",\"createdAt\":\"2026-12-27T15:35:36.518Z\",\"fromRevision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"toRevision\":\"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1\",\"status\":\"applied\",\"undoneAt\":null},\"entryHasNewText\":true,\"resourcesUnchanged\":true}"
+    },
+    {
+      "id": "WB-04",
+      "label": "写回后的旧 baseRevision 建议（在确认条出现后点击）被真实路由拒绝，不覆盖新内容",
+      "status": "pass",
+      "detail": "{\"unchanged\":true,\"revision\":\"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1\",\"expectedRevision\":\"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1\"}"
+    },
+    {
+      "id": "WB-05",
+      "label": "撤销需 Host 确认：确认条出现前不撤销，真实点击后恢复原始字节",
+      "status": "pass",
+      "detail": "{\"confirmText\":\"确认撤销最近一次写回？撤销最近一次写回确认撤销取消\",\"beforeClickUnchanged\":true,\"clicked\":{\"x\":1315.6484375,\"y\":110.578125,\"w\":62.359375,\"h\":48,\"text\":\"确认撤销\",\"buttons\":[\"确认撤销\",\"取消\"],\"bar\":\"确认撤销最近一次写回？撤销最近一次写回确认撤销取消\"},\"restored\":true,\"revision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"writeback\":{\"canUndo\":false,\"last\":{\"id\":\"wbk-22ba90d1e8bad1589ab34e8d\",\"noteId\":\"r1-note-1\",\"createdAt\":\"2026-12-27T15:35:36.518Z\",\"fromRevision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"toRevision\":\"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1\",\"status\":\"undone\",\"undoneAt\":\"2026-12-27T15:35:39.400Z\"}}}"
+    },
+    {
+      "id": "WB-06",
+      "label": "取消写回：真实点击“取消”后文件保持、确认条关闭",
+      "status": "pass",
+      "detail": "{\"unchanged\":true,\"writeback\":{\"canUndo\":false,\"last\":{\"id\":\"wbk-22ba90d1e8bad1589ab34e8d\",\"noteId\":\"r1-note-1\",\"createdAt\":\"2026-12-27T15:35:36.518Z\",\"fromRevision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"toRevision\":\"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1\",\"status\":\"undone\",\"undoneAt\":\"2026-12-27T15:35:39.400Z\"}}}"
+    },
+    {
+      "id": "XSS-02",
+      "label": "评审壳渲染恶意批注字段（comment/label/excerpt/changeMessage）不执行脚本、不注入元素",
+      "status": "pass",
+      "detail": "{\"noteCount\":1,\"xssFlag\":null,\"injectedImgs\":0,\"injectedSvgHandlers\":0,\"scriptsInRoot\":0,\"badHandlers\":[],\"textHasPayload\":true,\"noteFields\":[{\"id\":\"r1-note-xss\",\"label\":\"<img src=x onerror=\\\"window.__r1Xss=1\\\">\",\"comment\":\"把 Alpha 原始文本 改为 写回后的文本 <img src=x onerro\"}]}"
+    },
+    {
+      "id": "HDR-01",
+      "label": "壳/评审壳 CSP 含 base-uri/object-src/form-action，frame-ancestors 非通配；产物 CSP/sandbox 生效",
+      "status": "pass",
+      "detail": "{\"checks\":{\"shellCsp\":true,\"reviewCsp\":true,\"artifactCsp\":true,\"xcto\":true,\"sandbox\":{\"sandbox\":\"allow-scripts allow-same-origin\",\"referrerpolicy\":\"no-referrer\"}},\"assets\":{\"shell\":true,\"review\":true,\"shellSha\":\"ec927b9f96bad133e9a5383701d2487e2f13f1bc1ccf1101a71736d1994b3372\",\"reviewSha\":\"de1285aff30d3c8ae65f2ced0f24d3fbb5fd6e41f520482a03f5f95a1c28cb1d\"},\"frameAncestors\":{\"shell\":[\"'self'\",\"http://127.0.0.1:*\",\"http://localhost:*\",\"dsh-app:\",\"dsh-app://app\",\"dsh-app://shell\"],\"review\":[\"'self'\",\"http://127.0.0.1:*\",\"http://localhost:*\",\"dsh-app:\",\"dsh-app://app\",\"dsh-app://shell\"],\"artifact\":[\"http://wb-c3ce7aa4.localhost:57810\",\"'self'\",\"http://127.0.0.1:*\",\"http://localhost:*\",\"dsh-app:\",\"dsh-app://app\",\"dsh-app://shell\"]},\"csp\":{\"shell\":\"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self' http://a-wb-c3ce7aa4.localhost:57810; frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell; base-uri 'none'; form-action 'none'; object-src 'none';\",\"review\":\"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self' http://a-wb-c3ce7aa4.localhost:57810; frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell; base-uri 'none'; form-action 'none'; object-src 'none';\",\"artifact\":\"frame-ancestors http://wb-c3ce7aa4.localhost:57810 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell; base-uri 'none'; object-src 'none';\"}}"
+    },
+    {
+      "id": "POLICY-01",
+      "label": "出站 postMessage 不再使用 \"*\"；壳/评审壳/Host 入口校验 event.origin + event.source",
+      "status": "pass",
+      "detail": "{\"wildcardSends\":{\"shell\":0,\"review\":0,\"host\":0},\"shellOriginCheck\":true,\"reviewInboundOriginCheck\":true,\"hostOriginCheck\":true}"
+    },
+    {
+      "id": "NORMAL-01",
+      "label": "正常流程：真实拖选文字 → 批注 → 挂载建议 → 真实点击应用/撤销（Host 确认）",
+      "status": "pass",
+      "detail": "{\"notesBefore\":0,\"topbar\":{\"x\":753.5625,\"y\":43.5,\"w\":44,\"h\":30,\"text\":\"批注\"},\"drag\":{\"got\":\"Alpha 原始文本\",\"rect\":{\"left\":8,\"right\":118.828125,\"top\":88.875,\"bottom\":110.875,\"text\":\"Alpha 原始文本\",\"vw\":1143,\"vh\":846}},\"target\":{\"receipt\":\"WB-8cfeaf43\",\"locator\":{\"scheme\":\"html-dom\",\"version\":1,\"value\":{\"kind\":\"text\",\"selector\":\"#para\",\"tag\":null}},\"excerpt\":\"Alpha 原始文本\"},\"selUi\":{\"mode\":\"annotate\",\"selection\":\"true\",\"m2Selected\":\"true\"},\"annotateClick\":null,\"typed\":\"请把 Alpha 改成写回后的文本。\",\"saveClick\":{\"x\":323,\"y\":319.046875,\"w\":66,\"h\":28,\"text\":\"保存批注\"},\"created\":{\"id\":\"n-1-1\",\"anchor\":{\"selector\":\"#para\",\"tag\":\"\",\"label\":\"Alpha 原始文本\",\"excerpt\":\"Alpha 原始文本\",\"kind\":\"text\",\"textStart\":0,\"textEnd\":10},\"status\":\"draft\"},\"syncSent\":\"sent:http://wb-c3ce7aa4.localhost:57810\",\"applyClick\":{\"x\":167,\"y\":243.2421875,\"w\":114,\"h\":30.296875,\"text\":\"重试应用此建议\"},\"confirmApplyText\":\"确认写回改稿建议？应用批注 1 的改稿建议确认应用取消\",\"preConfirm\":{\"revision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"fileUnchanged\":true},\"appliedClick\":{\"x\":1311.71875,\"y\":110.578125,\"w\":66.28125,\"h\":48,\"text\":\"确认应用\",\"buttons\":[\"确认应用\",\"取消\"],\"bar\":\"确认写回改稿建议？应用批注 1 的改稿建议确认应用取消\"},\"appliedRev\":\"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1\",\"afterApply\":{\"revision\":\"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1\",\"hasNewText\":true,\"fileChanged\":true,\"writebackId\":\"wbk-c28227510d7c91421de29ceb\"},\"confirmUndoText\":\"确认撤销最近一次写回？撤销最近一次写回确认撤销取消\",\"preUndoConfirm\":{\"fileStillApplied\":true},\"undoConfirmClick\":{\"x\":1315.6484375,\"y\":110.578125,\"w\":62.359375,\"h\":48,\"text\":\"确认撤销\",\"buttons\":[\"确认撤销\",\"取消\"],\"bar\":\"确认撤销最近一次写回？撤销最近一次写回确认撤销取消\"},\"revRestored\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"finalBytesOriginal\":true}"
+    },
+    {
+      "id": "KEY-01",
+      "label": "无障碍基本键鼠流程：Tab 可达顶栏按钮且有焦点样式；Enter/Space 切换批注；Escape 关闭「更多」且无焦点陷阱",
+      "status": "pass",
+      "detail": "{\"reached\":{\"version\":true,\"browse\":true,\"annotate\":true,\"more\":true},\"tabSeq\":[{\"i\":1,\"tag\":\"BUTTON\",\"text\":\"批注1\",\"inTopbar\":true,\"focusVisible\":true,\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\",\"role\":\"\"},{\"i\":2,\"tag\":\"SELECT\",\"text\":\"R1-6 安全回归成果\",\"inTopbar\":true,\"focusVisible\":true,\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\",\"role\":\"\"},{\"i\":3,\"tag\":\"BUTTON\",\"text\":\"更多\",\"inTopbar\":true,\"focusVisible\":true,\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\",\"role\":\"\"},{\"i\":10,\"tag\":\"BUTTON\",\"text\":\"v5当前\",\"inTopbar\":true,\"focusVisible\":true,\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\",\"role\":\"查看这份成果的版本\"},{\"i\":11,\"tag\":\"BUTTON\",\"text\":\"浏览\",\"inTopbar\":true,\"focusVisible\":true,\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\",\"role\":\"\"}],\"focusStyleOk\":true,\"browseFocus\":{\"ok\":true,\"text\":\"浏览\",\"tag\":\"BUTTON\",\"outlineStyle\":\"none\",\"outlineWidth\":\"3px\"},\"annotateFocus\":{\"ok\":true,\"text\":\"批注1\",\"tag\":\"BUTTON\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\"},\"enterAnnotateMode\":{\"host\":\"true\",\"shell\":\"annotate\"},\"spaceBrowseMode\":{\"host\":\"false\",\"shell\":\"browse\"},\"spaceAnnotateMode\":{\"host\":\"true\",\"shell\":\"annotate\"},\"menuOpen\":{\"hasTrigger\":true,\"expanded\":\"true\",\"menu\":true},\"trapSeq\":[{\"tag\":\"BUTTON\",\"text\":\"自动更新新修订到达时自动应用\",\"inMenu\":true,\"inTopbar\":true},{\"tag\":\"IFRAME\",\"text\":\"\",\"inMenu\":false,\"inTopbar\":false},{\"tag\":\"IFRAME\",\"text\":\"\",\"inMenu\":false,\"inTopbar\":false}],\"leftMenu\":true,\"menuClosed\":{\"hasTrigger\":true,\"expanded\":\"false\",\"menu\":false}}"
+    }
+  ],
+  "screenshots": [
+    "01-host-initial.png",
+    "02-confirm-apply.png",
+    "03-after-apply.png",
+    "04-confirm-undo.png",
+    "05-after-undo.png",
+    "06-review-rail.png",
+    "07-normal-selection.png",
+    "08-normal-composer.png",
+    "09-normal-apply-confirm.png",
+    "10-normal-applied.png",
+    "11-normal-undone.png"
+  ],
+  "screenshotsDir": "/tmp/r1-security-final-shots",
+  "apiLog": [
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/writeback/apply",
+      "origin": "http://a-wb-c3ce7aa4.localhost:57810",
+      "authenticated": false,
+      "status": 403
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/writeback/apply",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/writeback/apply",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 409
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/writeback/undo",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/select",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/target/clear",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/writeback/apply",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/writeback/undo",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/dsh-workbench/m2/applied",
+      "origin": "http://127.0.0.1:57811",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/dsh-workbench/m2/state",
+      "origin": "",
+      "authenticated": true,
+      "status": 200
+    }
+  ],
+  "steps": [
+    "▶ 启动真实 M2Manager/M2Server（独立 shell / artifact origin）",
+    "  shell origin = http://wb-c3ce7aa4.localhost:57810",
+    "  artifact origin = http://a-wb-c3ce7aa4.localhost:57810",
+    "  host origin = http://127.0.0.1:57811",
+    "▶ 完成"
+  ]
+}

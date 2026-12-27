@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>R1-1 review shell 跨源桥行为探针</title></head>
+<body style="margin:0">
+<pre id="log" style="position:fixed;right:8px;top:8px;width:420px;max-height:960px;overflow:auto;font:11px/1.4 monospace;background:#fff;z-index:99"></pre>
+<pre id="result" style="display:none"></pre>
+<script>
+(function () {
+  var P = __PORT__;
+  var LOCAL = 'http://localhost:' + P;
+  var ART = 'http://127.0.0.1:' + P;
+  var CH = 'dsh-workbench-m2-bridge';
+  var checks = [];
+  var current = null;
+  var pageErrors = [];
+  var hostMsgs = [];
+  window.addEventListener('message', function (event) {
+    var d = event.data;
+    if (d && d.channel === 'dsh-review-bridge') hostMsgs.push({ type: d.type, data: d, origin: event.origin, source: event.source });
+  });
+  window.addEventListener('error', function (e) { pageErrors.push({ message: e.message, file: e.filename, line: e.lineno, col: e.colno }); });
+  window.addEventListener('unhandledrejection', function (e) { pageErrors.push({ message: 'rejection: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason) }); });
+
+  function render() {
+    document.getElementById('log').textContent = checks.map(function (c) {
+      return (c.ok ? 'PASS ' : 'FAIL ') + c.label + (c.detail ? ' — ' + c.detail : '');
+    }).join('\n');
+  }
+  function rec(cond, label, detail) {
+    checks.push({ ok: !!cond, label: label, detail: detail === undefined ? '' : String(detail) });
+    render();
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function waitFor(fn, timeout, label, interval) {
+    var started = Date.now();
+    var last;
+    while (Date.now() - started < timeout) {
+      try { last = await fn(); if (last) return last; }
+      catch (e) { last = e; }
+      await sleep(interval || 40);
+    }
+    var diag = { label: label, pageErrors: pageErrors.slice(-5) };
+    try {
+      if (current) { var l = current.doc.getElementById('docLoading'); diag.loading = l ? { hidden: l.hidden, text: l.textContent.slice(0, 120) } : null; diag.hasShell = Boolean(current.w.__dshReviewShell); diag.reviewRoot = current.doc.getElementById('reviewRoot').innerHTML.slice(0, 200); diag.frameSrc = (current.doc.getElementById('artifactFrame') || {}).src; diag.spy = current.spy.map(function (s) { return s.data && s.data.channel === 'probe-debug' ? s.type + ':' + JSON.stringify(s.data) : s.type; }); }
+    } catch (e2) { diag.diagError = String(e2); }
+    throw new Error('waitFor 超时：' + label + ' ' + JSON.stringify(diag));
+  }
+
+  async function mount(opts) {
+    unmount();
+    var hostBase = hostMsgs.length;
+    var iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:absolute;left:2px;top:2px;width:1400px;height:950px;border:0';
+    iframe.src = LOCAL + '/review.html' + (opts.query || '');
+    await new Promise(function (resolve, reject) {
+      iframe.onload = function () { resolve(); };
+      iframe.onerror = function () { reject(new Error('review iframe 加载失败')); };
+      document.body.appendChild(iframe);
+    });
+    var w = iframe.contentWindow;
+    var spy = [];
+    w.addEventListener('message', function (event) {
+      var d = event.data;
+      if (d && (d.channel === CH || d.channel === 'probe-debug')) spy.push({ type: d.type, data: d, origin: event.origin, source: event.source });
+    });
+    var init = {
+      channel: 'dsh-review-bridge', type: 'init', sessionId: 'r11-session',
+      artifact: { id: 'wb-r11', title: 'R1-1 测试成果', entryName: 'index.html', revision: 'rv-' + 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', type: 'html' },
+      artifactUrl: ART + '/artifact.html?scenario=' + opts.scenario,
+      versionLabel: 'v1', snapshot: { notes: [] }, theme: 'light', uiMode: opts.uiMode || 'annotate',
+      chatLineUnits: 34, railAnchors: [], railLayout: 'split',
+    };
+    w.postMessage(init, LOCAL);
+    current = { iframe: iframe, w: w, doc: iframe.contentDocument, spy: spy, scenario: opts.scenario, hostBase: hostBase };
+    return current;
+  }
+  function unmount() {
+    if (current) { try { current.iframe.remove(); } catch (e) { /* ignore */ } current = null; }
+  }
+  function q(sel) { return current.doc.querySelector(sel); }
+  function loading() { return q('#docLoading'); }
+  function spyLast(type) {
+    for (var i = current.spy.length - 1; i >= 0; i -= 1) if (current.spy[i].type === type) return current.spy[i];
+    return null;
+  }
+  function isReady() {
+    var l = loading();
+    return Boolean(l && l.hidden === true && current.w.__dshReviewShell);
+  }
+  function pinOf(noteId) { return q('.pin[data-note-id="' + noteId + '"]'); }
+  function hostLast(type, filter) {
+    for (var i = hostMsgs.length - 1; i >= current.hostBase; i -= 1) {
+      var m = hostMsgs[i];
+      if (m.type !== type) continue;
+      if (filter && !filter(m)) continue;
+      return m;
+    }
+    return null;
+  }
+  function seenLast(type) {
+    for (var i = current.spy.length - 1; i >= 0; i -= 1) {
+      var entry = current.spy[i];
+      if (entry.data && entry.data.channel === 'probe-debug' && entry.data.type === 'seen' && entry.data.seen === type) return entry.data;
+    }
+    return null;
+  }
+
+  async function run() {
+    // 1) annotate 握手 + Host ui-mode 切换
+    var c = await mount({ scenario: 'echo', uiMode: 'annotate' });
+    await sleep(40);
+    rec(loading() && loading().hidden === false && /正在载入成果/.test(loading().textContent), 'echo: 握手完成前显示载入中');
+    await waitFor(isReady, 8000, 'echo annotate ready');
+    rec(loading().hidden, 'echo: bridge-ready 后隐藏 docLoading');
+    var readyMsg = spyLast('bridge-ready');
+    rec(readyMsg && readyMsg.origin === ART && readyMsg.source === q('#artifactFrame').contentWindow, 'echo: bridge-ready 来自产物 iframe 的真实 origin', readyMsg && readyMsg.origin);
+    var mode = seenLast('bridge-mode');
+    rec(mode && mode.data.mode === 'annotate', 'echo: 就绪后向桥发送 annotate 模式', mode && JSON.stringify(mode.data));
+    rec(mode && mode.origin === LOCAL && mode.sourceIsParent === true, 'echo: 桥指令来自评审壳窗口并精确送达产物', mode && mode.origin);
+    var anns = seenLast('bridge-annotations');
+    rec(anns && Array.isArray(anns.data.annotations) && anns.data.annotations.length === 0, 'echo: 就绪后发送初始批注列表', anns && JSON.stringify(anns.data));
+    rec(q('#markModeToggle') && q('#markModeToggle').getAttribute('aria-pressed') === 'true', 'echo: Host annotate 同步评审壳批注模式');
+    await waitFor(function () { return hostLast('hello') && hostLast('state', function (m) { return m.data.sessionId === 'r11-session' && m.data.artifactId === 'wb-r11'; }); }, 4000, 'Host hello/state');
+    var helloMsg = hostLast('hello');
+    rec(helloMsg && helloMsg.origin === LOCAL && helloMsg.source === c.iframe.contentWindow, 'Host: hello 以评审壳 origin 送达父窗', helloMsg && helloMsg.origin);
+    var stateMsg = hostLast('state', function (m) { return m.data.sessionId === 'r11-session' && m.data.artifactId === 'wb-r11'; });
+    rec(stateMsg && stateMsg.origin === LOCAL && stateMsg.source === c.iframe.contentWindow && Array.isArray(stateMsg.data.snapshot && stateMsg.data.snapshot.notes), 'Host: state 携带会话/成果标识回传父窗', stateMsg && (stateMsg.origin + ' ' + stateMsg.data.sessionId + '/' + stateMsg.data.artifactId));
+    c.w.postMessage({ channel: 'dsh-review-bridge', type: 'ui-mode', uiMode: 'browse', sessionId: 'r11-session', artifactId: 'wb-r11' }, LOCAL);
+    await waitFor(function () { var m = seenLast('bridge-mode'); return m && m.data.mode === 'browse'; }, 2000, 'bridge-mode browse');
+    rec(q('#markModeToggle').getAttribute('aria-pressed') === 'false', 'echo: Host ui-mode 切到 browse 后同步浏览模式');
+
+    // 2) browse 初始模式
+    c = await mount({ scenario: 'echo', uiMode: 'browse' });
+    await waitFor(isReady, 8000, 'echo browse ready');
+    mode = seenLast('bridge-mode');
+    rec(mode && mode.data.mode === 'browse', 'echo: browse 初始模式发送 bridge-mode browse', mode && JSON.stringify(mode.data));
+    rec(q('#markModeToggle').getAttribute('aria-pressed') === 'false', 'echo: browse 初始模式不开启批注模式');
+
+    // 3) flow：选择→composer→保存→pin/hover/scroll 几何
+    c = await mount({ scenario: 'flow', uiMode: 'annotate' });
+    await waitFor(isReady, 8000, 'flow ready');
+    await waitFor(function () { return q('#composer') && q('#composer').hidden === false; }, 8000, 'composer open');
+    var frameRect = q('#artifactFrame').getBoundingClientRect();
+    var paneRect = q('#docPane').getBoundingClientRect();
+    function relLeft(x) { return Math.round(frameRect.left + x - paneRect.left); }
+    function relTop(y) { return Math.round(frameRect.top + y - paneRect.top); }
+    var comp = q('#composer');
+    var compW = comp.offsetWidth, compH = comp.offsetHeight;
+    var targetLeft = frameRect.left + 333 - paneRect.left;
+    var targetTop = frameRect.top + 177 - paneRect.top;
+    var expLeft = Math.round(Math.max(10, Math.min(targetLeft, paneRect.width - compW - 10)));
+    var below = targetTop + 48 + 10;
+    var above = targetTop - compH - 10;
+    var useAbove = above >= 6 && below + compH > paneRect.height - 8;
+    var expTop = Math.round(Math.max(8, useAbove ? above : Math.min(below, paneRect.height - compH - 8)));
+    rec(comp.style.left === expLeft + 'px' && comp.style.top === expTop + 'px', 'flow: composer 使用桥 selection rect 定位',
+      'got ' + comp.style.left + ',' + comp.style.top + ' expect ' + expLeft + ',' + expTop);
+    rec(/button · 目标一/.test(q('#composer .inline-composer__title').textContent), 'flow: composer 标题来自桥 selection', q('#composer .inline-composer__title').textContent);
+    var outline = Array.prototype.slice.call(c.doc.querySelectorAll('#targetLayer .target-outline')).filter(function (el) { return el.dataset.anchor === '#target1'; })[0];
+    rec(outline && outline.hidden === false && outline.style.left === relLeft(333) + 'px' && outline.style.top === relTop(177) + 'px'
+      && outline.style.width === '210px' && outline.style.height === '48px', 'flow: target-outline 使用桥 selection rect',
+      outline ? (outline.hidden + ' ' + outline.style.left + ',' + outline.style.top + ' ' + outline.style.width + 'x' + outline.style.height) : 'missing');
+
+    var ta = q('#composerText');
+    ta.value = '这里需要补充说明';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    q('[data-action="add-note"]').click();
+    await waitFor(function () { return c.w.__dshReviewShell.getState().notes.length === 1; }, 2000, 'note saved');
+    var st = c.w.__dshReviewShell.getState();
+    var note = st.notes[0];
+    rec(note.anchor.selector === '#target1' && note.anchor.tag === 'button' && note.anchor.label === 'button · 目标一' && note.anchor.excerpt === '目标一',
+      'flow: 保存的 anchor 形状与旧格式一致', JSON.stringify(note.anchor));
+    rec(note.comment === '这里需要补充说明', 'flow: 批注文字保存');
+    await waitFor(function () { var p = seenLast('bridge-annotations'); return p && p.data.annotations.length === 1; }, 3000, 'annotations synced');
+    var annPayload = seenLast('bridge-annotations');
+    var a0 = annPayload && annPayload.data.annotations[0];
+    rec(a0 && a0.id === note.id && a0.number === 1 && a0.selector === '#target1' && a0.kind === 'element'
+      && a0.textStart === null && a0.textEnd === null && a0.status === 'draft', 'flow: 批注 anchors 同步给桥', annPayload && JSON.stringify(annPayload.data));
+
+    var expPinLeft = relLeft(250 + 180 - 3) + 'px';
+    var expPinTop = relTop(140 + 1) + 'px';
+    await waitFor(function () {
+      var pin = pinOf(note.id);
+      return pin && pin.hidden === false && pin.style.left === expPinLeft && pin.style.top === expPinTop;
+    }, 5000, 'pin geometry applied');
+    rec(true, 'flow: pin 使用 bridge-annotation-geometry（合成 rect，非本地 DOM 测量）', 'left=' + expPinLeft + ' top=' + expPinTop);
+
+    await waitFor(function () { var h = q('#hoverOutline'); return h && h.hidden === false; }, 1600, 'hover visible');
+    var hover = q('#hoverOutline');
+    rec(hover.style.left === relLeft(40) + 'px' && hover.style.top === relTop(300) + 'px' && hover.style.width === '180px' && hover.style.height === '30px',
+      'flow: hover outline 使用 bridge-hover rect', hover.style.left + ',' + hover.style.top + ' ' + hover.style.width + 'x' + hover.style.height);
+
+    await waitFor(function () { return q('#hoverOutline').hidden === true; }, 4500, 'hover hidden after bridge-scroll');
+    var expPinTop2 = relTop(100 + 1) + 'px';
+    await waitFor(function () { var pin = pinOf(note.id); return pin && pin.style.top === expPinTop2; }, 3000, 'pin moved after scroll geometry');
+    rec(true, 'flow: bridge-scroll 后隐藏 hover，新 geometry 驱动 pin 重绘', 'top=' + expPinTop2);
+
+    // 4) 伪造来源：父窗自己 post 的 bridge-selection 必须被忽略（source 校验）
+    c = await mount({ scenario: 'echo', uiMode: 'annotate' });
+    await waitFor(isReady, 8000, 'spoof ready');
+    c.w.postMessage({ channel: CH, type: 'bridge-selection', kind: 'element', selector: '#evil', tag: 'button', label: 'evil', text: 'evil',
+      rect: { x: 10, y: 10, width: 50, height: 20 } }, LOCAL);
+    await sleep(350);
+    rec(q('#composer').hidden === true && c.w.__dshReviewShell.getState().composer === null, '安全: 非产物 iframe 来源的 bridge-selection 被忽略');
+
+    // 5) 握手超时 → 显示重试 → 重试成功
+    c = await mount({ scenario: 'retry', uiMode: 'annotate' });
+    await sleep(250);
+    rec(loading() && loading().hidden === false && /正在载入成果/.test(loading().textContent), 'retry: 初始为载入中');
+    await waitFor(function () { var l = loading(); return l && /成果载入超时/.test(l.textContent) && q('[data-action="retry-artifact-load"]'); }, 12000, 'load timeout failure', 100);
+    rec(true, 'retry: 10s 无 bridge-ready 后显示超时与重新载入入口', loading().textContent.replace(/\s+/g, ' ').slice(0, 80));
+    q('[data-action="retry-artifact-load"]').click();
+    await waitFor(function () { return isReady() && seenLast('bridge-mode'); }, 8000, 'retry success');
+    rec(true, 'retry: 点击重新载入后 bridge-ready 隐藏 loading 并重发 bridge-mode');
+  }
+
+  (async function () {
+    try { await run(); }
+    catch (error) { rec(false, 'harness 异常', error && (error.stack || error.message || error)); }
+    finally {
+      unmount();
+      var failed = checks.filter(function (c) { return !c.ok; }).length;
+      document.getElementById('result').textContent = JSON.stringify({ done: true, failed: failed, total: checks.length });
+    }
+  })();
+})();
+</script>
+</body>
+</html>

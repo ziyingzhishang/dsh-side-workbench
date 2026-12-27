@@ -1,0 +1,66 @@
+{
+  "schema": "dsh-side-workbench-conformance-evidence-v1",
+  "audit": "WI-404 / DSH official conformance",
+  "auditedCommit": "51a452a0b6fc7aaa1b035e88ad1051e76c2cb22d",
+  "auditedAt": "2026-12-27T19:58:08+08:00",
+  "environment": {
+    "node": "v24.14.1",
+    "platform": "macOS"
+  },
+  "officialDocsCheckedAt": "2026-12-27",
+  "crossChapterOverlap": {
+    "CMP-04": [
+      "04-release-quality.md REL-02 (workbench-core tarball omits m2.js, P1)",
+      "04-release-quality.md REL-03 (dsh-workbench tarball import fails, P1)",
+      "04-release-quality.md REL-07 (engines.dsh missing, P2)"
+    ],
+    "note": "CMP-04 adopts REL-03's P1 and is not counted again as a new finding."
+  },
+  "reproductions": [
+    {
+      "id": "CMP-01-sibling-dotenv",
+      "type": "server-side HTTP",
+      "fixture": "isolated temp dir with page.html and .env containing a dummy API_KEY",
+      "request": "GET <registered page origin>/<mount>/<token>/.env",
+      "status": 200,
+      "contentType": "application/octet-stream",
+      "observedBody": "API_KEY=audit-sentinel-7f3a",
+      "note": "Same-directory file is inside the mount root; realpath containment would not block it."
+    },
+    {
+      "id": "CMP-01-symlink",
+      "type": "server-side HTTP",
+      "fixture": "isolated temp dir with index.html and leak.txt pointing to /etc/hosts",
+      "request": "GET <registered page origin>/<mount>/<token>/leak.txt",
+      "status": 200,
+      "contentType": "text/plain; charset=utf-8",
+      "observedFirstLine": "##",
+      "resolvedTarget": "/etc/hosts",
+      "note": "stat follows symlink; no lstat/realpath containment."
+    },
+    {
+      "id": "CMP-04-pack-closure",
+      "type": "npm pack --dry-run --json",
+      "workingDirectory": "packages/dsh-workbench",
+      "fileCount": 26,
+      "hasWorkbenchCore": false,
+      "hasDshReview": false,
+      "note": "Runtime imports ../workbench-core/index.js; the packed file list has no workbench-core."
+    }
+  ],
+  "inspectedWithoutRunning": [
+    "Host and client Cordis inject declarations",
+    "13 management routes and hard-coded client fetch routes",
+    "body MutationObserver and document/body DOM scraping",
+    "engines.dsh and peerDependencies absence in plugin package manifests",
+    "direct node:fs imports in manager, history, and writeback modules",
+    "hand-written storage schemas and domain spec"
+  ],
+  "notPerformed": [
+    "No production source, configuration, or test edits",
+    "No real-GUI malicious-page exfiltration run",
+    "No full test suite rerun for this conformance line",
+    "No standalone tarball install into a clean DSH profile",
+    "No test using real user secrets"
+  ]
+}

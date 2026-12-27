@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>R1-3 fail-closed 探针</title></head>
+<body style="margin:0">
+<pre id="log" style="position:fixed;right:8px;top:8px;width:440px;font:11px/1.4 monospace;background:#fff;z-index:9"></pre>
+<pre id="result" style="display:none"></pre>
+<script>
+(function () {
+  var P = __PORT__;
+  var REVIEW_ORIGIN = 'http://localhost:' + P;
+  var ART = 'http://127.0.0.1:' + P;
+  var checks = [];
+  function rec(ok, label, detail) {
+    checks.push({ ok: !!ok, label: label, detail: detail || '' });
+    document.getElementById('log').textContent = checks.map(function (c) { return (c.ok ? 'PASS ' : 'FAIL ') + c.label + (c.detail ? ' — ' + c.detail : ''); }).join('\n');
+  }
+
+  // 用 data:（不透明 origin）中间帧承载评审壳：评审壳的直接父窗 origin 为 "null"，
+  // 且 data: 文档不发送 referrer——PARENT_ORIGIN 取不到，必须 fail-closed。
+  var wrapperHtml = [
+    '<!doctype html><html><body>',
+    '<script>',
+    'var P = ' + JSON.stringify(String(P)) + ';',
+    'var REVIEW_ORIGIN = "http://localhost:" + P;',
+    'var got = [];',
+    'var frame = document.createElement("iframe");',
+    'frame.src = REVIEW_ORIGIN + "/review.html";',
+    'window.addEventListener("message", function (event) {',
+    '  var d = event.data;',
+    '  if (d && d.channel === "dsh-review-bridge") { got.push({ type: d.type, origin: event.origin }); parent.postMessage({ channel: "probe-failclosed", type: "got", got: got }, "*"); }',
+    '});',
+    'frame.addEventListener("load", function () {',
+    '  frame.contentWindow.postMessage({ channel:"dsh-review-bridge", type:"init", sessionId:"fc-session", artifact:{ id:"wb-fc", title:"failclosed", entryName:"index.html", revision:"rv-' + 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc' + '", type:"html" }, artifactUrl:"http://127.0.0.1:" + P + "/artifact.html?scenario=echo", versionLabel:"v1", snapshot:{notes:[]}, theme:"light", uiMode:"annotate" }, REVIEW_ORIGIN);',
+    '  parent.postMessage({ channel:"probe-failclosed", type:"armed" }, "*");',
+    '});',
+    'document.body.appendChild(frame);',
+    '<' + '/script></body></html>',
+  ].join('\n');
+  var state = { armed: false, got: [] };
+  window.addEventListener('message', function (event) {
+    var d = event.data;
+    if (!d || d.channel !== 'probe-failclosed') return;
+    if (d.type === 'armed') state.armed = true;
+    if (d.type === 'got') state.got = d.got;
+  });
+  var frame = document.createElement('iframe');
+  frame.style.cssText = 'width:900px;height:640px;border:0';
+  frame.src = 'data:text/html;charset=utf-8,' + encodeURIComponent(wrapperHtml);
+  document.body.appendChild(frame);
+  setTimeout(function () {
+    rec(state.armed, 'fail-closed: data: 中间帧已向评审壳发送合法 init');
+    rec(state.armed && state.got.length === 0, 'fail-closed: 父源取不到时评审壳不发送 hello/state，也不响应 init', 'got=' + JSON.stringify(state.got));
+    var failed = checks.filter(function (c) { return !c.ok; }).length;
+    document.getElementById('result').textContent = JSON.stringify({ done: true, failed: failed, total: checks.length });
+  }, 2600);
+})();
+</script>
+</body>
+</html>

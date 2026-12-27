@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>R1-1 fake artifact</title>
+<style>
+  html, body { margin: 0; min-height: 100%; font: 14px/1.5 sans-serif; }
+  #target1 { position: absolute; left: 120px; top: 90px; width: 240px; height: 44px; }
+  #target2 { position: absolute; left: 40px; top: 300px; width: 180px; height: 30px; }
+</style>
+</head>
+<body>
+<button id="target1" aria-label="目标一">目标一</button>
+<a id="target2" href="#x">细节</a>
+<script>
+(function () {
+  var CHANNEL = 'dsh-workbench-m2-bridge';
+  window.addEventListener('error', function (e) { parent.postMessage({ channel: 'probe-debug', type: 'error', message: String(e.message), line: e.lineno }, '*'); });
+  parent.postMessage({ channel: 'probe-debug', type: 'boot', href: location.href }, '*');
+  var scenario = new URLSearchParams(location.search).get('scenario') || 'echo';
+  var selected = false;
+  var sawNotes = false;
+
+  function post(type, payload) {
+    var message = Object.assign({ channel: CHANNEL, type: type }, payload || {});
+    try { parent.postMessage(message, '*'); } catch (e) { /* ignore */ }
+  }
+
+  function rectOf(selector) {
+    var el = null;
+    try { el = document.querySelector(selector); } catch (e) { el = null; }
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top, width: r.width, height: r.height };
+  }
+
+  function replyGeometry(annotations, geometry) {
+    var entries = [];
+    annotations.forEach(function (a) {
+      var box = geometry || rectOf(a.selector);
+      if (!box) return;
+      entries.push({ id: a.id, rects: [box], anchor: box });
+    });
+    post('bridge-annotation-geometry', { annotations: entries });
+  }
+
+  window.addEventListener("message", function (event) {
+    var data = event.data;
+    if (!data || data.channel !== CHANNEL) return;
+    parent.postMessage({ channel: 'probe-debug', type: 'seen', seen: data.type, origin: event.origin, sourceIsParent: event.source === parent, data: data }, '*');
+    if (data.type === 'bridge-annotations') {
+      var annotations = Array.isArray(data.annotations) ? data.annotations : [];
+      if (scenario === 'flow') {
+        if (annotations.length === 0) {
+          if (selected) return;
+          selected = true;
+          // 刻意使用与真实 DOM 不同的合成 rect：评审壳必须使用消息里的几何，而不是任何本地测量。
+          setTimeout(function () {
+            post('bridge-selection', {
+              kind: 'element', selector: '#target1', tag: 'button', label: '目标一', text: '目标一',
+              rect: { x: 333, y: 177, width: 210, height: 48 }, scrollY: 0,
+            });
+          }, 50);
+          return;
+        }
+        if (sawNotes) return;
+        sawNotes = true;
+        replyGeometry(annotations, { x: 250, y: 140, width: 180, height: 40 });
+        setTimeout(function () {
+          post('bridge-hover', { selector: '#target2', tag: 'a', label: '细节', rect: { x: 40, y: 300, width: 180, height: 30 }, scrollY: 0 });
+        }, 200);
+        setTimeout(function () {
+          post('bridge-scroll', { scrollY: 180 });
+          setTimeout(function () {
+            replyGeometry(annotations, { x: 250, y: 100, width: 180, height: 40 });
+          }, 100);
+        }, 1500);
+        return;
+      }
+      replyGeometry(annotations);
+      return;
+    }
+    if (data.type === 'bridge-scroll-to') {
+      post('bridge-scroll', { scrollY: 0 });
+    }
+  });
+
+  if (scenario === 'retry') {
+    var KEY = 'r11-probe-loaded';
+    var already = false;
+    try { already = sessionStorage.getItem(KEY) === '1'; } catch (e) { already = false; }
+    if (!already) {
+      try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* ignore */ }
+      // 首次加载故意不发 bridge-ready，让评审壳走超时/重试路径；重试后第二次加载才握手成功。
+      return;
+    }
+  }
+  setTimeout(function () { post("bridge-ready", {}); }, 120);
+})();
+</script>
+</body>
+</html>

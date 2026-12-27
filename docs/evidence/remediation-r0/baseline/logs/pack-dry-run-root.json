@@ -1,0 +1,3056 @@
+[
+  {
+    "id": "dsh-side-workbench@0.1.0",
+    "name": "dsh-side-workbench",
+    "version": "0.1.0",
+    "size": 70106760,
+    "unpackedSize": 78376485,
+    "shasum": "a24e5fb682d56a99cb2fe1495b346aa2acc21d2e",
+    "integrity": "sha512-SVXtEQnxOMIfEj/hcTsRDkEKP9NkFgsEwkfPT6KVeMvbUUrmfbg0GRjCgcyAZz7MuPUuFAHwmtocil6QzerQ3A==",
+    "filename": "dsh-side-workbench-0.1.0.tgz",
+    "files": [
+      {
+        "path": "CHANGELOG.md",
+        "size": 24084,
+        "mode": 420
+      },
+      {
+        "path": "LICENSE",
+        "size": 1066,
+        "mode": 420
+      },
+      {
+        "path": "README.md",
+        "size": 18291,
+        "mode": 420
+      },
+      {
+        "path": "docs/artifact-model.md",
+        "size": 8290,
+        "mode": 420
+      },
+      {
+        "path": "docs/compatibility.md",
+        "size": 3459,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/auto-open-after.png",
+        "size": 451662,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/auto-open-before.png",
+        "size": 64138,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/auto-open.json",
+        "size": 5528,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/formal-summary.json",
+        "size": 26142,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/initial-empty.png",
+        "size": 90824,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/initial-ready.png",
+        "size": 460245,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/live-run.json",
+        "size": 194224,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/npm-test.exit.txt",
+        "size": 2,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/initial/initial-empty.png",
+        "size": 77955,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/initial/initial-ready.png",
+        "size": 448727,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/live-run.json",
+        "size": 193765,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-1-after.html",
+        "size": 60320,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-1-applied.png",
+        "size": 447174,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-1-before.html",
+        "size": 60320,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-1-deferred.png",
+        "size": 336122,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-1-inserted.png",
+        "size": 261973,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-2-after.html",
+        "size": 60326,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-2-applied.png",
+        "size": 523708,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-2-before.html",
+        "size": 60320,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-2-deferred.png",
+        "size": 402012,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-2-inserted.png",
+        "size": 305716,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-3-after.html",
+        "size": 60332,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-3-applied.png",
+        "size": 466455,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-3-before.html",
+        "size": 60326,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-3-deferred.png",
+        "size": 355389,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-3-inserted.png",
+        "size": 332127,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-4-after.html",
+        "size": 60344,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-4-applied.png",
+        "size": 456780,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-4-before.html",
+        "size": 60332,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-4-deferred.png",
+        "size": 376777,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-4-inserted.png",
+        "size": 283740,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-5-after.html",
+        "size": 60344,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-5-applied.png",
+        "size": 453076,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-5-before.html",
+        "size": 60344,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-5-deferred.png",
+        "size": 419670,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/preflight/round-5-inserted.png",
+        "size": 331222,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/proposal-final.html",
+        "size": 60344,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-1-after.html",
+        "size": 60320,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-1-applied.png",
+        "size": 480942,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-1-before.html",
+        "size": 60320,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-1-deferred.png",
+        "size": 357958,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-1-inserted.png",
+        "size": 275367,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-1.diff",
+        "size": 1450,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-2-after.html",
+        "size": 60326,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-2-applied.png",
+        "size": 490238,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-2-before.html",
+        "size": 60320,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-2-deferred.png",
+        "size": 417552,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-2-inserted.png",
+        "size": 328338,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-2.diff",
+        "size": 922,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-3-after.html",
+        "size": 60332,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-3-applied.png",
+        "size": 489808,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-3-before.html",
+        "size": 60326,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-3-deferred.png",
+        "size": 372063,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-3-inserted.png",
+        "size": 309640,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-3.diff",
+        "size": 1462,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-4-after.html",
+        "size": 60344,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-4-applied.png",
+        "size": 503275,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-4-before.html",
+        "size": 60332,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-4-deferred.png",
+        "size": 387291,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-4-inserted.png",
+        "size": 313934,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-4.diff",
+        "size": 980,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-5-after.html",
+        "size": 60344,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-5-applied.png",
+        "size": 494276,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-5-before.html",
+        "size": 60344,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-5-deferred.png",
+        "size": 444747,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-5-inserted.png",
+        "size": 378201,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/round-5.diff",
+        "size": 572,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/SHA256SUMS",
+        "size": 6415,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m1-formal/verify-m1-integration.exit.txt",
+        "size": 2,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live-desktop-20261222/11-after-final-restart-A-build2-storage-persisted.webp",
+        "size": 132030,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live-desktop-20261222/14-B-fresh-valid-target-after-restart.webp",
+        "size": 115822,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live-desktop-20261222/15-fixed-C1-A-noncurrent-update-B-unchanged.webp",
+        "size": 116926,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live-desktop-20261222/18-current-A-self-update-old-target-stale-banner.webp",
+        "size": 131952,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live-desktop-20261222/25-second-restart-restored-citation-clean.webp",
+        "size": 129388,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live-desktop-20261222/observations.md",
+        "size": 9886,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live/a1-inserted.png",
+        "size": 136376,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live/a1-restored-selection.png",
+        "size": 136356,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live/a2-other-window-replaced.png",
+        "size": 136306,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live/a2-recovered.png",
+        "size": 136306,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live/a2-reselected.png",
+        "size": 140628,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live/a2-runtime-stale.png",
+        "size": 164317,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live/a2-stale.png",
+        "size": 158896,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live/a3-after-restart.png",
+        "size": 160288,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live/result.json",
+        "size": 8482,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2a-live/seeded.json",
+        "size": 158,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-live/01-files-before-click.png",
+        "size": 51293,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-live/02-live-preview-first-click.png",
+        "size": 110740,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-live/03-alpha-selected.png",
+        "size": 122967,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-live/04-beta-same-workbench.png",
+        "size": 111338,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-live/05-alpha-refocused.png",
+        "size": 138822,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-live/06-after-full-restart.png",
+        "size": 138822,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-live/07-after-restart-reclick.png",
+        "size": 138822,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-live/08-builtin-html-entry.png",
+        "size": 140547,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-live/dsh-log-redacted.txt",
+        "size": 50,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-live/result.json",
+        "size": 47398,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/01-workspace-file-before-click.png",
+        "size": 120007,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/02-after-click-workbench.png",
+        "size": 68720,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/after-open.json",
+        "size": 606,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/diagnostic-after-click.json",
+        "size": 3169,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/host-session.json",
+        "size": 278,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/probe-action.json",
+        "size": 800,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/probe-events.json",
+        "size": 1514,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/probe-plugin/client.js",
+        "size": 2347,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/probe-plugin/cordis.patch.yml",
+        "size": 81,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/probe-plugin/index.js",
+        "size": 850,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/probe-plugin/package.json",
+        "size": 289,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/README.md",
+        "size": 2254,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/run.mjs",
+        "size": 17235,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m2b-preflight-20261222/summary.json",
+        "size": 528,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m4b-diff.png",
+        "size": 99651,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m4b-narrow-old.png",
+        "size": 33580,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m4b-narrow-panel.png",
+        "size": 67597,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m4b-old-version.png",
+        "size": 51917,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m4b-panel-unavailable-row.png",
+        "size": 69955,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m4b-panel.png",
+        "size": 67967,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m4b-snapshot-missing.png",
+        "size": 72501,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m4b-unavailable.png",
+        "size": 72163,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/out/01-main-window-dock.png",
+        "size": 66699,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/out/02-draft-inserted.png",
+        "size": 65285,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/out/03-docked-review-tab.png",
+        "size": 71665,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/out/04-floating-review-pane.png",
+        "size": 85715,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/out/chrome-log-redacted.txt",
+        "size": 1686,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/out/dsh-log-redacted.txt",
+        "size": 50,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/out/result.json",
+        "size": 8176,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/plugin/client.js",
+        "size": 8408,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/plugin/cordis.patch.yml",
+        "size": 61,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/plugin/index.js",
+        "size": 170,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/plugin/package.json",
+        "size": 420,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/run.mjs",
+        "size": 28729,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5c/source-notes.md",
+        "size": 8175,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/build.mjs",
+        "size": 1365,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out-real-ai-attempt1-quota/00-overview-1440.png",
+        "size": 152182,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out-real-ai-attempt1-quota/00b-workbench-1440-closeup.png",
+        "size": 88834,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out-real-ai-attempt1-quota/01-empty-validation-1440.png",
+        "size": 161348,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out-real-ai-attempt1-quota/02-first-note-added-1440.png",
+        "size": 166339,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out-real-ai-attempt1-quota/03-draft-batch-ready-1440.png",
+        "size": 189991,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out-real-ai-attempt1-quota/04-batch-submitted-1440.png",
+        "size": 283071,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out-real-ai-attempt1-quota/99-failure.png",
+        "size": 282612,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out-real-ai-attempt1-quota/chrome-log-redacted.txt",
+        "size": 1708,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out-real-ai-attempt1-quota/dsh-log-redacted.txt",
+        "size": 160,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out-real-ai-attempt1-quota/result.json",
+        "size": 15926,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/00-overview-1440.png",
+        "size": 150555,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/00b-workbench-1440-closeup.png",
+        "size": 88834,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/01-empty-validation-1440.png",
+        "size": 159973,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/02-first-note-added-1440.png",
+        "size": 164854,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/03-draft-batch-ready-1440.png",
+        "size": 188476,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/04-batch-submitted-1440.png",
+        "size": 282108,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/04b-ai-error-1440.png",
+        "size": 284584,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/05-fixture-replies-1440.png",
+        "size": 295519,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/05b-workbench-replies-closeup.png",
+        "size": 140292,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/06-resolved-1440.png",
+        "size": 294217,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/07-reopened-1440.png",
+        "size": 295329,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/08-fullscreen-1440.png",
+        "size": 237047,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/09-fullscreen-1024.png",
+        "size": 223883,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/10-fullscreen-640.png",
+        "size": 137493,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/10b-workbench-640-closeup.png",
+        "size": 134856,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/chrome-log-redacted.txt",
+        "size": 1758,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/dsh-log-redacted.txt",
+        "size": 50,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/out/result.json",
+        "size": 28766,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/plugin/client.js",
+        "size": 99386,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/plugin/cordis.patch.yml",
+        "size": 69,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/plugin/index.js",
+        "size": 165,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/plugin/package.json",
+        "size": 449,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/protocol.test.mjs",
+        "size": 2111,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/run-real-ai.mjs",
+        "size": 46908,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/run.mjs",
+        "size": 47053,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/src/core.js",
+        "size": 16998,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/src/protocol.mjs",
+        "size": 5022,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/src/workbench.css",
+        "size": 36237,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5d/src/workbench.js",
+        "size": 40029,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e-real-gui/00-reply-mapped-dock.png",
+        "size": 47847,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e-real-gui/00-reply-mapped-review-pane.png",
+        "size": 93346,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e-real-gui/01-confirmed-dock.png",
+        "size": 47655,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e-real-gui/01-confirmed-review-pane.png",
+        "size": 96156,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e-real-gui/02-reopened-dock.png",
+        "size": 48146,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e-real-gui/02-reopened-review-pane.png",
+        "size": 95805,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e-real-gui/evidence.json",
+        "size": 3551,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e/out/00-overview-1440.png",
+        "size": 126995,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e/out/01-first-note-1440.png",
+        "size": 149604,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e/out/02-three-drafts-1440.png",
+        "size": 174895,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e/out/03-submitted-1440.png",
+        "size": 259884,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e/out/04-replies-1440.png",
+        "size": 269994,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e/out/05-reopened-after-reload-1440.png",
+        "size": 278253,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e/out/evidence.json",
+        "size": 30303,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e/out/model-picker-probe.png",
+        "size": 114028,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m5e/verify-live.mjs",
+        "size": 59109,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out-real-model/00-overview-1440.png",
+        "size": 125811,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out-real-model/01-submitted-1440.png",
+        "size": 282240,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out-real-model/02-real-model-replies-ready-1440.png",
+        "size": 325169,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out-real-model/03-applied-1440.png",
+        "size": 331953,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out-real-model/04-conflict-1440.png",
+        "size": 337731,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out-real-model/05-undone-1440.png",
+        "size": 329285,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out-real-model/06-restart-undone-1440.png",
+        "size": 246651,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out-real-model/evidence.json",
+        "size": 31513,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out/00-overview-1440.png",
+        "size": 126845,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out/01-submitted-1440.png",
+        "size": 287138,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out/02-replies-ready-1440.png",
+        "size": 288670,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out/03-applied-1440.png",
+        "size": 299983,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out/04-conflict-1440.png",
+        "size": 304072,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out/05-undone-1440.png",
+        "size": 290808,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out/06-restart-undone-1440.png",
+        "size": 226775,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/out/evidence.json",
+        "size": 13226,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/real-run1-evidence.json",
+        "size": 26707,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/real-run2-evidence.json",
+        "size": 30152,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/real-run3-evidence.json",
+        "size": 31208,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/real-run4-evidence.json",
+        "size": 31513,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/verify-live.mjs",
+        "size": 60255,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6a/verify-real-model.mjs",
+        "size": 66763,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/out/00-overview-1440.png",
+        "size": 134665,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/out/00b-mode-roundtrip-1440.png",
+        "size": 187548,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/out/01-submitted-1440.png",
+        "size": 291141,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/out/02-replies-ready-1440.png",
+        "size": 295857,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/out/03-applied-1440.png",
+        "size": 300364,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/out/04-conflict-1440.png",
+        "size": 298327,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/out/05-undone-1440.png",
+        "size": 288430,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/out/06-restart-undone-1440.png",
+        "size": 229568,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/out/evidence.json",
+        "size": 16009,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/regression-out/00-overview-1440.png",
+        "size": 132043,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/regression-out/01-submitted-1440.png",
+        "size": 276534,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/regression-out/02-replies-ready-1440.png",
+        "size": 278606,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/regression-out/03-applied-1440.png",
+        "size": 300652,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/regression-out/04-conflict-1440.png",
+        "size": 298612,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/regression-out/05-undone-1440.png",
+        "size": 288714,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/regression-out/06-restart-undone-1440.png",
+        "size": 229859,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/regression-out/evidence.json",
+        "size": 13226,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6b/verify-live.mjs",
+        "size": 67512,
+        "mode": 493
+      },
+      {
+        "path": "docs/evidence/m6c/desktop-restart-observation.json",
+        "size": 1340,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/00-initial-collapsed-1440.png",
+        "size": 107158,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/01-first-annotation-drawer-open-1440.png",
+        "size": 140349,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/02-two-annotations-1440.png",
+        "size": 154070,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/03-drawer-reopened-pin-selected-1440.png",
+        "size": 178603,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/desktop-restart-ax.txt",
+        "size": 1039,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/desktop-restarted-collapsed-after-close.png",
+        "size": 1126957,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/desktop-restarted-collapsed-after-close.webp",
+        "size": 444120,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/desktop-restarted-collapsed.png",
+        "size": 1094177,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/desktop-restarted-collapsed.webp",
+        "size": 441128,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/desktop-restarted-drawer-open.png",
+        "size": 1030075,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/desktop-restarted-drawer-open.webp",
+        "size": 425062,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/out/evidence.json",
+        "size": 10641,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6c/verify-live.mjs",
+        "size": 58253,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/debug-chrome.mjs",
+        "size": 2313,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/00-initial-no-topbar-no-entry-1440.png",
+        "size": 101832,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/01-first-note-layer-stays-closed-1440.png",
+        "size": 128993,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/02-first-note-layer-natural-height-1440.png",
+        "size": 154755,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/03-first-note-layer-collapsed-again-1440.png",
+        "size": 128993,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/04-two-notes-layer-still-closed-1440.png",
+        "size": 126267,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/05-two-notes-layer-grown-with-content-1440.png",
+        "size": 163506,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/06-ten-notes-entry-with-layer-closed-1440.png",
+        "size": 133473,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/07-ten-notes-layer-capped-inner-scroll-1440.png",
+        "size": 267302,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/08-escape-closed-layer-ten-notes-preserved-1440.png",
+        "size": 133490,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/cursor-01-first-selection-auto-composer-1440.png",
+        "size": 130831,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/out/evidence.json",
+        "size": 14504,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6d/verify-live.mjs",
+        "size": 71367,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/evidence-pass-a.json",
+        "size": 32985,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/evidence-pass-b2.json",
+        "size": 33077,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/evidence-pass-b3.json",
+        "size": 32985,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/out/00-initial-no-notes-1440.png",
+        "size": 101832,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/out/01-text-selection-composer-in-place-1440.png",
+        "size": 123801,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/out/02-first-text-range-and-callout-1440.png",
+        "size": 119735,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/out/03-two-text-ranges-callouts-separated-1440.png",
+        "size": 127972,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/out/04-control-cluster-trigger-and-add-to-chat-1440.png",
+        "size": 186793,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/out/05-inserted-into-input-not-sent-1440.png",
+        "size": 254923,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/out/06-manual-send-replies-waiting-1440.png",
+        "size": 316314,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/out/evidence.json",
+        "size": 33045,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6e/verify-live.mjs",
+        "size": 83181,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/out/00-initial-two-modes-1440.png",
+        "size": 101832,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/out/01-text-drag-composer-single-mode-1440.png",
+        "size": 125953,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/out/02-text-note-and-callout-1440.png",
+        "size": 107342,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/out/03-point-element-same-mode-composer-1440.png",
+        "size": 134046,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/out/04-mixed-text-element-notes-1440.png",
+        "size": 116027,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/out/05-three-mixed-notes-final-1440.png",
+        "size": 124974,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/out/06-drawer-three-mixed-notes-1440.png",
+        "size": 200568,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/out/07-natural-message-in-input-only-1440.png",
+        "size": 264750,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/out/08-sent-replies-ref-only-waiting-1440.png",
+        "size": 307906,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/out/evidence.json",
+        "size": 34828,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6f/verify-live.mjs",
+        "size": 87279,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/out/00-initial-m6g-1440.png",
+        "size": 101397,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/out/01-text-note-compact-toolbar-1440.png",
+        "size": 113065,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/out/02-two-compact-callouts-1440.png",
+        "size": 117262,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/out/03-light-theme-callouts-1440.png",
+        "size": 117871,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/out/03b-dark-theme-callouts-1440.png",
+        "size": 117175,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/out/04-drawer-from-bottom-toolbar-1440.png",
+        "size": 178176,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/out/05-inserted-update-toolbar-1440.png",
+        "size": 249366,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/out/06-updated-in-place-1440.png",
+        "size": 240738,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/out/07-manual-edit-frozen-1440.png",
+        "size": 230409,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/out/evidence.json",
+        "size": 38294,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6g/verify-live.mjs",
+        "size": 91691,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/out/link-01-card-reveals-anchor.png",
+        "size": 210038,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/out/link-02-flag-reveals-card.png",
+        "size": 222707,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/out/link-03-index-switches-current.png",
+        "size": 130289,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/out/repeat-result.json",
+        "size": 10949,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/out/result.json",
+        "size": 10949,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/out/stack-01-four-notes.png",
+        "size": 184579,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/out/stack-02-edit-reflow.png",
+        "size": 150444,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/out/ui-00-browse-empty.png",
+        "size": 102221,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/out/ui-01-version-panel.png",
+        "size": 134108,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/out/ui-02-more-menu.png",
+        "size": 118892,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/README.md",
+        "size": 8138,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-anchor-stack/verify-live.mjs",
+        "size": 126896,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/00-initial-m6h-1440.png",
+        "size": 128079,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/01-first-note-rail-connector-1440.png",
+        "size": 138526,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/02-two-notes-rail-connectors-1440.png",
+        "size": 156092,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/02a-composer-bubble-1440.png",
+        "size": 154226,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/02b-composer-bubble-above-1440.png",
+        "size": 163471,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/02c-composer-full-row-centered-1440.png",
+        "size": 117530,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/03-five-notes-index-controls-1440.png",
+        "size": 204377,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/03c-ten-notes-linked-1440.png",
+        "size": 223184,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/04-index-focus-selected-connector-1440.png",
+        "size": 153463,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/05-inserted-update-footer-1440.png",
+        "size": 288701,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/06-updated-in-place-1440.png",
+        "size": 283579,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/07-manual-edit-frozen-1440.png",
+        "size": 296490,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/08-narrow-560.png",
+        "size": 168883,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/08-narrow-768.png",
+        "size": 188263,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/08-narrow-900.png",
+        "size": 197641,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/09-1024-desktop.png",
+        "size": 207993,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/10-dark-1440.png",
+        "size": 291417,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/out/evidence.json",
+        "size": 110221,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/README.md",
+        "size": 6428,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-inline/verify-live.mjs",
+        "size": 140022,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/00-prototype-with-bar-1440.png",
+        "size": 201466,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/01-light-five-1440.png",
+        "size": 190276,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/02-light-ten-all-1440.png",
+        "size": 263050,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/02b-light-ten-all-n10-1440.png",
+        "size": 256262,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/03-light-ten-focus-1440.png",
+        "size": 184427,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/04-light-empty-annotate-1440.png",
+        "size": 123764,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/05-light-empty-browse-1440.png",
+        "size": 128791,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/06-light-inserted-1440.png",
+        "size": 248214,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/07-light-frozen-1440.png",
+        "size": 266963,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/08-dark-five-1440.png",
+        "size": 186942,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/09-dark-ten-all-1440.png",
+        "size": 257405,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/10-dark-frozen-1440.png",
+        "size": 259890,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/11-light-five-1024.png",
+        "size": 152362,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/12-light-ten-1024.png",
+        "size": 152388,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/13-light-ten-focus-1024.png",
+        "size": 125768,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/14-light-frozen-1024.png",
+        "size": 215222,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/15-dark-ten-1024.png",
+        "size": 148709,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h-ui-fusion/out/evidence.json",
+        "size": 40683,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/narrow-finding.md",
+        "size": 4429,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/00-initial-m6h-1440.png",
+        "size": 121177,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/01-first-note-rail-connector-1440.png",
+        "size": 135721,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/02-two-notes-rail-connectors-1440.png",
+        "size": 155985,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/03-five-notes-index-controls-1440.png",
+        "size": 208378,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/03c-ten-notes-linked-1440.png",
+        "size": 225046,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/04-index-focus-selected-connector-1440.png",
+        "size": 144427,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/05-inserted-update-footer-1440.png",
+        "size": 287011,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/06-updated-in-place-1440.png",
+        "size": 284883,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/07-manual-edit-frozen-1440.png",
+        "size": 285378,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/08-narrow-560.png",
+        "size": 163815,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/08-narrow-768.png",
+        "size": 181134,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/08-narrow-900.png",
+        "size": 189093,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/09-1024-desktop.png",
+        "size": 203419,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/10-dark-1440.png",
+        "size": 277798,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/out/evidence.json",
+        "size": 103546,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/01-dark-draft-1440.png",
+        "size": 140020,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/02-light-draft-1440.png",
+        "size": 142720,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/03-dark-inserted-1440.png",
+        "size": 169456,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/04-light-dirty-1440.png",
+        "size": 172149,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/05-dark-frozen-1440.png",
+        "size": 176003,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/06-dark-new-comment-1440.png",
+        "size": 159466,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/07-light-dialog-closeup.png",
+        "size": 44598,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/08-1024-light-inserted.png",
+        "size": 155471,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/09-dark-note-menu-1440.png",
+        "size": 144953,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/10-dark-excluded-1440.png",
+        "size": 141815,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/11-dark-excluded-pending-1440.png",
+        "size": 170296,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/12-dark-crowd-linked-1440.png",
+        "size": 228845,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/12b-dark-crowd-boundary5-760.png",
+        "size": 182900,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/12c-dark-crowd-boundary4-deleted-760.png",
+        "size": 168304,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/13-dark-crowd-linked-n10-1440.png",
+        "size": 221292,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/13-dark-crowd-n10-1440.png",
+        "size": 178558,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/13a-dark-crowd-linked-card-n7-760.png",
+        "size": 186827,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/13a-dark-crowd-linked-card-n7-1440.png",
+        "size": 228540,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/13a-dark-crowd-linked-edited-n7-1440.png",
+        "size": 222558,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/13b-dark-crowd-760-top.png",
+        "size": 153170,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/13c-dark-crowd-760-scrolled.png",
+        "size": 147769,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/13d-dark-crowd-760-n1.png",
+        "size": 156759,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/14-dark-crowd-linked-anchor-n9-1440.png",
+        "size": 222834,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/14-dark-crowd-linked-menu-n10-1440.png",
+        "size": 220174,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/14-dark-crowd-menu-n10-1440.png",
+        "size": 183537,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/15-900-light-narrow-inserted.png",
+        "size": 141020,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/15-dark-crowd-focus-1440.png",
+        "size": 179022,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/16-768-dark-narrow-crowd-linked-scrolled.png",
+        "size": 122549,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/16-768-dark-narrow-crowd-linked-top.png",
+        "size": 137029,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/16b-768-dark-narrow-crowd-linked-n10.png",
+        "size": 129462,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/17-560-light-narrow-inserted.png",
+        "size": 132036,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/17-560-light-narrow-linked.png",
+        "size": 123552,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/prototype-out/verification.json",
+        "size": 123234,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/m6h/verify-live.mjs",
+        "size": 119537,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/probe2-element-480.png",
+        "size": 149723,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/probe2-text-380.png",
+        "size": 128011,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/probe2-text-480.png",
+        "size": 155683,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/probe3-before-1280.png",
+        "size": 247049,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/probe3-inserted-1280.png",
+        "size": 297321,
+        "mode": 420
+      },
+      {
+        "path": "docs/evidence/probe3-text-inserted-1280.png",
+        "size": 322008,
+        "mode": 420
+      },
+      {
+        "path": "docs/m0-migration.md",
+        "size": 7209,
+        "mode": 420
+      },
+      {
+        "path": "docs/m1-acceptance-report.md",
+        "size": 12142,
+        "mode": 420
+      },
+      {
+        "path": "docs/m1-acceptance-runbook.md",
+        "size": 6090,
+        "mode": 420
+      },
+      {
+        "path": "docs/m1-design.md",
+        "size": 13528,
+        "mode": 420
+      },
+      {
+        "path": "docs/m1-probe1.md",
+        "size": 5748,
+        "mode": 420
+      },
+      {
+        "path": "docs/m1-probe2.md",
+        "size": 12650,
+        "mode": 420
+      },
+      {
+        "path": "docs/m1-probe3.md",
+        "size": 13977,
+        "mode": 420
+      },
+      {
+        "path": "docs/m2a-acceptance-report.md",
+        "size": 20923,
+        "mode": 420
+      },
+      {
+        "path": "docs/m2a-code-review-20261222.md",
+        "size": 10267,
+        "mode": 420
+      },
+      {
+        "path": "docs/m2a-plan-proposal.md",
+        "size": 13185,
+        "mode": 420
+      },
+      {
+        "path": "docs/m2b-acceptance-report.md",
+        "size": 12349,
+        "mode": 420
+      },
+      {
+        "path": "docs/m2b-plan-proposal.md",
+        "size": 9167,
+        "mode": 420
+      },
+      {
+        "path": "docs/m4a-acceptance-report.md",
+        "size": 3763,
+        "mode": 420
+      },
+      {
+        "path": "docs/m4b-acceptance-report.md",
+        "size": 6452,
+        "mode": 420
+      },
+      {
+        "path": "docs/m4b-production-design.md",
+        "size": 10551,
+        "mode": 420
+      },
+      {
+        "path": "docs/m5c-feasibility-report.md",
+        "size": 21782,
+        "mode": 420
+      },
+      {
+        "path": "docs/m5d-review-workbench-report.md",
+        "size": 14455,
+        "mode": 420
+      },
+      {
+        "path": "docs/m5e-production-wiring-report.md",
+        "size": 11360,
+        "mode": 420
+      },
+      {
+        "path": "docs/m5e-real-gui-verification.md",
+        "size": 4581,
+        "mode": 420
+      },
+      {
+        "path": "docs/m6a-acceptance-report.md",
+        "size": 14820,
+        "mode": 420
+      },
+      {
+        "path": "docs/m6b-acceptance-report.md",
+        "size": 9040,
+        "mode": 420
+      },
+      {
+        "path": "docs/m6c-acceptance-report.md",
+        "size": 8981,
+        "mode": 420
+      },
+      {
+        "path": "docs/m6d-acceptance-report.md",
+        "size": 9926,
+        "mode": 420
+      },
+      {
+        "path": "docs/m6e-live-acceptance-report.md",
+        "size": 6523,
+        "mode": 420
+      },
+      {
+        "path": "docs/m6f-acceptance-report.md",
+        "size": 12136,
+        "mode": 420
+      },
+      {
+        "path": "docs/m6g-acceptance-report.md",
+        "size": 12889,
+        "mode": 420
+      },
+      {
+        "path": "docs/m6h-acceptance-report.md",
+        "size": 8741,
+        "mode": 420
+      },
+      {
+        "path": "docs/m6h-design-review.md",
+        "size": 33683,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/index.html",
+        "size": 99303,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/README.md",
+        "size": 14552,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/01-default-640.png",
+        "size": 136870,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/02-tools-640.png",
+        "size": 145570,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/03-arm-640.png",
+        "size": 148333,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/04-selected-640.png",
+        "size": 155033,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/05-inserted-640.png",
+        "size": 150708,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/06-recovered-640.png",
+        "size": 149632,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/07-revision-640.png",
+        "size": 162844,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/08-stale-640.png",
+        "size": 154399,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/09-board-1440.png",
+        "size": 350561,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/10-default-390.png",
+        "size": 91859,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/11-tools-390.png",
+        "size": 96451,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/screenshots/12-error-640.png",
+        "size": 150670,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/verification.json",
+        "size": 6990,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m3a-interaction/verify.mjs",
+        "size": 29321,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/index.html",
+        "size": 139167,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/README.md",
+        "size": 7622,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/00-overview-1440.png",
+        "size": 340015,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/01-default-640.png",
+        "size": 136870,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/02-tools-640.png",
+        "size": 145659,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/03-history-drawer-640.png",
+        "size": 150992,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/04-missing-640.png",
+        "size": 56566,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/05-returned-current-640.png",
+        "size": 137911,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/06-old-revision-640.png",
+        "size": 151407,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/07-diff-640.png",
+        "size": 171841,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/08-restored-selection-640.png",
+        "size": 157313,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/09-diff-r2-640.png",
+        "size": 177485,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/10-default-390.png",
+        "size": 91859,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/11-tools-390.png",
+        "size": 97945,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/12-drawer-390.png",
+        "size": 72322,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/13-old-390.png",
+        "size": 102590,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/screenshots/14-diff-390.png",
+        "size": 78550,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/verification.json",
+        "size": 26365,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4a-revision-history/verify.mjs",
+        "size": 45410,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/index.html",
+        "size": 58964,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/MODEL.md",
+        "size": 14294,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/README.md",
+        "size": 7896,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/00-overview-1440.png",
+        "size": 333893,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/01-default-640.png",
+        "size": 142894,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/02-versions-640.png",
+        "size": 180885,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/03-old-640.png",
+        "size": 143967,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/04-diff-640.png",
+        "size": 82653,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/05-missing-640.png",
+        "size": 39629,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/06-default-390.png",
+        "size": 92380,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/07-versions-390.png",
+        "size": 92110,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/08-old-390.png",
+        "size": 91528,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/09-diff-390.png",
+        "size": 71016,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/screenshots/10-missing-390.png",
+        "size": 36234,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/verification.json",
+        "size": 18558,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m4b-version-history/verify.mjs",
+        "size": 31736,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/app.js",
+        "size": 35846,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/index.html",
+        "size": 9647,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/README.md",
+        "size": 10461,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/screenshots/00-overview-1440.png",
+        "size": 392253,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/screenshots/01-inline-note-1440.png",
+        "size": 334524,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/screenshots/02-batch-edit-1440.png",
+        "size": 393314,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/screenshots/03-ai-reply-1440.png",
+        "size": 450609,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/screenshots/04-resolved-1440.png",
+        "size": 430387,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/screenshots/05-review-window-closeup.png",
+        "size": 178387,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/screenshots/06-chat-reply-closeup.png",
+        "size": 60166,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/screenshots/07-dual-1024.png",
+        "size": 267633,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/screenshots/08-narrow-640.png",
+        "size": 221431,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/styles.css",
+        "size": 38544,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/verification.json",
+        "size": 22729,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5-review-workbench/verify.mjs",
+        "size": 51823,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/app.js",
+        "size": 28544,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/index.html",
+        "size": 8811,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/README.md",
+        "size": 10488,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/00-overview.png",
+        "size": 319035,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/01-mark.png",
+        "size": 293953,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/02-mark-validation.png",
+        "size": 295041,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/03-edit.png",
+        "size": 327388,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/04-edit-validation.png",
+        "size": 325483,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/05-stack.png",
+        "size": 340416,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/06-locate.png",
+        "size": 341257,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/07-review.png",
+        "size": 348575,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/08-resolved.png",
+        "size": 348940,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/09-1024.png",
+        "size": 198056,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/screenshots/10-640.png",
+        "size": 141550,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/styles.css",
+        "size": 29335,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/verification.json",
+        "size": 29214,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m5b-workbench-interactions/verify.mjs",
+        "size": 47736,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-native-annotations/app.js",
+        "size": 49405,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-native-annotations/index.html",
+        "size": 10175,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-native-annotations/README.md",
+        "size": 10985,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-native-annotations/styles.css",
+        "size": 34749,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-native-annotations/verification.json",
+        "size": 123234,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-native-annotations/verify.mjs",
+        "size": 93442,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-ui-fusion/app.js",
+        "size": 22887,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-ui-fusion/index.html",
+        "size": 16129,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-ui-fusion/README.md",
+        "size": 6244,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-ui-fusion/styles.css",
+        "size": 30206,
+        "mode": 420
+      },
+      {
+        "path": "docs/prototypes/m6h-ui-fusion/verify.mjs",
+        "size": 26525,
+        "mode": 420
+      },
+      {
+        "path": "docs/scope-m0-m1.md",
+        "size": 4111,
+        "mode": 420
+      },
+      {
+        "path": "docs/surface-model.md",
+        "size": 17851,
+        "mode": 420
+      },
+      {
+        "path": "examples/m1-acceptance/enterprise-agent-proposal.html",
+        "size": 60320,
+        "mode": 420
+      },
+      {
+        "path": "examples/m1-acceptance/README.md",
+        "size": 1919,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 1644,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/cordis.patch.yml",
+        "size": 83,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/index.js",
+        "size": 1526,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/package.json",
+        "size": 596,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/README.md",
+        "size": 11143,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/review-assets/review-shell.js",
+        "size": 123801,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/review-assets/review.css",
+        "size": 71686,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/review-assets/review.html",
+        "size": 396,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/src/build.mjs",
+        "size": 2135,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/src/protocol.mjs",
+        "size": 10827,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/src/review-shell-core.js",
+        "size": 38151,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/src/view.css",
+        "size": 71686,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/src/view.js",
+        "size": 74830,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/test/build.test.mjs",
+        "size": 1269,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/test/host-assets.test.mjs",
+        "size": 6662,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/test/protocol.test.mjs",
+        "size": 7188,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-review-workbench/test/writeback-protocol.test.mjs",
+        "size": 7534,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/client-m2.js",
+        "size": 143121,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/client.js",
+        "size": 59701,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/cordis.patch.yml",
+        "size": 69,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/index-m1.js",
+        "size": 12100,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/index.js",
+        "size": 16501,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/lib/define-tool.js",
+        "size": 2601,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/lib/m1-server.js",
+        "size": 8283,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/lib/m2-manager.js",
+        "size": 95475,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/lib/m2-server.js",
+        "size": 16523,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/lib/m4-history.js",
+        "size": 16476,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/lib/m4-versions.js",
+        "size": 6206,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/lib/m6-writeback.js",
+        "size": 6574,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/lib/workbench-manager.js",
+        "size": 11949,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/m1-assets/shell.html",
+        "size": 21765,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/m2-assets/m3-shell.css",
+        "size": 54629,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/m2-assets/m3-shell.js",
+        "size": 105556,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/m2-assets/m4-history.css",
+        "size": 35182,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/m2-assets/shell.html",
+        "size": 16016,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/package.json",
+        "size": 1396,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/probe2/fixture.css",
+        "size": 6992,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/probe2/fixture.html",
+        "size": 4393,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/probe2/fixture.js",
+        "size": 921,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/probe2/shell.css",
+        "size": 8384,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/probe2/shell.html",
+        "size": 3101,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/probe2/shell.js",
+        "size": 23866,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/probe3-harness/harness.html",
+        "size": 3755,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/probe3-harness/harness.js",
+        "size": 5231,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/server.js",
+        "size": 6513,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m1-core.mjs",
+        "size": 9089,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m1-host.mjs",
+        "size": 26837,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m1-integration.mjs",
+        "size": 174068,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m1-ui.mjs",
+        "size": 47993,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m2-live.mjs",
+        "size": 46735,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m2.mjs",
+        "size": 112752,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m2b-entry.mjs",
+        "size": 20083,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m2b-live.mjs",
+        "size": 57720,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m3.mjs",
+        "size": 95168,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m4b-core.mjs",
+        "size": 34274,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m6-writeback.mjs",
+        "size": 26539,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m6d.mjs",
+        "size": 14040,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m6f.mjs",
+        "size": 31061,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m6g.mjs",
+        "size": 36600,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-m6h.mjs",
+        "size": 50314,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-nf1-harness.js",
+        "size": 12069,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-probe1.mjs",
+        "size": 3963,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-probe2.mjs",
+        "size": 28814,
+        "mode": 420
+      },
+      {
+        "path": "packages/dsh-workbench/verify-probe3.mjs",
+        "size": 48554,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/client.js",
+        "size": 11719,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/cordis.patch.yml",
+        "size": 76,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/index.js",
+        "size": 4582,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/lib/server.js",
+        "size": 12462,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/package.json",
+        "size": 946,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/test/fixture/data.json",
+        "size": 53,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/test/fixture/esm.js",
+        "size": 53,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/test/fixture/index.html",
+        "size": 711,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/verify-client.mjs",
+        "size": 4763,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/verify-host.mjs",
+        "size": 3767,
+        "mode": 420
+      },
+      {
+        "path": "packages/html-live-preview/verify-route.mjs",
+        "size": 2955,
+        "mode": 420
+      },
+      {
+        "path": "packages/workbench-core/citation.js",
+        "size": 1651,
+        "mode": 420
+      },
+      {
+        "path": "packages/workbench-core/errors.js",
+        "size": 612,
+        "mode": 420
+      },
+      {
+        "path": "packages/workbench-core/index.js",
+        "size": 481,
+        "mode": 420
+      },
+      {
+        "path": "packages/workbench-core/m2.js",
+        "size": 15442,
+        "mode": 420
+      },
+      {
+        "path": "packages/workbench-core/package.json",
+        "size": 445,
+        "mode": 420
+      },
+      {
+        "path": "packages/workbench-core/prompt.js",
+        "size": 823,
+        "mode": 420
+      },
+      {
+        "path": "packages/workbench-core/receipt.js",
+        "size": 430,
+        "mode": 420
+      },
+      {
+        "path": "packages/workbench-core/revision.js",
+        "size": 352,
+        "mode": 420
+      },
+      {
+        "path": "packages/workbench-core/store.js",
+        "size": 8534,
+        "mode": 420
+      }
+    ],
+    "entryCount": 608,
+    "bundled": []
+  }
+]
