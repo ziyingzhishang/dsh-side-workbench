@@ -179,7 +179,7 @@
   - Remote 生成链：**条件 PASS**，真实 DSH 0.4.0-rc.1 + Chrome 12/12；生成器可经 npm 安装，但 `@deepseek-ai/dsh-typert-protocol` 源码必须以工作区包参与，第三方单包**零配置**接入未证实。
   - `ctx.fs` + `sandboxPolicy`：**PASS**，42/42 探针断言 + 4/4 oracle；mutation 必须显式传会话级策略，读不经写围栏，无二进制流 API，watch 非递归。
   - 去 DOM：**PASS**，假 provider 与无凭据两场景各 15/15；R3-2 必须处理 durable/transient、`settle-assistant`、`source.kind='user'` 过滤与失败 turn 无 assistant 消息。
-- **R4-Prep：** 交付 [死代码清单](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/dead-code-inventory.md>)、[R4-Prep 证据索引](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r4-prep/README.md>)、三包 README/LICENSE 与文档事实修正。M1 回退链仍生产可达，v1 无可立即删除的纯死代码；R4-2/R4-3/R4-5/R4-7 未做。R4-Prep 未重跑 `npm test`/live，只做了 pack 清单、链接与空白检查。
+- **R4-Prep：** 交付 [死代码清单](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/dead-code-inventory.md>)、[R4-Prep 证据索引](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r4-prep/README.md>)、三包 README/LICENSE 与文档事实修正。**复核更正（16 号路线检讨）：** `index.js:24` 的 `inject` 已声明 `storageDomain`，真实 profile 缺该服务时不会进入 `apply`；M1 回退分支实际由直接调用 `apply` 的离线测试/旧假 ctx 到达，不是“生产可达”。M1 链仍因默认测试/旧探针依赖而非可立即删除；v1 无可立即删除的纯死代码；R4-2/R4-3/R4-5/R4-7 未做。R4-Prep 未重跑 `npm test`/live，只做了 pack 清单、链接与空白检查。
 
 ### 7.2 对预算与路径的复核
 
@@ -193,3 +193,5 @@
 1. 是否审阅并本地提交准备包产物（当前未提交、未推送）。
 2. 是否批准全量 R3/R4 开工；若批准，R3-1 选生成链（协议源码工作区登记）还是唯一适配层+豁免。
 3. R4-2 的 M1 回退去留；R4 支持矩阵/CI 范围；R2b 生产启用仍另行批准。
+
+后续路线检讨见 [16 号 · 准备包之后的下一迭代路线检讨](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/16-next-iteration-route-after-m0.md>)（2026-12-28，待负责人选择；不构成实施批准）。
