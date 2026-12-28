@@ -3,7 +3,7 @@
 > 适用计划：[06-remediation-iteration-plan.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/06-remediation-iteration-plan.md>)  
 > 用户批准依据（2026-12-27）：  
 > > 批准，但是开始之前要先评估每次迭代的，成本，风险，收益，与我确认之后再开工  
-> 记录状态：**R0 已获批准（A 方案，2026-12-27）并交付 G0 包；D1–D5 已于 2026-12-27 全部批准，R0 关闭；R1 已于 2026-12-27 按 A 方案批准（8–13 人日，硬上限 13），现有实现、自动化门禁与证据已完成，G1 待负责人验收确认（见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)）。**  
+> 记录状态：**R0 已获批准（A 方案，2026-12-27）并交付 G0 包；D1–D5 已于 2026-12-27 全部批准，R0 关闭；R1 已于 2026-12-27 按 A 方案批准（8–13 人日，硬上限 13），G1 已于 2026-12-28 由负责人通过，R1 关闭；R2 尚未评估、未批准。** 详见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。
 > 本文件是开工审批记录，不实施整改；评估中的建议不等于已批准。
 
 ## 1. 审批规则
@@ -31,7 +31,7 @@
 | 迭代 | 计划原估 | 本次开工评估建议 | 直接现金成本 | 状态 |
 | --- | --- | --- | --- | --- |
 | **R0** 基线与决策 | 2–3 人日 | **3.5–5 人日，硬上限 5 人日**（其中跨源选择 PoC 实施 ≤1.5 人日） | 0 元 | **已批准（A，2026-12-27）；G0 已签（2026-12-27），R0 关闭** |
-| **R1** 安全边界与发布止血 | 1–2 周（约 5–10 人日） | **8–13 人日，硬上限 13 人日**；安全/发布双线并行，约 1–1.5 周 | 0 元 | **已批准（A，2026-12-27）；实现与自动化门禁完成，G1 待验收确认** |
+| **R1** 安全边界与发布止血 | 1–2 周（约 5–10 人日） | **8–13 人日，硬上限 13 人日**；安全/发布双线并行，约 1–1.5 周 | 0 元 | **已批准（A，2026-12-27）；G1 通过、R1 关闭（2026-12-28）** |
 | **R2** 生命周期、性能与数据可靠性 | 2–3 周（约 10–15 人日） | 待 R1 完成后重估 | — | 未评估、未批准 |
 | **R3** DSH 规范接缝与代码结构 | 2–3 周（约 10–15 人日；R3a/R3b 可分别开工） | 待 R2 完成后重估 | — | 未评估、未批准 |
 | **R4** 清理、发布工程与最终验收 | 1–2 周（约 5–10 人日；可与 R3b 后半并行） | 待 R3 后重估 | — | 未评估、未批准 |
@@ -138,7 +138,8 @@ R1 已提交开工评估（见 §7，**待用户确认**）；以下其余迭代
 | 2026-12-27 | 整改计划 06 | **原则批准**，附加“每次迭代开工前评估成本、风险、收益并确认”的条件 | 用户原话（见文首引用） |
 | 2026-12-27 | R0 开工评估（本文件 §4） | **A，批准启动** | 用户回复“A”；预算上限 5 人日，PoC 实施 ≤1.5 人日，不修改生产代码。R0 已交付 [G0 包](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/08-r0-g0-decision-pack.md>)，G0 已批准 |
 | 2026-12-27 | G0：D1–D5 签署（[08](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/08-r0-g0-decision-pack.md>)） | **全部批准** | 用户通过结构化确认选择“全部批准”；按 ADR-001–004 的建议签署 D1–D5；R0 关闭；R1 已另行提交评估（§7），待确认，未开工 |
-| 2026-12-27 | R1 开工评估（本文件 §7） | **A，批准启动** | 用户回复“A”；批准 8–13 人日、硬上限 13、双线并行、单次审批；接受 R1 关闭 6/7 项 P1、PERF-01 留 R2。R1 实现与自动化门禁完成，G1 待验收确认（[09](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)） |
+| 2026-12-27 | R1 开工评估（本文件 §7） | **A，批准启动** | 用户回复“A”；批准 8–13 人日、硬上限 13、双线并行、单次审批；接受 R1 关闭 6/7 项 P1、PERF-01 留 R2。R1 实现与自动化门禁完成（[09](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)） |
+| 2026-12-28 | R1 G1 验收（[09](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)） | **通过 G1、接受 R1 关闭** | 用户原话：“通过 G1、接受 R1 关闭”。R1 关闭；R2 尚未评估、未批准，不自动开工 |
 
 ### 6.1 R0 执行结算（G0 已签）
 
@@ -148,13 +149,13 @@ R1 已提交开工评估（见 §7，**待用户确认**）；以下其余迭代
 - **偏差记录：** D4/D5 子代理在纠正前只读访问真实 `~/.dsh/storages/side_workbench.json` 与 history 目录的聚合统计，违反 R0 “不接入真实用户数据/当前 DSH profile”的边界；Lead 发现后停止、披露，benchmark 改为全合成复跑，旧聚合结果标记废弃并仅作披露。详见 [G0 §2.2](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/08-r0-g0-decision-pack.md>)；该偏差计入执行限制，不作为 R1 及后续真实数据访问的先例。
 - **收尾：** D1–D5 已于 2026-12-27 由项目负责人全部批准（G0），R0 关闭；R1 不因 G0 签署自动开始，开工评估见 §7（待负责人确认）。
 
-### 6.2 R1 执行结算（实现与自动化门禁完成，G1 待验收）
+### 6.2 R1 执行结算（G1 已通过，R1 关闭）
 
 - **实际工期/墙钟：** 2026-12-27 当日启动并完成实现、门禁与证据，由 Lead 与并行 AI 子代理执行。AI 墙钟不能换算为工程师人日；实际工程师人日未计量，本记录不宣称低于批准估算。
 - **现金成本：** 0 元。未采购服务、未新增运行时第三方依赖。
 - **范围执行：** R1-1–R1-6 按 A 方案交付；未开工 R2–R4，PERF-01 仍未关闭。实现差异（vendor 内嵌替代跨包 `dependencies`）与各项残余限制见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。
 - **验证结果：** 根 `npm test` EXIT 0；`verify:m4b` 连续 3 次通过；R1-6 安全回归 20/20；真实 DSH live B1–B6 通过；三包 tarball 干净目录导入通过；默认门禁不改写已跟踪证据。
-- **收尾：** R1 实现与自动化门禁完成，**G1 待负责人验收确认**；未推送、未发布。R2 不因本次交付自动开工。
+- **收尾：** R1 实现与自动化门禁完成；负责人于 2026-12-28 回复“通过 G1、接受 R1 关闭”，**G1 通过、R1 关闭**；未推送、未发布。R2 尚未评估、未批准，不自动开工。
 
 ---
 
@@ -165,7 +166,7 @@ R1 已提交开工评估（见 §7，**待用户确认**）；以下其余迭代
 ## 7. R1 开工评估（本次请求确认）
 
 > **评估日期：** 2026-12-27（R0/G0 关闭后）  
-> **状态：** **已批准（A，2026-12-27）；R1 实现与自动化门禁完成，G1 待验收确认。** 批准预算 8–13 人日、硬上限 13，安全/发布双线并行；接受“关闭 6/7 项 P1，PERF-01 留 R2”。  
+> **状态：** **已批准（A，2026-12-27）；G1 于 2026-12-28 通过，R1 关闭。** 批准预算 8–13 人日、硬上限 13，安全/发布双线并行；接受“关闭 6/7 项 P1，PERF-01 留 R2”。
 > **依据：** 用户“启动 R1 评估”；[06 计划 §7](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/06-remediation-iteration-plan.md>)；R0/G0 已批准的 [ADR-001](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/adr/ADR-001-isolation-model.md>)、[ADR-002](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/adr/ADR-002-preview-policy.md>)、[ADR-003](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/adr/ADR-003-dsh-integration.md>)；R0 基线与审计 02/03/04/05。
 
 ### 7.1 范围与交付

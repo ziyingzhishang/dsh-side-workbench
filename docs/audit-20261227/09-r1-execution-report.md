@@ -1,6 +1,6 @@
 # 09 R1 执行报告：安全边界与发布止血
 
-> **状态：实现、自动化门禁与证据已完成；G1 待负责人验收确认。本文不是“已验收”或“可发布”的声明。**
+> **状态：G1 已于 2026-12-28 由负责人通过，R1 关闭；R2 尚未评估、未批准。R1 关闭不等于“可发布”。**
 > 审批依据：2026-12-27 用户选择 A 方案，批准 R1 预算 8–13 人日（硬上限 13）、安全/发布双线并行（[07 §7](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md>)）。
 > 基线：commit `51a452a0b6fc7aaa1b035e88ad1051e76c2cb22d`；R1 改动以收口提交为准，未推送、未发布。
 
@@ -56,6 +56,6 @@ R1-1–R1-6 的实现与验证已完成：
 7. **不在 R1 范围：** PERF-01、D4/D5 存储迁移、Remote/`ctx.fs` 官方接缝、R4 发布工程与全面清理；历史里程碑脚本仍保留以维持旧报告引用，未纳入当前门禁。
 8. **工时口径：** R1 于 2026-12-27 当日由 Lead 与并行子代理完成；AI 墙钟不能换算为工程师人日，本报告不宣称实际人日低于批准估算，亦未追加预算审批。详见 [07 §6.2](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md>)。
 
-## 5. 验收建议
+## 5. 验收结论
 
-请负责人按 [07 §7.5 G1 退出门](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md>) 决定是否接受 R1。若接受，R1 可关闭并进入 R2 的开工评估；R2 尚未评估、未批准，不因本次交付自动开始。
+负责人于 2026-12-28 回复“**通过 G1、接受 R1 关闭**”。G1 通过、R1 关闭；R2 尚未评估、未批准，不因 R1 关闭自动开始。R1 的残余限制（见 §4）继续有效，R1 关闭不等于达到发布条件。

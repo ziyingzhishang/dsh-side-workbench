@@ -2,7 +2,7 @@
 
 > 依据：[审查总览](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/README.md>)、[02 前端与浏览器安全](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/02-frontend.md>)、[03 架构与性能](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/03-architecture-performance.md>)、[04 发布质量](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/04-release-quality.md>)、[05 DSH 规范符合性](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/05-dsh-conformance-matrix.md>)  
 > 审查基线：commit `51a452a0b6fc7aaa1b035e88ad1051e76c2cb22d`（2026-12-27）  
-> 文档状态：**已原则批准（2026-12-27）**，并附加“每次迭代开工前先评估成本、风险、收益并逐次确认”的条件（见 §5.3）。**R0 已按 A 方案获批并交付；G0（D1–D5）已于 2026-12-27 由负责人全部批准，R0 关闭；R1 已于 2026-12-27 按 A 方案批准（8–13 人日，硬上限 13），现有实现、自动化门禁与证据已完成，G1 待负责人验收确认，详见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。** R0 交付包见 [08 R0 交付与 G0 决策包](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/08-r0-g0-decision-pack.md>)。本文只定义目标、阶段、任务、依赖与验收门禁，不实施代码改动。  
+> 文档状态：**已原则批准（2026-12-27）**，并附加“每次迭代开工前先评估成本、风险、收益并逐次确认”的条件（见 §5.3）。**R0 已按 A 方案获批并交付；G0（D1–D5）已于 2026-12-27 由负责人全部批准，R0 关闭；R1 已于 2026-12-27 按 A 方案批准（8–13 人日，硬上限 13），G1 已于 2026-12-28 由负责人通过，R1 关闭；R2 尚未评估、未批准。** R0 交付包见 [08 R0 交付与 G0 决策包](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/08-r0-g0-decision-pack.md>)，R1 交付见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。本文只定义目标、阶段、任务、依赖与验收门禁，不实施代码改动。
 > 适用对象：[dsh-side-workbench](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench>) 仓库内的 4 个 workspace 包及其测试、文档与证据。
 
 ## 0. 一页摘要
@@ -218,7 +218,7 @@
 
 ## 7. R1：安全边界与发布止血（1–2 周）
 
-> **开工状态：** 已批准开工（A，2026-12-27）；R1 实现与自动化门禁完成，G1 待验收确认；预算 8–13 人日（硬上限 13），安全/发布双线并行。
+> **开工状态：** 已批准开工（A，2026-12-27）；G1 已于 2026-12-28 通过，R1 关闭；预算 8–13 人日（硬上限 13），安全/发布双线并行。
 
 **目标：** 先让“不可信产物/目录”不再能触达受信任状态与任意写回，并使“通过的门禁”值得信任；这是本计划唯一允许同时改 Host、Client、测试的“安全优先”阶段，但仍按任务拆分提交。
 

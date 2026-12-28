@@ -1,6 +1,6 @@
 # R0 交付与 G0 决策包
 
-> **状态：** R0 的基线、发现登记、D1 PoC 与四项 ADR 已交付；**G0 的 D1–D5 已于 2026-12-27 由项目负责人全部批准，R0 关闭**。本文件正文是 R0 交付时的历史快照（当时 R1 尚未评估）；R1 后续已按 A 方案批准并完成实现与自动化门禁，G1 待验收，见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。  
+> **状态：** R0 的基线、发现登记、D1 PoC 与四项 ADR 已交付；**G0 的 D1–D5 已于 2026-12-27 由项目负责人全部批准，R0 关闭**。本文件正文是 R0 交付时的历史快照（当时 R1 尚未评估）；R1 后续已按 A 方案批准并完成，G1 于 2026-12-28 通过，R1 关闭，见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。
 > **基线：** commit `51a452a0b6fc7aaa1b035e88ad1051e76c2cb22d`（2026-12-27）；DSH Desktop 0.4.0-rc.1；R0 预算 3.5–5 人日（硬上限 5 人日，PoC 实施 ≤1.5 人日），直接现金成本 0 元。  
 > **关系：** 本文件是 [06 整改计划](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/06-remediation-iteration-plan.md>) §17.2 的 G0 评审包；开工评估与批准记录见 [07 开工评估](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md>)。
 
