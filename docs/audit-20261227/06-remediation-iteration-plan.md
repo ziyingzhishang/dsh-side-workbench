@@ -2,7 +2,7 @@
 
 > 依据：[审查总览](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/README.md>)、[02 前端与浏览器安全](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/02-frontend.md>)、[03 架构与性能](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/03-architecture-performance.md>)、[04 发布质量](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/04-release-quality.md>)、[05 DSH 规范符合性](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/05-dsh-conformance-matrix.md>)  
 > 审查基线：commit `51a452a0b6fc7aaa1b035e88ad1051e76c2cb22d`（2026-12-27）  
-> 文档状态：**已原则批准（2026-12-27）**，并附加“每次迭代开工前先评估成本、风险、收益并逐次确认”的条件（见 §5.3）。**R0 已按 A 方案获批并交付；G0（D1–D5）已于 2026-12-27 由负责人全部批准，R0 关闭；R1 已于 2026-12-27 按 A 方案批准（8–13 人日，硬上限 13），G1 已于 2026-12-28 由负责人通过，R1 关闭；R2 开工评估已提交（07 §8），待负责人确认，未批准、未开工。** R0 交付包见 [08 R0 交付与 G0 决策包](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/08-r0-g0-decision-pack.md>)，R1 交付见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。本文只定义目标、阶段、任务、依赖与验收门禁，不实施代码改动。
+> 文档状态：**已原则批准（2026-12-27）**，并附加“每次迭代开工前先评估成本、风险、收益并逐次确认”的条件（见 §5.3）。**R0 已按 A 方案获批并交付；G0（D1–D5）已于 2026-12-27 由负责人全部批准，R0 关闭；R1 已于 2026-12-27 按 A 方案批准（8–13 人日，硬上限 13），G1 已于 2026-12-28 由负责人通过，R1 关闭；R2 评估方案 B 已获准，先执行 R2a（6–9 人日，硬上限 9），R2b 未批准、待 R2a 验收后单独确认。** R0 交付包见 [08 R0 交付与 G0 决策包](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/08-r0-g0-decision-pack.md>)，R1 交付见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。本文只定义目标、阶段、任务、依赖与验收门禁，不实施代码改动。
 > 适用对象：[dsh-side-workbench](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench>) 仓库内的 4 个 workspace 包及其测试、文档与证据。
 
 ## 0. 一页摘要
@@ -244,7 +244,7 @@
 
 ## 8. R2：生命周期、性能与数据可靠性（2–3 周）
 
-> **开工状态：** 开工评估已于 2026-12-28 提交（[07 §8](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md>)），**待负责人确认，未批准、未开工**。推荐方案 B：先做 R2a（性能与生命周期，关闭 PERF-01），验收后再单独确认 R2b（存储可靠性与运行性）。R2 的具体范围与门禁以该评估及批准结果为准。
+> **开工状态：** 方案 B 已于 2026-12-28 获负责人批准（[07 §8](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md>)）：**R2a 已批准开工（6–9 人日，硬上限 9）**，范围为 R2-1/R2-2/R2-3 + R2-7a，关闭 PERF-01、不改数据格式；**R2b（存储可靠性与运行性）未批准，待 R2a 验收后单独确认**。
 
 **目标：** 消除 HMR/卸载竞态与无界成本；把存储从“整域重写”收敛到可推理的逐记录模型；建立稳定、可观测的边界。
 
