@@ -2,7 +2,7 @@
 
 在 DSH 里，和 AI 对同一个看得见的成果持续协作：AI 带来成果并修改，改完自动可见，我能指出位置让下一句生效。源文件仍是唯一事实来源；工作台不是另一个编辑器、聊天框或通用浏览器。
 
-> **当前状态（2026-12-28）：R0、R1、R2a、R2b 已关闭**（G0/G1/G2a/G2b 已验收；整改记录与索引见 [R4-Prep 证据索引](docs/evidence/r4-prep/README.md)）；方案 A 的 R4-Prep（R4-1 死代码引用图 v1、R4-4 包级元数据/安装定位、R4-6 证据索引准备部分）已交付。**R3 与 R4 主体尚未完成、未关闭，不能宣称完全符合 DSH 规范或可发布。** 历史里程碑 M0、M1、M2a、M2b 已验收：M1 在真实 HTML 工作副本上完成连续 5 轮协作往返，用户于 2026-12-22 09:34 CST 确认通过（[M1 验收报告](docs/m1-acceptance-report.md)）；M2a 的稳定 origin、跨重启恢复与只读隔离经用户确认通过（[M2a 验收报告](docs/m2a-acceptance-report.md)）；用户于 2026-12-23 08:42 CST 明确确认 M2b 验收通过，入口、恢复提示与证据见 [M2b 验收报告](docs/m2b-acceptance-report.md)。
+> **当前状态（2026-12-28）：R0、R1、R2a、R2b 已关闭**（G0/G1/G2a/G2b 已验收；整改记录与索引见 [R4-Prep 证据索引](docs/evidence/r4-prep/README.md)）；方案 A 的 R4-Prep（R4-1 死代码引用图 v1、R4-4 包级元数据/安装定位、R4-6 证据索引准备部分）已交付。路线 A 的 **R3-M1（R3-5 协议/上限单一来源 + R3-4 资产注册 Cordis 服务）已实现并通过离线/浏览器门禁，待负责人验收**（见 [R3-M1 证据](docs/evidence/r3-m1/README.md)）。**R3 其余项与 R4 主体尚未完成、未关闭，不能宣称完全符合 DSH 规范或可发布。** 历史里程碑 M0、M1、M2a、M2b 已验收：M1 在真实 HTML 工作副本上完成连续 5 轮协作往返，用户于 2026-12-22 09:34 CST 确认通过（[M1 验收报告](docs/m1-acceptance-report.md)）；M2a 的稳定 origin、跨重启恢复与只读隔离经用户确认通过（[M2a 验收报告](docs/m2a-acceptance-report.md)）；用户于 2026-12-23 08:42 CST 明确确认 M2b 验收通过，入口、恢复提示与证据见 [M2b 验收报告](docs/m2b-acceptance-report.md)。
 
 > **后续交付（2026-12-26）：** 在已验收基线上继续实现了只读修订历史、语义版本线与评审工作台。自动化与当前桌面 GUI 的真实模型「发送 → 回执 → 确认 → 重开」闭环均已通过；这些后续里程碑尚无用户验收记录，不改变上方 M0–M2b 的验收结论。M6a 新增逐条确认的入口 HTML 精确写回与可撤销，并在隔离 DSH 中用当前真实模型 `foohoo/deepseek-v4-flash` 通过「真实回执 → 写回 → 冲突 → 撤销 → 重启」35/35 项复验（见 [M6a 验收记录](docs/m6a-acceptance-report.md)）。**M6c（历史交互）** 取消底部批注入口与 M6b 的「阅看 ↔ 批注」模式：共享案台始终是一张画布，选区条同时提供「带入下一句」与「批注」，批注在画布内编辑，列表以默认收起的右栏抽屉呈现并与画布编号联动；客户端与唯一评审状态仍归 `@local/dsh-workbench`，`@local/dsh-review-workbench` 只提供同源抽屉壳资源。见 [M6c 验收记录](docs/m6c-acceptance-report.md)；[M6b 验收记录](docs/m6b-acceptance-report.md) 保留为历史。**M6g（主题与批注生命周期基线）** 批注界面跟随宿主明暗主题，条目收进右侧预留栏，底部工具条统一总数/列表与「添加到对话」，入框未发送仍可编辑并显式「更新到对话」，手动改动后冻结。见 [M6g 验收报告](docs/m6g-acceptance-report.md)。**M6h（当前生产实现，WI-398 范围）** 常驻右栏升级为超过 4 条的联动双窗与索引聚焦，当前卡片/锚点/连线具有选中态与层级，1024/900/768 在右栏内上下堆叠，560 按宿主全屏边界处理；4 条以内锚点落位/避让/滚动补偿已由 WI-401 补齐（隔离真机 10/10），右栏新批注输入与写给 AI 的自然文本尚未开工。见 [M6h 验收记录](docs/m6h-acceptance-report.md) 与 [锚点栈真机验收](docs/evidence/m6h-anchor-stack/README.md)。M5e 生产接线与真机复验见 [M5e 生产接线报告](docs/m5e-production-wiring-report.md)、[M5e 真机复验](docs/m5e-real-gui-verification.md)，修订历史见 [M4a](docs/m4a-acceptance-report.md)、[M4b](docs/m4b-acceptance-report.md)。
 
@@ -10,7 +10,7 @@
 
 - **当前仅本地 `link:` 交付**：DSH desktop profile 通过本地 `link:` 加载 `@local/dsh-workbench` 与 `@local/dsh-review-workbench`；三个 workspace 包均为 `private: true`。**不发布 npm，不支持 npm/tarball 对外分发**（已签 D3-1 即此定位）；`npm pack` / `npm run verify:r2b:pack` 仅作为内部打包烟测，不代表可对外安装或分发。
 - **R2b 默认关闭**：`packages/dsh-workbench/index.js:110` 只有设置 `DSH_WORKBENCH_R2B=1` 才启用 v2/CAS/租约/迁移；未启用时真实默认 profile 继续走 v1，不自动迁移。R2b 的隔离验收证明实现能力，不等于生产默认已切换；若要默认启用或迁移真实 profile，需另行批准备份、回滚与演练。
-- **R3/R4 主体未完成、未关闭**：CMP-02（手写 Fetch 控制面）、CMP-03（宿主 DOM 业务依赖）、CMP-05（用户文件绕过 `ctx.fs`）等规范偏离仍在，R4-2/R4-3/R4-5/R4-7 与 CI 仍未完成。当前不能写成“全部整改完成/可发布”。
+- **R3-M1 已实现、待验收**：`@local/dsh-review-workbench` 通过 `inject = ['workbench']` 取得 `ctx.workbench.assets` 并登记三份固定资源，不再写进程级 `globalThis`；`M2Server` 优先读服务注册表，旧符号仅作限期兼容（删除任务见 [R3-M1 证据](docs/evidence/r3-m1/README.md)）。协议/上限/revision 校验已收口到 `packages/workbench-core/protocol.js`，Client/评审壳通过构建内嵌副本并由同步门禁守卫。R3-M1 之外，CMP-02（手写 Fetch 控制面）、CMP-03（宿主 DOM 业务依赖）、CMP-05（用户文件绕过 `ctx.fs`）等规范偏离仍在，R4-2/R4-3/R4-5/R4-7 与 CI 仍未完成。当前不能写成“全部整改完成/可发布”。
 
 ## 里程碑范围（M0–M5e，历史背景）
 

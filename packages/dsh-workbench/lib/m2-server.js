@@ -23,12 +23,17 @@ import { Transform } from 'node:stream';
 const SHELL_ASSETS = new Set(['shell.html', 'm3-shell.js', 'm3-shell.css', 'm4-history.css']);
 const SHELL_EXTS = new Set(['.html', '.css', '.js']);
 // 可选插件（如 @local/dsh-review-workbench）需要与成果同源的外框页面，才能读取
-// 内层成果 DOM。插件在 apply 时把“固定文件名 → 包内资源绝对路径”登记到这个
-// 进程级注册表；本服务仍只接受安全文件名、白名单扩展名，并在每次请求时对
-// 目标文件与所在目录重新做 realpath 边界校验，不暴露任意文件读取。
+// 内层成果 DOM。R3-4 起，插件通过 Host 提供的 Cordis 服务
+// `ctx.workbench.assets` 登记“固定文件名 → 包内资源绝对路径”；M2Server 持有
+// 同一个 WorkbenchAssetRegistry。请求时仍只接受安全文件名、白名单扩展名，并
+// 在每次请求时对目标文件与所在目录重新做 realpath 边界校验，不暴露任意文件读取。
 // 注（R1-1）：跨源后 review shell 与产物不再同源，但它仍是受信壳资产、仍走壳 host。
+//
+// 兼容层（限期删除）：旧版评审包仍会写入 globalThis[EXTRA_SHELL_ASSETS_KEY]。
+// 新 Host 先查服务注册表，再回退读取该旧 Map；删除任务已登记在
+// docs/evidence/r3-m1/README.md，计划在两侧包同版本安装一个发布周期后移除。
 export const EXTRA_SHELL_ASSETS_KEY = Symbol.for('dsh-workbench.extraShellAssets.v1');
-function extraShellAssetPath(name) {
+function legacyShellAssetPath(name) {
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(name)) return null;
   const registry = globalThis[EXTRA_SHELL_ASSETS_KEY];
   if (!registry || typeof registry.get !== 'function') return null;
@@ -153,10 +158,14 @@ function openReadStream(path) {
 }
 
 export class M2Server {
-  constructor({ manager, shellAssetsDir, port = 45831, host = '127.0.0.1' }) {
+  constructor({ manager, shellAssetsDir, port = 45831, host = '127.0.0.1', assets = null }) {
     if (!manager) throw new Error('manager required');
+    if (assets !== null && (typeof assets !== 'object' || typeof assets.get !== 'function')) {
+      throw new Error('assets registry must provide get(name)');
+    }
     this._manager = manager;
     this._shellRoot = shellAssetsDir;
+    this._assets = assets;
     this.port = port;
     this._host = host;
     this.server = null;
@@ -170,6 +179,14 @@ export class M2Server {
   }
 
   baseUrl() { return `http://127.0.0.1:${this.port}`; }
+  _extraShellAssetPath(name) {
+    let fromService = null;
+    if (this._assets) {
+      try { fromService = this._assets.get(name); } catch { fromService = null; }
+    }
+    if (typeof fromService === 'string' && fromService) return fromService;
+    return legacyShellAssetPath(name);
+  }
   _shellOrigin(artifactId) { return `http://${artifactId}.localhost:${this.port}`; }
   _artifactOrigin(artifactId) { return `http://a-${artifactId}.localhost:${this.port}`; }
 
@@ -401,7 +418,7 @@ export class M2Server {
       if (rest[0] === '__wb_shell__') {
         if (rest.length !== 2) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
         if (!SHELL_ASSETS.has(rest[1])) {
-          const extraPath = extraShellAssetPath(rest[1]);
+          const extraPath = this._extraShellAssetPath(rest[1]);
           if (!extraPath) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
           const absPath = resolve(extraPath);
           const csp = shellCsp('', artifactOrigin);

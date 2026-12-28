@@ -4,6 +4,7 @@
 import { makeReceipt, isValidReceipt } from './receipt.js';
 import { cleanText, LIMITS } from './citation.js';
 import { WorkbenchError, ERROR_CODES } from './errors.js';
+import { isValidRevisionId } from './revision.js';
 
 export const M2_SCHEMA_VERSION = 1; // Target 信封仍为 v1
 export const M2_RECORD_SCHEMA_VERSION = 2; // session / workbench 记录写入 v2；v1 只读兼容
@@ -67,7 +68,7 @@ export function validateTargetRecord(target) {
   if (target.schemaVersion !== M2_SCHEMA_VERSION) throw new Error('target schemaVersion unsupported');
   if (!isValidReceipt(target.receipt)) throw new Error('target receipt invalid');
   if (typeof target.artifactId !== 'string' || target.artifactId === '') throw new Error('target artifactId invalid');
-  if (typeof target.revision !== 'string' || !/^rv-[0-9a-f]{8,64}$/.test(target.revision)) throw new Error('target revision invalid');
+  if (!isValidRevisionId(target.revision)) throw new Error('target revision invalid');
   if (!isObj(target.locator) || target.locator.scheme !== TARGET_LOCATOR_SCHEME || target.locator.version !== TARGET_LOCATOR_VERSION) {
     throw new Error('target locator scheme/version unsupported');
   }
@@ -96,8 +97,8 @@ export function validateArtifactRecord(a) {
   if (typeof a.title !== 'string' || a.title === '') throw new Error('artifact title invalid');
   if (typeof a.path !== 'string' || a.path === '') throw new Error('artifact path invalid');
   if (typeof a.entryName !== 'string' || a.entryName === '') throw new Error('artifact entryName invalid');
-  if (typeof a.revision !== 'string' || !/^rv-[0-9a-f]{8,64}$/.test(a.revision)) throw new Error('artifact revision invalid');
-  if (!isNullableString(a.viewedRevision) || (a.viewedRevision !== null && !/^rv-[0-9a-f]{8,64}$/.test(a.viewedRevision))) throw new Error('artifact viewedRevision invalid');
+  if (!isValidRevisionId(a.revision)) throw new Error('artifact revision invalid');
+  if (!isNullableString(a.viewedRevision) || (a.viewedRevision !== null && !isValidRevisionId(a.viewedRevision))) throw new Error('artifact viewedRevision invalid');
   if (!isNum(a.revisionChangedAt)) throw new Error('artifact revisionChangedAt invalid');
   if (a.target !== null) validateTargetRecord(a.target);
   return a;
@@ -143,7 +144,7 @@ export function validateHistoryMetadata(history) {
   const states = new Set(['complete', 'incomplete', 'not-captured']);
   for (const e of history) {
     if (!isObj(e)) throw new Error('history entry must be an object');
-    if (typeof e.revision !== 'string' || !/^rv-[0-9a-f]{8,64}$/.test(e.revision) || seen.has(e.revision)) throw new Error('history revision invalid or duplicated');
+    if (!isValidRevisionId(e.revision) || seen.has(e.revision)) throw new Error('history revision invalid or duplicated');
     seen.add(e.revision);
     if (!states.has(e.state)) throw new Error('history state invalid');
     if (!isNum(e.at) || e.at < 0 || e.at > 8640000000000000) throw new Error('history time invalid');
@@ -165,7 +166,7 @@ export function validateVersionsMetadata(versions) {
     if (!isObj(v)) throw new Error('version entry must be an object');
     if (!Number.isInteger(v.number) || v.number < 1 || v.number <= lastNumber) throw new Error('version number invalid or out of order');
     if (v.id !== 'v' + v.number) throw new Error('version id must match number');
-    if (typeof v.revision !== 'string' || !/^rv-[0-9a-f]{8,64}$/.test(v.revision)) throw new Error('version revision invalid');
+    if (!isValidRevisionId(v.revision)) throw new Error('version revision invalid');
     if (!isNum(v.committedAt) || v.committedAt < 0 || v.committedAt > 8640000000000000) throw new Error('version committedAt invalid');
     if (v.state !== 'complete' && v.state !== 'unavailable') throw new Error('version state invalid');
     if (typeof v.entryName !== 'string' || v.entryName === '' || v.entryName.length > 600) throw new Error('version entryName invalid');
@@ -184,7 +185,7 @@ export function validateVersionsMetadata(versions) {
   if (versions.pending !== null && !isObj(versions.pending)) throw new Error('versions pending invalid');
   if (isObj(versions.pending)) {
     const p = versions.pending;
-    if (typeof p.revision !== 'string' || !/^rv-[0-9a-f]{8,64}$/.test(p.revision)) throw new Error('version pending revision invalid');
+    if (!isValidRevisionId(p.revision)) throw new Error('version pending revision invalid');
     if (typeof p.entryName !== 'string' || p.entryName === '' || p.entryName.length > 600) throw new Error('version pending entryName invalid');
     if (!isNum(p.since) || p.since < 0 || p.since > 8640000000000000) throw new Error('version pending since invalid');
     if (!isNum(p.updatedAt) || p.updatedAt < 0 || p.updatedAt > 8640000000000000) throw new Error('version pending updatedAt invalid');

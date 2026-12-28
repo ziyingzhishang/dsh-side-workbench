@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m1-service-poc-iW0CUh/home",
+  "checks": {
+    "serviceInjected": true,
+    "registered": true,
+    "registeredDuringInject": true,
+    "duplicateRejected": true,
+    "invalidNameRejected": true,
+    "relativePathRejected": true,
+    "tempRegistered": true,
+    "disposerRevoked": true,
+    "disposerIsOwnerScoped": true,
+    "effectCleanupRan": true,
+    "effectRevoked": true,
+    "finalThreeAssets": true,
+    "registeredAfterCleanup": "review-shell.js,review.css,review.html",
+    "ok": true
+  },
+  "dsh": {
+    "urlSeen": true,
+    "stdoutTail": "dsh web: http://127.0.0.1:49192/?token=***\n",
+    "stderrTail": ""
+  },
+  "isolated": true,
+  "profileDependencies": {
+    "@local/r3m1-consumer": "link:/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r3-m1/service-injection/consumer",
+    "@local/r3m1-provider": "link:/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r3-m1/service-injection/provider"
+  },
+  "profileBundles": [
+    "@deepseek-ai/dsh-base",
+    "@deepseek-ai/dsh-web-app",
+    "@local/r3m1-provider",
+    "@local/r3m1-consumer"
+  ],
+  "consumer": {
+    "plugin": "r3m1-consumer",
+    "checks": {
+      "serviceInjected": true,
+      "registered": true,
+      "registeredDuringInject": true,
+      "duplicateRejected": true,
+      "invalidNameRejected": true,
+      "relativePathRejected": true,
+      "tempRegistered": true,
+      "disposerRevoked": true,
+      "disposerIsOwnerScoped": true,
+      "effectCleanupRan": true,
+      "effectRevoked": true,
+      "finalThreeAssets": true,
+      "registeredAfterCleanup": "review-shell.js,review.css,review.html",
+      "ok": true
+    }
+  }
+}

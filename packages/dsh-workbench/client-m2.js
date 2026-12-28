@@ -242,6 +242,15 @@ window.__ModuleLoader__.load({
       };
     }
 
+// @protocol-block:start (R3-5: generated from packages/workbench-core/protocol.js by `npm run sync:protocol`; do not edit)
+// R3-5：共享案台协议/上限/修订校验的唯一来源（纯状态，无 DSH/DOM/fs 依赖）。
+// 修改本文件后，请在仓库根运行 `npm run sync:protocol`，同步生成：
+//   - packages/dsh-review-workbench/src/protocol.mjs（逐字副本）
+//   - packages/dsh-workbench/client-m2.js 中的内嵌协议块（仅去掉 export）
+//   - packages/dsh-workbench/vendor/workbench-core/protocol.js 与 index.js（vendor 副本）
+//   - packages/dsh-review-workbench/review-assets/review-shell.js（经由评审包 build）
+// 不要手动修改生成副本；`node packages/dsh-workbench/verify-r3m1-protocol.mjs` 检查漂移。
+
 // M6f 批次消息：用户看到的是目标、自己的批注与改动意图；回执协议放在会话的隐藏指令中。
 // 回执以 1 起始的 ref 对应批注顺序，仍可附加 change（改稿建议），逐条经用户确认后写回入口 HTML。
 
@@ -321,22 +330,29 @@ function targetText(note) {
   return raw.length > 240 ? raw.slice(0, 239) + '…' : raw;
 }
 
-const CHAT_SEGMENTER = typeof Intl !== "undefined" && Intl.Segmenter
-  ? new Intl.Segmenter("zh", { granularity: "word" })
+const CHAT_SEGMENTER = typeof Intl !== 'undefined' && Intl.Segmenter
+  ? new Intl.Segmenter('zh', { granularity: 'word' })
   : null;
+
+/** 估算文本在输入框里的可见列宽：半角约半列，全角一列。 */
 function chatUnits(text) {
   return [...String(text)].reduce((sum, ch) => sum + (ch.codePointAt(0) <= 0xff ? 0.55 : 1), 0);
 }
+
+/**
+ * 按输入框实时的内容列宽预先折行。原生 textarea 软换行会回到最左边，
+ * 这里让续行保留同样的缩进，编号与批注内容一眼可分。插入时定格。
+ */
 function wrapForConversation(text, maxUnits = 34) {
   const budget = Math.max(12, Number.isFinite(maxUnits) ? maxUnits : 34);
   const closingPunctuation = /^[，。、；：？！）】》」』”’…,.!?;:)]/u;
   const wrapped = [];
   for (const paragraph of String(text).split(/\r?\n/)) {
-    if (!paragraph.trim()) { wrapped.push(""); continue; }
+    if (!paragraph.trim()) { wrapped.push(''); continue; }
     const pieces = CHAT_SEGMENTER
       ? [...CHAT_SEGMENTER.segment(paragraph)].map((item) => item.segment)
       : [...paragraph];
-    let line = "";
+    let line = '';
     let width = 0;
     for (const piece of pieces) {
       const pieceWidth = chatUnits(piece);
@@ -347,7 +363,7 @@ function wrapForConversation(text, maxUnits = 34) {
           continue;
         }
         wrapped.push(line.trimEnd());
-        line = "";
+        line = '';
         width = 0;
       }
       if (!line && !piece.trim()) continue;
@@ -360,8 +376,9 @@ function wrapForConversation(text, maxUnits = 34) {
 }
 
 /**
- * 写入主窗输入框的可见批次消息：只含成果、编号目标与用户批注。
- * 与 review-shell protocol.mjs 保持同步，便于宿主离线验证。
+ * 写入主窗输入框的可见批次消息：只含成果、编号目标、用户批注。
+ * 不再附带重复的性格化收尾或内部标记；身份与配对由本地批次记录和文本指纹完成。
+ * chatLineUnits 由宿主按主窗输入框实时宽度给出，未给时采用保守的 34 列。
  */
 function buildBatchMessage(batchId, notes, options = {}) {
   const artifact = options.artifact && typeof options.artifact === 'object' ? options.artifact : {};
@@ -478,7 +495,7 @@ function parseReplyItems(text, batchId, allowedNoteIds = [], opts = {}) {
 function containsBatchMarker(text, batchId) {
   return String(text || '').includes(batchOpen(batchId));
 }
-
+// @protocol-block:end
 /* M6c：批注 UI 复用共享案台选区与右栏抽屉，以下状态归属 dsh-workbench 客户端模块。 */
 const REVIEW_CHANNEL = 'dsh-review-bridge';
 const reviewCache = new Map();

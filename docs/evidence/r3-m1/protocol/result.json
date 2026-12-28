@@ -1,0 +1,76 @@
+{
+  "task": "R3-M1 / R3-5 协议与上限单一来源",
+  "date": "2026-12-28",
+  "status": "implemented-and-verified",
+  "canonicalSource": "packages/workbench-core/protocol.js",
+  "syncScript": "scripts/sync-protocol.mjs",
+  "generatedCopies": [
+    "packages/dsh-review-workbench/src/protocol.mjs",
+    "packages/dsh-workbench/vendor/workbench-core/protocol.js",
+    "packages/dsh-workbench/client-m2.js#generated-protocol-block",
+    "packages/dsh-workbench/vendor/workbench-core/index.js#reexport"
+  ],
+  "checks": {
+    "sync": {
+      "command": "npm run sync:protocol",
+      "exitCode": 0,
+      "idempotent": true
+    },
+    "protocolGate": {
+      "command": "npm run verify:r3m1",
+      "exitCode": 0,
+      "assertions": 134,
+      "log": "protocol-gate.log"
+    },
+    "coreVerify": {
+      "command": "npm run verify:core",
+      "exitCode": 0,
+      "includes": ["dsh-workbench verify chain", "review-workbench 46 tests"],
+      "log": "core-verify.log"
+    },
+    "writeback": {
+      "command": "node packages/dsh-workbench/verify-m6-writeback.mjs",
+      "exitCode": 0,
+      "assertions": 121
+    },
+    "r1Security": {
+      "command": "npm run verify:r1-security",
+      "exitCode": 0,
+      "passed": 20,
+      "failed": 0,
+      "log": "r1-security.log"
+    },
+    "r2b": {
+      "command": "npm run verify:r2b",
+      "exitCode": 0,
+      "managerPassed": 90,
+      "subgroupsPassed": [34, 14, 50, 253, 131],
+      "log": "r2b.log"
+    },
+    "pack": {
+      "command": "npm pack --dry-run --json (dsh-workbench, workbench-core, review-workbench)",
+      "exitCode": 0,
+      "protocolFilesIncluded": true
+    },
+    "rootTest": {
+      "command": "npm test",
+      "exitCode": 1,
+      "failedAt": "verify:m4b -> verify-m3.mjs",
+      "reason": "dsh-review-workbench now requires ctx.workbench.assets (concurrent R3-4 change); verify-m3 test assembly does not inject it",
+      "r3m5Related": false,
+      "log": "root-test.log"
+    }
+  },
+  "limitsDecision": {
+    "CHANGE_LIMITS": "defined once in protocol.js; exactly one definition",
+    "WRITEBACK_LIMITS": "derived by spreading CHANGE_LIMITS plus maxEntryBytes (4 MiB)",
+    "reviewShell": "normalizeChangeField truncation uses CHANGE_LIMITS.maxEdits/maxOldChars/maxNewChars",
+    "strictBaseRevision": "isValidBaseRevision: rv- + exactly 64 lowercase hex; used by review shell, client, host writeback manager",
+    "historicalRevision": "isValidRevisionId remains rv- + 8-64 lowercase hex; workbench-core m2 validation uses it"
+  },
+  "residuals": [
+    "Root npm test is blocked at verify:m3 by concurrent R3-4 asset-service injection; rerun after R3-4 integration. R3-5 itself passes verify:core, R1 security and R2b independently.",
+    "Pre-existing historical 8-64 hex regex constants remain in lib/m2-server.js, lib/m4-history.js and lib/r2b-intent.js historical-compat paths; strict baseRevision was unified, these were left untouched to avoid conflict with R3-4 edits to m2-server.js.",
+    "REPLY_SCHEMA_HINT human-readable wording in host system prompt is unchanged; machine contracts and limits are unified."
+  ]
+}

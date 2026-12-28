@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-r3m1 — 2026-12-28 — R3-M1：协议/上限单一来源与资产注册 Cordis 服务
+
+### 交付
+
+- **R3-5 协议/上限单一来源**：新增权威源 `packages/workbench-core/protocol.js`，集中协议常量、`CHANGE_LIMITS`、由 `CHANGE_LIMITS` 派生的 `WRITEBACK_LIMITS`、严格 64 位 `isValidBaseRevision`、历史 8–64 位 `isValidRevisionId` 与回执/改稿解析；`scripts/sync-protocol.mjs` 统一生成 `@local/dsh-review-workbench` 协议副本、`client-m2.js` 内联块、`vendor/workbench-core` 副本与 Host 重导出，并重建评审壳资源，重复执行幂等。评审壳、客户端与写回/应用建议入口统一使用严格的 `isValidBaseRevision`；历史 revision 兼容校验保持 8–64 位。
+- **R3-4 资产注册服务**：新增 `packages/dsh-workbench/lib/asset-registry.js`，以 `^[a-z0-9][a-z0-9._-]{0,63}$` 校验名称、仅允许 `.html` / `.css` / `.js`，按 owner 登记/撤销并在登记失败时回滚。`@local/dsh-workbench` 在 `apply` 中通过 `ctx.provide('workbench', { assets })` 提供服务；`@local/dsh-review-workbench` 以 `inject = ['workbench']` 依赖该服务并登记三份固定同源批注壳资源；`M2Server` 优先读取服务注册表。旧版评审包写入 `globalThis[Symbol.for('dsh-workbench.extraShellAssets.v1')]` 的路径仅作为限期兼容回退，删除任务见 [R3-M1 证据](docs/evidence/r3-m1/README.md)。
+- **测试装配同步**：`verify-m3.mjs` 在装配评审壳时注入真实 `WorkbenchAssetRegistry` 并传回 `M2Server`，避免依赖已退役的进程级全局符号。
+
+### 验证与边界
+
+- `npm run verify:r3m1`（R3-5 协议 134 项 + R3-4 资产注册 50 项）、评审包 46 项、`verify:m4b` 的 M4b 237 项 + 真实 Chrome 124 项均通过；R1 真实浏览器安全回归 20/20 通过（含键盘无障碍 KEY-01）；根级 `npm test` 退出码 0（含 R2a/R2b 全量）。证据见 [R3-M1 证据](docs/evidence/r3-m1/README.md)。
+- **状态：实现与自动化验证完成，待负责人验收；R3-M1 不等于整个 R3 关闭。** CMP-02（手写 Fetch 控制面）、CMP-03（宿主 DOM 业务依赖）、CMP-05（用户文件绕过 `ctx.fs`）、R4 主体与 CI 仍未完成，不能宣称完全符合 DSH 规范或可发布。新旧评审包/宿主须同版本升级：新评审包配旧宿主会因 `inject` 缺服务而不登记，旧评审包配新宿主仅靠限期旧符号回退。
+
 ## 0.1.0-r4prep — 2026-12-28 — R2a/R2b 关闭记录与 R4-Prep 准备包（方案 A；不改变版本与默认行为）
 
 ### R2a / R2b 关闭

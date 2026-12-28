@@ -11,6 +11,7 @@
 | `dsh.bundle.patch` | `cordis.patch.yml`，作为 Host bundle 加载 |
 | `dsh.client` | `platform: "web"`、`immediately: true` |
 | `vendor/workbench-core/` | 随包加载的 `@local/workbench-core` 逐文件副本；不声明跨包依赖 |
+| `ctx.workbench.assets` | 受信壳资产注册服务：本 Host 在 `apply` 中用 `ctx.provide('workbench', { assets })` 提供；`@local/dsh-review-workbench` 通过 `inject = ['workbench']` 登记固定资源。旧 `globalThis[Symbol.for('dsh-workbench.extraShellAssets.v1')]` 仅限期兼容，删除任务见 [R3-M1 证据](../../docs/evidence/r3-m1/README.md) |
 
 当前能力包括：多成果持久化与切换、会话/成果恢复、稳定 origin、只读修订历史与语义版本线、批注与对话入框、逐条确认的入口 HTML 写回与撤销、R2a 的测量/文件服务预算/watcher/轮询收敛，以及 R2b 的逐记录 v2 存储、CAS、WriterLease、历史原子性与 GC。**R2b 的生产默认仍为 v1**：只有显式设置 `DSH_WORKBENCH_R2B=1` 才启用 v2/CAS/租约/迁移；真实默认 profile 未迁移，启用前需另行批准备份、恢复演练与回滚窗口。
 
@@ -29,21 +30,22 @@
 在仓库根运行：
 
 ```bash
-npm test                        # 根默认门禁：verify:core + verify:m4b + R1 安全 + R2a + R2b
+npm test                        # 根默认门禁：verify:core + verify:m4b + R1 安全 + R2a + R2b + R3-M1
 npm run verify:m6h              # 共享案台交互的结构性/源码内省门禁（当前 589 项）
 npm run verify:m6h:live         # 隔离 DSH + headless Chrome 真机（19 项，不在默认门禁）
 npm run verify:r2b              # R2b 存储/租约/迁移/历史/GC/manager（572 项）
 npm run verify:r2b:pack         # tarball 内部烟测：临时目录安装并按包名导入（20 项）
+npm run verify:r3m1             # R3-M1：R3-5 协议单一来源 134 项 + R3-4 资产注册服务 50 项
 npm run verify:m2b-live         # 隔离 DSH_HOME 的真实浏览器流程；R2b v2 路径加 DSH_WORKBENCH_R2B=1
 ```
 
-`verify` 中的离线套件包含探针 1–3、M1 核心/Host/UI、M2a/M2b、M6 写回、M6d、M6h 与 R1 资源回收。M6h 离线门禁以源码/产物内省为主（见 `verify-m6h.mjs` 文件头），不能替代真实浏览器行为验证；真机脚本与 R2b 验收日志见 [兼容性说明](../../docs/compatibility.md)。默认门禁不会加载真实 DSH profile，也不会调用模型凭据（live 脚本按需使用本机 DSH 与 headless Chrome）。
+`verify` 中的离线套件包含探针 1–3、M1 核心/Host/UI、M2a/M2b、M6 写回、M6d、M6h、R1 资源回收与 R3-M1（R3-5 协议 134 项、R3-4 资产注册 50 项）。M6h 离线门禁以源码/产物内省为主（见 `verify-m6h.mjs` 文件头），不能替代真实浏览器行为验证；真机脚本与 R2b 验收日志见 [兼容性说明](../../docs/compatibility.md)。默认门禁不会加载真实 DSH profile，也不会调用模型凭据（live 脚本按需使用本机 DSH 与 headless Chrome）。
 
 ## 兼容与历史路径（本轮未删除）
 
 包内仍包含 M1 回退与探针相关路径：`index-m1.js`、`client.js`、`server.js`、`lib/m1-server.js`、`lib/workbench-manager.js`、`m1-assets/`、`probe2/`。其中 `index.js` 在缺少 `storageDomain` 时调用 `index-m1.js`；`probe2/` 由该回退路径的探针路由使用；`client.js` 当前只被离线验证脚本读取，**不是** `exports["./client"]` 的生产入口。`probe3-harness/` 只是探针 3 的离线测试夹具，不在打包白名单中。
 
-这些文件不是已确认的死代码，也未在本轮删除；保留原因、引用证据、打包清单与后续 R4-2 处理建议见 [docs/dead-code-inventory.md](../../docs/dead-code-inventory.md)。R3/R4 主体尚未完成，不能宣称完全符合 DSH 规范或可发布；已知 CMP-02/03/05、R4-2/R4-3/R4-5 等未关闭项见根 README 与审计报告。
+这些文件不是已确认的死代码，也未在本轮删除；保留原因、引用证据、打包清单与后续 R4-2 处理建议见 [docs/dead-code-inventory.md](../../docs/dead-code-inventory.md)。R3-M1（R3-5 协议/上限单一来源与 R3-4 资产注册 Cordis 服务）已实现并验证；R3 其余项与 R4 主体尚未完成，不能宣称完全符合 DSH 规范或可发布；已知 CMP-02/03/05、R4-2/R4-3/R4-5 等未关闭项见根 README 与审计报告。
 
 ## License
 

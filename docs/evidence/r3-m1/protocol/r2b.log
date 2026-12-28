@@ -1,0 +1,50 @@
+
+> dsh-side-workbench@0.1.0 verify:r2b
+> npm run verify:r2b --workspace=@local/dsh-workbench
+
+
+> @local/dsh-workbench@0.2.0 verify:r2b
+> node verify-r2b-cas.mjs && node verify-r2b-lease.mjs && node verify-r2b-migration.mjs && node verify-r2b-history.mjs && node verify-r2b-gc.mjs && node verify-r2b-manager.mjs
+
+ok - writeFileDurableSync：正常写入内容、文件 0600、新建父目录链 0700
+ok - writeFileDurableSync：Buffer 与更短覆盖写（不留旧内容尾巴）、无 tmp 残留
+ok - writeFileDurableSync：原子替换——rename 前目标仍是旧内容、临时文件已是新内容
+ok - writeFileDurableSync：beforeTempWrite/afterTempWrite/beforeRename 抛错——目标不变、无 tmp 残留
+ok - writeFileDurableSync：afterRename 抛错——语义为已发布，文件完整且无 tmp 残留
+ok - writeFileDurableSync：rename 目标为目录时失败——不留下 tmp，目录不被破坏
+ok - assertInside：允许 root 内相对/绝对路径与 root 本身
+ok - assertInside：拒绝 .. 逃逸、绝对路径越界与同前缀兄弟目录
+ok - assertInside：拒绝空串与非字符串路径（错误码 INTERNAL_FS）
+ok - CasStore.ensure：哈希/大小正确，写入 <hash前2位>/<hash>，文件 0600、分片目录/根目录 0700
+ok - CasStore.ensure：同内容复用——不重写、mtime/inode 不变，且 hooks 不会被触发
+ok - CasStore.ensure：不同内容生成不同对象，list 返回二者及大小/mtime
+ok - CasStore.ensure：只接受 Buffer（字符串/Uint8Array 报 CAS_CORRUPT；其余非法输入同样被拒绝）
+ok - CasStore.ensure：已存在但内容被篡改（同长度）→ CAS_CORRUPT，且原坏文件不被覆盖
+ok - CasStore.ensure：失败后仍可正常写入其它内容（错误不污染 store）
+ok - CasStore：残留 tmp 不发布、不 list、get 视为 missing；ensure 仍能发布正式对象
+ok - CasStore.ensure：casBeforeTempWrite / casAfterTempWrite / casBeforeRename 抛错——正式对象不存在、tmp 清理、旧对象不变
+ok - CasStore.ensure：casAfterRename 抛错——语义为已发布，对象完整可读且无 tmp 残留
+ok - CasStore.ensure：超过 maxBytes → CAS_TOO_LARGE，不创建任何对象/分片
+ok - CasStore.get：非法 hash → corrupt；合法但缺失 → missing
+ok - CasStore.get：对象字节被篡改 → corrupt（get 与 verify 一致）
+ok - CasStore.get：ref.size 不匹配 → corrupt（即使文件哈希正确）
+ok - CasStore.get：对象超过 store.maxBytes → corrupt
+ok - CasStore：symlink 对象被拒绝（get → corrupt、ensure → CAS_CORRUPT），且不跟随/不覆盖
+ok - CasStore.list：跳过 tmp、非对象文件名、symlink、非 2 位十六进制目录、前缀不符的文件
+ok - withFileLockSync：获取后持锁内容为本进程 PID、锁文件 0600、目录 0700；返回 fn 结果并释放
+ok - withFileLockSync：释放后可重新获取；fn 抛错也会释放并原样上抛
+ok - withFileLockSync：锁记录为本进程存活 PID → 等待至 FILE_LOCK_TIMEOUT，fn 不执行、锁不被误删
+ok - withFileLockSync：锁记录为其它存活进程 PID → 超时且不删除锁；该进程退出后锁可被接管
+ok - withFileLockSync：死 PID 记录可被接管，锁内容改写为本进程 PID，完成后释放
+ok - withFileLockSync：空文件/畸形锁记录不被擅自删除（保守等待超时）
+ok - withFileLockSync：waitMs: 0 遇活锁立即超时（不阻塞 sleep）
+ok - 故障注入：各阶段抛错后目录中无半写/临时文件；最终重试发布唯一完整对象
+ok - 故障注入（CAS hook 交替失败后成功）：写入只产生完整、可按哈希校验的对象
+
+34 pass / 0 fail
+
+14 pass / 0 fail
+50 pass / 0 fail
+253 pass / 0 fail
+131 pass / 0 fail
+R2b manager verify: 90 pass, 0 fail

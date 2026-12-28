@@ -6,12 +6,11 @@
 import { randomBytes } from 'node:crypto';
 import { basename, dirname, join } from 'node:path';
 import { openSync, writeSync, fsyncSync, closeSync, renameSync, rmSync } from 'node:fs';
+import { CHANGE_LIMITS } from '../vendor/workbench-core/index.js';
 
+// R3-5：写回上限从协议唯一来源派生，只额外保留入口文件字节上限，避免与协议层漂移。
 export const WRITEBACK_LIMITS = Object.freeze({
-  maxEdits: 8,
-  maxOldChars: 64000,
-  maxNewChars: 64000,
-  maxTotalChars: 192000,
+  ...CHANGE_LIMITS,
   maxEntryBytes: 4 * 1024 * 1024,
 });
 

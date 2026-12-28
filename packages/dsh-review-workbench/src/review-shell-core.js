@@ -17,10 +17,13 @@ function normalizeChangeField(raw) {
   const baseRevision = typeof raw.baseRevision === 'string' ? raw.baseRevision.slice(0, 128) : '';
   if (!Array.isArray(raw.edits)) return null;
   const edits = [];
-  for (const edit of raw.edits.slice(0, 8)) {
+  for (const edit of raw.edits.slice(0, CHANGE_LIMITS.maxEdits)) {
     if (!edit || typeof edit !== 'object') continue;
     if (typeof edit.oldText !== 'string' || typeof edit.newText !== 'string') continue;
-    edits.push({ oldText: edit.oldText.slice(0, 64000), newText: edit.newText.slice(0, 64000) });
+    edits.push({
+      oldText: edit.oldText.slice(0, CHANGE_LIMITS.maxOldChars),
+      newText: edit.newText.slice(0, CHANGE_LIMITS.maxNewChars),
+    });
   }
   if (!edits.length) return null;
   return { baseRevision, edits };

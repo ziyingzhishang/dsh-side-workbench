@@ -5,7 +5,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, statSync, lstatSync, realpathSync, existsSync, openSync, writeSync, fsyncSync, closeSync, fchmodSync, renameSync, rmSync, readdirSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve, sep, relative } from 'node:path';
 import {
-  ERROR_CODES, WorkbenchError, makeRevisionId, isValidRevisionId, isValidReceipt, cleanText, LIMITS,
+  ERROR_CODES, WorkbenchError, makeRevisionId, isValidReceipt, cleanText, LIMITS,
+  isValidBaseRevision,
   createSessionRecord, createWorkbenchRecord, createArtifactRecord, validateSessionRecord,
   validateWorkbenchRecord, makeTarget, newReceipt, buildM2Citation, publicTarget,
   M2_SCHEMA_VERSION, M2_MAX_WATCHERS, HTML_TYPE, HTML_ADAPTER_ID, HTML_VIEWER_ID, HTML_LAYOUT,
@@ -1886,7 +1887,7 @@ export class M2Manager {
       const artifact = session.artifacts[artifactId];
       if (!artifact) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '未知成果');
       const baseRevision = input && input.baseRevision;
-      if (typeof baseRevision !== 'string' || !isValidRevisionId(baseRevision)) {
+      if (!isValidBaseRevision(baseRevision)) {
         throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '缺少或非法的 baseRevision');
       }
       const noteId = input && input.noteId;
@@ -2126,7 +2127,7 @@ export class M2Manager {
     const artifact = session.artifacts[artifactId];
     if (!artifact) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '未知成果');
     const baseRevision = input && input.baseRevision;
-    if (typeof baseRevision !== 'string' || !isValidRevisionId(baseRevision)) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '缺少或非法的 baseRevision');
+    if (!isValidBaseRevision(baseRevision)) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '缺少或非法的 baseRevision');
     const noteId = input && input.noteId;
     if (typeof noteId !== 'string' || noteId.length === 0 || noteId.length > 128) throw new WorkbenchError(ERROR_CODES.INVALID_ARGUMENT, '缺少或非法的 noteId（1..128 字符）');
     let edits;

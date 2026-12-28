@@ -21,7 +21,8 @@ import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { M2Manager } from '../../packages/dsh-workbench/lib/m2-manager.js';
-import { M2Server, EXTRA_SHELL_ASSETS_KEY } from '../../packages/dsh-workbench/lib/m2-server.js';
+import { M2Server } from '../../packages/dsh-workbench/lib/m2-server.js';
+import { WorkbenchAssetRegistry } from '../../packages/dsh-workbench/lib/asset-registry.js';
 import { apply as applyReviewAssets } from '../../packages/dsh-review-workbench/index.js';
 import { Cdp, sleep, waitFor, listTargets, withTarget, evalTarget } from './lib/cdp.mjs';
 
@@ -129,12 +130,13 @@ async function startBackend() {
   const historyRoot = mkdtempSync(join(tmpdir(), 'wb-r1-history-'));
   const manager = new M2Manager({ storageFacility: facility, port: 0, historyRoot });
   await manager.init();
-  const server = new M2Server({ manager, shellAssetsDir: join(REPO, 'packages/dsh-workbench/m2-assets'), port: 0 });
+  const assets = new WorkbenchAssetRegistry();
+  const server = new M2Server({ manager, shellAssetsDir: join(REPO, 'packages/dsh-workbench/m2-assets'), port: 0, assets });
   const info = await server.listen();
   manager.setServerState({ ok: true, port: info.port });
-  backend = { manager, server, port: info.port, facility, historyRoot };
-  // 通过真实插件把三份评审壳资源登记到 extraShellAssets（与生产相同的登记入口）。
-  applyReviewAssets({ effect(factory) { reviewDispose = factory(); return () => {}; } });
+  backend = { manager, server, port: info.port, facility, historyRoot, assets };
+  // 通过真实插件把三份评审壳资源登记到 workbench.assets 服务（与生产相同的登记入口）。
+  applyReviewAssets({ workbench: { assets }, effect(factory) { reviewDispose = factory(); return () => {}; } });
   const presented = await manager.present({ sessionId: SESSION, cwd: FIXTURE_ROOT, path: 'index.html', title: TITLE });
   artifactId = presented.artifactId;
   const st = manager.state(SESSION);
@@ -1233,8 +1235,8 @@ try {
 } finally {
   try { await stopChrome(); } catch { /* ignore */ }
   try { if (api) await new Promise((done) => { api.closeAllConnections?.(); api.close(() => done()); }); } catch { /* ignore */ }
-  try { if (backend) { await backend.server.dispose(); await backend.manager.dispose(); } } catch { /* ignore */ }
   try { if (typeof reviewDispose === 'function') reviewDispose(); } catch { /* ignore */ }
+  try { if (backend) { await backend.server.dispose(); await backend.manager.dispose(); } } catch { /* ignore */ }
   if (typeof FIXTURE_ROOT === 'string' && FIXTURE_ROOT && !KEEP) { try { rmSync(FIXTURE_ROOT, { recursive: true, force: true }); } catch { /* ignore */ } }
   try { mkdirSync(OUT, { recursive: true }); } catch { /* ignore */ }
   const counted = state.cases.filter((c) => c.status === 'pass' || c.status === 'fail' || c.status === 'blocked');

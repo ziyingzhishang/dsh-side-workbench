@@ -38,7 +38,7 @@
     }
   },
   "scripts": {
-    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs && node verify-m6d.mjs && node verify-m6h.mjs && node verify-r1-resources.mjs",
+    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs && node verify-m6d.mjs && node verify-m6h.mjs && node verify-r1-resources.mjs && node verify-r3m1-protocol.mjs && node verify-r3m1-assets.mjs",
     "verify:m6b": "node verify-m6d.mjs",
     "verify:m6d": "node verify-m6d.mjs",
     "verify:m6e": "node verify-m6h.mjs",
@@ -51,6 +51,7 @@
     "verify:m6h": "node verify-m6h.mjs",
     "verify:r1-resources": "node verify-r1-resources.mjs",
     "verify:r2a": "node verify-r2a-watcher.mjs && node verify-r2a-measure.mjs && node verify-r2a-lifecycle.mjs && node verify-r2a-poll.mjs && node verify-r2a-diagnostics.mjs",
+    "verify:r3m1": "node verify-r3m1-protocol.mjs && node verify-r3m1-assets.mjs",
     "verify:r2b": "node verify-r2b-cas.mjs && node verify-r2b-lease.mjs && node verify-r2b-migration.mjs && node verify-r2b-history.mjs && node verify-r2b-gc.mjs && node verify-r2b-manager.mjs",
     "verify:r2b:pack": "node verify-r2b-pack.mjs"
   },

@@ -15,6 +15,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { M2Manager, M2_HOST_CODES } from './lib/m2-manager.js';
 import { M2Server } from './lib/m2-server.js';
+import { WorkbenchAssetRegistry } from './lib/asset-registry.js';
 import { defineTool, textContent } from './lib/define-tool.js';
 import { ERROR_CODES, WorkbenchError } from './vendor/workbench-core/index.js';
 import { WRITEBACK_CODES } from './lib/m6-writeback.js';
@@ -112,7 +113,11 @@ export function apply(ctx) {
   const storageRoot = r2bEnabled ? join(dshHome, 'storages') : null;
   const manager = new M2Manager({ port: DEFAULT_PORT, storageFacility: ctx.storageDomain, historyRoot, dataRoot, storageRoot });
   const shellAssetsDir = fileURLToPath(new URL('./m2-assets/', import.meta.url));
-  const server = new M2Server({ manager, shellAssetsDir, port: DEFAULT_PORT });
+  const assets = new WorkbenchAssetRegistry();
+  // R3-4：受信壳资产改为显式 Cordis 服务；评审包用 inject=['workbench'] 依赖它。
+  // provider 服务随本插件 fiber 自动注销；旧离线假上下文没有 provide 时跳过（不写 globalThis）。
+  if (typeof ctx.provide === 'function') ctx.provide('workbench', Object.freeze({ assets }));
+  const server = new M2Server({ manager, shellAssetsDir, port: DEFAULT_PORT, assets });
 
   const json = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },

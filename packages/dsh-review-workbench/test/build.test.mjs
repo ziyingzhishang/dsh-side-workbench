@@ -26,3 +26,8 @@ test('提交的同源评审壳资源与当前源文件一致', () => {
   assert.match(assets['review.html'], /<script src="review-shell\.js"><\/script>/);
   assert.doesNotMatch(assets['review.html'], /<script(?![^>]*\bsrc=)[^>]*>/);
 });
+
+test('R3-5：src/protocol.mjs 是 workbench-core/protocol.js 的逐字副本', () => {
+  const canonical = readFileSync(resolve(root, '../workbench-core/protocol.js'), 'utf8');
+  assert.equal(read('src/protocol.mjs'), canonical);
+});

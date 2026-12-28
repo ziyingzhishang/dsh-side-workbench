@@ -1,0 +1,8 @@
+
+> dsh-side-workbench@0.1.0 verify:r3m1
+> node packages/dsh-workbench/verify-r3m1-protocol.mjs && node packages/dsh-workbench/verify-r3m1-assets.mjs
+
+
+✅ R3-5 协议单一来源/跨端契约全部通过（134 项）
+
+✅ R3-4 资产注册服务全部通过（50 项）

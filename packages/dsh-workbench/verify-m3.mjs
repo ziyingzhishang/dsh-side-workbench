@@ -10,6 +10,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { M2Manager, M2_DOMAIN_SPEC } from './lib/m2-manager.js';
 import { M2Server } from './lib/m2-server.js';
+import { WorkbenchAssetRegistry } from './lib/asset-registry.js';
 import { apply as applyReviewAssets } from '../dsh-review-workbench/index.js';
 
 let passed = 0;
@@ -172,6 +173,7 @@ let topPrefix = '';
 let firstRevision = '';
 const revisionTitles = new Map();
 let title = 'M3 A 全画布验收成果';
+let reviewDispose = null;
 
 const stateNow = () => backend.manager.state(SESSION);
 const artPrefix = () => `http://${artifactId}.localhost:${backend.port}`;
@@ -179,11 +181,12 @@ const artPrefix = () => `http://${artifactId}.localhost:${backend.port}`;
 function startBackend() {
   return (async () => {
     // M6h：宿主批注栏（ReviewWorkbenchView）是生产渲染的一部分，评审壳资源必须同源注册。
-    applyReviewAssets({});
+    const assets = new WorkbenchAssetRegistry();
+    applyReviewAssets({ workbench: { assets }, effect(factory) { reviewDispose = factory(); return () => {}; } });
     const facility = createMemoryFacility();
     const manager = new M2Manager({ storageFacility: facility, port: 0, historyRoot });
     ok(await manager.init(), 'M3：打开持久域');
-    const server = new M2Server({ manager, shellAssetsDir: new URL('./m2-assets/', import.meta.url).pathname, port: 0 });
+    const server = new M2Server({ manager, shellAssetsDir: new URL('./m2-assets/', import.meta.url).pathname, port: 0, assets });
     const info = await server.listen();
     manager.setServerState({ ok: true, port: info.port });
     backend = { manager, server, port: info.port, facility };
@@ -193,6 +196,8 @@ function startBackend() {
 async function stopBackend() {
   const b = backend; backend = null;
   if (!b) return;
+  try { if (typeof reviewDispose === 'function') reviewDispose(); } catch { /* 已卸载 */ }
+  reviewDispose = null;
   try { await b.server.dispose(); } catch { /* 已停 */ }
   try { await b.manager.dispose(); } catch { /* 已停 */ }
 }

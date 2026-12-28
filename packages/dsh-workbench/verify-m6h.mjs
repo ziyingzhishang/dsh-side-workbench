@@ -364,7 +364,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '可见消息只保留成果标题、编号目标与用户批注');
   hasNot(builder, ['我的批注：', '请先理解我的意图', 'batchOpen(batchId)', 'noteId=', 'anchor=', '当前修订：', '```json', 'REPLY_SCHEMA_HINT'],
     '可见消息去掉重复标签与固定收尾，且不含任何内部字段');
-  const clientBuilder = between(client, 'const CHAT_SEGMENTER = typeof Intl !== "undefined"', 'function normalizeItems', '客户端同步生成器');
+  const clientBuilder = between(client, "const CHAT_SEGMENTER = typeof Intl !== 'undefined'", 'function normalizeItems', '客户端同步生成器');
   has(clientBuilder, ['function chatUnits(text)', 'function wrapForConversation(text, maxUnits = 34)', 'lines.push(`${index + 1}. ${target}`);',
     'const commentLines = wrapForConversation(note.comment || \'\', budget - 3.2);'],
   '宿主侧同步的可见消息生成器与协议层一致');

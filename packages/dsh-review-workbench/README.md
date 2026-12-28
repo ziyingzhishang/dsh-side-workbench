@@ -2,9 +2,9 @@
 
 M6c 起，批注完全并入 `@local/dsh-workbench` 的唯一共享案台画布，不再是独立评审产品，也不再有独立评审客户端或「阅看 ↔ 批注」模式。当前交互为「浏览 / 批注」两态，批注态直接点选元素或拖选文字；M6h 起批注常驻右侧批注栏，底部页脚承载唯一主操作，不再收进默认收起的抽屉。**DSH 客户端入口、页脚、画布选区与评审状态全部归 `@local/dsh-workbench` 的 `client-m2.js`**；本包不再导出 `./client`，也不带 `dsh.client` 或 `client.js`。
 
-本包保留的唯一职责，是作为 Host 资源插件把三份固定的同源批注壳文件登记到共享案台的 `extraShellAssets`：`review.html`、`review.css`、`review-shell.js`。批注壳需要读取成果 iframe 的真实 DOM，因此必须与成果同源；本包不注册工具、页签或路由，不另起窗口或服务，也不直接读取用户文件。
+本包保留的唯一职责，是作为 Host 资源插件把三份固定的同源批注壳文件登记到共享案台提供的 `ctx.workbench.assets` 服务：`review.html`、`review.css`、`review-shell.js`。批注壳需要读取成果 iframe 的真实 DOM，因此必须与成果同源；本包不注册工具、页签或路由，不另起窗口或服务，也不直接读取用户文件。
 
-当前版本 `0.1.0`。依赖同一 DSH 进程内已加载且提供 `extraShellAssets` 的 `@local/dsh-workbench`。R2b 已验证环境（2026-12-28）为 macOS arm64、DSH `0.4.0-rc.1`、Node `v24.14.1`；这不是跨平台或跨版本兼容承诺，详见 [兼容性说明](../../docs/compatibility.md)。
+当前版本 `0.1.0`。通过 `inject = ['workbench']` 依赖同一 DSH 进程内已加载且提供 `workbench` 服务（`ctx.workbench.assets`）的 `@local/dsh-workbench`；未加载该 Host 时本包不会登记任何资源。R2b 已验证环境（2026-12-28）为 macOS arm64、DSH `0.4.0-rc.1`、Node `v24.14.1`；这不是跨平台或跨版本兼容承诺，详见 [兼容性说明](../../docs/compatibility.md)。
 
 ## 在共享案台中的能力
 
@@ -17,7 +17,9 @@ M6c 起，批注完全并入 `@local/dsh-workbench` 的唯一共享案台画布�
 
 ## 同源资源契约
 
-`index.js` 在 Host 启动时只把包内固定三个文件登记到 `dsh-workbench` 的进程级 `extraShellAssets` 注册表；卸载时只清理自己登记的项并保持幂等。`@local/dsh-workbench` 的 `M2Server` 仅接受注册表中的安全文件名与 `.html` / `.css` / `.js` 扩展名，每次请求重新做 realpath 边界校验；批注资源经成果的 capability 路径提供，继承只接受 `GET` / `HEAD`、按成果 Host 隔离和严格 CSP。这个注册表是受信插件的进程内边界，不是给任意页面或外部工具的公开文件接口。
+`index.js` 在 Host 启动时只把包内固定三个文件通过 `ctx.workbench.assets.register(name, absPath, owner)` 登记到 `dsh-workbench` 提供的服务；登记失败（重名、非法名称/扩展名、路径校验失败）会回滚本插件已登记的条目并抛出，卸载时只按 owner 撤销自己登记的项且保持幂等。`@local/dsh-workbench` 的 `M2Server` 只接受服务注册表中的安全文件名与 `.html` / `.css` / `.js` 扩展名，每次请求重新做 realpath 边界校验；批注资源经成果的 capability 路径提供，继承只接受 `GET` / `HEAD`、按成果 Host 隔离和严格 CSP。这个注册表是受信插件的进程内边界，不是给任意页面或外部工具的公开文件接口。
+
+**R3-M1（2026-12-28）兼容说明：** 新 Host 优先读取 `ctx.workbench.assets`；旧版评审包写入的 `globalThis[Symbol.for('dsh-workbench.extraShellAssets.v1')]` 仅作为限期兼容回退，删除任务见 [R3-M1 证据与删除任务](../../docs/evidence/r3-m1/README.md)。新评审包必须搭配提供 `workbench` 服务的新 Host；反向降级（新评审包 + 旧 Host）会因依赖缺失而不登记。
 
 ## 安装与启用
 
@@ -46,7 +48,7 @@ M6c 起，批注完全并入 `@local/dsh-workbench` 的唯一共享案台画布�
 pnpm --dir "$HOME/.dsh/profiles/desktop" install --ignore-scripts --prefer-offline
 ```
 
-若在离线 store 有缺口时还需更窄的版本管理，按本仓根 README 的 pnpm 约束操作。安装后必须完全退出并重开 DSH，插件才会重新加载；只刷新页面不能验证新的 Host 资源登记。开发前请按本仓回滚记录备份 profile。若宿主进程没有加载 `dsh-workbench` 或其版本不支持 `extraShellAssets`，批注壳资源会返回 404，不会回退成任意文件读取。
+若在离线 store 有缺口时还需更窄的版本管理，按本仓根 README 的 pnpm 约束操作。安装后必须完全退出并重开 DSH，插件才会重新加载；只刷新页面不能验证新的 Host 资源登记。开发前请按本仓回滚记录备份 profile。若宿主进程没有加载 `dsh-workbench` 或其版本不提供 `workbench` 服务，本包因 `inject = ['workbench']` 不会加载，批注壳资源会返回 404，不会回退成任意文件读取。旧版评审包 + 新 Host 的过渡期由 Host 的限期旧符号回退保证可用；两侧包应同版本安装并一起升级。
 
 ## 使用
 
@@ -73,7 +75,7 @@ npm run verify:m6h                               # 仓库根：运行当前共�
 npm test                                         # 根门禁：共享案台全部离线门禁 + 本包
 ```
 
-包级测试不依赖 DSH、浏览器或模型，当前为 **44 项**，覆盖协议、Host 固定资源登记/卸载、同源 M2 服务的 MIME/HEAD/CSP 与路径逃逸拒绝，以及 `review-assets/` 构建一致性。`packages/dsh-workbench/verify-m6h.mjs` 是**结构性/源码内省门禁**：它检查唯一画布、两态批注、常驻右栏、联动双窗/索引聚焦、选中态与连线层级、1024/900/768 堆叠、入框更新/手动冻结、单一状态归属与成果/修订上下文的相关源码/产物契约，不启动真实浏览器；真实 DSH + headless Chrome 的交互验证由 `npm run verify:m6h:live`（19 项）与 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项）提供，均不在默认 `npm test` 内。`verify:m6g` / `verify:m6f` / `verify:m6e` / `verify:m6b` 入口保留为历史入口或兼容别名（当前 `m6e`/`m6f`/`m6g` 最终运行 `verify-m6h.mjs`，`m6b` 运行 `verify-m6d.mjs`），历史计数以各里程碑报告为准。
+包级测试不依赖 DSH、浏览器或模型，当前为 **46 项**，覆盖协议、Host 固定资源登记/卸载/重名回滚、同源 M2 服务的 MIME/HEAD/CSP 与路径逃逸拒绝，以及 `review-assets/` 构建一致性。`packages/dsh-workbench/verify-m6h.mjs` 是**结构性/源码内省门禁**：它检查唯一画布、两态批注、常驻右栏、联动双窗/索引聚焦、选中态与连线层级、1024/900/768 堆叠、入框更新/手动冻结、单一状态归属与成果/修订上下文的相关源码/产物契约，不启动真实浏览器；真实 DSH + headless Chrome 的交互验证由 `npm run verify:m6h:live`（19 项）与 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项）提供，均不在默认 `npm test` 内。`verify:m6g` / `verify:m6f` / `verify:m6e` / `verify:m6b` 入口保留为历史入口或兼容别名（当前 `m6e`/`m6f`/`m6g` 最终运行 `verify-m6h.mjs`，`m6b` 运行 `verify-m6d.mjs`），历史计数以各里程碑报告为准。
 
 M6h（WI-398 范围）的实现、隔离真机 19/19 与回归证据见 [M6h 验收记录](../../docs/m6h-acceptance-report.md)；4 条以内锚点落位/避让/滚动补偿已由 WI-401 补齐（隔离真机 10/10，见 [锚点栈真机验收](../../docs/evidence/m6h-anchor-stack/README.md)），右栏新批注输入与写给 AI 的自然文本未开工。M6g 的主题与批注生命周期基线、隔离真机 13/13 见 [M6g 验收报告](../../docs/m6g-acceptance-report.md)；M6c 的隔离真机 12/12 与当前桌面重启观察作为历史记录保留在 [M6c 验收记录](../../docs/m6c-acceptance-report.md)，M6b 亦保留为历史。历史 M5e 生产接线与 M6a 写回记录保留在仓库 `docs/` 中作为背景，不再代表当前客户端入口。
 
@@ -81,7 +83,7 @@ M6h（WI-398 范围）的实现、隔离真机 19/19 与回归证据见 [M6h 验
 
 - **右栏出现“评审工作台”、底部旧批注 dock 或两个页签**：这是旧客户端进程产物仍在运行的迹象。确认 profile 中的本包与 `@local/dsh-workbench` 已指向当前版本（无旧 `client.js` / `dsh.client`），然后**完整退出并重开 DSH**；仅刷新页面不能替换 Host 进程内旧客户端。不要通过重新创建旧评审页签来“修复”。
 - **右栏没有「共享案台」或没有常驻批注栏/页脚，或选区条没有「批注」**：确认 profile 的 `dependencies` 与 `bundles` 都包含 `@local/dsh-workbench`；只加载资源包不足以提供客户端。新版不再有旧 dock「打开批注」或旧的收起式批注抽屉。
-- **批注页 404**：确认同进程的 `dsh-workbench` 已加载且包含 `extraShellAssets` 支持，再确认包内 `review-assets/` 的三个文件存在。不要放宽静态目录权限。
+- **批注页 404**：确认同进程的 `dsh-workbench` 已加载且提供 `ctx.workbench.assets` 服务（新版评审包用 `inject = ['workbench']` 依赖它），再确认包内 `review-assets/` 的三个文件存在。若是旧版评审包 + 新 Host，确认 Host 仍保留限期旧符号回退；不要放宽静态目录权限。
 - **提交后没有回执**：看主窗批次消息之后的助手回合；模型报错、普通回答或 JSON 中 `noteId` 不匹配时不会标记已回复。
 - **整页重载/完整重启后草稿丢失**：同一页面内收起/展开抽屉与壳重载由共享案台客户端缓存恢复；完整退出 DSH 不保留评审草稿、批次或回执，见上方状态边界。
 

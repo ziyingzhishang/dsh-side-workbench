@@ -1,0 +1,10 @@
+
+> dsh-side-workbench@0.1.0 sync:protocol
+> node scripts/sync-protocol.mjs
+
+R3-5 同步协议单一来源：
+  = packages/dsh-review-workbench/src/protocol.mjs（已最新）
+  = packages/dsh-workbench/client-m2.js（已最新）
+  = packages/dsh-workbench/vendor/workbench-core/protocol.js（已最新）
+  = packages/dsh-workbench/vendor/workbench-core/index.js（已最新）
+  ~ packages/dsh-review-workbench/review-assets/*（已由评审包 build 重新生成）

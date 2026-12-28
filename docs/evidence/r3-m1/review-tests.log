@@ -1,0 +1,58 @@
+
+> @local/dsh-review-workbench@0.1.0 test
+> node --test test/*.test.mjs
+
+✔ M6b：评审包不再生成独立 DSH 客户端 bundle (1.413958ms)
+✔ 提交的同源评审壳资源与当前源文件一致 (1.286292ms)
+✔ R3-5：src/protocol.mjs 是 workbench-core/protocol.js 的逐字副本 (0.14225ms)
+✔ 评审插件通过 inject 依赖 workbench，并只登记固定三个同源资源 (0.905208ms)
+✔ 无 effect 的旧上下文通过 dispose 事件清理登记 (0.163666ms)
+✔ 缺少 workbench.assets 服务时拒绝加载；重名时回滚本插件已登记条目 (0.238ms)
+✔ M2Server 能从服务注册表提供评审壳并保留安全响应头 (16.252125ms)
+✔ 登记资源（服务注册表）的 realpath 越出所在目录时拒绝读取 (2.158416ms)
+✔ 可见批次消息只含成果、编号目标和用户批注 (1.445208ms)
+✔ 旧批次标记 helper 只做完整匹配，新的自然语言消息不伪造旧标记 (0.476458ms)
+✔ 长批注按宿主实时列宽预折行，续行保留缩进且不丢字 (0.25825ms)
+✔ 平衡 JSON 候选能跳过字符串内花括号并返回多个对象 (0.32475ms)
+✔ 真实回执 JSON 可位于说明文字和代码围栏中，只保留本批 noteId (0.19225ms)
+✔ 其他批次、未知 noteId 和普通回答不会伪造回执 (0.184541ms)
+✔ 省略 batchId 时，只接受 noteId 全属于本批的回执 (0.09525ms)
+✔ 新回执只用可见消息的序号 ref，映射回本批 noteId 且拒绝越界序号 (0.083417ms)
+✔ 同一 noteId 的重复回执以后出现的为准，未知结构项被忽略 (0.076375ms)
+✔ 没有 JSON 时支持逐行 NOTE 兜底并忽略未知编号 (0.087125ms)
+✔ R1-3 行为：出错前先发 hello，且只向精确父源发送 (7.235333ms)
+✔ R1-3 行为：合法 init 完成握手并回传带会话/成果标识的 state (1.84475ms)
+✔ R1-3 行为：非法 init 全部被拒，且之后仍可正常初始化 (4.237125ms)
+✔ R1-3 行为：init 之外的入站消息在初始化前一律忽略 (0.459708ms)
+✔ R1-3 行为：来自非父源/非父窗/未知类型/非法形状的消息不改变状态 (0.399291ms)
+✔ R1-3 行为：所有控制消息都要求同时匹配 sessionId 与 artifactId (0.643167ms)
+✔ R1-3 行为：合法控制消息按白名单生效 (0.862333ms)
+✔ R1-3 行为：sync 载荷逐字段校验，非法或越界则整条丢弃 (0.5115ms)
+✔ R1-3 行为：insert-draft 流程只接受当前未决 requestId 的合法回执 (2.0705ms)
+✔ R1-3 兼容：当前 Host 的 insert-result / writeback-result 不带标识，仅按未决 requestId 关联 (0.631167ms)
+✔ R1-3 行为：writeback-result 校验标识与字段形状，合法补丁才会落到批注 (0.868292ms)
+✔ R1-3 行为：批注卡、编号与改稿建议里的注入文本都被转义 (9.083084ms)
+✔ R1-3 行为：纯文本字段保持正常显示（转义不破坏中文与换行） (1.013125ms)
+✔ R1-1：评审视图不再读取/操作产物 iframe 的 DOM (0.532084ms)
+✔ R1-1：评审视图向产物发消息必须带精确 targetOrigin，不再使用通配符 (0.11ms)
+✔ R1-3：评审壳↔Host 精确父源，取不到则 fail-closed (0.276167ms)
+✔ R1-1：桥消息监听校验 source / origin / channel 后再分发 (0.167791ms)
+✔ R1-1：握手只以 bridge-ready 判定成功，超时展示可重试入口 (0.12475ms)
+✔ CHANGE_LIMITS 常量与合法 baseRevision 判定 (0.649833ms)
+✔ isChangeBasedOnOldRevision 只在 ready 且 baseRevision 落后于当前修订时为真 (0.398375ms)
+✔ normalizeChange 规范化合法 {baseRevision,edits} (0.112042ms)
+✔ normalizeChange 省略或非法 baseRevision 用 fallback 补或拒绝 (0.079625ms)
+✔ normalizeChange 对非法结构逐一拒绝 (0.115375ms)
+✔ parseReplyItems 返回合法 note.change (0.209208ms)
+✔ parseReplyItems 丢弃非法 change 但保留 reply (0.077208ms)
+✔ 旧回执（无 change 字段）不注入 change 属性，供下游保持 changeStatus=none (0.059792ms)
+✔ parseReplyItems 用 opts.baseRevision 作为 change 的兜底修订 (0.081417ms)
+✔ buildBatchMessage 只写目标与批注；修订号、回执与改稿规约留在隐藏指令 (1.056042ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65.787542

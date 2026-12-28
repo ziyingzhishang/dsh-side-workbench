@@ -21,6 +21,7 @@
     "citation.js",
     "prompt.js",
     "store.js",
+    "protocol.js",
     "README.md",
     "LICENSE"
   ]

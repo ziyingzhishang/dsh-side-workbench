@@ -1,4 +1,12 @@
 /* @local/dsh-review-workbench · 同源评审壳脚本（由 src/build.mjs 生成） */
+// R3-5：共享案台协议/上限/修订校验的唯一来源（纯状态，无 DSH/DOM/fs 依赖）。
+// 修改本文件后，请在仓库根运行 `npm run sync:protocol`，同步生成：
+//   - packages/dsh-review-workbench/src/protocol.mjs（逐字副本）
+//   - packages/dsh-workbench/client-m2.js 中的内嵌协议块（仅去掉 export）
+//   - packages/dsh-workbench/vendor/workbench-core/protocol.js 与 index.js（vendor 副本）
+//   - packages/dsh-review-workbench/review-assets/review-shell.js（经由评审包 build）
+// 不要手动修改生成副本；`node packages/dsh-workbench/verify-r3m1-protocol.mjs` 检查漂移。
+
 // M6f 批次消息：用户看到的是目标、自己的批注与改动意图；回执协议放在会话的隐藏指令中。
 // 回执以 1 起始的 ref 对应批注顺序，仍可附加 change（改稿建议），逐条经用户确认后写回入口 HTML。
 
@@ -2053,10 +2061,13 @@ function normalizeChangeField(raw) {
   const baseRevision = typeof raw.baseRevision === 'string' ? raw.baseRevision.slice(0, 128) : '';
   if (!Array.isArray(raw.edits)) return null;
   const edits = [];
-  for (const edit of raw.edits.slice(0, 8)) {
+  for (const edit of raw.edits.slice(0, CHANGE_LIMITS.maxEdits)) {
     if (!edit || typeof edit !== 'object') continue;
     if (typeof edit.oldText !== 'string' || typeof edit.newText !== 'string') continue;
-    edits.push({ oldText: edit.oldText.slice(0, 64000), newText: edit.newText.slice(0, 64000) });
+    edits.push({
+      oldText: edit.oldText.slice(0, CHANGE_LIMITS.maxOldChars),
+      newText: edit.newText.slice(0, CHANGE_LIMITS.maxNewChars),
+    });
   }
   if (!edits.length) return null;
   return { baseRevision, edits };
