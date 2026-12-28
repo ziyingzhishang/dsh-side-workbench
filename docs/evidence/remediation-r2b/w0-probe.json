@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "phase": "R2b-W0",
+  "at": "2026-12-28",
+  "baseline": { "dsh": "0.4.0-rc.1", "zod": "4.6.6", "node": "v24.14.1" },
+  "checks": [
+    {
+      "id": "domain-definition-v2",
+      "command": "node -e \"import('@deepseek-ai/dsh-storage-domain').then(...)\"",
+      "result": "pass",
+      "observed": "defineDomain returns a frozen descriptor with tables[t].valueSchema; domainTable wraps a zod schema; version:2 integer accepted."
+    },
+    {
+      "id": "per-record-bootstrap",
+      "command": "/tmp/r2b-probe/probe.mjs (JsonStorageBackend + DomainFacility)",
+      "result": "pass",
+      "observed": "version:2 + layout:'per-record' + compatibleVersions:[1] bootstraps v1 single file into table directories preserving old file; all records readable; old single file untouched."
+    },
+    {
+      "id": "dsh-runtime-import-peer",
+      "command": "node /tmp/r2b-probe/dsh-import-probe.mjs (real DSH Desktop 0.4.0-rc.1, isolated DSH_HOME, linked bundle plugin)",
+      "result": "pass",
+      "observed": "Plugin that declares peerDependencies {@deepseek-ai/dsh-storage-domain: 0.4.0-rc.1} and dependencies {zod: 4.6.6} imports both inside real DSH; apply() wrote marker with version=2, layout=per-record, compat=[1], zod parse ok.",
+      "negative": "Without the peerDependencies declaration the same import fails ERR_MODULE_NOT_FOUND. Host resolver routes installation packages only when the linked package declares the peer. Do not rely on app.asar paths or undeclared imports."
+    },
+    {
+      "id": "clean-tarball-closure",
+      "command": "npm pack @local/r2b-probe@0.0.3 && npm install <tgz> in clean dir && node import",
+      "result": "pass",
+      "observed": "Clean npm install added 8 packages (including zod 4.6.6 and peer @deepseek-ai/dsh-storage-domain via auto peer resolution); import and apply succeeded."
+    },
+    {
+      "id": "withFileLock",
+      "command": "/tmp/r2b-probe/probe.mjs",
+      "result": "available",
+      "observed": "withFileLock(lockPath, fn, {waitMs}) available in @deepseek-ai/dsh-atomic-write; serializes cross-process by wx lock, retries, steals only dead PID; no lease TTL/heartbeat."
+    }
+  ],
+  "decisions": {
+    "zod": "Add zod@4.6.6 as a normal dependency of @local/dsh-workbench, lockfile pinned; official storage-domain helper used for descriptor, so declare @deepseek-ai/dsh-storage-domain@0.4.0-rc.1 as an exact peerDependency (runtime-resolved to host installation).",
+    "describe": "Use defineDomain + domainTable with zod union schemas. v2 descriptor: name side_workbench, version 2, compatibleVersions [1], layout per-record, tables sessions/workbenches only; no global/notes.",
+    "cas": "New CAS directory side-workbench/blobs/sha256/<aa>/<sha256> with 0600/0700, temp + fsync + hash verify + rename + dir fsync; verify existing object and refuse overwrite on mismatch.",
+    "lock": "Do not add @deepseek-ai/dsh-atomic-write as dependency. Implement local small lock (exclusive lock file, PID record, short wait, stale-dead-PID takeover) + writer lease token/heartbeat; same fsync/rename semantics required by W1-2.",
+    "limits": "No automatic migration of real profile in R2b; tests use isolated DSH_HOME; default profile untouched until controlled rollout."
+  }
+}

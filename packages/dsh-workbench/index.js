@@ -52,6 +52,14 @@ const HTTP_BY_CODE = {
   [WRITEBACK_CODES.CONFLICT]: 409,
   [WRITEBACK_CODES.IO]: 500,
   [M2_ENTRY_SESSION_UNAVAILABLE]: 404,
+  WRITER_BUSY: 409,
+  WRITER_HELD_OTHER_HOST: 409,
+  READ_ONLY_INSTANCE: 423,
+  STORAGE_MIGRATION_IN_PROGRESS: 503,
+  STORAGE_MIGRATION_FAILED: 500,
+  WRITEBACK_RECOVERY_PENDING: 409,
+  WRITEBACK_NEEDS_REPAIR: 409,
+  WRITEBACK_INTENT_INVALID: 409,
   PAYLOAD_TOO_LARGE: 413,
   INVALID_JSON: 400,
 };
@@ -98,7 +106,11 @@ export function apply(ctx) {
 
   const dshHome = process.env.DSH_HOME || join(homedir(), '.dsh');
   const historyRoot = join(dshHome, 'side-workbench', 'history');
-  const manager = new M2Manager({ port: DEFAULT_PORT, storageFacility: ctx.storageDomain, historyRoot });
+  // R2b 默认不在真实 profile 上自动启用：只有显式开关才进入 v2（CAS/租约/迁移）；否则保持 v1 域原样。
+  const r2bEnabled = process.env.DSH_WORKBENCH_R2B === '1';
+  const dataRoot = r2bEnabled ? join(dshHome, 'side-workbench') : null;
+  const storageRoot = r2bEnabled ? join(dshHome, 'storages') : null;
+  const manager = new M2Manager({ port: DEFAULT_PORT, storageFacility: ctx.storageDomain, historyRoot, dataRoot, storageRoot });
   const shellAssetsDir = fileURLToPath(new URL('./m2-assets/', import.meta.url));
   const server = new M2Server({ manager, shellAssetsDir, port: DEFAULT_PORT });
 
@@ -284,20 +296,46 @@ export function apply(ctx) {
     reg('writeback/apply', ['POST'], applyWritebackHandler);
     reg('writeback/undo', ['POST'], undoWritebackHandler);
 
-    void (async () => {
+    // 启动只此一处：listen → 上报端口 → init。与 disposer 的 stopped 标志配合，
+    // 卸载开始后不再上报成功、不再进入 init；listen 在途由 server.dispose 等待并关闭。
+    let stopped = false;
+    let disposePromise = null;
+    const startPromise = (async () => {
       try {
         await server.listen();
+        if (stopped) return;
         manager.setServerState({ ok: true, port: server.port });
       } catch (err) {
+        if (stopped) return;
         manager.setServerState({ ok: false, error: err && err.message ? err.message : String(err), code: err && err.code });
       }
+      // 端口失败时仍初始化存储，让 state.host 同时看到 server/storage 状态并可重试。
+      if (stopped) return;
       await manager.init();
-    })();
+    })().catch(() => { /* 状态由 manager 的 host 错误呈现 */ });
 
-    return () => {
-      for (const d of disposers) { try { d?.(); } catch { /* 卸载期忽略 */ } }
-      void server.dispose();
-      void manager.dispose();
+    return async () => {
+      if (disposePromise) return disposePromise;
+      // 必须先置 stopped：在途启动任务在 listen/init 返回后据此停止，不再产生新监听或状态。
+      stopped = true;
+      disposePromise = (async () => {
+        // 1) 按注册顺序摘除所有路由/注册；返回 Promise 的注册也在这里等待摘净，再关服务。
+        const removals = [];
+        for (const d of disposers) {
+          try {
+            const result = d?.();
+            if (result && typeof result.then === 'function') removals.push(result);
+          } catch { /* 卸载期忽略 */ }
+        }
+        if (removals.length) await Promise.allSettled(removals);
+        // 2) 关服务：等待 close 回调并结束挂起连接；listen 在途由 server.dispose 等待落定后关闭。
+        try { await server.dispose(); } catch { /* 卸载期尽力而为 */ }
+        // 3) 关存储域：排空队列、关闭 domain；init 在途时由 _disposed 守卫关闭刚打开的域。
+        try { await manager.dispose(); } catch { /* 卸载期尽力而为 */ }
+        // 4) 等启动任务收尾（含 dispose 期间才打开的 domain 自查关闭），确保卸载后无残留监听/域。
+        try { await startPromise; } catch { /* 启动失败已进入 host 错误 */ }
+      })();
+      return disposePromise;
     };
   }, 'dsh-workbench: m2 server lifecycle');
 }

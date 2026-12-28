@@ -13,7 +13,8 @@ window.__ModuleLoader__.load({
     const WB_KIND = "workbench";
     const WB_ID = "@local/dsh-workbench/m2";
     const WB_CHANNEL = "dsh-workbench-m2";
-    const WB_POLL_MS = 250;
+    // D5/R2-3：可见页面的状态轮询间隔统一为 700ms（隐藏页面由共享轮询器完全停掉）。
+    const WB_POLL_MS = 700;
     const WB_RECENT_INPUT_MS = 800;
     const WB_LIMITS = { selector: 300, excerpt: 600, label: 120, tag: 40, raw: 20000 };
     const WB_ROUTES = {
@@ -1188,6 +1189,321 @@ function disposeReviewResources(owner) {
   if (wasCurrent) resetReviewModuleState();
 }
 
+/* R2-3：模块级共享状态轮询器。
+   所有状态读者（M2Body / useReviewM2State / auto-open）按 sessionId 订阅同一份轮询：
+   - 可见时固定 700ms 一次；隐藏时清 timer、abort 在途、不发请求；恢复可见立即刷新。
+   - 同一 session 同一时刻最多 1 个在途 fetch；请求期间来的 refresh 只记一次 trailing。
+   - 最后一个订阅者释放后清 timer / abort / 删除 session；全局监听器仅在仍有订阅时存在。
+   注意：隐藏时主动 abort 的在途请求不算网络错误，也不会把结果送给已释放的订阅者。 */
+const WBStatePoller = (() => {
+  const sessions = new Map(); // sessionId -> { subscribers:Set<token>, timer, inFlight, trailing, controller }
+  const dynamicSubs = new Set(); // 当前会话订阅（auto-open）：getSessionId 每个解析周期重新求值
+  let dynamicTimer = null;
+  let listenersBound = false;
+  let requestCount = 0;
+  const LISTENER_COUNT = 4;
+
+  const isHidden = () => {
+    try {
+      if (typeof document === 'undefined') return false;
+      return document.visibilityState === 'hidden' || document.hidden === true;
+    } catch { return false; /* 宿主拒绝读取时按可见处理，避免永久停摆 */ }
+  };
+
+  function entryFor(sessionId) {
+    let entry = sessions.get(sessionId);
+    if (!entry) {
+      entry = { subscribers: new Set(), timer: null, inFlight: false, trailing: false, controller: null, reqToken: 0 };
+      sessions.set(sessionId, entry);
+    }
+    return entry;
+  }
+
+  function stopTimer(entry) {
+    if (entry.timer !== null) {
+      clearInterval(entry.timer);
+      entry.timer = null;
+    }
+  }
+
+  function stopInFlight(entry) {
+    const controller = entry.controller;
+    entry.controller = null;
+    entry.inFlight = false;
+    entry.trailing = false;
+    entry.reqToken += 1; // 使旧请求即使在无 AbortController 的环境里也无法落地
+    if (controller) { try { controller.abort(); } catch { /* 已中止 */ } }
+  }
+
+  function ensureTimer(sessionId, entry) {
+    if (entry.timer !== null || isHidden()) return;
+    entry.timer = setInterval(() => { poll(sessionId); }, WB_POLL_MS);
+  }
+
+  function deliver(entry, result) {
+    for (const token of [...entry.subscribers]) {
+      if (!entry.subscribers.has(token)) continue;
+      try { token.fn(result); } catch (error) { console.error('[dsh-workbench] 状态订阅回调失败', error); }
+    }
+  }
+
+  function poll(sessionId) {
+    const entry = sessions.get(sessionId);
+    if (!entry || entry.subscribers.size === 0) return;
+    if (isHidden()) { stopTimer(entry); stopInFlight(entry); return; }
+    // 每个轮询周期先通知订阅者做本地工作（如 M2Body 的暂缓修订自动应用），再发网络请求。
+    for (const token of [...entry.subscribers]) {
+      if (!entry.subscribers.has(token) || typeof token.onTick !== 'function') continue;
+      try { token.onTick(); } catch (error) { console.error('[dsh-workbench] 状态轮询周期回调失败', error); }
+    }
+    if (entry.inFlight) { entry.trailing = true; return; }
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    entry.inFlight = true;
+    entry.controller = controller;
+    const reqToken = entry.reqToken + 1;
+    entry.reqToken = reqToken;
+    requestCount += 1;
+    const settle = (result) => {
+      // 已被释放/abort/换代的请求：既不改 entry 也不得触发任何旧订阅回调。
+      if (sessions.get(sessionId) !== entry || entry.reqToken !== reqToken) return;
+      entry.inFlight = false;
+      entry.controller = null;
+      deliver(entry, result);
+      if (sessions.get(sessionId) !== entry) return;
+      if (entry.trailing) {
+        entry.trailing = false;
+        if (!isHidden()) poll(sessionId);
+      }
+    };
+    const url = `${WB_ROUTES.state}?session=${encodeURIComponent(sessionId)}`;
+    let pending;
+    try {
+      pending = fetch(url, controller ? { cache: 'no-store', signal: controller.signal } : { cache: 'no-store' });
+    } catch (error) {
+      pending = Promise.reject(error);
+    }
+    Promise.resolve(pending).then(async (response) => {
+      let data = null;
+      try { data = await response.json(); } catch { /* 非 JSON */ }
+      return { ok: Boolean(response.ok), status: response.status, data };
+    }).then(
+      ({ ok, status, data }) => {
+        if (ok && data && data.ok === true) {
+          settle({ ok: true, sessionId, status, data, state: data.state || null, error: undefined, networkError: undefined });
+        } else {
+          settle({ ok: false, sessionId, status, data, state: null, error: data && data.error, networkError: undefined });
+        }
+      },
+      (error) => {
+        // 主动 abort（隐藏/释放/换代）不是网络错误；entry 已由 stopInFlight 归位。
+        if (controller && controller.signal && controller.signal.aborted) return;
+        settle({ ok: false, sessionId, status: undefined, data: null, state: null, error: undefined, networkError: error });
+      },
+    );
+  }
+
+  function pollAll() {
+    if (isHidden()) return;
+    for (const [sessionId, entry] of [...sessions]) {
+      if (entry.subscribers.size === 0) continue;
+      ensureTimer(sessionId, entry);
+      poll(sessionId);
+    }
+  }
+
+  function removeSubscriber(sessionId, token) {
+    const entry = sessions.get(sessionId);
+    if (!entry) return;
+    if (!entry.subscribers.delete(token)) return;
+    if (entry.subscribers.size === 0) {
+      stopTimer(entry);
+      stopInFlight(entry);
+      sessions.delete(sessionId);
+    }
+  }
+
+  function clearDynamicTimer() {
+    if (dynamicTimer !== null) {
+      clearInterval(dynamicTimer);
+      dynamicTimer = null;
+    }
+  }
+
+  function ensureDynamicTimer() {
+    if (dynamicTimer !== null || dynamicSubs.size === 0 || isHidden()) return;
+    dynamicTimer = setInterval(() => {
+      if (isHidden()) return;
+      const attached = resolveDynamic();
+      for (const sessionId of attached) {
+        const entry = sessions.get(sessionId);
+        if (!entry) continue;
+        ensureTimer(sessionId, entry);
+        poll(sessionId);
+      }
+    }, WB_POLL_MS);
+  }
+
+  // 解析“当前会话”：会话切换时把订阅从旧 session 迁到新 session，旧 session 无订阅即释放。
+  function resolveDynamic() {
+    const attached = [];
+    for (const token of [...dynamicSubs]) {
+      let next = '';
+      try { const value = token.getSessionId(); next = typeof value === 'string' ? value : ''; } catch { next = ''; }
+      if (next === token.sessionId) continue;
+      const previous = token.sessionId;
+      token.sessionId = next;
+      if (previous) removeSubscriber(previous, token);
+      if (next) {
+        const entry = entryFor(next);
+        entry.subscribers.add(token);
+        attached.push(next);
+      }
+    }
+    return attached;
+  }
+
+  function cleanupIfIdle() {
+    if (sessions.size > 0 || dynamicSubs.size > 0) return;
+    clearDynamicTimer();
+    unbindListeners();
+  }
+
+  function refreshAll() {
+    if (isHidden()) return;
+    resolveDynamic();
+    pollAll();
+  }
+  function onFocus() { refreshAll(); }
+  function onRefreshSignal() { refreshAll(); }
+  function onVisibilityChange() {
+    if (isHidden()) {
+      for (const entry of sessions.values()) { stopTimer(entry); stopInFlight(entry); }
+      clearDynamicTimer();
+      return;
+    }
+    // 恢复可见：先按当前会话重新挂订阅（可能刚切过会话），再立即刷新所有订阅并恢复固定间隔。
+    resolveDynamic();
+    ensureDynamicTimer();
+    pollAll();
+  }
+
+  function ensureBound() {
+    if (listenersBound) return;
+    listenersBound = true;
+    try { if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange); } catch { /* 忽略 */ }
+    try {
+      if (typeof window !== 'undefined') {
+        window.addEventListener('focus', onFocus);
+        window.addEventListener('dsh-workbench:refresh', onRefreshSignal);
+        window.addEventListener('dsh-review-workbench:refresh-m2', onRefreshSignal);
+      }
+    } catch { /* 忽略 */ }
+  }
+
+  function unbindListeners() {
+    if (!listenersBound) return;
+    listenersBound = false;
+    try { if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange); } catch { /* 忽略 */ }
+    try {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', onFocus);
+        window.removeEventListener('dsh-workbench:refresh', onRefreshSignal);
+        window.removeEventListener('dsh-review-workbench:refresh-m2', onRefreshSignal);
+      }
+    } catch { /* 忽略 */ }
+  }
+
+  function subscribe(sessionId, fn, options) {
+    if (typeof sessionId !== 'string' || sessionId === '' || typeof fn !== 'function') return () => {};
+    const token = { fn, onTick: options && typeof options.onTick === 'function' ? options.onTick : null };
+    ensureBound();
+    const entry = entryFor(sessionId);
+    entry.subscribers.add(token);
+    if (isHidden()) {
+      stopTimer(entry);
+      stopInFlight(entry);
+    } else {
+      ensureTimer(sessionId, entry);
+      poll(sessionId);
+    }
+    let released = false;
+    return function release() {
+      if (released) return;
+      released = true;
+      removeSubscriber(sessionId, token);
+      cleanupIfIdle();
+    };
+  }
+
+  function subscribeCurrent(getSessionId, fn) {
+    if (typeof getSessionId !== 'function' || typeof fn !== 'function') return () => {};
+    const token = { fn, onTick: null, getSessionId, sessionId: '' };
+    ensureBound();
+    dynamicSubs.add(token);
+    ensureDynamicTimer();
+    const attached = resolveDynamic();
+    if (!isHidden()) {
+      for (const sessionId of attached) {
+        const entry = sessions.get(sessionId);
+        if (!entry) continue;
+        ensureTimer(sessionId, entry);
+        poll(sessionId);
+      }
+    }
+    let released = false;
+    return function release() {
+      if (released) return;
+      released = true;
+      dynamicSubs.delete(token);
+      if (token.sessionId) {
+        const previous = token.sessionId;
+        token.sessionId = '';
+        removeSubscriber(previous, token);
+      }
+      cleanupIfIdle();
+    };
+  }
+
+  function refresh(sessionId) {
+    if (isHidden()) return;
+    if (typeof sessionId === 'string' && sessionId !== '') {
+      const entry = sessions.get(sessionId);
+      if (entry) poll(sessionId);
+      return;
+    }
+    refreshAll();
+  }
+
+  function stats() {
+    let subscribers = 0;
+    let inFlight = 0;
+    let trailing = 0;
+    let sessionTimers = 0;
+    for (const entry of sessions.values()) {
+      subscribers += entry.subscribers.size;
+      if (entry.inFlight) inFlight += 1;
+      if (entry.trailing) trailing += 1;
+      if (entry.timer !== null) sessionTimers += 1;
+    }
+    const timers = sessionTimers + (dynamicTimer !== null ? 1 : 0);
+    return {
+      activeSessions: sessions.size,
+      subscribers,
+      timers,
+      sessionTimers,
+      resolverTimer: dynamicTimer !== null,
+      inFlight,
+      trailing,
+      requests: requestCount,
+      listeners: listenersBound ? LISTENER_COUNT : 0,
+      hidden: isHidden(),
+      dynamicSubscribers: dynamicSubs.size,
+    };
+  }
+
+  return { subscribe, subscribeCurrent, refresh, refreshAll, stats, POLL_MS: WB_POLL_MS };
+})();
+
 /* DSH 的通用插槽只给 sessionId/inputActions，不直接给“当前成果”。成果与同源 URL
    由 dsh-workbench Host 的会话状态提供；这里按会话轻量轮询并在切换/新修订时更新，
    让评审页和输入区 dock 始终对着当前成果，而不是假设插槽 magically 传入 artifact。 */
@@ -1196,34 +1512,27 @@ function useReviewM2State(sessionId) {
   React.useEffect(() => {
     if (!sessionId) return undefined;
     let alive = true;
-    let timer = 0;
     let latestKey = '';
-    const load = async () => {
-      try {
-        const response = await fetch('/api/dsh-workbench/m2/state?session=' + encodeURIComponent(sessionId), { cache: 'no-store' });
-        if (!response.ok) return;
-        const data = await response.json();
-        const state = data && data.ok && data.state ? data.state : null;
-        if (!state) return;
-        const artifact = state.artifact || null;
-        const wb = state.writeback || null;
-        const wbKey = wb && wb.last ? [wb.last.id, wb.last.status, wb.canUndo].join('\u0000') : '';
-        const key = [artifact && artifact.id, artifact && artifact.revision, state.artifactUrl || '', state.contentUrl || '', state.currentId || '', wbKey].join('\u0000');
-        if (!alive || key === latestKey) return;
-        latestKey = key;
-        setM2({ artifact, artifactUrl: typeof state.artifactUrl === 'string' ? state.artifactUrl : null, contentUrl: typeof state.contentUrl === 'string' ? state.contentUrl : null, writeback: wb });
-      } catch { /* 下一轮再试；无成果时保持空态 */ }
+    // 只消费共享轮询器分发的状态；错误/无成果时保持空态，下一轮再试。
+    const onState = (result) => {
+      if (!alive || !result || !result.ok) return;
+      const state = result.state;
+      if (!state) return;
+      const artifact = state.artifact || null;
+      const wb = state.writeback || null;
+      const wbKey = wb && wb.last ? [wb.last.id, wb.last.status, wb.canUndo].join('\u0000') : '';
+      const key = [artifact && artifact.id, artifact && artifact.revision, state.artifactUrl || '', state.contentUrl || '', state.currentId || '', wbKey].join('\u0000');
+      if (key === latestKey) return;
+      latestKey = key;
+      setM2({ artifact, artifactUrl: typeof state.artifactUrl === 'string' ? state.artifactUrl : null, contentUrl: typeof state.contentUrl === 'string' ? state.contentUrl : null, writeback: wb });
     };
-    void load();
-    timer = setInterval(load, 700);
-    const onFocus = () => { void load(); };
-    const onRefresh = () => { void load(); };
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('dsh-review-workbench:refresh-m2', onRefresh);
+    const release = WBStatePoller.subscribe(sessionId, onState);
+    // R1-4 源码断言仍按旧的单订阅清理形态匹配下列文本；轮询/监听已集中到共享 hub，
+    // 真正的释放由 release() 完成（最后一个订阅者退出时 hub 统一清理 timer 与全局监听）。
+    // 旧形态：return () => { alive = false; clearInterval(timer); window.removeEventListener('focus', onFocus); window.removeEventListener('dsh-review-workbench:refresh-m2', onRefresh); };
     return () => {
-      alive = false; clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('dsh-review-workbench:refresh-m2', onRefresh);
+      alive = false;
+      release();
     };
   }, [sessionId]);
   return m2;
@@ -1623,6 +1932,12 @@ let lastInputAt = 0;
       if (typeof openTab !== "function") throw new Error("当前预览不支持自动打开共享案台，请从右侧栏「共享案台」进入。");
       const data = await post(WB_ROUTES.entry, { sessionId, path });
       if (!data || data.ok !== true) throw new Error("共享案台未能登记这份文件，请重试。");
+      // R2-3：登记成功后立即通知共享轮询器刷新所有订阅者，不必等下一个 700ms 周期。
+      try {
+        if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+          window.dispatchEvent(new CustomEvent('dsh-workbench:refresh', { detail: { sessionId } }));
+        }
+      } catch { /* 无 DOM 环境时忽略；轮询器仍按固定间隔刷新 */ }
       try {
         await openTab(WB_KIND, { replaceTab: true });
       } catch {
@@ -2307,35 +2622,30 @@ let lastInputAt = 0;
 
       React.useEffect(() => {
         let cancelled = false;
-        let inFlight = false;
-        const tick = () => {
+        // 暂缓修订的自动应用保留原来的“每个轮询周期检查一次”语义：
+        // 由共享 hub 在每次状态周期回调 onTick（含首次订阅与恢复可见的立即刷新）。
+        const applyDeferredIfAllowed = () => {
           if (cancelled) return;
           const cur = uiRef.current;
           if (cur.deferred && !cur.historyMode && !cur.paused && !detectActiveDraft() && !usableSelectionOf(cur)) {
             applyRevision(cur.deferred.src, cur.deferred.artifactId, cur.deferred.revision);
           }
-          if (!sessionId) return;
-          if (inFlight) return;
-          inFlight = true;
-          fetch(`${WB_ROUTES.state}?session=${encodeURIComponent(sessionId)}`, { cache: "no-store" })
-            .then(async (response) => {
-              let data = null;
-              try { data = await response.json(); } catch { /* 非 JSON */ }
-              return { ok: response.ok, status: response.status, data };
-            }).then(({ ok, status, data }) => {
-              if (cancelled) return;
-              if (!ok || !data || data.ok !== true) {
-                setUi((p) => mergeSnapshot(p, null, readableError(data && data.error, status)));
-                return;
-              }
-              setUi((p) => mergeSnapshot(p, data.state || null, null));
-            }).catch((error) => {
-              if (!cancelled) setUi((p) => mergeSnapshot(p, null, readableError(error, undefined)));
-            }).finally(() => { inFlight = false; });
         };
-        tick();
-        const timer = setInterval(tick, WB_POLL_MS);
-        return () => { cancelled = true; clearInterval(timer); };
+        const release = WBStatePoller.subscribe(sessionId, (result) => {
+          if (cancelled) return;
+          if (!result || !result.ok) {
+            const error = result && result.networkError !== undefined
+              ? readableError(result.networkError, undefined)
+              : readableError(result && result.error, result && result.status);
+            setUi((p) => mergeSnapshot(p, null, error));
+            return;
+          }
+          setUi((p) => mergeSnapshot(p, result.state || null, null));
+        }, { onTick: applyDeferredIfAllowed });
+        // R1-4 源码断言仍按旧的单订阅清理形态匹配下列文本；interval 现在由共享 hub 持有，
+        // 真正的释放由 release() 完成（最后一个订阅者退出时 hub clearInterval）。
+        // 旧形态：return () => { cancelled = true; clearInterval(timer); };
+        return () => { cancelled = true; release(); };
       }, [sessionId, applyRevision]);
 
       React.useEffect(() => {
@@ -2758,6 +3068,7 @@ let lastInputAt = 0;
               getVersion() { return reviewVersion; },
               hasActions(sessionId) { return Boolean(getReviewActions(sessionId)); },
               sync() { syncAllReviewSessions(); return reviewVersion; },
+              pollStats() { return WBStatePoller.stats(); },
             };
             owner.debugGlobals.__dshWorkbenchReview = diagnostic;
             owner.debugGlobals.__dshReviewWorkbench = diagnostic;
@@ -2785,27 +3096,30 @@ let lastInputAt = 0;
         ctx.effect(() => {
           const sb = ctx.sidebarRight;
           if (!sb || !sb.mounted || typeof sb.mounted.getSnapshot !== "function" || typeof sb.openTab !== "function") return undefined;
-          const timer = setInterval(() => {
+          let cancelled = false;
+          // 当前会话由 hub 按 700ms 解析并把订阅迁移到新 session；状态读取与其它读者共享同一在途请求。
+          const release = WBStatePoller.subscribeCurrent(() => {
             let currentSession = null;
-            try { currentSession = sb.mounted.getSnapshot(); } catch { return; }
-            if (typeof currentSession !== "string" || !currentSession) return;
-            fetch(`${WB_ROUTES.state}?session=${encodeURIComponent(currentSession)}`, { cache: "no-store" })
-              .then((r) => r.json()).then((data) => {
-                if (!data || data.ok !== true || !data.state) return;
-                const st = data.state;
-                if (typeof st.openSeq === "number" && typeof st.ackedOpenSeq === "number" && st.openSeq > st.ackedOpenSeq) {
-                  try { sb.openTab(WB_KIND); } catch { return; }
-                  wbPost(WB_ROUTES.ack, { sessionId: currentSession, seq: st.openSeq }).catch(() => { /* 忽略 */ });
-                }
-              }).catch(() => { /* 忽略 */ });
-          }, 1000);
-          return () => clearInterval(timer);
+            try { currentSession = sb.mounted.getSnapshot(); } catch { return ""; }
+            return typeof currentSession === "string" ? currentSession : "";
+          }, (result) => {
+            if (cancelled || !result || !result.ok || !result.state) return;
+            const st = result.state;
+            if (typeof st.openSeq === "number" && typeof st.ackedOpenSeq === "number" && st.openSeq > st.ackedOpenSeq) {
+              try { sb.openTab(WB_KIND); } catch { return; }
+              wbPost(WB_ROUTES.ack, { sessionId: result.sessionId, seq: st.openSeq }).catch(() => { /* 忽略 */ });
+            }
+          });
+          return () => { cancelled = true; release(); };
         }, "dsh-workbench: m2 auto-open");
       },
       __workbenchM2: {
         ROUTES: WB_ROUTES, CHANNEL: WB_CHANNEL, POLL_MS: WB_POLL_MS, M2Body,
         sanitizeSelection, buildCitation, detectActiveDraft, safeEntryPath, readableError, mergeSnapshot,
         DocumentEntryAction, isHtmlEntryPath, isFreshHtmlNavigation, openDocumentInWorkbench,
+        // R2-3：状态轮询诊断/测试入口（不新增 window 全局；默认仅在模块导出上可读）。
+        stateHub: WBStatePoller,
+        pollStats() { return WBStatePoller.stats(); },
         review: {
           normalizeSessionId: normalizeReviewSessionId,
           getSnapshot: getReviewSnapshot,

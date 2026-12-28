@@ -1,0 +1,313 @@
+{
+  "startedAt": "2026-12-28T03:58:11.519Z",
+  "suite": "dsh-workbench M2b live acceptance",
+  "ok": true,
+  "environment": {
+    "node": "v24.14.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "dshApp": "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness",
+    "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "workspace": "/Users/xudong/Documents/deepseek-harness/default-workspace",
+    "fixtureDir": "m2b-entry-live-14538",
+    "r2b": true
+  },
+  "scenarios": {
+    "builtin": {
+      "label": "builtin-html",
+      "ports": {
+        "dsh": 49557,
+        "chrome": 49558,
+        "workbench": 49559
+      },
+      "steps": {
+        "first": {
+          "currentId": "wb-ea12144a",
+          "openSeq": 1,
+          "ackedOpenSeq": 1,
+          "status": "ready",
+          "error": null,
+          "order": [
+            "wb-ea12144a"
+          ],
+          "artifacts": [
+            {
+              "id": "wb-ea12144a",
+              "title": "gamma.html",
+              "revision": "rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d",
+              "current": true,
+              "available": true
+            }
+          ],
+          "artifact": {
+            "id": "wb-ea12144a",
+            "title": "gamma.html",
+            "revision": "rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d"
+          },
+          "target": null,
+          "artifactOrigin": "http://wb-ea12144a.localhost:49559",
+          "host": {
+            "port": 49559,
+            "server": {
+              "ok": true,
+              "error": null,
+              "code": null
+            },
+            "storage": {
+              "ok": true,
+              "status": "ready",
+              "error": null,
+              "code": null,
+              "canRepair": false,
+              "repaired": false,
+              "readOnly": false,
+              "lease": {
+                "mode": "writer",
+                "reason": "writer",
+                "writable": true,
+                "takeover": false
+              },
+              "pendingWriteback": 0,
+              "pendingIntents": 0,
+              "writebackRecovery": null,
+              "migration": {
+                "phase": "complete",
+                "ready": true
+              },
+              "gc": {
+                "ok": true,
+                "at": 1798430292348,
+                "scanned": 0,
+                "referenced": 0,
+                "deleted": 0,
+                "deletedBytes": 0,
+                "skippedYoung": 0,
+                "skippedUnsafe": 0,
+                "skippedV1": 0,
+                "manifestCount": 0,
+                "aborted": false,
+                "reason": null,
+                "errors": [],
+                "trigger": "startup"
+              },
+              "corrupt": {
+                "history": 0
+              }
+            },
+            "watchers": {
+              "active": 1,
+              "limit": 8,
+              "dirs": 1,
+              "refs": 1,
+              "artifacts": 1,
+              "timers": 0,
+              "events": 0,
+              "processed": 0,
+              "deduped": 0,
+              "skipped": 0,
+              "fired": 0,
+              "errors": 0,
+              "failed": 0,
+              "debounceMs": 100,
+              "lastError": null
+            }
+          }
+        }
+      },
+      "sessionId": "session-a36a15b4-342b-4558-bc94-266791a8e279",
+      "checks": [
+        {
+          "id": "B1",
+          "label": "真实 profile 不再包含已下线的 html-live-preview",
+          "pass": true,
+          "detail": "session-a36a15b4-342b-4558-bc94-266791a8e279"
+        },
+        {
+          "id": "B2",
+          "label": "内置路径点击前共享案台为空",
+          "pass": true,
+          "detail": "{\"currentId\":null,\"openSeq\":0,\"ackedOpenSeq\":0,\"status\":\"idle\",\"error\":null,\"order\":[],\"artifacts\":[],\"artifact\":null,\"target\":null,\"artifactOrigin\":null,\"host\":{\"port\":49559,\"server\":{\"ok\":true,\"error\":null,\"code\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"code\":null,\"canRepair\":false,\"repaired\":false,\"readOnly\":false,\"lease\":{\"mode\":\"writer\",\"reason\":\"writer\",\"writable\":true,\"takeover\":false},\"pendingWriteback\":0,\"pendingIntents\":0,\"writebackRecovery\":null,\"migration\":{\"phase\":\"complete\",\"ready\":true},\"gc\":{\"ok\":true,\"at\":1798430292348,\"scanned\":0,\"referenced\":0,\"deleted\":0,\"deletedBytes\":0,\"skippedYoung\":0,\"skippedUnsafe\":0,\"skippedV1\":0,\"manifestCount\":0,\"aborted\":false,\"reason\":null,\"errors\":[],\"trigger\":\"startup\"},\"corrupt\":{\"history\":0}},\"watchers\":{\"active\":0,\"limit\":8,\"dirs\":0,\"refs\":0,\"artifacts\":0,\"timers\":0,\"events\":0,\"processed\":0,\"deduped\":0,\"skipped\":0,\"fired\":0,\"errors\":0,\"failed\":0,\"debounceMs\":100,\"lastError\":null}}}"
+        },
+        {
+          "id": "B3",
+          "label": "无 live-preview 时点击 HTML 仍自动登记并打开同一共享案台",
+          "pass": true,
+          "detail": "{\"currentId\":\"wb-ea12144a\",\"openSeq\":1,\"ackedOpenSeq\":1,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-ea12144a\"],\"artifacts\":[{\"id\":\"wb-ea12144a\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"current\":true,\"available\":true}],\"artifact\":{\"id\":\"wb-ea12144a\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\"},\"target\":null,\"artifactOrigin\":\"http://wb-ea12144a.localhost:49559\",\"host\":{\"port\":49559,\"server\":{\"ok\":true,\"error\":null,\"code\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"code\":null,\"canRepair\":false,\"repaired\":false,\"readOnly\":false,\"lease\":{\"mode\":\"writer\",\"reason\":\"writer\",\"writable\":true,\"takeover\":false},\"pendingWriteback\":0,\"pendingIntents\":0,\"writebackRecovery\":null,\"migration\":{\"phase\":\"complete\",\"ready\":true},\"gc\":{\"ok\":true,\"at\":1798430292348,\"scanned\":0,\"referenced\":0,\"deleted\":0,\"deletedBytes\":0,\"skippedYoung\":0,\"skippedUnsafe\":0,\"skippedV1\":0,\"manifestCount\":0,\"aborted\":false,\"reason\":null,\"errors\":[],\"trigger\":\"startup\"},\"corrupt\":{\"history\":0}},\"watchers\":{\"active\":1,\"limit\":8,\"dirs\":1,\"refs\":1,\"artifacts\":1,\"timers\":0,\"events\":0,\"processed\":0,\"deduped\":0,\"skipped\":0,\"fired\":0,\"errors\":0,\"failed\":0,\"debounceMs\":100,\"lastError\":null}}}"
+        },
+        {
+          "id": "B4",
+          "label": "内置路径实际加载 Gamma 成果且页面未带 live-preview 运行时",
+          "pass": true,
+          "detail": "{\"h1\":\"M2b 内置 HTML 路径 Gamma\",\"hlp\":false}"
+        },
+        {
+          "id": "B5",
+          "label": "内置路径的成果仍可进行正常选区（不为入口牺牲既有能力）",
+          "pass": true,
+          "detail": "WB-7985e8f5"
+        },
+        {
+          "id": "B6",
+          "label": "内置路径只登记一份成果且不改写源 HTML",
+          "pass": true,
+          "detail": "sha256 未变"
+        },
+        {
+          "id": "R2B-L0",
+          "label": "真实浏览器内经选区与批注输入框保存批注，评审栏出现该批注，随后用于写回",
+          "pass": true,
+          "detail": "{\"cards\":1,\"noteId\":\"n-1-1\",\"selected\":{\"receipt\":\"WB-cbd282d3\",\"kind\":\"text\",\"tag\":null,\"selector\":\"#gamma-title\",\"label\":\"M2b 内置 HTML 路径\",\"excerpt\":\"M2b 内置 HTML 路径\",\"origin\":\"local\",\"inserted\":false},\"excerpt\":\"“M2b 内置 HTML 路径”\"}"
+        },
+        {
+          "id": "R2B-L1",
+          "label": "R2b 隔离真实 DSH 为 writer，迁移完成且启动 GC 已运行",
+          "pass": true,
+          "detail": "{\"readOnly\":false,\"lease\":{\"mode\":\"writer\",\"reason\":\"writer\",\"writable\":true,\"takeover\":false},\"migration\":{\"phase\":\"complete\",\"ready\":true},\"gc\":{\"ok\":true,\"at\":1798430292348,\"scanned\":0,\"referenced\":0,\"deleted\":0,\"deletedBytes\":0,\"skippedYoung\":0,\"skippedUnsafe\":0,\"skippedV1\":0,\"manifestCount\":0,\"aborted\":false,\"reason\":null,\"errors\":[],\"trigger\":\"startup\"},\"pendingIntents\":0}"
+        },
+        {
+          "id": "R2B-L2",
+          "label": "R2b 宿主诊断不含运行目录/测试夹具绝对路径或 capability token",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "id": "R2B-L3",
+          "label": "真实 HTTP 写回成功：入口 HTML 已更新，修订变化，writeback 为 applied",
+          "pass": true,
+          "detail": "{\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"writeback\":{\"id\":\"wbk-c8dabb9e1814dc6f4245d3b4\",\"status\":\"applied\"}}"
+        },
+        {
+          "id": "R2B-L4",
+          "label": "写回后版本线/历史均记录基线与新修订，最新历史快照完整",
+          "pass": true,
+          "detail": "{\"history\":[{\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"at\":1798430298679,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":400,\"reason\":null},{\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"state\":\"complete\",\"at\":1798430300199,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":414,\"reason\":null}],\"versions\":{\"currentId\":\"v2\",\"items\":[{\"id\":\"v1\",\"number\":1,\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"committedAt\":1798430298679,\"entryName\":\"gamma.html\",\"summary\":\"初始版本\",\"reason\":null},{\"id\":\"v2\",\"number\":2,\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"state\":\"complete\",\"committedAt\":1798430300199,\"entryName\":\"gamma.html\",\"summary\":\"更新了 2 处文字\",\"reason\":null}]}}"
+        },
+        {
+          "id": "R2B-L5",
+          "label": "真实 HTTP 撤销成功：入口字节逐字节恢复，修订回到基线，状态为 undone",
+          "pass": true,
+          "detail": "{\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"writeback\":{\"lastName\":\"wbk-c8dabb9e1814dc6f4245d3b4\",\"lastStatus\":\"undone\"},\"history\":[{\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"at\":1798430298679,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":400,\"reason\":null},{\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"state\":\"complete\",\"at\":1798430300199,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":414,\"reason\":null}]}"
+        },
+        {
+          "id": "R2B-L6",
+          "label": "重启后恢复同一成果与基线修订，版本/历史持久化保留",
+          "pass": true,
+          "detail": "{\"currentId\":\"wb-ea12144a\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"history\":[{\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"at\":1798430298679,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":400,\"reason\":null},{\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"state\":\"complete\",\"at\":1798430300199,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":414,\"reason\":null}],\"versions\":{\"currentId\":\"v3\",\"items\":[{\"id\":\"v1\",\"number\":1,\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"committedAt\":1798430298679,\"entryName\":\"gamma.html\",\"summary\":\"初始版本\",\"reason\":null},{\"id\":\"v2\",\"number\":2,\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"state\":\"complete\",\"committedAt\":1798430300199,\"entryName\":\"gamma.html\",\"summary\":\"更新了 2 处文字\",\"reason\":null},{\"id\":\"v3\",\"number\":3,\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"committedAt\":1798430301621,\"entryName\":\"gamma.html\",\"summary\":\"更新了 2 处文字\",\"reason\":null}]}}"
+        },
+        {
+          "id": "R2B-L7",
+          "label": "重启后 lease 为 writer、迁移完成、无 pending intent，启动 GC 可运行且诊断脱敏",
+          "pass": true,
+          "detail": "{\"readOnly\":false,\"lease\":{\"mode\":\"writer\",\"reason\":\"writer\",\"writable\":true,\"takeover\":true},\"migration\":{\"phase\":\"complete\",\"ready\":true},\"gc\":{\"ok\":true,\"at\":1798430325762,\"scanned\":2,\"referenced\":2,\"deleted\":0,\"deletedBytes\":0,\"skippedYoung\":0,\"skippedUnsafe\":0,\"skippedV1\":0,\"manifestCount\":2,\"aborted\":false,\"reason\":null,\"errors\":[],\"trigger\":\"startup\"},\"pendingIntents\":0,\"writebackRecovery\":null}"
+        },
+        {
+          "id": "R2B-L8",
+          "label": "重启后入口文件仍为撤销后的基线字节，未改写其它夹具",
+          "pass": true,
+          "detail": ""
+        }
+      ],
+      "consoleTail": [
+        "[connection] connection lost, retry #1",
+        "[connection] connection lost, retry #2",
+        "[connection] connection lost, retry #3",
+        "[connection] connection lost, retry #4",
+        "[connection] connection lost, retry #5"
+      ],
+      "exceptions": []
+    }
+  },
+  "checks": [
+    {
+      "id": "B1",
+      "label": "真实 profile 不再包含已下线的 html-live-preview",
+      "pass": true,
+      "detail": "session-a36a15b4-342b-4558-bc94-266791a8e279"
+    },
+    {
+      "id": "B2",
+      "label": "内置路径点击前共享案台为空",
+      "pass": true,
+      "detail": "{\"currentId\":null,\"openSeq\":0,\"ackedOpenSeq\":0,\"status\":\"idle\",\"error\":null,\"order\":[],\"artifacts\":[],\"artifact\":null,\"target\":null,\"artifactOrigin\":null,\"host\":{\"port\":49559,\"server\":{\"ok\":true,\"error\":null,\"code\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"code\":null,\"canRepair\":false,\"repaired\":false,\"readOnly\":false,\"lease\":{\"mode\":\"writer\",\"reason\":\"writer\",\"writable\":true,\"takeover\":false},\"pendingWriteback\":0,\"pendingIntents\":0,\"writebackRecovery\":null,\"migration\":{\"phase\":\"complete\",\"ready\":true},\"gc\":{\"ok\":true,\"at\":1798430292348,\"scanned\":0,\"referenced\":0,\"deleted\":0,\"deletedBytes\":0,\"skippedYoung\":0,\"skippedUnsafe\":0,\"skippedV1\":0,\"manifestCount\":0,\"aborted\":false,\"reason\":null,\"errors\":[],\"trigger\":\"startup\"},\"corrupt\":{\"history\":0}},\"watchers\":{\"active\":0,\"limit\":8,\"dirs\":0,\"refs\":0,\"artifacts\":0,\"timers\":0,\"events\":0,\"processed\":0,\"deduped\":0,\"skipped\":0,\"fired\":0,\"errors\":0,\"failed\":0,\"debounceMs\":100,\"lastError\":null}}}"
+    },
+    {
+      "id": "B3",
+      "label": "无 live-preview 时点击 HTML 仍自动登记并打开同一共享案台",
+      "pass": true,
+      "detail": "{\"currentId\":\"wb-ea12144a\",\"openSeq\":1,\"ackedOpenSeq\":1,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-ea12144a\"],\"artifacts\":[{\"id\":\"wb-ea12144a\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"current\":true,\"available\":true}],\"artifact\":{\"id\":\"wb-ea12144a\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\"},\"target\":null,\"artifactOrigin\":\"http://wb-ea12144a.localhost:49559\",\"host\":{\"port\":49559,\"server\":{\"ok\":true,\"error\":null,\"code\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"code\":null,\"canRepair\":false,\"repaired\":false,\"readOnly\":false,\"lease\":{\"mode\":\"writer\",\"reason\":\"writer\",\"writable\":true,\"takeover\":false},\"pendingWriteback\":0,\"pendingIntents\":0,\"writebackRecovery\":null,\"migration\":{\"phase\":\"complete\",\"ready\":true},\"gc\":{\"ok\":true,\"at\":1798430292348,\"scanned\":0,\"referenced\":0,\"deleted\":0,\"deletedBytes\":0,\"skippedYoung\":0,\"skippedUnsafe\":0,\"skippedV1\":0,\"manifestCount\":0,\"aborted\":false,\"reason\":null,\"errors\":[],\"trigger\":\"startup\"},\"corrupt\":{\"history\":0}},\"watchers\":{\"active\":1,\"limit\":8,\"dirs\":1,\"refs\":1,\"artifacts\":1,\"timers\":0,\"events\":0,\"processed\":0,\"deduped\":0,\"skipped\":0,\"fired\":0,\"errors\":0,\"failed\":0,\"debounceMs\":100,\"lastError\":null}}}"
+    },
+    {
+      "id": "B4",
+      "label": "内置路径实际加载 Gamma 成果且页面未带 live-preview 运行时",
+      "pass": true,
+      "detail": "{\"h1\":\"M2b 内置 HTML 路径 Gamma\",\"hlp\":false}"
+    },
+    {
+      "id": "B5",
+      "label": "内置路径的成果仍可进行正常选区（不为入口牺牲既有能力）",
+      "pass": true,
+      "detail": "WB-7985e8f5"
+    },
+    {
+      "id": "B6",
+      "label": "内置路径只登记一份成果且不改写源 HTML",
+      "pass": true,
+      "detail": "sha256 未变"
+    },
+    {
+      "id": "R2B-L0",
+      "label": "真实浏览器内经选区与批注输入框保存批注，评审栏出现该批注，随后用于写回",
+      "pass": true,
+      "detail": "{\"cards\":1,\"noteId\":\"n-1-1\",\"selected\":{\"receipt\":\"WB-cbd282d3\",\"kind\":\"text\",\"tag\":null,\"selector\":\"#gamma-title\",\"label\":\"M2b 内置 HTML 路径\",\"excerpt\":\"M2b 内置 HTML 路径\",\"origin\":\"local\",\"inserted\":false},\"excerpt\":\"“M2b 内置 HTML 路径”\"}"
+    },
+    {
+      "id": "R2B-L1",
+      "label": "R2b 隔离真实 DSH 为 writer，迁移完成且启动 GC 已运行",
+      "pass": true,
+      "detail": "{\"readOnly\":false,\"lease\":{\"mode\":\"writer\",\"reason\":\"writer\",\"writable\":true,\"takeover\":false},\"migration\":{\"phase\":\"complete\",\"ready\":true},\"gc\":{\"ok\":true,\"at\":1798430292348,\"scanned\":0,\"referenced\":0,\"deleted\":0,\"deletedBytes\":0,\"skippedYoung\":0,\"skippedUnsafe\":0,\"skippedV1\":0,\"manifestCount\":0,\"aborted\":false,\"reason\":null,\"errors\":[],\"trigger\":\"startup\"},\"pendingIntents\":0}"
+    },
+    {
+      "id": "R2B-L2",
+      "label": "R2b 宿主诊断不含运行目录/测试夹具绝对路径或 capability token",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "R2B-L3",
+      "label": "真实 HTTP 写回成功：入口 HTML 已更新，修订变化，writeback 为 applied",
+      "pass": true,
+      "detail": "{\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"writeback\":{\"id\":\"wbk-c8dabb9e1814dc6f4245d3b4\",\"status\":\"applied\"}}"
+    },
+    {
+      "id": "R2B-L4",
+      "label": "写回后版本线/历史均记录基线与新修订，最新历史快照完整",
+      "pass": true,
+      "detail": "{\"history\":[{\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"at\":1798430298679,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":400,\"reason\":null},{\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"state\":\"complete\",\"at\":1798430300199,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":414,\"reason\":null}],\"versions\":{\"currentId\":\"v2\",\"items\":[{\"id\":\"v1\",\"number\":1,\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"committedAt\":1798430298679,\"entryName\":\"gamma.html\",\"summary\":\"初始版本\",\"reason\":null},{\"id\":\"v2\",\"number\":2,\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"state\":\"complete\",\"committedAt\":1798430300199,\"entryName\":\"gamma.html\",\"summary\":\"更新了 2 处文字\",\"reason\":null}]}}"
+    },
+    {
+      "id": "R2B-L5",
+      "label": "真实 HTTP 撤销成功：入口字节逐字节恢复，修订回到基线，状态为 undone",
+      "pass": true,
+      "detail": "{\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"writeback\":{\"lastName\":\"wbk-c8dabb9e1814dc6f4245d3b4\",\"lastStatus\":\"undone\"},\"history\":[{\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"at\":1798430298679,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":400,\"reason\":null},{\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"state\":\"complete\",\"at\":1798430300199,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":414,\"reason\":null}]}"
+    },
+    {
+      "id": "R2B-L6",
+      "label": "重启后恢复同一成果与基线修订，版本/历史持久化保留",
+      "pass": true,
+      "detail": "{\"currentId\":\"wb-ea12144a\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"history\":[{\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"at\":1798430298679,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":400,\"reason\":null},{\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"state\":\"complete\",\"at\":1798430300199,\"entryName\":\"gamma.html\",\"fileCount\":1,\"totalBytes\":414,\"reason\":null}],\"versions\":{\"currentId\":\"v3\",\"items\":[{\"id\":\"v1\",\"number\":1,\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"committedAt\":1798430298679,\"entryName\":\"gamma.html\",\"summary\":\"初始版本\",\"reason\":null},{\"id\":\"v2\",\"number\":2,\"revision\":\"rv-2af9aa5ee70e42540dad25f571cbf63691bd54d309911d201380e43a4a3f261b\",\"state\":\"complete\",\"committedAt\":1798430300199,\"entryName\":\"gamma.html\",\"summary\":\"更新了 2 处文字\",\"reason\":null},{\"id\":\"v3\",\"number\":3,\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"state\":\"complete\",\"committedAt\":1798430301621,\"entryName\":\"gamma.html\",\"summary\":\"更新了 2 处文字\",\"reason\":null}]}}"
+    },
+    {
+      "id": "R2B-L7",
+      "label": "重启后 lease 为 writer、迁移完成、无 pending intent，启动 GC 可运行且诊断脱敏",
+      "pass": true,
+      "detail": "{\"readOnly\":false,\"lease\":{\"mode\":\"writer\",\"reason\":\"writer\",\"writable\":true,\"takeover\":true},\"migration\":{\"phase\":\"complete\",\"ready\":true},\"gc\":{\"ok\":true,\"at\":1798430325762,\"scanned\":2,\"referenced\":2,\"deleted\":0,\"deletedBytes\":0,\"skippedYoung\":0,\"skippedUnsafe\":0,\"skippedV1\":0,\"manifestCount\":2,\"aborted\":false,\"reason\":null,\"errors\":[],\"trigger\":\"startup\"},\"pendingIntents\":0,\"writebackRecovery\":null}"
+    },
+    {
+      "id": "R2B-L8",
+      "label": "重启后入口文件仍为撤销后的基线字节，未改写其它夹具",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "finishedAt": "2026-12-28T03:58:53.072Z"
+}

@@ -2,8 +2,8 @@
 // m2b 真机验收（R1-2 后）：临时复制当前插件并分配独立端口，启动真实 DSH 与 headless Chrome。
 // 用真实鼠标点击文件树中的 HTML：未安装共享案台时走内置 HTML 预览的 action 回退；安装后
 // 从内置预览进入共享案台。另验证反复点击、选区恢复、完整重启、稳定站点存储与失败请求
-// 不留隐藏登记。不调用模型，不需要模型凭据。结果写入 remediation-r1/m2b-live，不覆盖
-// M2b 历史验收证据 docs/evidence/m2b-live。
+// 不留隐藏登记。不调用模型，不需要模型凭据。结果写入 remediation-r2a/final，不覆盖
+// R1 的 m2b-live 历史证据与更早的 M2b 历史验收证据。
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -18,8 +18,9 @@ const DSH_APP = process.env.DSH_APP_BIN || '/Applications/DeepSeek Harness.app/C
 const DSH_BIN = process.env.DSH_BIN || '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js';
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const WORKSPACE = process.env.M2B_LIVE_WORKSPACE || '/Users/xudong/Documents/deepseek-harness/default-workspace';
-const OUT = process.env.M2B_LIVE_OUT || join(REPO, 'docs/evidence/remediation-r1/m2b-live');
+const OUT = process.env.M2B_LIVE_OUT || join(REPO, 'docs/evidence/remediation-r2a/final');
 const KEEP = process.argv.includes('--keep');
+const R2B_ENABLED = process.env.DSH_WORKBENCH_R2B === '1';
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 const checks = [];
 const evidence = { startedAt: new Date().toISOString(), suite: 'dsh-workbench M2b live acceptance', ok: false };
@@ -177,6 +178,36 @@ class CDP {
   close() { try { this.ws.close(); } catch { /* 已关闭 */ } }
 }
 
+async function reviewFrameEval(id, expression, timeoutMs = 20000) {
+  // 评审栏是嵌在壳里的同源 OOPIF，与壳本身同前缀但属于独立 target，需按 review.html 精确选定。
+  const prefix = shellPrefix(id);
+  let value;
+  let lastError;
+  await waitFor(async () => {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${env.debugPort}/json/list`)).json();
+      const target = list.find((item) => item.type === 'iframe' && item.url.startsWith(prefix + '/') && item.url.includes('/__wb_shell__/review.html'));
+      if (!target) return false;
+      let client = env.frameClients.get('review:' + target.id);
+      if (!client || client.ws.readyState !== 1) {
+        try { client?.close(); } catch { /* 旧目标已失效 */ }
+        client = await CDP.open(target.webSocketDebuggerUrl);
+        await client.send('Runtime.enable');
+        await client.send('Page.enable');
+        env.frameClients.set('review:' + target.id, client);
+      }
+      const contextId = await client.findContext(prefix, '/__wb_shell__/review.html');
+      if (!contextId) return false;
+      const next = await client.evalContext(contextId, expression);
+      if (next === undefined || next === null) return false;
+      value = next;
+      lastError = null;
+      return true;
+    } catch (error) { lastError = error; return false; }
+  }, timeoutMs, 150, `评审栏上下文 ${id}${lastError ? ' — ' + lastError.message : ''}`);
+  return value;
+}
+
 const fixtures = {
   alpha: `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>M2b 入口成果 Alpha</title>
@@ -208,9 +239,11 @@ function makeProfile(home) {
   const web = join(home, 'profiles', 'web');
   mkdirSync(join(web, 'node_modules', '@local'), { recursive: true });
   const wb = join(env.repo, 'packages/dsh-workbench');
-  const dependencies = { '@local/dsh-workbench': 'link:' + wb };
-  const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench'];
+  const rw = join(env.repo, 'packages/dsh-review-workbench');
+  const dependencies = { '@local/dsh-workbench': 'link:' + wb, '@local/dsh-review-workbench': 'link:' + rw };
+  const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-review-workbench'];
   symlinkSync(wb, join(web, 'node_modules', '@local', 'dsh-workbench'), 'dir');
+  symlinkSync(rw, join(web, 'node_modules', '@local', 'dsh-review-workbench'), 'dir');
   writeFileSync(join(web, 'package.json'), JSON.stringify({
     name: 'dsh-profile-web', private: true, dependencies, dsh: { profile: { bundles } },
   }, null, 2) + '\n');
@@ -533,6 +566,13 @@ async function prepareScenario({ label, fileName }) {
   env.origin = `http://127.0.0.1:${env.dshPort}`;
   env.dshLog = '';
   cpSync(join(REPO, 'packages'), join(env.repo, 'packages'), { recursive: true });
+  // 隔离副本不复制根 node_modules；R2b 在运行期导入 zod 与官方 storage-domain，这里链接真实依赖闭包。
+  mkdirSync(join(env.repo, 'node_modules/@deepseek-ai'), { recursive: true });
+  for (const name of ['zod', '@deepseek-ai/dsh-storage-domain']) {
+    const source = join(REPO, 'node_modules', name);
+    const target = join(env.repo, 'node_modules', name);
+    if (existsSync(source) && !existsSync(target)) symlinkSync(source, target, 'dir');
+  }
   const indexPath = join(env.repo, 'packages/dsh-workbench/index.js');
   const indexSource = readFileSync(indexPath, 'utf8');
   if (!indexSource.includes('const DEFAULT_PORT = 45831;')) throw new Error('共享案台端口常量未找到');
@@ -586,7 +626,178 @@ async function builtinScenario() {
     check('B5', '内置路径的成果仍可进行正常选区（不为入口牺牲既有能力）', Boolean(selected && selected.target && selected.target.receipt), selected.target.receipt);
     await screenshot(cdp, '08-builtin-html-entry.png');
     check('B6', '内置路径只登记一份成果且不改写源 HTML', state.artifacts.length === 1 && sha256File(gammaPath) === beforeHash, 'sha256 未变');
-    result.checks = checks.filter((item) => item.id.startsWith('B'));
+    if (R2B_ENABLED) {
+      log('3) R2b 隔离真实 DSH：批注 → 写回 → 版本/历史 → 撤销 → 重启恢复');
+      const annotationText = 'R2b 真机批注：标题补充 R2b 写回标记';
+      const annotationShell = '/__wb_shell__/shell.html';
+      // 真实用户路径：在受信任壳内切到批注态，再对产物标题做原生拖选；选区经 Host 确认后批注输入框自动打开。
+      const modeEntry = JSON.parse(await actualFrameEval(gammaId, annotationShell, `(() => {
+        const button = document.querySelector('.mode-btn[data-mode="annotate"]');
+        if (!button) return JSON.stringify({ ok: false, reason: 'annotate mode button missing' });
+        button.click();
+        return JSON.stringify({ ok: true });
+      })()`));
+      if (!modeEntry.ok) throw new Error('进入批注模式失败：' + JSON.stringify(modeEntry));
+      await waitFor(async () => (await actualFrameEval(gammaId, annotationShell, `window.__dshM3 && window.__dshM3.getLocal().mode`)) === 'annotate', 15000, 200, '真实浏览器进入批注模式');
+      const phrase = JSON.parse(await actualFrameEval(gammaId, '/gamma.html', `(() => {
+        const el = document.querySelector('#gamma-title');
+        if (!el) return JSON.stringify({ ok: false, reason: 'gamma title missing' });
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rect = range.getBoundingClientRect();
+        return JSON.stringify({ ok: true, text: range.toString(), x: rect.left, y: rect.top, w: rect.width, h: rect.height });
+      })()`));
+      if (!phrase.ok || !phrase.text || phrase.w <= 0) throw new Error('批注选区几何读取失败：' + JSON.stringify(phrase));
+      let artifactClient = null;
+      await waitFor(async () => {
+        try {
+          artifactClient = await frameClient(gammaId, artifactPrefix(gammaId));
+          return Boolean(await artifactClient.findContext(artifactPrefix(gammaId), '/gamma.html'));
+        } catch { return false; }
+      }, 30000, 150, '批注拖选的产物目标');
+      const dragX1 = phrase.x + 1.5;
+      const dragX2 = phrase.x + phrase.w - 1.5;
+      const dragY = phrase.y + phrase.h / 2;
+      await artifactClient.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: dragX1, y: dragY, button: 'none' });
+      await artifactClient.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: dragX1, y: dragY, button: 'left', buttons: 1, clickCount: 1 });
+      for (let step = 1; step <= 10; step += 1) {
+        await artifactClient.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: dragX1 + ((dragX2 - dragX1) * step) / 10, y: dragY, button: 'left', buttons: 1 });
+        await sleep(28);
+      }
+      await artifactClient.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: dragX2, y: dragY, button: 'left', buttons: 0, clickCount: 1 });
+      const composer = await waitFor(async () => {
+        const state = JSON.parse(await actualFrameEval(gammaId, annotationShell, `(() => {
+          const ac = document.getElementById('annotationComposer');
+          const save = document.getElementById('annotationComposerSave');
+          const S = window.__dshM3.getState();
+          return JSON.stringify({ open: Boolean(ac && !ac.hidden), saveDisabled: !save || save.disabled, selected: S.selected || null, excerpt: (document.getElementById('annotationComposerExcerpt') || {}).textContent || '' });
+        })()`));
+        return state.open && state.selected && state.selected.receipt ? state : null;
+      }, 20000, 250, '真实拖选自动打开批注输入框');
+      const authored = JSON.parse(await actualFrameEval(gammaId, annotationShell, `(() => {
+        const textarea = document.getElementById('annotationComposerText');
+        const save = document.getElementById('annotationComposerSave');
+        const ac = document.getElementById('annotationComposer');
+        if (!textarea || !save || !ac || ac.hidden) return JSON.stringify({ ok: false, stage: 'composer' });
+        textarea.value = ${JSON.stringify(annotationText)};
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        if (save.disabled) return JSON.stringify({ ok: false, stage: 'save-disabled' });
+        save.click();
+        return JSON.stringify({ ok: true, excerpt: (document.getElementById('annotationComposerExcerpt') || {}).textContent || '' });
+      })()`));
+      if (!authored.ok) throw new Error('真实批注输入失败：' + JSON.stringify(authored));
+      const annotated = await waitFor(async () => {
+        const snapshot = JSON.parse(await reviewFrameEval(gammaId, `(() => {
+          const card = document.querySelector('[data-note-id]');
+          const text = (document.body && document.body.innerText) || '';
+          return JSON.stringify({ cards: new Set([...document.querySelectorAll('[data-note-id]')].map((el) => el.getAttribute('data-note-id'))).size, noteId: card ? card.getAttribute('data-note-id') : null, text });
+        })()`));
+        return snapshot.cards >= 1 && snapshot.noteId && snapshot.text.includes(annotationText) ? snapshot : null;
+      }, 20000, 250, '真实批注进入评审栏');
+      check('R2B-L0', '真实浏览器内经选区与批注输入框保存批注，评审栏出现该批注，随后用于写回',
+        annotated.cards === 1 && annotated.text.includes(annotationText) && composer.selected.selector === '#gamma-title' && composer.excerpt.includes('M2b 内置 HTML 路径'), JSON.stringify({ cards: annotated.cards, noteId: annotated.noteId, selected: composer.selected, excerpt: composer.excerpt }));
+      const beforeBytes = readFileSync(gammaPath);
+      const baseRevision = state.artifact.revision;
+      const hostBefore = state.host.storage;
+      check('R2B-L1', 'R2b 隔离真实 DSH 为 writer，迁移完成且启动 GC 已运行',
+        hostBefore.readOnly === false && hostBefore.lease && hostBefore.lease.mode === 'writer'
+        && hostBefore.migration && hostBefore.migration.phase === 'complete' && hostBefore.migration.ready
+        && hostBefore.gc && hostBefore.gc.ok === true && hostBefore.gc.trigger === 'startup'
+        && hostBefore.pendingIntents === 0,
+        JSON.stringify({ readOnly: hostBefore.readOnly, lease: hostBefore.lease, migration: hostBefore.migration, gc: hostBefore.gc, pendingIntents: hostBefore.pendingIntents }));
+      const diagnosticsText = JSON.stringify(hostBefore);
+      check('R2B-L2', 'R2b 宿主诊断不含运行目录/测试夹具绝对路径或 capability token',
+        !diagnosticsText.includes(env.runRoot) && !diagnosticsText.includes(env.fixtureDir) && !/token=|capability=/i.test(diagnosticsText));
+
+      const edit = {
+        oldText: '<h1 id="gamma-title">M2b 内置 HTML 路径 Gamma</h1>',
+        newText: '<h1 id="gamma-title">M2b 内置 HTML 路径 Gamma · R2b 写回</h1>',
+      };
+      const applied = await api(cdp, 'POST', '/api/dsh-workbench/m2/writeback/apply', {
+        sessionId, artifactId: gammaId, baseRevision, noteId: annotated.noteId, edits: [edit],
+      });
+      if (applied.status !== 200 || !applied.body || !applied.body.ok) throw new Error('R2b 写回失败：' + JSON.stringify(applied));
+      const appliedWriteback = applied.body.writeback && applied.body.writeback.last;
+      const writebackId = appliedWriteback && appliedWriteback.id;
+      const afterText = readFileSync(gammaPath, 'utf8');
+      check('R2B-L3', '真实 HTTP 写回成功：入口 HTML 已更新，修订变化，writeback 为 applied',
+        typeof writebackId === 'string' && applied.body.revision !== baseRevision
+        && afterText.includes('M2b 内置 HTML 路径 Gamma · R2b 写回')
+        && appliedWriteback.status === 'applied',
+        JSON.stringify({ revision: applied.body.revision, writeback: appliedWriteback && { id: appliedWriteback.id, status: appliedWriteback.status } }));
+
+      await waitFor(async () => {
+        const s = await stateOf(cdp, sessionId);
+        const a = s.artifacts.find((item) => item.id === gammaId);
+        return a && a.revision === applied.body.revision ? s : null;
+      }, 15000, 200, 'R2b 写回后状态收敛');
+      await sleep(1300);
+      const versioned = await stateOf(cdp, sessionId);
+      const artAfter = versioned.artifacts.find((item) => item.id === gammaId);
+      const historyRevs = new Set((artAfter.history || []).map((entry) => entry.revision));
+      const versionRevs = new Set(((artAfter.versions && artAfter.versions.items) || []).map((item) => item.revision));
+      const latestHistory = (artAfter.history || []).find((entry) => entry.revision === applied.body.revision);
+      check('R2B-L4', '写回后版本线/历史均记录基线与新修订，最新历史快照完整',
+        historyRevs.size >= 2 && historyRevs.has(baseRevision) && historyRevs.has(applied.body.revision)
+        && versionRevs.size >= 2 && versionRevs.has(applied.body.revision)
+        && latestHistory && latestHistory.state === 'complete',
+        JSON.stringify({ history: artAfter.history, versions: artAfter.versions }));
+
+      const undone = await api(cdp, 'POST', '/api/dsh-workbench/m2/writeback/undo', {
+        sessionId, artifactId: gammaId, writebackId,
+      });
+      if (undone.status !== 200 || !undone.body || !undone.body.ok) throw new Error('R2b 撤销失败：' + JSON.stringify(undone));
+      const restoredBytes = readFileSync(gammaPath);
+      await waitFor(async () => {
+        const s = await stateOf(cdp, sessionId);
+        const a = s.artifacts.find((item) => item.id === gammaId);
+        return a && a.revision === baseRevision ? s : null;
+      }, 15000, 200, 'R2b 撤销后状态收敛');
+      await sleep(1300);
+      const undoneState = await stateOf(cdp, sessionId);
+      const artUndone = undoneState.artifacts.find((item) => item.id === gammaId);
+      check('R2B-L5', '真实 HTTP 撤销成功：入口字节逐字节恢复，修订回到基线，状态为 undone',
+        restoredBytes.equals(beforeBytes) && undone.body.revision === baseRevision
+        && undone.body.writeback && undone.body.writeback.last && undone.body.writeback.last.status === 'undone'
+        && undoneState.writeback.canUndo === false
+        && ((artUndone.versions && artUndone.versions.items) || []).some((item) => item.revision === applied.body.revision)
+        && ((artUndone.history || []).some((entry) => entry.revision === applied.body.revision)),
+        JSON.stringify({ revision: undone.body.revision, writeback: undone.body.writeback && { lastName: undone.body.writeback.last && undone.body.writeback.last.id, lastStatus: undone.body.writeback.last && undone.body.writeback.last.status }, history: artUndone.history }));
+
+      log('4) 重启真实 DSH（同一隔离 DSH_HOME），核对 v2 存储、版本/历史与租约恢复');
+      await stopDsh(active.dsh); active.dsh = null;
+      // 本脚本用信号终止旧宿主，旧租约不会被优雅释放；按契约等待 TTL 后由新实例接管。
+      log('  旧实例未优雅释放租约，等待 15s TTL 后重启并由新实例 takeover');
+      await sleep(16000);
+      active.dsh = await startDsh(env.home);
+      await navigate(cdp, active.dsh.url);
+      await sleep(800);
+      const recovered = await waitFor(async () => {
+        try {
+          const s = await stateOf(cdp, sessionId);
+          const a = s.artifacts.find((item) => item.id === gammaId);
+          return a && a.revision === baseRevision && a.available ? s : null;
+        } catch { return null; }
+      }, 30000, 300, 'R2b 重启后 v2 状态恢复');
+      const recArt = recovered.artifacts.find((item) => item.id === gammaId);
+      const recStorage = recovered.host.storage;
+      check('R2B-L6', '重启后恢复同一成果与基线修订，版本/历史持久化保留',
+        recovered.currentId === gammaId && recArt.available
+        && ((recArt.history || []).some((entry) => entry.revision === baseRevision))
+        && ((recArt.history || []).some((entry) => entry.revision === applied.body.revision))
+        && ((recArt.versions && recArt.versions.items) || []).some((item) => item.revision === applied.body.revision),
+        JSON.stringify({ currentId: recovered.currentId, revision: recArt.revision, history: recArt.history, versions: recArt.versions }));
+      check('R2B-L7', '重启后 lease 为 writer、迁移完成、无 pending intent，启动 GC 可运行且诊断脱敏',
+        recStorage.readOnly === false && recStorage.lease && recStorage.lease.mode === 'writer'
+        && recStorage.migration && recStorage.migration.phase === 'complete' && recStorage.migration.ready
+        && recStorage.pendingIntents === 0 && recStorage.writebackRecovery === null
+        && recStorage.gc && recStorage.gc.ok === true && recStorage.gc.trigger === 'startup'
+        && !JSON.stringify(recStorage).includes(env.runRoot) && !JSON.stringify(recStorage).includes(env.fixtureDir),
+        JSON.stringify({ readOnly: recStorage.readOnly, lease: recStorage.lease, migration: recStorage.migration, gc: recStorage.gc, pendingIntents: recStorage.pendingIntents, writebackRecovery: recStorage.writebackRecovery }));
+      check('R2B-L8', '重启后入口文件仍为撤销后的基线字节，未改写其它夹具',
+        readFileSync(gammaPath).equals(beforeBytes) && sha256File(gammaPath) === beforeHash);
+    }
+    result.checks = checks.filter((item) => item.id.startsWith('B') || item.id.startsWith('R2B-'));
     result.consoleTail = cdp.console.slice(-20);
     result.exceptions = cdp.exceptions.slice();
     log(`  浏览器异常记录：${JSON.stringify(result.exceptions)}`);
@@ -608,7 +819,7 @@ async function main() {
   env.fixtureDir = join(WORKSPACE, env.fixtureBase);
   mkdirSync(env.fixtureDir, { recursive: true });
   const versions = { node: process.version, platform: process.platform, arch: process.arch, dshApp: DSH_APP, chrome: CHROME };
-  evidence.environment = { ...versions, workspace: WORKSPACE, fixtureDir: env.fixtureBase };
+  evidence.environment = { ...versions, workspace: WORKSPACE, fixtureDir: env.fixtureBase, r2b: R2B_ENABLED };
   evidence.scenarios = {};
   let failure = null;
   try {

@@ -18,7 +18,7 @@
 
 > 后续整改见 [06-remediation-iteration-plan.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/06-remediation-iteration-plan.md>)：R0–R5 迭代计划、发现追踪矩阵与验收门禁；本文本身不包含整改实施。
 >
-> 用户已于 2026-12-27 原则批准整改计划，并附加“每次迭代开工前先评估成本、风险、收益并逐次确认”的条件；执行规则与审批记录见 [07-iteration-gate-assessments.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md>)。**R0 已按 A 方案获批并交付**（预算上限 5 人日，PoC 实施 ≤1.5 人日），交付与签署记录见 [08-r0-g0-decision-pack.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/08-r0-g0-decision-pack.md>)；D1–D5 已于 2026-12-27 全部批准，R0 关闭；R1 已按 A 方案批准（8–13 人日，硬上限 13，见 [07 §7](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md#L156>)），G1 已于 2026-12-28 由负责人通过，R1 关闭；R2 评估方案 B 已于 2026-12-28 获准，先执行 R2a（6–9 人日，硬上限 9），R2b 未批准、待 R2a 验收后单独确认（07 §8）。详见 [09-r1-execution-report.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。
+> 用户已于 2026-12-27 原则批准整改计划，并附加“每次迭代开工前先评估成本、风险、收益并逐次确认”的条件；执行规则与审批记录见 [07-iteration-gate-assessments.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md>)。**R0 已按 A 方案获批并交付**（预算上限 5 人日，PoC 实施 ≤1.5 人日），交付与签署记录见 [08-r0-g0-decision-pack.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/08-r0-g0-decision-pack.md>)；D1–D5 已于 2026-12-27 全部批准，R0 关闭；R1 已按 A 方案批准（8–13 人日，硬上限 13，见 [07 §7](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md#L156>)），G1 已于 2026-12-28 由负责人通过，R1 关闭；R2 评估方案 B 已于 2026-12-28 获准，先执行 R2a（6–9 人日，硬上限 9），R2a 已于 2026-12-28 验收 G2a 通过并关闭、PERF-01 关闭；R2b 已于 2026-12-28 按方案 A 获批（9–13 人日，硬上限 13），实施与自动化验证完成；负责人同日原话“接受 R2b 关闭”，**G2b 验收通过、R2b 正式关闭**，见 [14 R2b 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/14-r2b-execution-report.md>)。详见 [09-r1-execution-report.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)、[10-r2a-execution-report.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/10-r2a-execution-report.md>)、[11-r2b-gate-assessment.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/11-r2b-gate-assessment.md>)。
 
 ## 2. 总体判断
 
@@ -44,6 +44,8 @@
 | REL-04 | 04 REL-04 | 默认 `npm test` 会覆盖 6 个已提交的 `docs/evidence/*.png`，使测试污染工作树与证据链 | 测试输出改到临时目录或隔离 fixture；增加“测试后工作树干净”断言。 |
 
 > 注：04 报告按自身范围统计为 4 项 P1；其中 REL-03 与 05 的 CMP-04 同根，不重复计。02 的 F-01 与 03 的 P1-1 同根，不重复计。SEC-02 在 03 原列 P2-5，05 复现后上调为 P1，本总览按 P1 计。
+>
+> **整改进度（2026-12-28）：** 表中 **PERF-01 已随 R2a 验收关闭**（G2a 通过，见 [10 R2a 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/10-r2a-execution-report.md>)）；SEC-01/SEC-02 已在 R1 关闭；REL-01–REL-04 已随 R1 发布止血处理。R2b 已按方案 A 获批并完成实施与自动化验证，负责人于 2026-12-28 原话“接受 R2b 关闭”，G2b 验收通过、R2b 正式关闭（见 [14 R2b 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/14-r2b-execution-report.md>)）；完整 G2 与 D4 的 R2 部分随之关闭，真实默认 profile 迁移未执行，不宣称可发布；其余整改状态以 06/07 与各执行报告为准。
 
 ## 4. 三个重点关注方向的结论
 

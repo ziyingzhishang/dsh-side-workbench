@@ -137,6 +137,7 @@ function seedLegacyWorkbench(env, { id, history, now }) {
     id, path: join(env.dir, 'index.html'), entryName: 'index.html',
     type: 'html', adapterId: 'html-direct', viewerId: 'html-iframe', layout: 'sidebar-right', createdAt: now - 5000,
   });
+  wb.schemaVersion = 1; // 夹具模拟旧版 v1 存量记录（共享工厂已默认生成 v2 形状）。
   wb.history = history;
   env.facility.data.workbenches.set(id, structuredClone(wb));
   return wb;

@@ -1,6 +1,6 @@
 # 09 R1 执行报告：安全边界与发布止血
 
-> **状态：G1 已于 2026-12-28 由负责人通过，R1 关闭；R2 尚未评估、未批准。R1 关闭不等于“可发布”。**
+> **状态：G1 已于 2026-12-28 由负责人通过，R1 关闭；本报告记录 R1 关闭时的历史状态（当时 R2 尚未评估；后续 R2a 已获准、完成实施并于 2026-12-28 验收关闭，见 [10 R2a 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/10-r2a-execution-report.md>)；R2b 后于 2026-12-28 按方案 A 获批并完成实施与自动化验证、G2b 验收通过并关闭，见 [11 R2b 二次开工评估](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/11-r2b-gate-assessment.md>) 与 [14 R2b 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/14-r2b-execution-report.md>)）。R1 关闭不等于“可发布”。**
 > 审批依据：2026-12-27 用户选择 A 方案，批准 R1 预算 8–13 人日（硬上限 13）、安全/发布双线并行（[07 §7](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md>)）。
 > 基线：commit `51a452a0b6fc7aaa1b035e88ad1051e76c2cb22d`；R1 改动以收口提交为准，未推送、未发布。
 
@@ -58,4 +58,4 @@ R1-1–R1-6 的实现与验证已完成：
 
 ## 5. 验收结论
 
-负责人于 2026-12-28 回复“**通过 G1、接受 R1 关闭**”。G1 通过、R1 关闭；R2 尚未评估、未批准，不因 R1 关闭自动开始。R1 的残余限制（见 §4）继续有效，R1 关闭不等于达到发布条件。
+负责人于 2026-12-28 回复“**通过 G1、接受 R1 关闭**”。G1 通过、R1 关闭；截至本报告记录时 R2 尚未评估，不因 R1 关闭自动开始（后续 R2a 已按方案 B 另行批准并完成实施，见 [10 R2a 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/10-r2a-execution-report.md>)）。R1 的残余限制（见 §4）继续有效，R1 关闭不等于达到发布条件。

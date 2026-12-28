@@ -1,0 +1,164 @@
+{
+  "startedAt": "2026-12-28T01:13:56.501Z",
+  "suite": "dsh-workbench M2b live acceptance",
+  "ok": true,
+  "environment": {
+    "node": "v24.14.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "dshApp": "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness",
+    "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "workspace": "/Users/xudong/Documents/deepseek-harness/default-workspace",
+    "fixtureDir": "m2b-entry-live-82329"
+  },
+  "scenarios": {
+    "builtin": {
+      "label": "builtin-html",
+      "ports": {
+        "dsh": 56662,
+        "chrome": 56663,
+        "workbench": 56664
+      },
+      "steps": {
+        "first": {
+          "currentId": "wb-285b3f6e",
+          "openSeq": 1,
+          "ackedOpenSeq": 1,
+          "status": "ready",
+          "error": null,
+          "order": [
+            "wb-285b3f6e"
+          ],
+          "artifacts": [
+            {
+              "id": "wb-285b3f6e",
+              "title": "gamma.html",
+              "revision": "rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d",
+              "current": true,
+              "available": true
+            }
+          ],
+          "artifact": {
+            "id": "wb-285b3f6e",
+            "title": "gamma.html",
+            "revision": "rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d"
+          },
+          "target": null,
+          "artifactOrigin": "http://wb-285b3f6e.localhost:56664",
+          "host": {
+            "port": 56664,
+            "server": {
+              "ok": true,
+              "error": null,
+              "code": null
+            },
+            "storage": {
+              "ok": true,
+              "status": "ready",
+              "error": null,
+              "canRepair": false,
+              "repaired": false
+            },
+            "watchers": {
+              "active": 1,
+              "limit": 8,
+              "dirs": 1,
+              "refs": 1,
+              "artifacts": 1,
+              "timers": 0,
+              "events": 0,
+              "processed": 0,
+              "deduped": 0,
+              "skipped": 0,
+              "fired": 0,
+              "errors": 0,
+              "failed": 0,
+              "debounceMs": 100,
+              "lastError": null
+            }
+          }
+        }
+      },
+      "sessionId": "session-be3515e7-e202-4ae2-a5a8-c8349a7938f9",
+      "checks": [
+        {
+          "id": "B1",
+          "label": "真实 profile 不再包含已下线的 html-live-preview",
+          "pass": true,
+          "detail": "session-be3515e7-e202-4ae2-a5a8-c8349a7938f9"
+        },
+        {
+          "id": "B2",
+          "label": "内置路径点击前共享案台为空",
+          "pass": true,
+          "detail": "{\"currentId\":null,\"openSeq\":0,\"ackedOpenSeq\":0,\"status\":\"idle\",\"error\":null,\"order\":[],\"artifacts\":[],\"artifact\":null,\"target\":null,\"artifactOrigin\":null,\"host\":{\"port\":56664,\"server\":{\"ok\":true,\"error\":null,\"code\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":0,\"limit\":8,\"dirs\":0,\"refs\":0,\"artifacts\":0,\"timers\":0,\"events\":0,\"processed\":0,\"deduped\":0,\"skipped\":0,\"fired\":0,\"errors\":0,\"failed\":0,\"debounceMs\":100,\"lastError\":null}}}"
+        },
+        {
+          "id": "B3",
+          "label": "无 live-preview 时点击 HTML 仍自动登记并打开同一共享案台",
+          "pass": true,
+          "detail": "{\"currentId\":\"wb-285b3f6e\",\"openSeq\":1,\"ackedOpenSeq\":1,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-285b3f6e\"],\"artifacts\":[{\"id\":\"wb-285b3f6e\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"current\":true,\"available\":true}],\"artifact\":{\"id\":\"wb-285b3f6e\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\"},\"target\":null,\"artifactOrigin\":\"http://wb-285b3f6e.localhost:56664\",\"host\":{\"port\":56664,\"server\":{\"ok\":true,\"error\":null,\"code\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":1,\"limit\":8,\"dirs\":1,\"refs\":1,\"artifacts\":1,\"timers\":0,\"events\":0,\"processed\":0,\"deduped\":0,\"skipped\":0,\"fired\":0,\"errors\":0,\"failed\":0,\"debounceMs\":100,\"lastError\":null}}}"
+        },
+        {
+          "id": "B4",
+          "label": "内置路径实际加载 Gamma 成果且页面未带 live-preview 运行时",
+          "pass": true,
+          "detail": "{\"h1\":\"M2b 内置 HTML 路径 Gamma\",\"hlp\":false}"
+        },
+        {
+          "id": "B5",
+          "label": "内置路径的成果仍可进行正常选区（不为入口牺牲既有能力）",
+          "pass": true,
+          "detail": "WB-0da8ca4e"
+        },
+        {
+          "id": "B6",
+          "label": "内置路径只登记一份成果且不改写源 HTML",
+          "pass": true,
+          "detail": "sha256 未变"
+        }
+      ],
+      "consoleTail": [],
+      "exceptions": []
+    }
+  },
+  "checks": [
+    {
+      "id": "B1",
+      "label": "真实 profile 不再包含已下线的 html-live-preview",
+      "pass": true,
+      "detail": "session-be3515e7-e202-4ae2-a5a8-c8349a7938f9"
+    },
+    {
+      "id": "B2",
+      "label": "内置路径点击前共享案台为空",
+      "pass": true,
+      "detail": "{\"currentId\":null,\"openSeq\":0,\"ackedOpenSeq\":0,\"status\":\"idle\",\"error\":null,\"order\":[],\"artifacts\":[],\"artifact\":null,\"target\":null,\"artifactOrigin\":null,\"host\":{\"port\":56664,\"server\":{\"ok\":true,\"error\":null,\"code\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":0,\"limit\":8,\"dirs\":0,\"refs\":0,\"artifacts\":0,\"timers\":0,\"events\":0,\"processed\":0,\"deduped\":0,\"skipped\":0,\"fired\":0,\"errors\":0,\"failed\":0,\"debounceMs\":100,\"lastError\":null}}}"
+    },
+    {
+      "id": "B3",
+      "label": "无 live-preview 时点击 HTML 仍自动登记并打开同一共享案台",
+      "pass": true,
+      "detail": "{\"currentId\":\"wb-285b3f6e\",\"openSeq\":1,\"ackedOpenSeq\":1,\"status\":\"ready\",\"error\":null,\"order\":[\"wb-285b3f6e\"],\"artifacts\":[{\"id\":\"wb-285b3f6e\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\",\"current\":true,\"available\":true}],\"artifact\":{\"id\":\"wb-285b3f6e\",\"title\":\"gamma.html\",\"revision\":\"rv-386bd611ddd53ab28e8e1c788f39393eb0cf9f082e49205a3e816f5fbb89c58d\"},\"target\":null,\"artifactOrigin\":\"http://wb-285b3f6e.localhost:56664\",\"host\":{\"port\":56664,\"server\":{\"ok\":true,\"error\":null,\"code\":null},\"storage\":{\"ok\":true,\"status\":\"ready\",\"error\":null,\"canRepair\":false,\"repaired\":false},\"watchers\":{\"active\":1,\"limit\":8,\"dirs\":1,\"refs\":1,\"artifacts\":1,\"timers\":0,\"events\":0,\"processed\":0,\"deduped\":0,\"skipped\":0,\"fired\":0,\"errors\":0,\"failed\":0,\"debounceMs\":100,\"lastError\":null}}}"
+    },
+    {
+      "id": "B4",
+      "label": "内置路径实际加载 Gamma 成果且页面未带 live-preview 运行时",
+      "pass": true,
+      "detail": "{\"h1\":\"M2b 内置 HTML 路径 Gamma\",\"hlp\":false}"
+    },
+    {
+      "id": "B5",
+      "label": "内置路径的成果仍可进行正常选区（不为入口牺牲既有能力）",
+      "pass": true,
+      "detail": "WB-0da8ca4e"
+    },
+    {
+      "id": "B6",
+      "label": "内置路径只登记一份成果且不改写源 HTML",
+      "pass": true,
+      "detail": "sha256 未变"
+    }
+  ],
+  "finishedAt": "2026-12-28T01:14:09.184Z"
+}

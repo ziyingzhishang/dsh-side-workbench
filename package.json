@@ -10,7 +10,8 @@
   "scripts": {
     "test": "npm run verify",
     "verify:core": "npm run verify --workspace=@local/dsh-workbench && npm run test --workspace=@local/dsh-review-workbench",
-    "verify": "npm run verify:core && npm run verify:m4b && npm run verify:r1-security",
+    "verify": "npm run verify:core && npm run verify:m4b && npm run verify:r1-security && npm run verify:r2a && npm run verify:r2b",
+    "verify:r2a": "npm run verify:r2a --workspace=@local/dsh-workbench",
     "verify:r1-security": "node tests/r1-security/run.mjs",
     "verify:r1-resources": "npm run verify:r1-resources --workspace=@local/dsh-workbench",
     "verify:m5e": "npm run test --workspace=@local/dsh-review-workbench",
@@ -26,6 +27,8 @@
     "verify:m6g": "npm run verify:m6g --workspace=@local/dsh-workbench",
     "verify:m6g:live": "node docs/evidence/m6g/verify-live.mjs",
     "verify:m6h": "npm run verify:m6h --workspace=@local/dsh-workbench",
-    "verify:m6h:live": "node docs/evidence/m6h/verify-live.mjs"
+    "verify:m6h:live": "node docs/evidence/m6h/verify-live.mjs",
+    "verify:r2b": "npm run verify:r2b --workspace=@local/dsh-workbench",
+    "verify:r2b:pack": "npm run verify:r2b:pack --workspace=@local/dsh-workbench"
   }
 }

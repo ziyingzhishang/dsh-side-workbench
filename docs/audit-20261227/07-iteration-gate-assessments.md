@@ -3,7 +3,7 @@
 > 适用计划：[06-remediation-iteration-plan.md](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/06-remediation-iteration-plan.md>)  
 > 用户批准依据（2026-12-27）：  
 > > 批准，但是开始之前要先评估每次迭代的，成本，风险，收益，与我确认之后再开工  
-> 记录状态：**R0 已获批准（A 方案，2026-12-27）并交付 G0 包；D1–D5 已于 2026-12-27 全部批准，R0 关闭；R1 已于 2026-12-27 按 A 方案批准（8–13 人日，硬上限 13），G1 已于 2026-12-28 由负责人通过，R1 关闭；R2 评估方案 B 已于 2026-12-28 获准，先执行 R2a（6–9 人日，硬上限 9），R2b 未批准、待 R2a 验收后另行确认。** 详见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。
+> 记录状态：**R0 已获批准（A 方案，2026-12-27）并交付 G0 包；D1–D5 已于 2026-12-27 全部批准，R0 关闭；R1 已于 2026-12-27 按 A 方案批准（8–13 人日，硬上限 13），G1 已于 2026-12-28 由负责人通过，R1 关闭；R2 评估方案 B 已于 2026-12-28 获准，先执行 R2a（6–9 人日，硬上限 9），R2a 已于 2026-12-28 由负责人验收 G2a 通过并关闭、PERF-01 关闭；R2b 已于 2026-12-28 按方案 A 获批并完成实施与自动化验证；负责人同日原话“接受 R2b 关闭”，G2b 验收通过、R2b 正式关闭。** 详见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)、[10 R2a 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/10-r2a-execution-report.md>)、[11 R2b 二次开工评估](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/11-r2b-gate-assessment.md>)、[14 R2b 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/14-r2b-execution-report.md>)。
 > 本文件是开工审批记录，不实施整改；评估中的建议不等于已批准。
 
 ## 1. 审批规则
@@ -32,7 +32,7 @@
 | --- | --- | --- | --- | --- |
 | **R0** 基线与决策 | 2–3 人日 | **3.5–5 人日，硬上限 5 人日**（其中跨源选择 PoC 实施 ≤1.5 人日） | 0 元 | **已批准（A，2026-12-27）；G0 已签（2026-12-27），R0 关闭** |
 | **R1** 安全边界与发布止血 | 1–2 周（约 5–10 人日） | **8–13 人日，硬上限 13 人日**；安全/发布双线并行，约 1–1.5 周 | 0 元 | **已批准（A，2026-12-27）；G1 通过、R1 关闭（2026-12-28）** |
-| **R2** 生命周期、性能与数据可靠性 | 2–3 周（约 10–15 人日） | **B 分阶段：R2a 6–9（硬上限 9）+ R2b 9–13（硬上限 13）；R2b 未批准** | 0 元 | **B 已批准（2026-12-28）：先执行 R2a，执行中；R2b 待 R2a 验收后单独确认** |
+| **R2** 生命周期、性能与数据可靠性 | 2–3 周（约 10–15 人日） | **B 分阶段：R2a 6–9（硬上限 9）+ R2b 9–13（硬上限 13）；R2b 已按方案 A 获批** | 0 元 | **B 已批准（2026-12-28）：R2a 已验收关闭、PERF-01 关闭；R2b 已获批并完成实施；负责人 2026-12-28 接受关闭、G2b 验收通过** |
 | **R3** DSH 规范接缝与代码结构 | 2–3 周（约 10–15 人日；R3a/R3b 可分别开工） | 待 R2 完成后重估 | — | 未评估、未批准 |
 | **R4** 清理、发布工程与最终验收 | 1–2 周（约 5–10 人日；可与 R3b 后半并行） | 待 R3 后重估 | — | 未评估、未批准 |
 | **R5** 持续硬化 | 持续 | 每个具体整改批次单独评估 | — | 未有批次获评估 |
@@ -121,14 +121,14 @@ R0 只做基线冻结、发现登记、五项设计决策与测试/基准方案�
 
 ## 5. 后续迭代的评估要求
 
-R1 已按 §7 评估批准并通过 G1 关闭；R2 已按 §8 评估批准方案 B，**仅 R2a 获准开工，R2b 待单独确认**；以下其余迭代尚未提交开工评估，本文件不构成对其成本/风险/收益的确认：
+R1 已按 §7 评估批准并通过 G1 关闭；R2 已按 §8 评估批准方案 B，**R2a 已验收关闭；R2b 已按方案 A 获批并完成实施与自动化验证，2026-12-28 负责人接受 R2b 关闭、G2b 验收通过**；**R3/R4 已提交 [15 号下一迭代评估](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/15-r3-r4-next-iteration-assessment.md>)，**方案 A 准备包已获批准（2026-12-28）**，全量 R3/R4 仍未批准**；以下其余迭代未提交开工评估，本文件不构成对其成本/风险/收益的确认：
 
 | 迭代 | 计划量级 | 待 R0 结果明确的问题 |
 | --- | --- | --- |
 | R1 | 已关闭（G1 通过，2026-12-28）；批准 **8–13 人日，硬上限 13**（见 §7） | 已交付并验收；残余限制见 09 报告 §4 |
-| R2 | 已按 **B** 批准 R2a **6–9（上限 9）**；R2b **9–13（上限 13）未批准**（见 §8） | R2a 先关闭 PERF-01；R2b 的主要不确定性为真实数据迁移/回滚、崩溃注入、zod/Storage v2 语义与默认 profile 备份窗口，待 R2a 验收后单独确认 |
-| R3 | 约 10–15 人日（R3a/R3b） | 官方 API 可用性、无法满足项的上游依赖/豁免、重构回归范围 |
-| R4 | 约 5–10 人日 | 引用图/打包验证成本、与 R3b 的并行度、发布范围和最终验收清单 |
+| R2 | R2a **6–9（上限 9）已验收关闭、PERF-01 关闭**；R2b **9–13（上限 13）已按方案 A 获批**，实施与自动化验证完成，2026-12-28 负责人接受 R2b 关闭（见 §8.9、§8.10、11 与 14 报告） | R2b 的主要不确定性为真实数据迁移/回滚、崩溃注入、zod/Storage v2 语义与默认 profile 备份窗口；实施已在隔离夹具/隔离 profile 验证，真实默认 profile 仍不自动迁移 |
+| R3 | 原估约 10–15 人日；[15 号评估](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/15-r3-r4-next-iteration-assessment.md>)上修为规范偏离闭环 15–24 + R3c 5–8，待确认 | 官方 API 可用性、Typert 生成器 PoC、无法满足项的上游依赖/豁免、R3-6/R3-2 回归范围 |
+| R4 | 原估约 5–10 人日；[15 号评估](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/15-r3-r4-next-iteration-assessment.md>)上修为 12–20，待确认 | 引用图/测试迁移、与 R3 的并行度、发布定位/支持矩阵/CI、最终验收清单 |
 | R5 | 持续 | 每个具体整改批次的触发原因、成本与预算 |
 
 每次进入下一迭代前，在本文件追加对应评估，取得用户确认后再开工。
@@ -142,7 +142,10 @@ R1 已按 §7 评估批准并通过 G1 关闭；R2 已按 §8 评估批准方案
 | 2026-12-27 | G0：D1–D5 签署（[08](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/08-r0-g0-decision-pack.md>)） | **全部批准** | 用户通过结构化确认选择“全部批准”；按 ADR-001–004 的建议签署 D1–D5；R0 关闭；R1 已另行提交评估（§7），待确认，未开工 |
 | 2026-12-27 | R1 开工评估（本文件 §7） | **A，批准启动** | 用户回复“A”；批准 8–13 人日、硬上限 13、双线并行、单次审批；接受 R1 关闭 6/7 项 P1、PERF-01 留 R2。R1 实现与自动化门禁完成（[09](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)） |
 | 2026-12-28 | R1 G1 验收（[09](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)） | **通过 G1、接受 R1 关闭** | 用户原话：“通过 G1、接受 R1 关闭”。R1 关闭；R2 尚未评估、未批准，不自动开工 |
-| 2026-12-28 | R2 开工评估（本文件 §8） | **B：先 R2a，再单独确认 R2b** | 用户原话：“B：先 R2a，再单独确认 R2b”。批准 R2a 6–9 人日（硬上限 9），范围 R2-1/R2-2/R2-3 + R2-7a；R2b 未批准，待 R2a 验收后另行确认 |
+| 2026-12-28 | R2 开工评估（本文件 §8） | **B：先 R2a，再单独确认 R2b** | 用户原话：“B：先 R2a，再单独确认 R2b”。批准 R2a 6–9 人日（硬上限 9），范围 R2-1/R2-2/R2-3 + R2-7a；R2b 当时未批准，待 R2a 验收后另行确认（后于 2026-12-28 按方案 A 获批并完成实施，同日负责人接受关闭，见 §8.9、§8.10） |
+| 2026-12-28 | R2b 开工评估（本文件 §8.9、11、12） | **A，批准启动** | 用户原话：“批准按本计划（方案 A）启动 R2b”。批准 9–13 人日（硬上限 13），范围 R2-4/R2-5/R2-6/R2-7b + 集成验收；不自动迁移真实默认 profile，不进入 R3/R4；实施与自动化验证完成；2026-12-28 负责人接受 R2b 关闭（见 §8.10 与 14 报告） |
+| 2026-12-28 | R2b G2b 验收（本文件 §8.10、14） | **接受 R2b 关闭** | 用户原话：“接受 R2b 关闭”。G2b 通过、R2b 正式关闭；按 14 报告第 6 节第 1 项，完整 G2 与 D4 的 R2 部分关闭；真实默认 profile 迁移仍未执行；不宣称可发布；R3/R4 未启动 |
+| 2026-12-28 | 下一迭代评估（本文件 §9、15） | **A，批准准备包；本地提交 R2 基线** | 用户原话：“批准 A ， 本地提交 R2 基线”。批准冻结并本地提交 R2 基线（不推送）、R3-M0 三项准入 PoC、R4-Prep（3.5–5.5 人日，硬上限 6）；全量 R3/R4 未批准；维持 D3-1 本地 link/不发布 npm；R2b 生产启用继续默认关闭 |
 
 ### 6.1 R0 执行结算（G0 已签）
 
@@ -158,7 +161,7 @@ R1 已按 §7 评估批准并通过 G1 关闭；R2 已按 §8 评估批准方案
 - **现金成本：** 0 元。未采购服务、未新增运行时第三方依赖。
 - **范围执行：** R1-1–R1-6 按 A 方案交付；未开工 R2–R4，PERF-01 仍未关闭。实现差异（vendor 内嵌替代跨包 `dependencies`）与各项残余限制见 [09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。
 - **验证结果：** 根 `npm test` EXIT 0；`verify:m4b` 连续 3 次通过；R1-6 安全回归 20/20；真实 DSH live B1–B6 通过；三包 tarball 干净目录导入通过；默认门禁不改写已跟踪证据。
-- **收尾：** R1 实现与自动化门禁完成；负责人于 2026-12-28 回复“通过 G1、接受 R1 关闭”，**G1 通过、R1 关闭**；未推送、未发布。R2a 已于 2026-12-28 按方案 B 另行批准（§8），R2b 未批准。
+- **收尾：** R1 实现与自动化门禁完成；负责人于 2026-12-28 回复“通过 G1、接受 R1 关闭”，**G1 通过、R1 关闭**；未推送、未发布。R2a 已于 2026-12-28 按方案 B 另行批准（§8），R2b 当时未批准（后续已于 2026-12-28 按方案 A 获批并完成实施，同日负责人接受 R2b 关闭、G2b 验收通过）。
 
 ---
 
@@ -284,7 +287,7 @@ R1 的入口条件已满足：G0 已通过（D1–D5 于 2026-12-27 全部批准
 
 > **评估日期：** 2026-12-28
 >
-> **状态：** **方案 B 已获准（2026-12-28）：R2a 已批准开工（6–9 人日，硬上限 9）；R2b 未批准，待 R2a 验收后单独确认。** 评估阶段未运行 R2 基线、性能测试、PoC 或实现；开工后按 R2a 范围执行。
+> **状态：** **方案 B 已获准（2026-12-28）：R2a（6–9 人日，硬上限 9）已实施、验收 G2a 通过并关闭；PERF-01 已关闭。R2b（9–13 人日，硬上限 13）已按方案 A 获批并完成实施与自动化验证；2026-12-28 负责人原话“接受 R2b 关闭”，G2b 验收通过并关闭。** 本段最初评估阶段未运行 R2 基线、性能测试、PoC 或实现；R2a 实施结果见 [10 R2a 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/10-r2a-execution-report.md>)，R2b 二次评估见 [11 R2b 二次开工评估](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/11-r2b-gate-assessment.md>)，R2b 交付与证据见 [14 R2b 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/14-r2b-execution-report.md>)。
 >
 > **依据：** [06 §8 R2 任务与 G2](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/06-remediation-iteration-plan.md>)、已批准的 [ADR-004](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/adr/ADR-004-storage-fs-budget.md>)、[ADR-003](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/adr/ADR-003-dsh-integration.md>)、审计 03/04/05、[09 R1 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/09-r1-execution-report.md>)。
 >
@@ -390,7 +393,43 @@ R2 的完整范围仍是 R2-1–R2-7：异步生命周期、测量与文件服�
 **负责人确认（2026-12-28）：** 用户回复“**B：先 R2a，再单独确认 R2b**”。选择方案 B：
 
 1. **R2a 获准开工：6–9 人日，硬上限 9**；范围为 R2-1/R2-2/R2-3 + R2-7a，关闭 PERF-01、不改数据格式。
-2. **R2b 未批准**（9–13 人日，硬上限 13）；必须在 R2a 验收后，由负责人单独确认，才可启动存储迁移/多实例/历史可靠性工作。
+2. **R2b 当时未批准**（9–13 人日，硬上限 13；后于 2026-12-28 按方案 A 获批，见 §8.9/§8.10）；当时约定必须在 R2a 验收后由负责人单独确认，才可启动存储迁移/多实例/历史可靠性工作。
 3. 按 §8.1 边界执行：不含 R3 的 `ctx.fs`/Remote/拆分，默认 profile 不自动迁移；任何真实数据迁移需另行备份、恢复演练与明确批准。
 
-**审批结果：已批准 R2a（B，2026-12-28）；R2b 待确认。** R2a 实施、测试与验证按本节 G2a 与批准范围开始；不扩大范围、不突破 9 人日硬上限。
+**审批结果：已批准 R2a（B，2026-12-28）；R2b 当时待确认（后续已于 2026-12-28 按方案 A 获批，见 §8.9）。** R2a 实施、测试与验证按本节 G2a 与批准范围开始；不扩大范围、不突破 9 人日硬上限。
+
+### 8.8 R2a 实施结果（2026-12-28，负责人已验收 G2a）
+
+- **已完成：** R2-1 异步生命周期、R2-2 测量与文件服务预算、R2-3 watcher/轮询收敛、R2-7a 错误与受控诊断；**未改动持久化数据格式，未启动 R2b/R3/R4**。
+- **自动化：** 新增 R2a 门禁 5 套共 **1467 项**（watcher 546、measure 190、lifecycle 464、poll 213、diagnostics 54）全部通过；根 `npm test`（含 R1-6 安全回归）与独立 `verify:r2a` 均为 EXIT 0。
+- **性能：** 200 MiB 超限判定 0.4 ms 可见；28 MiB 参考样本耗时 18.3 ms、事件循环 p95/max 11.0 ms；HTTP >8 MiB 413、合规响应 64 KiB 流式。
+- **真实环境：** 独立 `DSH_HOME` + headless Chrome 的 `verify:m2b-live` 通过 B1–B6（EXIT 0）。
+- **负责人验收（2026-12-28）：** 用户回复“接受 R2a 关闭、关闭 PERF-01， 继续评估下一阶段”。**G2a 通过，R2a 正式关闭，PERF-01 关闭**；正式交付见 [10 R2a 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/10-r2a-execution-report.md>)。**R2b 当时未因此获批，仍需单独确认（后续已于 2026-12-28 按方案 A 获批，见 §8.9、§8.10）。**
+
+### 8.9 R2b 二次开工评估（2026-12-28，已获负责人批准）
+
+- **入口条件：** R2a 已验收关闭、PERF-01 关闭；R2a 未修改持久化数据格式，v1 数据与默认 profile 均未迁移；R2b 的迁移/回滚/并发风险没有因 R2a 消失。
+- **范围（不变）：** R2-4 逐记录存储/`zod`+`defineDomain` v2/CAS/迁移与降级导出，R2-5 WriterLease 单写者，R2-6 历史原子性与 GC，R2-7b 剩余错误/诊断/恢复动作；不含 R3/R4，不自动迁移默认 profile。
+- **成本：** 仍为 **9–13 人日，硬上限 13 人日**；R2a 的异步测量/共享 watcher/生命周期门禁可复用，但未显著降低数据迁移、崩溃注入和 WriterLease 的工作量。
+- **建议：** 按原批准方案 B 启动 R2b，先用合成夹具验证 `zod`/Storage v2 与 tarball 闭包；任何真实默认 profile 迁移另行备份、恢复演练并获明确批准。**R2b 未获批前不写实现代码、不启动迁移。**
+- **批准记录（2026-12-28）：** 负责人原话“批准按本计划（方案 A）启动 R2b”；批准 9–13 人日、硬上限 13，按 12 号计划 W0–W5 执行；默认 profile 迁移仍不自动执行。
+- **完整评估（含分项估算、风险、验收 G2b 与建议选项）：** [11 R2b 二次开工评估](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/11-r2b-gate-assessment.md>)；**步骤级拆解（W0–W5、24 步、逐项必要性/性价比）：** [12 R2b 实施拆解与逐步性价比检讨](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/12-r2b-detailed-implementation-plan.md>)。
+
+### 8.10 R2b 实施与验证结果（2026-12-28，G2b 验收通过并关闭）
+
+- **状态：** 按方案 A 完成 R2-4/R2-5/R2-6/R2-7b 的实现与自动化验证；**负责人于 2026-12-28 原话“接受 R2b 关闭”，G2b 验收通过、R2b 正式关闭；完整 G2 与 D4 的 R2 部分随之关闭；真实默认 profile 迁移未执行；不宣称可发布；R3/R4 未启动**。
+- **实现：** `zod@4.6.6` + 官方 `defineDomain` v2 `per-record` 描述符；CAS 保存 before/after；v1 预检/备份/bootstrap/逐条转换/核对/完成标记/降级导出；WriterLease 心跳/TTL/真实子进程互斥与 `kill -9` 接管；历史 manifest v2 与 GC 宽限期/根集合/审计；写回 intent 与重启恢复；诊断脱敏。
+- **自动化：** 根 `npm test` EXIT 0（R1 安全 20/20、R2a 1467、R2b **572** pass / 0 fail）；其中 manager 90 项含 4 MiB 写回记录 ≤64 KiB、不内联 base64、撤销恢复及其它记录/既有 CAS blob 未重写。`verify:r2b:pack` 20 pass / 0 fail。
+- **真实隔离环境：** `verify:m2b-live`（`DSH_WORKBENCH_R2B=1`）EXIT 0，B1–B6 与 R2B-L0–L8 全过：无 `html-live-preview` 的内置入口、真实拖选/批注、HTTP 写回、版本/历史、撤销、重启恢复、lease takeover 与诊断脱敏。未触碰真实默认 profile。
+- **限制：** 真实默认 profile 迁移不在本轮；live 重启以信号终止验证 TTL takeover（优雅 dispose 由离线测试覆盖）；环境为 Node v24.14.1 / DSH 0.4.0-rc.1 / macOS arm64，不构成跨版本发布认证；完整批注路径要求隔离 profile 同时安装 `@local/dsh-workbench` 与 `@local/dsh-review-workbench`。
+- **完整报告与证据：** [14 R2b 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/14-r2b-execution-report.md>)、[最终证据目录](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/remediation-r2b/final>)。
+
+## 9. 下一迭代评估：R3/R4（2026-12-28，方案 A 已批准）
+
+- **状态：** 负责人原话“批准 A ， 本地提交 R2 基线”。批准范围：冻结并本地提交 R2 基线、R3-M0 三项准入 PoC、R4-Prep 准备包；预算 3.5–5.5 人日、硬上限 6。**全量 R3/R4 仍未批准**；R2b 默认关闭、真实 profile 不迁移。详见 [15 下一迭代评估](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/15-r3-r4-next-iteration-assessment.md>)。
+- **基线事实：** R0/R1/R2a/R2b 已关闭、全部 P1 已关闭；但 R2b 默认仍为 v1（仅 `DSH_WORKBENCH_R2B=1` 启用，`index.js:110`）；R2a/R2b 代码/测试/报告/证据有 43 项未提交，当前不能从干净 checkout 复现；已装 DSH 0.4.0-rc.1 有 Typert runtime 但未发现生成器包。
+- **预算修正：** R3 规范偏离闭环 15–24 人日（Remote 走官方生成链或唯一 adapter），R3-3/R3-8 结构拆分另 5–8 人日；R4 12–20 人日（旧 5–10）；全量 R3+R4 约 27–44 人日。均为工程师人日口径，需在 M0 后重估。
+- **建议方案 A：** 先冻结并本地提交 R2 基线，再做 R3-M0 三项准入 PoC（Remote 生成链、`ctx.fs`+策略、事件/输入/主题/语言去 DOM）与 R4-Prep（引用图、包级 LICENSE/README/安装定位、证据索引/基线卫生；不删 M1/探针、不触碰 R3 热文件、不改变默认 v1/R2b gate）；预算 3.5–5.5 人日、硬上限 6。
+- **备选：** B=直接做 R3 规范合规 M0–M5（15–24 人日，上限 24）；C=仅做 R4-Prep+冻结基线（1.5–2.5 人日）；D=停在 R2b，仅 R5 维护。
+- **待负责人决定：** 方案选择；是否批准本地提交 R2 基线（不推送）；发布定位（维持 D3-1 本地 link、不发布 npm；是否支持离线 tarball）；支持矩阵/CI 口径；R2b 生产启用是否继续默认关闭。
+- **边界：** 在负责人明确批准前不启动 R3/R4 实现、不删除 M1/探针、不默认启用 R2b、不迁移真实 profile、不发布。

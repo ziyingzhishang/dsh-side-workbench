@@ -16,6 +16,11 @@ const ok = (cond, label, detail) => {
   if (process.env.VERBOSE) console.log('✅ ' + label);
 };
 const eq = (a, b, label) => ok(a === b, label, `期望 ${JSON.stringify(b)} 实际 ${JSON.stringify(a)}`);
+const hubSub = (manager, key) => manager._watchHub._subs.get(key) || null;
+const hubActive = (manager, key) => {
+  const sub = hubSub(manager, key);
+  return Boolean(sub && sub.group && sub.group.watcher && sub.group.watcher.active);
+};
 const rejects = async (fn, code, label) => {
   let err = null;
   try { await fn(); } catch (e) { err = e; }
@@ -438,7 +443,7 @@ try {
     ok(rs.target && rs.target.stale === true && rs.target.staleReason === 'unavailable', '运行期缺失：当前旧指认立即 stale/unavailable');
     eq(reg.context('reg-r2', regSel.target.receipt).targetStatus, 'stale', '运行期缺失：旧回执 context=stale');
     await rejects(() => reg.markInserted('reg-r2', regSel.target.receipt), 'TARGET_NOT_CURRENT', '运行期缺失：旧回执不能标记带入');
-    ok(!reg._watchers.has(`reg-r2\u0000${regA.artifactId}`), '运行期缺失：不可用成果不再保留 watcher');
+    ok(!hubSub(reg, `reg-r2\u0000${regA.artifactId}`), '运行期缺失：不可用成果不再保留 watcher');
     // 恢复文件只能经 activate 重新校验可用；旧回执不会因此复活。
     writeFileSync(join(regRoot, 'reg-a', 'index.html'), '<!doctype html><h1 id="ra">Reg A</h1>');
     await reg.activate('reg-r2', regA.artifactId);
@@ -452,10 +457,7 @@ try {
     const regBsel = await reg.select('reg-r3', { artifactId: regB.artifactId, revision: regB.revision, kind: 'text', selector: '#rb', excerpt: 'Reg B' });
     const regA2 = await reg.present({ sessionId: 'reg-r3', cwd: regRoot, path: 'reg-a/index.html', title: 'Reg A current' });
     // 让 B 暂时不在监听（模拟事件丢失/超过上限），只靠 remove 的同步重算也应发现其变化。
-    const bKey = `reg-r3\u0000${regB.artifactId}`;
-    const bWatch = reg._watchers.get(bKey);
-    if (bWatch) { if (bWatch.timer) clearTimeout(bWatch.timer); try { bWatch.watcher.close(); } catch { /* 忽略 */ } reg._watchers.delete(bKey); }
-    reg._watchUnavailable.add(bKey);
+    reg._watchHub.remove('reg-r3', regB.artifactId);
     const bChanged = '<!doctype html><h1 id="rb">Reg B v2</h1>';
     writeFileSync(join(regRoot, 'reg-b', 'index.html'), bChanged);
     await reg.remove('reg-r3', regA2.artifactId);
@@ -491,11 +493,11 @@ try {
       const capArtifact = await capM.present({ sessionId: 'reg-cap', cwd: regRoot, path: `cap-${i}/index.html`, title: `Cap ${i}` });
       capIds.push(capArtifact.artifactId);
     }
-    eq(capM._watchers.size, 8, 'R4 监听数量仍受 8 个上限约束');
-    ok(capM._watchers.has(`reg-cap\u0000${capIds[8]}`), '第 9 个成果成为 current 时优先获得监听');
-    ok(!capM._watchers.has(`reg-cap\u0000${capIds[7]}`), '监听满额时被挤掉的是不再是 current 的最低优先级成果');
+    eq(capM._watchHub.stats().watchers, 8, 'R4 监听数量仍受 8 个上限约束');
+    ok(hubActive(capM, `reg-cap\u0000${capIds[8]}`), '第 9 个成果成为 current 时优先获得监听');
+    ok(!hubActive(capM, `reg-cap\u0000${capIds[7]}`), '监听满额时被挤掉的是不再是 current 的最低优先级成果');
     await capM.activate('reg-cap', capIds[7]);
-    ok(capM._watchers.has(`reg-cap\u0000${capIds[7]}`) && !capM._watchers.has(`reg-cap\u0000${capIds[8]}`) && capM._watchers.size === 8, '切回曾被挤掉的成果后它优先被监听，旧的 current 让位');
+    ok(hubActive(capM, `reg-cap\u0000${capIds[7]}`) && !hubActive(capM, `reg-cap\u0000${capIds[8]}`) && capM._watchHub.stats().watchers === 8, '切回曾被挤掉的成果后它优先被监听，旧的 current 让位');
     await capM.dispose();
     capM = null;
     // R5：加载中途遇到坏记录失败，不能留下部分内存态；关闭失败打开的域后 repair 才能成功重开。
@@ -797,7 +799,7 @@ try {
     const wSel = await watchM.select('watch-s', { artifactId: wpB.artifactId, revision: wApplied.artifact.revision, kind: 'text', selector: '#watch-b', excerpt: 'Watcher B' });
     const wAKey = `watch-s\u0000${wpA.artifactId}`;
     const wBKey = `watch-s\u0000${wpB.artifactId}`;
-    ok(watchM._watchers.has(wAKey) && watchM._watchers.has(wBKey), '真实 watcher 回归：A/B 同目录的 fs.watch 监听均已建立');
+    ok(watchM._watchHub.stats().watchers === 1 && hubSub(watchM, wAKey) && hubSub(watchM, wBKey), '真实 watcher 回归：A/B 同目录共享 1 个 fs.watch 监听');
     const wBefore = watchM.state('watch-s');
     const wABefore = wBefore.artifacts.find((a) => a.id === wpA.artifactId);
     const wBBefore = wBefore.artifacts.find((a) => a.id === wpB.artifactId);
@@ -805,10 +807,10 @@ try {
     // 观察真实 watcher 回调：不调用 refreshArtifact，必须由 fs.watch 事件送达并触发重算。
     const wOrigOnWatch = watchM._onWatchEvent.bind(watchM);
     let wACallbacks = 0; let wBCallbacks = 0;
-    watchM._onWatchEvent = (key) => {
-      if (key === wAKey) wACallbacks += 1;
-      if (key === wBKey) wBCallbacks += 1;
-      return wOrigOnWatch(key);
+    watchM._onWatchEvent = (sessionId, artifactId) => {
+      if (artifactId === wpA.artifactId) wACallbacks += 1;
+      if (artifactId === wpB.artifactId) wBCallbacks += 1;
+      return wOrigOnWatch(sessionId, artifactId);
     };
     // fs.watch 返回不等于 FSEvents 已开始投递。整套 npm test 负载更高时，紧接着的首次写入可能
     // 早于事件流就绪而被丢掉；先给监听一个很短的订阅生效窗口，再验证真实写入的隔离结果。

@@ -14,8 +14,10 @@
 
 import http from 'node:http';
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, createReadStream } from 'node:fs';
+import { stat as statAsync } from 'node:fs/promises';
 import { resolve, sep, basename, extname, dirname } from 'node:path';
+import { Transform } from 'node:stream';
 
 // 壳只允许这些固定资源；不把产物目录当静态站点，也不读取调用方给的任意路径。
 const SHELL_ASSETS = new Set(['shell.html', 'm3-shell.js', 'm3-shell.css', 'm4-history.css']);
@@ -49,7 +51,12 @@ const FRAME_ANCESTORS =
   "'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell";
 // 历史快照是只读的文本/图形：禁止脚本、表单、连接、子框架；样式与图片仍可加载本机依赖。
 const HISTORY_CSP = `default-src 'self' data: blob: https: http:; script-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; connect-src 'none'; worker-src 'none'; style-src 'self' 'unsafe-inline' data: https: http:; img-src 'self' data: blob: https: http:; font-src 'self' data: https: http:; media-src 'self' data: blob: https: http:; frame-ancestors ${FRAME_ANCESTORS};`;
-const MAX_BYTES = 8 * 1024 * 1024;
+// ADR-004 D5：HTTP 单文件响应预算 8 MiB；先 stat，超限返回 413 且不读取内容。
+export const MAX_FILE_RESPONSE_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = MAX_FILE_RESPONSE_BYTES;
+// 流式读取窗口（≤256 KiB，D5）：避免整文件一次性进入内存。
+const STREAM_CHUNK_BYTES = 64 * 1024;
+const BRIDGE_HOLDBACK_BYTES = 1024;
 const CAP_RE = /^[0-9a-f]{48}$/;
 const WORKBENCH_ID_RE = /^wb-[0-9a-f]{4,32}$/;
 const REVISION_RE = /^rv-[0-9a-f]{8,64}$/;
@@ -92,6 +99,59 @@ function injectBridge(html, cap, shellOrigin) {
   return /<\/body\s*>/i.test(body) ? body.replace(/<\/body\s*>/i, `${tag}</body>`) : `${body}${tag}`;
 }
 
+function bridgeTag(cap, shellOrigin) {
+  return `<script src="/${cap}/__wb_bridge__/wb-bridge.js" data-wb-bridge data-parent-origin="${shellOrigin}"></script>`;
+}
+
+// 流式注入桥：在首个 </body\s*> 前插入脚本（与旧 injectBridge 的替换位置一致），
+// 不把整份 HTML 读入内存；同时保留原始字节（不归一化空白），因此长度恒为 原大小+tag 字节数。
+function bridgeTransform(cap, shellOrigin) {
+  const tag = Buffer.from(bridgeTag(cap, shellOrigin), 'utf8');
+  const re = /<\/body\s*>/i;
+  let pending = Buffer.alloc(0);
+  let injected = false;
+  return new Transform({
+    transform(chunk, _enc, cb) {
+      try {
+        if (injected) { this.push(chunk); cb(); return; }
+        pending = pending.length ? Buffer.concat([pending, chunk]) : chunk;
+        const text = pending.toString('latin1');
+        const match = re.exec(text);
+        if (match) {
+          const at = match.index; // latin1 字符串下标 == 字节偏移
+          this.push(pending.subarray(0, at));
+          this.push(tag);
+          this.push(pending.subarray(at));
+          pending = Buffer.alloc(0);
+          injected = true;
+        } else if (pending.length > BRIDGE_HOLDBACK_BYTES) {
+          const keep = pending.subarray(pending.length - BRIDGE_HOLDBACK_BYTES);
+          this.push(pending.subarray(0, pending.length - BRIDGE_HOLDBACK_BYTES));
+          pending = keep;
+        }
+        cb();
+      } catch (err) { cb(err); }
+    },
+    flush(cb) {
+      if (pending.length) this.push(pending);
+      if (!injected) this.push(tag);
+      cb();
+    },
+  });
+}
+
+function openReadStream(path) {
+  return new Promise((resolveStream, reject) => {
+    const stream = createReadStream(path, { highWaterMark: STREAM_CHUNK_BYTES });
+    const onError = (err) => reject(err);
+    stream.once('error', onError);
+    stream.once('open', () => {
+      stream.removeListener('error', onError);
+      resolveStream(stream);
+    });
+  });
+}
+
 export class M2Server {
   constructor({ manager, shellAssetsDir, port = 45831, host = '127.0.0.1' }) {
     if (!manager) throw new Error('manager required');
@@ -101,6 +161,10 @@ export class M2Server {
     this._host = host;
     this.server = null;
     this._listening = false;
+    this._listenPromise = null;
+    this._disposePromise = null;
+    this._disposed = false;
+    this._sockets = new Set();
     this._bridgeSource = null;
     this._bridgeError = null;
   }
@@ -121,41 +185,109 @@ export class M2Server {
   }
 
   listen() {
-    if (this._listening) return Promise.resolve({ port: this.port });
-    return new Promise((resolvePromise, reject) => {
-      const server = http.createServer((req, res) => { this._handle(req, res).catch(() => this._send(res, 500, 'Internal Error', 'text/plain; charset=utf-8', {})); });
-      const onError = (err) => {
-        this.server = null; this._listening = false;
-        const e = new Error(err && err.code === 'EADDRINUSE' ? `固定端口 ${this.port} 已被占用` : (err && err.message) || '成果服务启动失败');
-        e.code = err && err.code ? err.code : 'LISTEN_FAILED';
-        reject(e);
-      };
-      server.once('error', onError);
-      server.listen(this.port, this._host, () => {
-        server.removeListener('error', onError);
-        server.on('error', () => { /* 运行期错误通过请求失败呈现；状态页可重试 */ });
-        const addr = server.address();
-        if (addr && typeof addr === 'object') this.port = addr.port;
-        this.server = server; this._listening = true;
-        resolvePromise({ port: this.port });
-      });
+    if (this._disposed) {
+      const e = new Error('成果服务已停止');
+      e.code = 'DISPOSED';
+      return Promise.reject(e);
+    }
+    if (this._listening && this.server) return Promise.resolve({ port: this.port });
+    // 监听进行中重复调用共享同一个 Promise，避免创建第二个监听句柄。
+    if (this._listenPromise) return this._listenPromise;
+
+    let resolveAttempt;
+    let rejectAttempt;
+    const attempt = new Promise((resolvePromise, reject) => { resolveAttempt = resolvePromise; rejectAttempt = reject; });
+    this._listenPromise = attempt;
+    const server = http.createServer((req, res) => { this._handle(req, res).catch(() => this._send(res, 500, 'Internal Error', 'text/plain; charset=utf-8', {})); });
+    const sockets = new Set();
+    server.on('connection', (socket) => {
+      sockets.add(socket);
+      socket.once('close', () => sockets.delete(socket));
     });
+    let settled = false;
+    const onError = (err) => {
+      if (settled) return;
+      settled = true;
+      if (this._listenPromise === attempt) this._listenPromise = null;
+      if (this.server === server) { this.server = null; this._listening = false; }
+      const e = new Error(err && err.code === 'EADDRINUSE' ? `固定端口 ${this.port} 已被占用` : (err && err.message) || '成果服务启动失败');
+      e.code = err && err.code ? err.code : 'LISTEN_FAILED';
+      rejectAttempt(e);
+    };
+    server.once('error', onError);
+    server.listen(this.port, this._host, () => {
+      if (settled) return;
+      settled = true;
+      server.removeListener('error', onError);
+      server.on('error', () => { /* 运行期错误通过请求失败呈现；状态页可重试 */ });
+      const addr = server.address();
+      if (addr && typeof addr === 'object') this.port = addr.port;
+      if (this._listenPromise === attempt) this._listenPromise = null;
+      this.server = server;
+      this._listening = true;
+      this._sockets = sockets;
+      resolveAttempt({ port: this.port });
+    });
+    return attempt;
   }
 
-  async dispose() {
-    if (!this.server) return;
-    const server = this.server;
-    this.server = null; this._listening = false;
-    await new Promise((done) => { server.close(() => done()); server.closeAllConnections?.(); });
+  dispose() {
+    if (this._disposePromise) return this._disposePromise;
+    this._disposed = true;
+    this._disposePromise = (async () => {
+      // 若 listen 仍在进行中（例如 listening 回调尚未触发），先等它落定，
+      // 再关闭赋给 this.server 的句柄；等待期间不会遗留端口。
+      const pending = this._listenPromise;
+      if (pending) {
+        try { await pending; } catch { /* 监听失败：没有可关闭的句柄 */ }
+      }
+      const server = this.server;
+      // 先把字段摘干净，再等 close 回调；重复 dispose 共享同一个 Promise。
+      this.server = null;
+      this._listening = false;
+      const sockets = this._sockets;
+      this._sockets = new Set();
+      if (!server) return;
+      await new Promise((done) => {
+        let finished = false;
+        const finish = () => { if (finished) return; finished = true; done(); };
+        try { server.close(() => finish()); } catch { finish(); }
+        // 结束挂起连接（含未发完请求/keep-alive），否则 close 回调可能长期不返回。
+        try { server.closeAllConnections?.(); } catch { /* 忽略 */ }
+        try { server.closeIdleConnections?.(); } catch { /* 忽略 */ }
+        for (const socket of sockets) { try { socket.destroy(); } catch { /* 忽略 */ } }
+      });
+    })();
+    return this._disposePromise;
+  }
+
+  _fileHeaders(contentType, extra = {}, contentLength) {
+    const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', ...extra };
+    if (contentType) headers['content-type'] = contentType;
+    if (contentLength != null) headers['content-length'] = String(contentLength);
+    return headers;
   }
 
   _send(res, status, body, contentType, extra = {}, headOnly = false) {
     if (res.headersSent) { try { res.end(); } catch { /* 忽略 */ } return; }
-    const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', ...extra };
-    if (contentType) headers['content-type'] = contentType;
-    if (body != null) headers['content-length'] = Buffer.byteLength(body);
-    res.writeHead(status, headers);
+    res.writeHead(status, this._fileHeaders(contentType, extra, body != null ? Buffer.byteLength(body) : null));
     res.end(headOnly ? undefined : body);
+  }
+
+  /** 合规文件用 createReadStream 流式返回；不整文件入内存，遵守 backpressure。 */
+  _streamResponse(res, stream, status, contentType, extra, contentLength) {
+    if (res.headersSent) {
+      try { stream.destroy(); } catch { /* 忽略 */ }
+      try { res.end(); } catch { /* 忽略 */ }
+      return;
+    }
+    res.writeHead(status, this._fileHeaders(contentType, extra, contentLength));
+    // 客户端断开（close/abort）时停止读取，避免继续消耗磁盘/内存。
+    res.on('close', () => { if (!stream.destroyed) stream.destroy(); });
+    stream.on('error', () => {
+      if (!res.writableEnded) { try { res.destroy(); } catch { /* 忽略 */ } }
+    });
+    stream.pipe(res);
   }
 
   _hostAllowed(hostHeader) {
@@ -192,7 +324,7 @@ export class M2Server {
     return out;
   }
 
-  _serveFile(res, targetAbs, root, allowedExts, kind, headOnly, csp) {
+  async _serveFile(res, targetAbs, root, allowedExts, kind, headOnly, csp) {
     let realRoot, realTarget;
     try { realRoot = realpathSync(root); realTarget = realpathSync(targetAbs); }
     catch { return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly); }
@@ -202,12 +334,10 @@ export class M2Server {
     if (basename(realTarget).startsWith('.')) return this._send(res, 403, 'Forbidden', 'text/plain; charset=utf-8', {}, headOnly);
     const ext = extname(realTarget).toLowerCase();
     if (!allowedExts.has(ext)) return this._send(res, 403, 'Forbidden', 'text/plain; charset=utf-8', {}, headOnly);
+    // 先 stat：超 HTTP 8 MiB 预算直接 413，不打开/读取内容。
     let st;
-    try { st = statSync(realTarget); } catch { return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly); }
+    try { st = await statAsync(realTarget); } catch { return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly); }
     if (!st.isFile()) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
-    if (st.size > MAX_BYTES) return this._send(res, 413, 'Too Large', 'text/plain; charset=utf-8', {}, headOnly);
-    let body;
-    try { body = readFileSync(realTarget); } catch { return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly); }
     const contentType = MIME[ext] || 'application/octet-stream';
     const extra = {};
     if (kind === 'shell') {
@@ -216,7 +346,18 @@ export class M2Server {
       extra['content-security-policy'] = csp;
       extra['cross-origin-resource-policy'] = 'same-origin';
     }
-    return this._send(res, 200, body, contentType, extra, headOnly);
+    if (st.size > MAX_BYTES) {
+      return this._send(res, 413, 'Too Large', 'text/plain; charset=utf-8', extra, headOnly);
+    }
+    if (headOnly) {
+      res.writeHead(200, this._fileHeaders(contentType, extra, st.size));
+      res.end();
+      return;
+    }
+    let stream;
+    try { stream = await openReadStream(realTarget); }
+    catch { return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly); }
+    this._streamResponse(res, stream, 200, contentType, extra, st.size);
   }
 
   async _handle(req, res) {
@@ -350,12 +491,30 @@ export class M2Server {
         let targetReal;
         try { targetReal = realpathSync(targetAbs); } catch { return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly); }
         if (targetReal !== rootReal && !targetReal.startsWith(rootReal + sep)) return this._send(res, 403, 'Forbidden', 'text/plain; charset=utf-8', {}, headOnly);
-        let body;
-        try { body = readFileSync(targetReal); } catch { return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly); }
         const ext = extname(targetReal).toLowerCase();
         const contentType = MIME[ext] || 'application/octet-stream';
-        const injected = injectBridge(body, cap, shellOrigin);
-        return this._send(res, 200, injected, contentType, { 'content-security-policy': csp, 'cross-origin-resource-policy': 'same-origin' }, headOnly);
+        const extra = { 'content-security-policy': csp, 'cross-origin-resource-policy': 'same-origin' };
+        // 入口 HTML 也走同一 HTTP 8 MiB 预算：先 stat，超限 413 且不读内容。
+        let st;
+        try { st = await statAsync(targetReal); } catch { return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly); }
+        if (!st.isFile()) return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly);
+        if (st.size > MAX_BYTES) {
+          return this._send(res, 413, 'Too Large', 'text/plain; charset=utf-8', extra, headOnly);
+        }
+        const injectedLength = st.size + Buffer.byteLength(bridgeTag(cap, shellOrigin));
+        if (headOnly) {
+          res.writeHead(200, this._fileHeaders(contentType, extra, injectedLength));
+          res.end();
+          return;
+        }
+        let stream;
+        try { stream = await openReadStream(targetReal); }
+        catch { return this._send(res, 404, 'Not Found', 'text/plain; charset=utf-8', {}, headOnly); }
+        // 流式注入桥；GET 不声明 content-length（旧文件可能正在变化），由 chunked 传输保证安全。
+        const injected = stream.pipe(bridgeTransform(cap, shellOrigin));
+        stream.on('error', (err) => { try { injected.destroy(err); } catch { /* 忽略 */ } });
+        this._streamResponse(res, injected, 200, contentType, extra, undefined);
+        return;
       }
       return this._serveFile(res, targetAbs, safeRoot, ARTIFACT_EXTS, 'artifact', headOnly, csp);
     }

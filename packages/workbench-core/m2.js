@@ -5,7 +5,9 @@ import { makeReceipt, isValidReceipt } from './receipt.js';
 import { cleanText, LIMITS } from './citation.js';
 import { WorkbenchError, ERROR_CODES } from './errors.js';
 
-export const M2_SCHEMA_VERSION = 1;
+export const M2_SCHEMA_VERSION = 1; // Target 信封仍为 v1
+export const M2_RECORD_SCHEMA_VERSION = 2; // session / workbench 记录写入 v2；v1 只读兼容
+export const M2_SUPPORTED_RECORD_VERSIONS = Object.freeze([1, 2]);
 export const M2_MAX_WATCHERS = 8;
 export const HTML_TYPE = 'html';
 export const HTML_ADAPTER_ID = 'html-direct';
@@ -22,7 +24,7 @@ export function createSessionRecord(sessionId, cwd) {
   if (typeof sessionId !== 'string' || sessionId === '') throw new Error('sessionId required');
   if (typeof cwd !== 'string' || cwd === '') throw new Error('cwd required');
   return {
-    schemaVersion: M2_SCHEMA_VERSION,
+    schemaVersion: M2_RECORD_SCHEMA_VERSION,
     sessionId,
     cwd,
     currentId: null,
@@ -40,7 +42,7 @@ export function createWorkbenchRecord({ id, path, entryName, type, adapterId, vi
   if (type !== HTML_TYPE || adapterId !== HTML_ADAPTER_ID || viewerId !== HTML_VIEWER_ID || layout !== HTML_LAYOUT) {
     throw new Error('unsupported workbench adapter/viewer in M2a');
   }
-  return { schemaVersion: M2_SCHEMA_VERSION, id, type, adapterId, viewerId, layout, path, entryName, createdAt };
+  return { schemaVersion: M2_RECORD_SCHEMA_VERSION, id, type, adapterId, viewerId, layout, path, entryName, createdAt };
 }
 
 export function createArtifactRecord({ workbench, title, revision, now }) {
@@ -103,7 +105,7 @@ export function validateArtifactRecord(a) {
 
 export function validateSessionRecord(record) {
   if (!isObj(record)) throw new Error('session record must be an object');
-  if (record.schemaVersion !== M2_SCHEMA_VERSION) throw new Error('session schemaVersion unsupported');
+  if (!M2_SUPPORTED_RECORD_VERSIONS.includes(record.schemaVersion)) throw new Error('session schemaVersion unsupported');
   if (typeof record.sessionId !== 'string' || record.sessionId === '') throw new Error('sessionId invalid');
   if (typeof record.cwd !== 'string' || record.cwd === '') throw new Error('cwd invalid');
   if (record.currentId !== null && typeof record.currentId !== 'string') throw new Error('currentId invalid');
@@ -127,7 +129,7 @@ export function validateSessionRecord(record) {
 export function validateWorkbenchRecord(record) {
   if (!isObj(record)) throw new Error('workbench must be an object');
   createWorkbenchRecord(record);
-  if (record.schemaVersion !== M2_SCHEMA_VERSION) throw new Error('workbench schemaVersion unsupported');
+  if (!M2_SUPPORTED_RECORD_VERSIONS.includes(record.schemaVersion)) throw new Error('workbench schemaVersion unsupported');
   if (record.history !== undefined) validateHistoryMetadata(record.history);
   if (record.versions !== undefined) validateVersionsMetadata(record.versions);
   return record;

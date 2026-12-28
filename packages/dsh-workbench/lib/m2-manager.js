@@ -2,7 +2,7 @@
 // 按需文件监听。纯 Node；存储域由真实 DSH 注入，也可用内存 fake 离线测试。
 
 import { createHash, randomBytes } from 'node:crypto';
-import { readFileSync, statSync, lstatSync, realpathSync, watch } from 'node:fs';
+import { readFileSync, statSync, lstatSync, realpathSync, existsSync, openSync, writeSync, fsyncSync, closeSync, fchmodSync, renameSync, rmSync, readdirSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve, sep, relative } from 'node:path';
 import {
   ERROR_CODES, WorkbenchError, makeRevisionId, isValidRevisionId, isValidReceipt, cleanText, LIMITS,
@@ -10,7 +10,8 @@ import {
   validateWorkbenchRecord, makeTarget, newReceipt, buildM2Citation, publicTarget,
   M2_SCHEMA_VERSION, M2_MAX_WATCHERS, HTML_TYPE, HTML_ADAPTER_ID, HTML_VIEWER_ID, HTML_LAYOUT,
 } from '../vendor/workbench-core/index.js';
-import { HistoryStore, HISTORY_POLICY, buildHistoryDiff, publicHistory } from './m4-history.js';
+import { HistoryStore, HISTORY_POLICY, buildHistoryDiff, publicHistory, collectGarbage } from './m4-history.js';
+export { M2_DOMAIN_SPEC, M2_REPAIR_SPEC, M2_LEGACY_DOMAIN_SPEC, M2_LEGACY_REPAIR_SPEC } from './r2b-domain.js';
 import {
   VERSION_POLICY, publicVersions, publicVersionPolicy, migrateHistoryToVersions,
   normalizeUnavailableReason, summarizeVersionChange,
@@ -19,6 +20,18 @@ import {
   WRITEBACK_CODES, WRITEBACK_LIMITS, normalizeWritebackEdits, applyTextEdits,
   encodeUtf8Strict, atomicReplaceEntry, publicWriteback, isValidWritebackId,
 } from './m6-writeback.js';
+import { measureArtifact, MeasurementCache, resolveMeasureBudget } from './m2-measure.js';
+import { M2WatchHub, DEFAULT_ALLOW_EXTENSIONS } from './m2-watch-hub.js';
+import {
+  M2_DOMAIN_SPEC, M2_REPAIR_SPEC, M2_LEGACY_DOMAIN_SPEC, M2_LEGACY_REPAIR_SPEC,
+  validateSessionRecordV1V2, validateWorkbenchRecordV1V2, writebackMetadataError, isValidBlobRef,
+} from './r2b-domain.js';
+import { CasStore, ensureDirSync, fsyncDirSync, hookCall, writeAllSync, readJsonIfExists } from './r2b-internal.js';
+import { WriterLease } from './r2b-lease.js';
+import { StorageMigrator, MigrationError } from './r2b-migration.js';
+import {
+  writeIntent, removeIntent, selectPending, newOpId, validateIntent, intentPath, listPendingIntents,
+} from './r2b-intent.js';
 
 const HTML_EXT = new Set(['.html', '.htm']);
 const MAX_WALK_DEPTH = 8;
@@ -179,23 +192,31 @@ export const M2_HOST_CODES = Object.freeze({
   INVALID_ARGUMENT: 'INVALID_ARGUMENT',
 });
 
-const SESSION_SCHEMA = { parse(value) { return validateSessionRecord(value); } };
-const WORKBENCH_SCHEMA = { parse(value) { return validateWorkbenchRecord(value); } };
+// v2/v1 Domain 描述符见 r2b-domain.js；本文件不再自行声明 Storage spec。
 
-export const M2_DOMAIN_SPEC = Object.freeze({
-  name: STORAGE_DOMAIN_NAME,
-  version: M2_SCHEMA_VERSION,
-  tables: {
-    sessions: { valueSchema: SESSION_SCHEMA },
-    workbenches: { valueSchema: WORKBENCH_SCHEMA },
-  },
-});
+function measurementMatchesBlob(measured, entryName, bytes) {
+  const entry = measured && Array.isArray(measured.files) ? measured.files.find((f) => f.rel === entryName) : null;
+  return Boolean(entry && entry.content && entry.content.equals(bytes));
+}
 
-// 只在用户显式选择“移除损坏记录并重试”时使用。宿主把坏记录另存备份，不会悄悄覆盖。
-export const M2_REPAIR_SPEC = Object.freeze({
-  ...M2_DOMAIN_SPEC,
-  invalidRecords: 'backup-and-skip',
-});
+function initError(code, message) {
+  const err = new Error(message || code);
+  err.code = code;
+  return err;
+}
+
+function mapInitErrorCode(raw) {
+  if (!raw) return '';
+  if (raw === 'MIGRATION_PRECHECK_FAILED' || raw === 'MIGRATION_BACKUP_VERIFY' || raw === 'MIGRATION_BOOTSTRAP_MISMATCH'
+    || raw === 'MIGRATION_VERIFY_FAILED' || raw === 'MIGRATION_BACKUP_MISSING' || raw === 'MIGRATION_BACKUP_CORRUPT'
+    || raw === 'MIGRATION_LEGACY_CHANGED' || raw === 'MIGRATION_COMPLETE_CORRUPT' || raw === 'MIGRATION_PROJECTION_MISMATCH'
+    || raw === 'MIGRATION_OPEN_FAILED' || raw === 'MIGRATION_NO_DOMAIN' || raw === 'MIGRATION_INVALID_ROOT'
+    || raw === 'MIGRATION_FAILED' || raw === 'MIGRATION_BEFORE_MISSING' || raw === 'MIGRATION_BAD_BASE64'
+    || raw === 'MIGRATION_BEFORE_TOO_LARGE') return 'STORAGE_MIGRATION_FAILED';
+  if (raw === 'WRITER_BUSY' || raw === 'WRITER_HELD_OTHER_HOST' || raw === 'READ_ONLY_INSTANCE'
+    || raw === 'STORAGE_MIGRATION_IN_PROGRESS' || raw === 'FILE_LOCK_TIMEOUT') return raw === 'FILE_LOCK_TIMEOUT' ? 'WRITER_BUSY' : raw;
+  return raw;
+}
 
 function httpSafeMessage(err) {
   if (!err) return '未知错误';
@@ -205,7 +226,7 @@ function httpSafeMessage(err) {
 }
 
 export class M2Manager {
-  constructor({ now, randomHex, debounceMs = 100, versionIdleMs = VERSION_POLICY.idleMs, storageFacility = null, port = 45831, historyRoot = null } = {}) {
+  constructor({ now, randomHex, debounceMs = 100, versionIdleMs = VERSION_POLICY.idleMs, storageFacility = null, port = 45831, historyRoot = null, measureBudget = null, measureCache = null, watchImpl = null, dataRoot = null, storageRoot = null, leaseOptions = {}, migrationOptions = {}, gcOptions = {} } = {}) {
     this._now = now || (() => Date.now());
     this._randomHex = randomHex || (() => randomBytes(4).toString('hex'));
     this._debounceMs = debounceMs;
@@ -218,10 +239,20 @@ export class M2Manager {
     this._workbenches = new Map();
     this._caps = new Map(); // token -> { sessionId, artifactId }
     this._runtime = new Map(); // sessionId -> { seq, status, error, timing, availability: Map, cap: {token, artifactId}|null }
-    this._watchers = new Map(); // key -> { watcher, timer, sessionId, artifactId, root }
-    this._watchUnavailable = new Set();
+    // R2-3：同目录共享一个递归 watcher；防抖仍在 manager 侧按成果尾沿合并，
+    // 以保留既有 timing.firstSignalAt（原始信号）语义。Hub 自身负责过滤/去重/上限/释放。
+    this._watchHub = new M2WatchHub({
+      debounceMs: 0,
+      maxWatchers: M2_MAX_WATCHERS,
+      ...(watchImpl ? { watchImpl } : {}),
+      onChange: (artifactId, _relPath, sessionId) => this._onWatchEvent(sessionId, artifactId),
+    });
+    this._watchTimers = new Map(); // sessionId\0artifactId -> timer
+    this._watchExts = new Map(); // artifactId -> Set<ext>（来自最近一次完整测量的闭包）
     this._queue = Promise.resolve();
     this._disposed = false;
+    this.stopped = false;
+    this._disposePromise = null;
     this._storageRepaired = false;
     this._historyPolicy = { maxRevisions: HISTORY_POLICY.maxRevisions, retentionDays: HISTORY_POLICY.retentionDays, maxFiles: HISTORY_POLICY.maxFiles, maxSnapshotBytes: HISTORY_POLICY.maxSnapshotBytes };
     this._historyStore = null;
@@ -233,9 +264,46 @@ export class M2Manager {
     };
     this._versionTimers = new Map(); // artifactId -> { timer, seq }
     this._versionTimerSeq = 0;
+    // R2-2：测量预算/缓存使用独立字段，避免与 watcher/生命周期改造冲突。
+    this._measureBudget = resolveMeasureBudget(measureBudget || {});
+    this._measureCache = measureCache || new MeasurementCache({
+      contentBytes: this._measureBudget.contentCacheBytes,
+      maxEntries: this._measureBudget.maxEntries,
+    });
+    this._lastMeasure = null;
+    this._lastBudgetNotice = null;
+    // R2b：只有显式传入 dataRoot 才进入 v2 模式；生产默认仍为 v1，避免隐式 bootstrap/迁移真实 profile。
+    this._mode = dataRoot ? 'v2' : 'v1';
+    this._dataRoot = dataRoot ? resolve(dataRoot) : null;
+    this._storageRoot = storageRoot ? resolve(storageRoot) : (this._dataRoot ? resolve(this._dataRoot, '..', 'storages') : null);
+    this._cas = null;
+    this._challenge = null;
+    this._lease = null;
+    this._migrator = null;
+    this._journalDir = null;
+    this._gcOptions = gcOptions || {};
+    this._hooks = (migrationOptions && migrationOptions.hooks) || {};
+    this._isWritable = this._mode !== 'v2';
+    this._leaseStatus = { mode: this._mode === 'v2' ? null : 'writer', reason: this._mode === 'v2' ? null : 'legacy', writable: this._isWritable, takeover: false };
+    this._needsRepair = [];
+    this._pendingIntentCount = 0;
+    this._lastGc = null;
+    if (this._mode === 'v2') {
+      this._cas = new CasStore({ root: join(this._dataRoot, 'blobs', 'sha256'), hooks: migrationOptions.hooks || {} });
+      this._journalDir = join(this._dataRoot, 'journal');
+      this._lease = new WriterLease({ root: this._dataRoot, now: this._now, ...leaseOptions });
+      this._migrator = new StorageMigrator({
+        home: dirname(this._dataRoot), dataRoot: this._dataRoot, storageRoot: this._storageRoot,
+        now: this._now, cas: this._cas, hooks: migrationOptions.hooks || {},
+      });
+    }
     if (historyRoot) {
-      try { this._historyStore = new HistoryStore({ root: historyRoot, now: this._now }); }
-      catch { this._historyStore = null; }
+      try {
+        this._historyStore = new HistoryStore({
+          root: historyRoot, now: this._now,
+          ...(this._cas ? { cas: this._cas, hooks: migrationOptions.hooks || {} } : {}),
+        });
+      } catch { this._historyStore = null; }
     }
   }
 
@@ -243,6 +311,8 @@ export class M2Manager {
 
   /** 打开持久域；真实 DSH 和离线 fake 都从同一入口过。失败保留可见状态，不建新记录覆盖旧状态。 */
   async init() {
+    // dispose 之后不得再打开域或写入状态；retry/repair 同样走这条门。
+    if (this._disposed || this.stopped) return false;
     if (this._domain) return true;
     if (!this._facility) {
       this._storage = { ok: false, status: 'error', error: '宿主未提供 storageDomain', canRepair: false, repaired: false };
@@ -251,60 +321,163 @@ export class M2Manager {
     this._storage = { ok: true, status: 'opening', error: null, canRepair: false, repaired: false };
     let openedDomain = null;
     try {
-      const domain = await this._facility.open(M2_DOMAIN_SPEC);
+      let domain = null;
+      if (this._mode === 'v2') {
+        const lease = await this._lease.acquire();
+        this._leaseStatus = lease;
+        if (lease.mode === 'writer') {
+          this._isWritable = true;
+          this._lease.startHeartbeat();
+          const light = this._migrator.verifyCompleteLight();
+          if (light.ok) {
+            domain = await this._facility.open(M2_DOMAIN_SPEC);
+          } else if (!existsSync(join(this._dataRoot, 'migrations', 'v2', 'complete.json'))) {
+            // 无完成标记：仅 Writer 迁移；迁移失败不完成/不打开表目录给只读实例。
+            const res = await this._migrator.run({ openDomain: () => this._facility.open(M2_DOMAIN_SPEC) });
+            if (res.domain) domain = res.domain;
+            else if (res.alreadyComplete) domain = await this._facility.open(M2_DOMAIN_SPEC);
+          } else {
+            throw initError(light.code || 'MIGRATION_COMPLETE_CORRUPT', light.message || 'v2 完成标记损坏');
+          }
+        } else {
+          this._isWritable = false;
+          const light = this._migrator.verifyCompleteLight();
+          if (!light.ok) {
+            const noMarker = !existsSync(join(this._dataRoot, 'migrations', 'v2', 'complete.json'));
+            throw initError(noMarker ? 'STORAGE_MIGRATION_IN_PROGRESS' : (light.code || 'MIGRATION_COMPLETE_CORRUPT'), noMarker ? '存储正在迁移，当前实例只读；请等待迁移完成并重启，或查看诊断/导出备份' : (light.message || 'v2 完成标记损坏，需修复'));
+          }
+          domain = await this._facility.open(M2_DOMAIN_SPEC);
+        }
+      } else {
+        domain = await this._facility.open(M2_LEGACY_DOMAIN_SPEC);
+      }
       openedDomain = domain;
+      // 等待 open 期间 dispose 已开始：立即关闭刚打开的域，不进入 _afterDomainOpen、不写状态。
+      if (this._disposed || this.stopped) {
+        openedDomain = null;
+        this._storage = { ok: false, status: 'closed', error: null, canRepair: false, repaired: false };
+        if (domain && typeof domain.close === 'function') {
+          try { await domain.close(); } catch { /* 停止后关闭尽力而为 */ }
+        }
+        return false;
+      }
       await this._afterDomainOpen(domain);
+      // dispose 可能在 _afterDomainOpen 的队列执行期间接管关闭；此时 init 不算成功。
+      if (this._disposed || this.stopped) return false;
       return true;
     } catch (err) {
-      this._domain = null;
+      // 只有仍由本次 init 持有的域才在这里关闭；dispose 已接管的域由 dispose 关闭。
+      const owned = openedDomain && this._domain === openedDomain;
+      if (owned) this._domain = null;
       this._resetInMemoryState();
-      if (openedDomain && typeof openedDomain.close === 'function') {
+      if (owned && typeof openedDomain.close === 'function') {
         try { await openedDomain.close(); } catch { /* 打开失败后的关闭尽力而为 */ }
       }
-      const code = err && err.code ? String(err.code) : '';
+      if (this._disposed || this.stopped) {
+        this._storage = { ok: false, status: 'closed', error: null, canRepair: false, repaired: false };
+        return false;
+      }
+      const rawCode = err && err.code ? String(err.code) : '';
+      const code = mapInitErrorCode(rawCode);
       this._storage = {
-        ok: false, status: 'error', error: httpSafeMessage(err),
-        canRepair: code === 'invalid-record' || /invalid-record|invalid record/i.test(String(err && err.message)),
+        ok: false, status: 'error', code: code || null, error: httpSafeMessage(err),
+        canRepair: rawCode === 'invalid-record' || /invalid-record|invalid record/i.test(String(err && err.message)),
         repaired: false,
       };
+      if (this._mode === 'v2' && this._lease) {
+        try { this._lease.stopHeartbeat(); } catch { /* ignore */ }
+        try { if (this._leaseStatus.mode === 'writer') await this._lease.release(); } catch { /* ignore */ }
+        this._isWritable = false;
+      }
       return false;
     }
   }
 
   /** 用户在可见失败上选择“移除损坏记录并重试”：宿主 backup-and-skip，另存坏记录后打开空域。 */
   async repairStorage() {
+    if (this._disposed || this.stopped) return false;
     if (this._domain) return true;
     if (!this._facility) return false;
+    if (this._mode === 'v2') {
+      const lease = await this._lease.acquire();
+      this._leaseStatus = lease;
+      if (lease.mode !== 'writer') {
+        this._isWritable = false;
+        const code = lease.reason === 'other-host' ? 'WRITER_HELD_OTHER_HOST' : 'WRITER_BUSY';
+        this._storage = { ok: false, status: 'error', code, error: '当前实例只读，不能修复存储；请关闭其它实例或重启', canRepair: false, repaired: false };
+        return false;
+      }
+      this._isWritable = true;
+      this._lease.startHeartbeat();
+      const light = this._migrator.verifyCompleteLight();
+      if (!light.ok) {
+        this._storage = { ok: false, status: 'error', code: 'STORAGE_MIGRATION_FAILED', error: light.message || 'v2 完成标记损坏，需修复', canRepair: false, repaired: false };
+        try { this._lease.stopHeartbeat(); await this._lease.release(); } catch { /* ignore */ }
+        this._isWritable = false;
+        return false;
+      }
+    }
     this._storage = { ok: true, status: 'repairing', error: null, canRepair: false, repaired: false };
     let openedDomain = null;
     try {
-      const domain = await this._facility.open(M2_REPAIR_SPEC);
+      const domain = await this._facility.open(this._mode === 'v2' ? M2_REPAIR_SPEC : M2_LEGACY_REPAIR_SPEC);
       openedDomain = domain;
+      if (this._disposed || this.stopped) {
+        openedDomain = null;
+        this._storage = { ok: false, status: 'closed', error: null, canRepair: false, repaired: false };
+        if (domain && typeof domain.close === 'function') {
+          try { await domain.close(); } catch { /* 停止后关闭尽力而为 */ }
+        }
+        return false;
+      }
       this._storageRepaired = true;
       await this._afterDomainOpen(domain);
+      if (this._disposed || this.stopped) return false;
       this._storage = { ...this._storage, repaired: true };
       return true;
     } catch (err) {
-      this._domain = null;
+      const owned = openedDomain && this._domain === openedDomain;
+      if (owned) this._domain = null;
       this._resetInMemoryState();
-      if (openedDomain && typeof openedDomain.close === 'function') {
+      if (owned && typeof openedDomain.close === 'function') {
         try { await openedDomain.close(); } catch { /* 修复失败后的关闭尽力而为 */ }
       }
+      if (this._disposed || this.stopped) {
+        this._storage = { ok: false, status: 'closed', error: null, canRepair: false, repaired: false };
+        return false;
+      }
       this._storage = { ok: false, status: 'error', error: httpSafeMessage(err), canRepair: false, repaired: false };
+      if (this._mode === 'v2' && this._lease) {
+        try { this._lease.stopHeartbeat(); await this._lease.release(); } catch { /* ignore */ }
+        this._isWritable = false;
+      }
       return false;
     }
   }
 
+  /** W4-2：只暴露迁移阶段与就绪布尔值；不泄露路径、备份哈希或错误原文。 */
+  _migrationDiagnostics() {
+    if (this._mode !== 'v2' || !this._dataRoot) return { phase: null, ready: true };
+    let phase = null;
+    try {
+      const st = readJsonIfExists(join(this._dataRoot, 'migrations', 'v2', 'state.json'));
+      if (st && typeof st.phase === 'string') phase = st.phase;
+    } catch { /* 诊断读取失败不改变写入门禁 */ }
+    if (!phase) {
+      try { if (existsSync(join(this._dataRoot, 'migrations', 'v2', 'complete.json'))) phase = 'complete'; }
+      catch { /* ignore */ }
+    }
+    const ready = Boolean(this._storage && this._storage.ok && this._storage.status === 'ready');
+    return { phase, ready };
+  }
+
   /** 域打开失败时不能留下半套内存记录或 watcher，避免 state/context 把旧数据当成当前。 */
   _resetInMemoryState() {
-    for (const entry of this._watchers.values()) {
-      if (entry.timer) clearTimeout(entry.timer);
-      try { entry.watcher.close(); } catch { /* 忽略 */ }
-    }
-    this._watchers.clear();
+    this._stopWatchers();
+    this._watchHub.sync(new Map());
+    this._watchExts.clear();
     for (const entry of this._versionTimers.values()) clearTimeout(entry.timer);
     this._versionTimers.clear();
-    this._watchUnavailable.clear();
     this._sessions.clear();
     this._workbenches.clear();
     this._runtime.clear();
@@ -337,8 +510,17 @@ export class M2Manager {
       this._runtime.delete(rec.sessionId);
     }
     this._storage = { ok: true, status: 'ready', error: null, canRepair: false, repaired: this._storageRepaired };
+    // W4-2：旧布局 manifest 的既有损坏计数一次；v2 损坏由读取/GC 审计发现，不在每次 state 中全量扫盘。
+    this._historyCorrupt = 0;
+    if (this._historyStore && this._mode !== 'v2') {
+      try { this._historyCorrupt = this._historyStore.legacyStats().damaged || 0; } catch { this._historyCorrupt = 0; }
+    }
     // 恢复时必须重新做 realpath/存在性/摘要校验，不能相信落盘时的旧摘要。
     await this._run(async () => {
+      if (this._mode === 'v2') {
+        if (this._isWritable) await this._recoverPendingIntents();
+        else { const sel = selectPending(this._journalDir); this._pendingIntentCount = sel.count; }
+      }
       const historyDirty = new Set();
       // M4b：先把旧 M4a 的 history 迁移成版本线，并把上次未到期的 pending
       // 在重新测量之前提交；迁移/提交结果落盘，后续启动不重复迁移。
@@ -356,14 +538,14 @@ export class M2Manager {
           if (pruned.length !== before.length) dirty = true;
           wb.history = pruned;
         }
-        if (dirty) {
+        if (dirty && (this._mode !== 'v2' || this._isWritable)) {
           validateWorkbenchRecord(wb);
           await this._put('workbenches', id, wb);
         }
       }
       for (const sessionId of [...this._sessions.keys()]) {
-        const changed = this._recoverSession(sessionId, historyDirty);
-        if (changed) {
+        const changed = await this._recoverSession(sessionId, historyDirty);
+        if (changed && (this._mode !== 'v2' || this._isWritable)) {
           const next = this._sessions.get(sessionId);
           validateSessionRecord(next);
           await this._put('sessions', sessionId, next);
@@ -371,12 +553,284 @@ export class M2Manager {
       }
       for (const id of historyDirty) {
         const wb = this._workbenches.get(id);
-        if (!wb) continue;
+        if (!wb || (this._mode === 'v2' && !this._isWritable)) continue;
         validateWorkbenchRecord(wb);
         await this._put('workbenches', id, wb);
       }
     });
+    // R2b W3-4：启动时（仅写者、对账完成后）做一次有界标记-清扫；不设后台定时器。
+    // GC 失败不阻断启动：错误保留在 _lastGc/审计中，当前数据仍可读，写回路径不受影响。
+    if (this._mode === 'v2' && this._isWritable) {
+      try { this._runGc('startup'); } catch { /* 启动 GC 失败不覆盖可见状态 */ }
+    }
     this._syncWatchers();
+  }
+
+  /** R2b W3-4：未决 intent 的 before/expectedAfter 也属于 GC 根集合。 */
+  _gcExtraRoots() {
+    const roots = [];
+    let pending;
+    try { pending = listPendingIntents(this._journalDir); } catch { pending = { items: [] }; }
+    for (const item of pending.items || []) {
+      if (!item || !item.valid || !item.intent) continue;
+      if (item.intent.before) roots.push(item.intent.before);
+      if (item.intent.expectedAfter) roots.push(item.intent.expectedAfter);
+    }
+    return roots;
+  }
+
+  _publicGcSummary(summary) {
+    if (!summary || typeof summary !== 'object') return null;
+    return {
+      ok: Boolean(summary.ok), at: summary.at,
+      scanned: summary.scanned, referenced: summary.referenced,
+      deleted: summary.deleted, deletedBytes: summary.deletedBytes,
+      skippedYoung: summary.skippedYoung, skippedUnsafe: summary.skippedUnsafe, skippedV1: summary.skippedV1,
+      manifestCount: summary.manifestCount, aborted: Boolean(summary.aborted), reason: summary.reason || null,
+      errors: Array.isArray(summary.errors)
+        ? summary.errors.slice(0, 8).map((e) => ({
+          code: String((e && e.code) || 'gc-error'),
+          message: httpSafeMessage(e && e.message ? e.message : 'GC 失败'),
+        }))
+        : [],
+    };
+  }
+
+  /** 单次、同步、有界 GC；只可在写者且 v2 域已打开时调用（启动路径/显式维护路径共用）。 */
+  _runGc(reason, overrides = {}) {
+    if (this._mode !== 'v2' || !this._isWritable || !this._dataRoot || !this._cas) return null;
+    const gc = this._gcOptions || {};
+    const historyRoot = this._historyStore && this._historyStore.root
+      ? this._historyStore.root : join(this._dataRoot, 'history');
+    const auditPath = overrides.auditPath !== undefined ? overrides.auditPath
+      : (gc.auditPath !== undefined ? gc.auditPath : join(this._dataRoot, 'gc', 'audit.json'));
+    let summary;
+    try {
+      summary = collectGarbage({
+        historyRoot,
+        casRoot: this._cas.root,
+        workbenches: this._workbenches,
+        extraRoots: [...(Array.isArray(gc.extraRoots) ? gc.extraRoots : []), ...this._gcExtraRoots()],
+        ...(overrides.graceMs !== undefined ? { graceMs: overrides.graceMs }
+          : (gc.graceMs !== undefined ? { graceMs: gc.graceMs } : {})),
+        ...(overrides.maxEntries !== undefined ? { maxEntries: overrides.maxEntries }
+          : (gc.maxEntries !== undefined ? { maxEntries: gc.maxEntries } : {})),
+        now: overrides.now !== undefined ? overrides.now : this._now(),
+        auditPath,
+      });
+    } catch {
+      summary = {
+        ok: false, at: this._now(), scanned: 0, referenced: 0, deleted: 0, deletedBytes: 0,
+        skippedYoung: 0, skippedUnsafe: 0, skippedV1: 0, manifestCount: 0,
+        aborted: true, reason: 'gc-exception', errors: [{ code: 'gc-exception', message: 'GC 执行失败' }],
+      };
+    }
+    this._lastGc = { ...this._publicGcSummary(summary), trigger: reason || null };
+    return this._lastGc;
+  }
+
+  /** 显式维护入口：单次标记-清扫；只读实例拒绝，不启动定时任务。 */
+  async runGc(options = {}) {
+    if (this._disposed || this.stopped) {
+      throw new WorkbenchError('GC_UNAVAILABLE', '当前实例不可执行 GC：请重启或重试');
+    }
+    if (this._mode !== 'v2') {
+      throw new WorkbenchError('GC_UNAVAILABLE', '当前存储布局不支持 GC');
+    }
+    return this._run(async () => {
+      this._requireWritable();
+      this._requireDomain();
+      return this._runGc('maintenance', options || {});
+    });
+  }
+
+  /** R2b：启动时处理唯一未决 intent；只按磁盘字节与完成态恢复，不猜。 */
+  async _recoverPendingIntents() {
+    const sel = selectPending(this._journalDir);
+    this._pendingIntentCount = sel.count;
+    this._intentBlock = null;
+    if (sel.count === 0) return;
+    if (!sel.ok) {
+      this._intentBlock = sel.reason === 'multiple' ? 'WRITEBACK_RECOVERY_PENDING' : 'WRITEBACK_NEEDS_REPAIR';
+      return;
+    }
+    const intent = sel.item.intent;
+    const wb = this._workbenches.get(intent.artifactId);
+    const session = this._sessions.get(intent.sessionId);
+    const artifact = session && session.artifacts ? session.artifacts[intent.artifactId] : null;
+    if (!wb || !session || !artifact) { this._intentBlock = 'WRITEBACK_NEEDS_REPAIR'; return; }
+    const beforeBlob = this._cas.get(intent.before);
+    const afterBlob = this._cas.get(intent.expectedAfter);
+    if (!beforeBlob.ok || !afterBlob.ok) { this._intentBlock = 'WRITEBACK_NEEDS_REPAIR'; return; }
+    let pathReal;
+    try { pathReal = this._checkArtifact(session, artifact).pathReal; } catch { this._intentBlock = 'WRITEBACK_NEEDS_REPAIR'; return; }
+    if (basename(pathReal) !== intent.entryName) { this._intentBlock = 'WRITEBACK_NEEDS_REPAIR'; return; }
+    let entryRead;
+    try { entryRead = this._readEntryForWriteback(pathReal, intent.entryName); } catch { this._intentBlock = 'WRITEBACK_NEEDS_REPAIR'; return; }
+    let replaced;
+    if (entryRead.bytes.equals(afterBlob.bytes)) replaced = true;
+    else if (entryRead.bytes.equals(beforeBlob.bytes)) replaced = false;
+    else { this._intentBlock = 'WRITEBACK_NEEDS_REPAIR'; return; }
+    if (!replaced) {
+      // 未替换：清理崩溃前可能遗留的同目录临时入口，再删除 intent，避免孤儿临时文件污染后续修订。
+      try {
+        const dir = dirname(pathReal);
+        const prefix = '.' + intent.entryName + '.r2b-';
+        for (const name of readdirSync(dir)) {
+          if (!name.startsWith(prefix) || !name.endsWith('.tmp')) continue;
+          try { rmSync(join(dir, name), { force: true }); } catch { /* ignore */ }
+        }
+      } catch { /* 清理失败不阻塞恢复；后续测量/启动仍可发现 */ }
+      removeIntent(this._journalDir, intent.opId); this._pendingIntentCount = 0; return;
+    }
+
+    const last = wb.writeback && wb.writeback.last ? wb.writeback.last : null;
+    const already = intent.kind === 'writeback'
+      ? (last && last.id === intent.opId && last.status === 'applied')
+      : (last && last.id === intent.targetWritebackId && last.status === 'undone');
+    if (already && artifact.revision === intent.toRevision) {
+      removeIntent(this._journalDir, intent.opId); this._pendingIntentCount = 0; return;
+    }
+    if (artifact.revision !== intent.fromRevision && artifact.revision !== intent.toRevision) {
+      this._intentBlock = 'WRITEBACK_NEEDS_REPAIR'; return;
+    }
+    let measured;
+    try { measured = await this._measureRevisionAsync(pathReal); }
+    catch { this._intentBlock = 'WRITEBACK_NEEDS_REPAIR'; return; }
+    measured = this._requireCompleteMeasurement(measured, '恢复写回');
+    if (measurementMatchesBlob(measured, intent.entryName, afterBlob.bytes) === false) { this._intentBlock = 'WRITEBACK_NEEDS_REPAIR'; return; }
+    if (measured.revision !== intent.toRevision) {
+      intent.toRevision = measured.revision;
+      writeIntent(this._journalDir, intent);
+    }
+    intent.state = 'metadata';
+    writeIntent(this._journalDir, intent);
+    try {
+      await this._applyV2Metadata(intent, measured, this._now());
+    } catch (err) {
+      throw new WorkbenchError('WRITEBACK_RECOVERY_PENDING', '写回恢复尚未完成，请重启重试：' + httpSafeMessage(err));
+    }
+    removeIntent(this._journalDir, intent.opId);
+    this._pendingIntentCount = 0;
+  }
+
+  async _applyV2Metadata(intent, measured, now) {
+    const oldSession = this._sessions.get(intent.sessionId);
+    const wbOriginal = this._workbenches.get(intent.artifactId);
+    if (!oldSession || !wbOriginal) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '恢复记录缺失');
+    const session = structuredClone(oldSession);
+    const wb = structuredClone(wbOriginal);
+    const artifact = session.artifacts[intent.artifactId];
+    if (!artifact) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '恢复成果缺失');
+    const wbLast = wb.writeback && wb.writeback.last ? wb.writeback.last : null;
+    const wbAlreadyApplied = intent.kind === 'writeback'
+      ? Boolean(wbLast && wbLast.id === intent.opId && wbLast.status === 'applied')
+      : Boolean(wbLast && wbLast.id === intent.targetWritebackId && wbLast.status === 'undone');
+    if (artifact.revision !== intent.toRevision) {
+      const previousRevision = artifact.revision;
+      const previousEntryName = artifact.entryName;
+      const previousAt = artifact.revisionChangedAt;
+      artifact.revision = intent.toRevision;
+      artifact.revisionChangedAt = previousAt;
+      if (!wbAlreadyApplied) {
+        this._updateHistoryAndVersions(wb, {
+          previousRevision, previousEntryName, previousAt, revision: intent.toRevision,
+          entryName: intent.entryName, files: measured.files, now,
+        });
+        this._commitWorkbenchPending(wb, now);
+      }
+    }
+    const iso = new Date(now).toISOString();
+    if (intent.kind === 'writeback') {
+      wb.writeback = {
+        schemaVersion: 2,
+        last: {
+          id: intent.opId, noteId: intent.noteId, status: 'applied',
+          fromRevision: intent.fromRevision, toRevision: intent.toRevision,
+          createdAt: iso, undoneAt: null, entryName: intent.entryName,
+          mode: intent.mode, before: intent.before,
+        },
+      };
+    } else {
+      const last = wb.writeback && wb.writeback.last ? wb.writeback.last : null;
+      if (!last || last.id !== intent.targetWritebackId) throw new WorkbenchError('WRITEBACK_NEEDS_REPAIR', '撤销元数据与当前写回不匹配');
+      wb.writeback = { schemaVersion: 2, last: { ...last, status: 'undone', undoneAt: iso } };
+    }
+    validateSessionRecord(session);
+    validateWorkbenchRecord(wb);
+    await this._put('workbenches', intent.artifactId, wb);
+    await this._put('sessions', intent.sessionId, session);
+    this._sessions.set(intent.sessionId, session);
+    this._workbenches.set(intent.artifactId, wb);
+  }
+
+  _writeTempEntry(pathReal, entryName, bytes, mode) {
+    const dir = dirname(pathReal);
+    const tmp = join(dir, `.${entryName}.r2b-${randomBytes(8).toString('hex')}.tmp`);
+    let fd = null;
+    try {
+      fd = openSync(tmp, 'wx', mode);
+      writeAllSync(fd, bytes, 0);
+      fchmodSync(fd, mode);
+      fsyncSync(fd);
+      closeSync(fd); fd = null;
+      return tmp;
+    } catch (err) {
+      if (fd !== null) { try { closeSync(fd); } catch { /* ignore */ } }
+      try { rmSync(tmp, { force: true }); } catch { /* ignore */ }
+      throw err;
+    }
+  }
+
+  _predictRevision(measured, entryName, newBytes) {
+    const entries = [];
+    let used = false;
+    for (const f of measured.files) {
+      if (f.rel.endsWith('.tmp') || f.rel.startsWith('.' + entryName + '.r2b-') || f.rel === basename(f.rel) && /\.tmp$/.test(f.rel)) {
+        if (f.content && f.content.length === newBytes.length) { /* candidate temp */ }
+      }
+      let rel = f.rel;
+      let hash = f.hash;
+      if (/\.r2b-[0-9a-f]+\.tmp$/.test(rel)) {
+        rel = entryName;
+        hash = createHash('sha256').update(newBytes).digest('hex');
+        used = true;
+      }
+      entries.push({ rel, hash });
+    }
+    if (!used) return null;
+    entries.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+    const h = createHash('sha256');
+    for (const { rel, hash } of entries) h.update(rel).update('\u0000').update(hash).update('\n');
+    return makeRevisionId(h.digest('hex'));
+  }
+
+  _assertIntentReady() {
+    if (this._mode !== 'v2') return;
+    const sel = selectPending(this._journalDir);
+    this._pendingIntentCount = sel.count;
+    if (sel.count === 0) { this._intentBlock = null; return; }
+    const code = sel.ok ? (this._intentBlock || 'WRITEBACK_RECOVERY_PENDING') : (sel.reason === 'multiple' ? 'WRITEBACK_RECOVERY_PENDING' : 'WRITEBACK_NEEDS_REPAIR');
+    throw new WorkbenchError(code, code === 'WRITEBACK_NEEDS_REPAIR'
+      ? '上次写回处于无法自动判定的状态，需要人工修复；请查看诊断并导出备份'
+      : '上次写回尚未完成恢复，当前禁止新的写入；请重启实例或查看诊断');
+  }
+
+  _stamp(record) {
+    if (!record) return record;
+    if (this._mode === 'v1') record.schemaVersion = 1;
+    return record;
+  }
+
+  _requireWritable() {
+    if (this._mode !== 'v2') return;
+    if (!this._isWritable) {
+      const reason = this._leaseStatus && this._leaseStatus.reason;
+      const code = reason === 'busy' ? 'WRITER_BUSY' : reason === 'other-host' ? 'WRITER_HELD_OTHER_HOST' : 'READ_ONLY_INSTANCE';
+      const err = new WorkbenchError(code, code === 'WRITER_BUSY' ? '另一个实例正在写入，当前实例只读；请等待其结束或重启' : '当前实例只读，无法修改；请重启或查看诊断/导出备份');
+      err.reason = reason || null;
+      throw err;
+    }
   }
 
   _run(fn) {
@@ -390,6 +844,7 @@ export class M2Manager {
   }
 
   async _put(tableName, key, value) {
+    this._requireWritable();
     this._requireDomain();
     try {
       await this._domain.table(tableName).put(key, value);
@@ -401,6 +856,7 @@ export class M2Manager {
   }
 
   async _delete(tableName, key) {
+    this._requireWritable();
     this._requireDomain();
     try {
       await this._domain.table(tableName).delete(key);
@@ -491,7 +947,11 @@ export class M2Manager {
     return real;
   }
 
-  /** 一次遍历同时得到修订摘要和文件内容，供快照捕获使用（避免摘要与快照分两次读导致错配）。 */
+  /**
+   * R0 历史基准（docs/evidence/remediation-r0/research/bench-storage-fs.mjs）同步调用的私有兼容入口。
+   * 保持旧的整文件同步读取语义用于复跑历史数字；生产路径（present/refresh/activate/writeback/…）
+   * 全部走下方带预算、异步流式与缓存的新实现 `_measureRevisionAsync`。不要在新代码里调用本方法。
+   */
   _measureRevision(entryPath) {
     const root = dirname(entryPath);
     const list = new Map(); // abs -> { rel, hash, content }
@@ -523,6 +983,61 @@ export class M2Manager {
 
   _digest(entryPath) { return this._measureRevision(entryPath).digest; }
 
+  /**
+   * R2-2 生产测量：先 stat 做预算判定，再异步流式计算 sha256（窗口 ≤64 KiB），
+   * 按文件身份+size+mtimeNs 复用缓存；预算超限返回结构化 partial/too-large，
+   * 不返回可写回的 revision（digest/revision 为 null，partialDigest 仅诊断）。
+   */
+  async _measureRevisionAsync(entryPath) {
+    this._lastBudgetNotice = null;
+    const measured = await measureArtifact(entryPath, {
+      references: (abs, content) => this._references(abs, content),
+      resolveReference: (root, base, raw) => this._resolveReference(root, base, raw),
+      budget: this._measureBudget,
+      cache: this._measureCache,
+      maxWalkDepth: MAX_WALK_DEPTH,
+      onBudget: (info) => {
+        this._lastBudgetNotice = {
+          at: this._now(), entryName: basename(entryPath),
+          state: info.state, reason: info.reason || null,
+          skippedCount: info.skippedCount || 0, phase: info.phase || 'measure',
+        };
+      },
+    });
+    this._lastMeasure = {
+      at: this._now(), entryName: basename(entryPath),
+      state: measured.state, reason: measured.reason || null,
+      fileCount: measured.fileCount, totalBytes: measured.totalBytes,
+      skipped: measured.skipped.slice(0, 100), skippedTotal: measured.skipped.length,
+      stats: measured.stats,
+    };
+    return measured;
+  }
+
+  /** 超预算 → 抛出带结构化 measure 的 WorkbenchError；完整测量原样返回。 */
+  _requireCompleteMeasurement(measured, action = '测量成果') {
+    if (measured && measured.state === 'ok') return measured;
+    const reason = measured && measured.reason ? measured.reason : 'budget-exceeded';
+    const b = this._measureBudget;
+    const reasonText = {
+      'file-too-large': `单文件超过 ${Math.floor(b.maxFileBytes / (1024 * 1024))} MiB`,
+      'total-budget-exceeded': `总大小超过 ${Math.floor(b.maxTotalBytes / (1024 * 1024))} MiB`,
+      'file-count-exceeded': `文件数超过 ${b.maxFiles}`,
+    }[reason] || reason;
+    const skippedCount = measured && Array.isArray(measured.skipped) ? measured.skipped.length : 0;
+    const err = new WorkbenchError(
+      M2_HOST_CODES.READ_FAILED,
+      `${action}超出测量预算：${reasonText}${skippedCount ? `（跳过 ${skippedCount} 个文件）` : ''}。请减少引用资源或文件数后重试。`,
+    );
+    err.measure = measured;
+    throw err;
+  }
+
+  /** 供 R2-3/watcher 与新调用方显式失效缓存；文件变化时也会按 stat 身份自动失效。 */
+  invalidateMeasureCache(path) { return this._measureCache.invalidate(path); }
+
+  measureCacheStats() { return this._measureCache.stats(); }
+
   // ———————————————————— M4a 只读修订历史 ————————————————————
 
   _pruneHistory(workbench, history, currentRevision, now) {
@@ -541,7 +1056,7 @@ export class M2Manager {
         kept.push(e);
         keptRevisions.add(e.revision);
       }
-      if (this._historyStore) {
+      if (this._historyStore && !(this._mode === 'v2' && !this._isWritable)) {
         for (const e of history) {
           if (!keptRevisions.has(e.revision)) this._historyStore.removeRevision(workbench.id, e.revision);
         }
@@ -879,7 +1394,7 @@ export class M2Manager {
   _bump(sessionId) { this._ensureRuntime(sessionId).seq += 1; }
 
   /** 启动/重开域后的恢复：重算每个成果摘要；离线变化标旧指认过期，文件缺失标不可用。 */
-  _recoverSession(sessionId, historyDirty) {
+  async _recoverSession(sessionId, historyDirty) {
     const session = this._sessions.get(sessionId);
     if (!session) return false;
     let changed = false;
@@ -889,17 +1404,23 @@ export class M2Manager {
       const artifact = session.artifacts[id];
       try {
         const { pathReal } = this._checkArtifact(session, artifact);
-        const measured = this._measureRevision(pathReal);
+        const measured = this._requireCompleteMeasurement(
+          await this._measureRevisionAsync(pathReal), '恢复成果',
+        );
+        this._rememberWatchExts(id, measured);
         const revision = measured.revision;
         const previousRevision = artifact.revision;
         const previousEntryName = artifact.entryName;
         const previousAt = artifact.revisionChangedAt;
         if (revision !== artifact.revision) { artifact.revision = revision; artifact.revisionChangedAt = this._now(); changed = true; }
         const wb = this._workbenches.get(id);
-        if (this._updateHistoryAndVersions(wb, {
-          previousRevision, previousEntryName, previousAt, revision, entryName: artifact.entryName,
-          files: measured.files, now: this._now(),
-        }) && historyDirty) historyDirty.add(id);
+        // v2 只读实例不得捕获/裁剪历史（写入 CAS/history）；仅更新内存可见修订，等待写者下次启动落盘。
+        if (!(this._mode === 'v2' && !this._isWritable)) {
+          if (this._updateHistoryAndVersions(wb, {
+            previousRevision, previousEntryName, previousAt, revision, entryName: artifact.entryName,
+            files: measured.files, now: this._now(),
+          }) && historyDirty) historyDirty.add(id);
+        }
         this._setAvailability(sessionId, id, true, null, null);
       } catch (err) {
         this._setAvailability(sessionId, id, false, httpSafeMessage(err), err.code || null);
@@ -923,27 +1444,30 @@ export class M2Manager {
   // ———————————————— 公共操作（工具 / 路由共用） ————————————————
 
   async present({ sessionId, cwd, path, title }) {
+    this._requireWritable();
+    this._assertIntentReady();
     this._requireDomain();
     const v = this._validatePresent({ cwd, path });
     let measured;
-    try { measured = this._measureRevision(v.pathReal); }
+    try { measured = await this._measureRevisionAsync(v.pathReal); }
     catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取成果目录失败：' + this._sanitizeFsError(err)); }
+    measured = this._requireCompleteMeasurement(measured, '呈报成果');
     const revision = measured.revision;
     const result = await this._run(async () => {
       this._requireDomain();
       const existingSession = this._sessions.get(sessionId);
-      const session = existingSession ? structuredClone(existingSession) : createSessionRecord(sessionId, v.cwdReal);
+      const session = existingSession ? structuredClone(existingSession) : this._stamp(this._mode === 'v2' ? createSessionRecord(sessionId, v.cwdReal) : createSessionRecord(sessionId, v.cwdReal));
       session.cwd = v.cwdReal;
       let wb = [...this._workbenches.values()].find((w) => w.path === v.pathReal) || null;
       let wbChanged = false;
       const byPath = Object.values(session.artifacts).find((a) => a.path === v.pathReal) || null;
       if ((!wb || wb.id !== byPath?.id) && byPath) {
         // 同一会话已有这份成果但全局登记缺失：沿用原持久 id，不重复登记。
-        wb = createWorkbenchRecord({
+        wb = this._stamp(createWorkbenchRecord({
           id: byPath.id, path: byPath.path, entryName: byPath.entryName,
           type: byPath.type, adapterId: byPath.adapterId, viewerId: byPath.viewerId, layout: byPath.layout,
           createdAt: this._now(),
-        });
+        }));
         wbChanged = true;
       }
       const existingArtifact = wb ? (session.artifacts[wb.id] || null) : null;
@@ -953,10 +1477,10 @@ export class M2Manager {
       if (!wb) {
         let id;
         do { id = 'wb-' + this._randomHex(); } while (this._workbenches.has(id) || session.artifacts[id]);
-        wb = createWorkbenchRecord({
+        wb = this._stamp(createWorkbenchRecord({
           id, path: v.pathReal, entryName: v.entryName, type: HTML_TYPE, adapterId: HTML_ADAPTER_ID,
           viewerId: HTML_VIEWER_ID, layout: HTML_LAYOUT, createdAt: this._now(),
-        });
+        }));
         wbChanged = true;
       }
       if (!wbChanged) {
@@ -977,6 +1501,7 @@ export class M2Manager {
         }
         artifact.path = v.pathReal; artifact.entryName = v.entryName;
       }
+      this._rememberWatchExts(wb.id, measured);
       if (this._updateHistoryAndVersions(wb, {
         previousRevision, previousEntryName, previousAt, revision, entryName: v.entryName,
         files: measured.files, now: this._now(),
@@ -1026,6 +1551,8 @@ export class M2Manager {
 
   /** 切换当前成果：先主动重算摘要（不能把“没收到事件”当无变化），再切换并撤销旧访问。 */
   async activate(sessionId, artifactId) {
+    this._requireWritable();
+    this._assertIntentReady();
     this._requireDomain();
     await this._run(async () => {
       this._requireDomain();
@@ -1048,7 +1575,10 @@ export class M2Manager {
       let historyDirty = false;
       try {
         const { pathReal } = this._checkArtifact(session, artifact);
-        const measured = this._measureRevision(pathReal);
+        const measured = this._requireCompleteMeasurement(
+          await this._measureRevisionAsync(pathReal), '切换成果前测量',
+        );
+        this._rememberWatchExts(artifactId, measured);
         const revision = measured.revision;
         const previousRevision = artifact.revision;
         const previousEntryName = artifact.entryName;
@@ -1092,6 +1622,8 @@ export class M2Manager {
   }
 
   async remove(sessionId, artifactId) {
+    this._requireWritable();
+    this._assertIntentReady();
     this._requireDomain();
     const result = await this._run(async () => {
       this._requireDomain();
@@ -1120,7 +1652,10 @@ export class M2Manager {
           const next = session.artifacts[session.currentId];
           try {
             const { pathReal } = this._checkArtifact(session, next);
-            const measured = this._measureRevision(pathReal);
+            const measured = this._requireCompleteMeasurement(
+              await this._measureRevisionAsync(pathReal), '切换成果前测量',
+            );
+            this._rememberWatchExts(next.id, measured);
             const revision = measured.revision;
             const previousRevision = next.revision;
             const previousEntryName = next.entryName;
@@ -1171,6 +1706,8 @@ export class M2Manager {
   }
 
   async select(sessionId, input) {
+    this._requireWritable();
+    this._assertIntentReady();
     this._requireDomain();
     return this._run(async () => {
       this._requireDomain();
@@ -1199,6 +1736,8 @@ export class M2Manager {
   }
 
   async markInserted(sessionId, receipt) {
+    this._requireWritable();
+    this._assertIntentReady();
     this._requireDomain();
     return this._run(async () => {
       this._requireDomain();
@@ -1220,6 +1759,8 @@ export class M2Manager {
   }
 
   async clearTarget(sessionId, receipt) {
+    this._requireWritable();
+    this._assertIntentReady();
     this._requireDomain();
     return this._run(async () => {
       this._requireDomain();
@@ -1241,6 +1782,8 @@ export class M2Manager {
   }
 
   async ackOpen(sessionId, seqValue) {
+    this._requireWritable();
+    this._assertIntentReady();
     this._requireDomain();
     const n = Number(seqValue);
     if (!Number.isFinite(n) || n < 0 || !Number.isInteger(n)) return { ok: true, ackedOpenSeq: this._sessions.get(sessionId)?.ackedOpenSeq || 0 };
@@ -1258,6 +1801,8 @@ export class M2Manager {
   }
 
   async markApplied(sessionId, artifactId, revision) {
+    this._requireWritable();
+    this._assertIntentReady();
     this._requireDomain();
     return this._run(async () => {
       this._requireDomain();
@@ -1309,13 +1854,14 @@ export class M2Manager {
    * best-effort 回滚：把入口恢复为指定字节，并校验入口字节与目录修订是否回到 expectedRevision。
    * 任一步失败都返回 false（不抛错），由调用方决定是否标记为「补偿失败」。
    */
-  _restoreEntryBestEffort(pathReal, entryName, bytes, mode, expectedRevision) {
+  async _restoreEntryBestEffort(pathReal, entryName, bytes, mode, expectedRevision) {
     try { atomicReplaceEntry(pathReal, bytes, mode); }
     catch { return false; }
     try {
       const entry = this._readEntryForWriteback(pathReal, entryName);
       if (!entry.bytes.equals(bytes)) return false;
-      return this._measureRevision(pathReal).revision === expectedRevision;
+      const measured = await this._measureRevisionAsync(pathReal);
+      return measured.state === 'ok' && measured.revision === expectedRevision;
     } catch { return false; }
   }
 
@@ -1326,6 +1872,11 @@ export class M2Manager {
    */
   async applyWriteback(sessionId, artifactId, input) {
     this._requireDomain();
+    if (this._mode === 'v2') {
+      this._requireWritable();
+      this._assertIntentReady();
+      return this._run(async () => this._applyWritebackV2(sessionId, artifactId, input));
+    }
     return this._run(async () => {
       this._requireDomain();
       const old = this._sessions.get(sessionId);
@@ -1348,8 +1899,9 @@ export class M2Manager {
       if (artifact.revision !== baseRevision) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, 'baseRevision 与当前成果修订不符');
       const { pathReal } = this._checkArtifact(session, artifact);
       let measured;
-      try { measured = this._measureRevision(pathReal); }
+      try { measured = await this._measureRevisionAsync(pathReal); }
       catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取成果目录失败：' + this._sanitizeFsError(err)); }
+      measured = this._requireCompleteMeasurement(measured, '写回前测量');
       if (measured.revision !== baseRevision) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '成果文件已变化，baseRevision 过期');
       const entryName = artifact.entryName;
       const entry = measured.files.find((f) => f.rel === entryName) || null;
@@ -1372,8 +1924,9 @@ export class M2Manager {
 
       // 写前二次复检：base 仍未变才允许写。
       let recheck;
-      try { recheck = this._measureRevision(pathReal); }
+      try { recheck = await this._measureRevisionAsync(pathReal); }
       catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '写回前复检失败：' + this._sanitizeFsError(err)); }
+      recheck = this._requireCompleteMeasurement(recheck, '写回前复检');
       if (recheck.revision !== baseRevision) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '写回前成果文件再次变化，拒绝写入');
 
       // 复检后、写入前再读一次入口，逐字节比对 beforeBytes，缩小 TOCTOU 窗口。
@@ -1383,8 +1936,10 @@ export class M2Manager {
       catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '写回失败：' + this._sanitizeFsError(err)); }
 
       let newMeasured;
-      try { newMeasured = this._measureRevision(pathReal); }
+      try { newMeasured = await this._measureRevisionAsync(pathReal); }
       catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '写回后读取失败：' + this._sanitizeFsError(err)); }
+      newMeasured = this._requireCompleteMeasurement(newMeasured, '写回后测量');
+      this._rememberWatchExts(artifactId, newMeasured);
       const newRevision = newMeasured.revision;
       const newEntry = newMeasured.files.find((f) => f.rel === entryName) || null;
       if (!newEntry || !newEntry.content.equals(newBytes)) throw new WorkbenchError(WRITEBACK_CODES.IO, '写回后入口字节与预期不符');
@@ -1424,7 +1979,7 @@ export class M2Manager {
         if (wb) { await this._put('workbenches', artifactId, wb); wbPut = true; }
         await this._put('sessions', sessionId, session);
       } catch (persistErr) {
-        const entryRestored = this._restoreEntryBestEffort(pathReal, entryName, beforeBytes, entryRead.mode, baseRevision);
+        const entryRestored = await this._restoreEntryBestEffort(pathReal, entryName, beforeBytes, entryRead.mode, baseRevision);
         let wbRestored = !wbPut;
         if (wbPut && wb) {
           try { await this._put('workbenches', artifactId, structuredClone(wbOriginal)); wbRestored = true; }
@@ -1447,6 +2002,7 @@ export class M2Manager {
       rt.status = 'updating'; rt.error = null;
       if (session.currentId === artifactId) rt.timing.stableAt = now;
       this._bump(sessionId);
+      this._syncWatchers();
       return { ok: true, artifactId, revision: newRevision, writeback: publicWriteback(wb ? wb.writeback : null) };
     });
   }
@@ -1454,6 +2010,11 @@ export class M2Manager {
   /** 撤销最近一次成功的写回：恢复 before 字节；只改入口文件，不修改引用资源。 */
   async undoWriteback(sessionId, artifactId, input) {
     this._requireDomain();
+    if (this._mode === 'v2') {
+      this._requireWritable();
+      this._assertIntentReady();
+      return this._run(async () => this._undoWritebackV2(sessionId, artifactId, input));
+    }
     return this._run(async () => {
       this._requireDomain();
       const old = this._sessions.get(sessionId);
@@ -1473,8 +2034,9 @@ export class M2Manager {
       if (artifact.revision !== last.toRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '成果已变化，无法撤销');
       const { pathReal } = this._checkArtifact(session, artifact);
       let measured;
-      try { measured = this._measureRevision(pathReal); }
+      try { measured = await this._measureRevisionAsync(pathReal); }
       catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取成果目录失败：' + this._sanitizeFsError(err)); }
+      measured = this._requireCompleteMeasurement(measured, '撤销前测量');
       if (measured.revision !== last.toRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '成果文件已变化，撤销中止');
       if (typeof last.beforeBytes !== 'string' || last.beforeBytes === '') {
         throw new WorkbenchError(WRITEBACK_CODES.BASE_SNAPSHOT_MISSING, '写回前快照缺失，无法撤销');
@@ -1482,8 +2044,9 @@ export class M2Manager {
       const beforeBytes = Buffer.from(last.beforeBytes, 'base64');
       // 撤销前二次复检：仍为 toRevision 才允许回写。
       let recheck;
-      try { recheck = this._measureRevision(pathReal); }
+      try { recheck = await this._measureRevisionAsync(pathReal); }
       catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '撤销前复检失败：' + this._sanitizeFsError(err)); }
+      recheck = this._requireCompleteMeasurement(recheck, '撤销前复检');
       if (recheck.revision !== last.toRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '撤销前成果文件再次变化，拒绝撤销');
 
       // 复检后、回写前再读一次入口，逐字节比对 toRevision 快照，缩小 TOCTOU 窗口。
@@ -1496,8 +2059,10 @@ export class M2Manager {
       catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '撤销写回失败：' + this._sanitizeFsError(err)); }
 
       let undoMeasured;
-      try { undoMeasured = this._measureRevision(pathReal); }
+      try { undoMeasured = await this._measureRevisionAsync(pathReal); }
       catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '撤销后读取失败：' + this._sanitizeFsError(err)); }
+      undoMeasured = this._requireCompleteMeasurement(undoMeasured, '撤销后测量');
+      this._rememberWatchExts(artifactId, undoMeasured);
       if (undoMeasured.revision !== last.fromRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '撤销后修订与写回前不一致');
 
       const now = this._now();
@@ -1524,7 +2089,7 @@ export class M2Manager {
         if (wb) { await this._put('workbenches', artifactId, wb); wbPut = true; }
         await this._put('sessions', sessionId, session);
       } catch (persistErr) {
-        const entryRestored = this._restoreEntryBestEffort(pathReal, last.entryName, toRevisionBytes, entryRead.mode, last.toRevision);
+        const entryRestored = await this._restoreEntryBestEffort(pathReal, last.entryName, toRevisionBytes, entryRead.mode, last.toRevision);
         let wbRestored = !wbPut;
         if (wbPut && wb) {
           try { await this._put('workbenches', artifactId, structuredClone(wbOriginal)); wbRestored = true; }
@@ -1547,21 +2112,253 @@ export class M2Manager {
       rt.status = 'updating'; rt.error = null;
       if (session.currentId === artifactId) rt.timing.stableAt = now;
       this._bump(sessionId);
+      this._syncWatchers();
       return { ok: true, artifactId, revision: last.fromRevision, writeback: publicWriteback(wb ? wb.writeback : null) };
     });
+  }
+
+  async _applyWritebackV2(sessionId, artifactId, input) {
+    this._requireDomain();
+    const old = this._sessions.get(sessionId);
+    if (!old || !old.currentId) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '当前会话没有已呈报的成果');
+    if (artifactId !== old.currentId) throw new WorkbenchError(ERROR_CODES.TARGET_NOT_CURRENT, '只能对当前成果写回');
+    const session = structuredClone(old);
+    const artifact = session.artifacts[artifactId];
+    if (!artifact) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '未知成果');
+    const baseRevision = input && input.baseRevision;
+    if (typeof baseRevision !== 'string' || !isValidRevisionId(baseRevision)) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '缺少或非法的 baseRevision');
+    const noteId = input && input.noteId;
+    if (typeof noteId !== 'string' || noteId.length === 0 || noteId.length > 128) throw new WorkbenchError(ERROR_CODES.INVALID_ARGUMENT, '缺少或非法的 noteId（1..128 字符）');
+    let edits;
+    try { edits = normalizeWritebackEdits(input && input.edits).edits; }
+    catch (err) { throw new WorkbenchError(err.code || WRITEBACK_CODES.INVALID_EDITS, err.message || 'edits 非法'); }
+    if (artifact.revision !== baseRevision) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, 'baseRevision 与当前成果修订不符');
+    const { pathReal } = this._checkArtifact(session, artifact);
+    let measured;
+    try { measured = await this._measureRevisionAsync(pathReal); }
+    catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取成果目录失败：' + this._sanitizeFsError(err)); }
+    measured = this._requireCompleteMeasurement(measured, '写回前测量');
+    if (measured.revision !== baseRevision) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '成果文件已变化，baseRevision 过期');
+    const entryName = artifact.entryName;
+    const entry = measured.files.find((f) => f.rel === entryName) || null;
+    if (!entry) throw new WorkbenchError(WRITEBACK_CODES.IO, '未找到入口文件');
+    const beforeBytes = entry.content;
+    if (!Buffer.isBuffer(beforeBytes) || beforeBytes.length === 0 || beforeBytes.length > WRITEBACK_LIMITS.maxEntryBytes) throw new WorkbenchError(WRITEBACK_CODES.INVALID_EDITS, '入口文件超过写回上限');
+    try { encodeUtf8Strict(beforeBytes); } catch (err) { throw new WorkbenchError(err.code || WRITEBACK_CODES.UNSUPPORTED_ENCODING, err.message || '入口内容不是合法 UTF-8'); }
+    let newText;
+    try { newText = applyTextEdits(beforeBytes.toString('utf8'), edits); }
+    catch (err) { throw new WorkbenchError(err.code || WRITEBACK_CODES.INVALID_EDITS, err.message || '编辑应用失败'); }
+    const newBytes = Buffer.from(newText, 'utf8');
+    const now = this._now();
+    const refBefore = this._cas.ensure(beforeBytes, this._hooks);
+    const refAfter = this._cas.ensure(newBytes, this._hooks);
+
+    let recheck;
+    try { recheck = await this._measureRevisionAsync(pathReal); }
+    catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '写回前复检失败：' + this._sanitizeFsError(err)); }
+    recheck = this._requireCompleteMeasurement(recheck, '写回前复检');
+    if (recheck.revision !== baseRevision) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '写回前成果文件再次变化，拒绝写入');
+    const entryRead = this._readEntryForWriteback(pathReal, entryName);
+    if (!entryRead.bytes.equals(beforeBytes)) throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '写回前入口字节与快照不符，拒绝写入');
+
+    // 先在同目录准备临时入口（未引用文件不进入修订），用真实测量预测替换后的修订。
+    let tmp = null; let predicted = null;
+    try {
+      tmp = this._writeTempEntry(pathReal, entryName, newBytes, entryRead.mode);
+      let tmpMeasured;
+      try { tmpMeasured = await this._measureRevisionAsync(tmp); }
+      catch { tmpMeasured = null; }
+      if (!tmpMeasured || tmpMeasured.state !== 'ok') throw new WorkbenchError(WRITEBACK_CODES.IO, '无法预测写回后的修订');
+      predicted = this._predictRevision(tmpMeasured, entryName, newBytes);
+      if (!predicted) throw new WorkbenchError(WRITEBACK_CODES.IO, '无法预测写回后的修订');
+    } catch (err) {
+      if (tmp) { try { rmSync(tmp, { force: true }); } catch { /* ignore */ } }
+      if (err instanceof WorkbenchError) throw err;
+      throw new WorkbenchError(WRITEBACK_CODES.IO, '写回准备失败：' + this._sanitizeFsError(err));
+    }
+
+    const opId = newOpId();
+    const intent = {
+      schemaVersion: 1, kind: 'writeback', opId, artifactId, sessionId, entryName,
+      baseRevision, fromRevision: baseRevision, toRevision: predicted,
+      before: refBefore, expectedAfter: refAfter, mode: entryRead.mode,
+      createdAt: new Date(now).toISOString(), state: 'prepared', noteId,
+    };
+    this._assertIntentReady();
+    writeIntent(this._journalDir, intent);
+    let renamed = false;
+    try {
+      // 记录 intent 后、rename 前再做一次最终复检。
+      let finalRecheck;
+      try { finalRecheck = await this._measureRevisionAsync(pathReal); }
+      catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '写回前最终复检失败：' + this._sanitizeFsError(err)); }
+      finalRecheck = this._requireCompleteMeasurement(finalRecheck, '写回前最终复检');
+      const finalRead = this._readEntryForWriteback(pathReal, entryName);
+      if (finalRecheck.revision !== baseRevision || !finalRead.bytes.equals(beforeBytes)) {
+        throw new WorkbenchError(WRITEBACK_CODES.BASE_STALE, '写回前入口再次变化，已中止并清理 intent');
+      }
+      hookCall(this._hooks, 'writebackBeforeRename', { opId, artifactId, entryName, fromRevision: baseRevision, toRevision: predicted });
+      try { renameSync(tmp, pathReal); } catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '写回失败：' + this._sanitizeFsError(err)); }
+      renamed = true;
+      try { fsyncDirSync(dirname(pathReal)); } catch { /* 目录 fsync 不支持时忽略 */ }
+      hookCall(this._hooks, 'writebackAfterRename', { opId, artifactId, entryName, fromRevision: baseRevision, toRevision: predicted });
+    } catch (err) {
+      if (!renamed) {
+        try { rmSync(tmp, { force: true }); } catch { /* ignore */ }
+        try { removeIntent(this._journalDir, opId); } catch { /* ignore */ }
+      }
+      throw err;
+    }
+
+    let newMeasured;
+    try { newMeasured = await this._measureRevisionAsync(pathReal); }
+    catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '写回后读取失败：' + this._sanitizeFsError(err)); }
+    newMeasured = this._requireCompleteMeasurement(newMeasured, '写回后测量');
+    this._rememberWatchExts(artifactId, newMeasured);
+    const newRevision = newMeasured.revision;
+    const newEntry = newMeasured.files.find((f) => f.rel === entryName) || null;
+    if (!newEntry || !newEntry.content.equals(newBytes)) throw new WorkbenchError(WRITEBACK_CODES.IO, '写回后入口字节与预期不符');
+    if (newRevision === baseRevision) throw new WorkbenchError(WRITEBACK_CODES.INVALID_EDITS, '写回未产生修订变化');
+    intent.toRevision = newRevision;
+    intent.state = 'replaced';
+    writeIntent(this._journalDir, intent);
+    await this._applyV2Metadata(intent, newMeasured, now);
+    removeIntent(this._journalDir, opId);
+    this._pendingIntentCount = 0; this._intentBlock = null;
+
+    this._setAvailability(sessionId, artifactId, true, null, null);
+    const rt = this._ensureRuntime(sessionId);
+    rt.status = 'updating'; rt.error = null;
+    if (session.currentId === artifactId) rt.timing.stableAt = now;
+    this._bump(sessionId);
+    this._syncWatchers();
+    const wb = this._workbenches.get(artifactId);
+    return { ok: true, artifactId, revision: newRevision, writeback: publicWriteback(wb ? wb.writeback : null) };
+  }
+
+  async _undoWritebackV2(sessionId, artifactId, input) {
+    this._requireDomain();
+    const old = this._sessions.get(sessionId);
+    if (!old || !old.currentId) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '当前会话没有已呈报的成果');
+    if (artifactId !== old.currentId) throw new WorkbenchError(ERROR_CODES.TARGET_NOT_CURRENT, '只能撤销当前成果的写回');
+    const session = structuredClone(old);
+    const artifact = session.artifacts[artifactId];
+    if (!artifact) throw new WorkbenchError(ERROR_CODES.NO_ARTIFACT, '未知成果');
+    const wbOriginal = this._workbenches.get(artifactId);
+    const last = wbOriginal && wbOriginal.writeback && wbOriginal.writeback.last ? wbOriginal.writeback.last : null;
+    if (!last || last.status !== 'applied') throw new WorkbenchError(WRITEBACK_CODES.NO_UNDO, '没有可撤销的写回');
+    const writebackId = input && input.writebackId;
+    if (typeof writebackId !== 'string' || !isValidWritebackId(writebackId)) throw new WorkbenchError(WRITEBACK_CODES.NO_UNDO, '缺少或非法的 writebackId');
+    if (last.id !== writebackId) throw new WorkbenchError(WRITEBACK_CODES.NO_UNDO, 'writebackId 不匹配当前写回');
+    if (artifact.revision !== last.toRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '成果已变化，无法撤销');
+    const { pathReal } = this._checkArtifact(session, artifact);
+    let measured;
+    try { measured = await this._measureRevisionAsync(pathReal); }
+    catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '读取成果目录失败：' + this._sanitizeFsError(err)); }
+    measured = this._requireCompleteMeasurement(measured, '撤销前测量');
+    if (measured.revision !== last.toRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '成果文件已变化，撤销中止');
+    if (!last.before || !isValidBlobRef(last.before)) throw new WorkbenchError(WRITEBACK_CODES.BASE_SNAPSHOT_MISSING, '写回前快照缺失，无法撤销');
+    const beforeBlob = this._cas.get(last.before);
+    if (!beforeBlob.ok) throw new WorkbenchError(WRITEBACK_CODES.BASE_SNAPSHOT_MISSING, '写回前快照缺失或损坏，无法撤销');
+    const restoreBytes = beforeBlob.bytes;
+    const entryName = last.entryName;
+    const entryRead = this._readEntryForWriteback(pathReal, entryName);
+    const currentEntry = measured.files.find((f) => f.rel === entryName) || null;
+    if (!currentEntry || !entryRead.bytes.equals(currentEntry.content)) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '撤销前入口字节与 toRevision 快照不符，拒绝撤销');
+    const refCurrent = this._cas.ensure(entryRead.bytes, this._hooks);
+    const refRestore = this._cas.ensure(restoreBytes, this._hooks);
+
+    let tmp = null; let predicted = null;
+    try {
+      tmp = this._writeTempEntry(pathReal, entryName, restoreBytes, entryRead.mode);
+      let tmpMeasured;
+      try { tmpMeasured = await this._measureRevisionAsync(tmp); }
+      catch { tmpMeasured = null; }
+      if (!tmpMeasured || tmpMeasured.state !== 'ok') throw new WorkbenchError(WRITEBACK_CODES.IO, '无法预测撤销后的修订');
+      predicted = this._predictRevision(tmpMeasured, entryName, restoreBytes);
+      if (!predicted) throw new WorkbenchError(WRITEBACK_CODES.IO, '无法预测撤销后的修订');
+      if (predicted !== last.fromRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '撤销后修订与写回前不一致');
+    } catch (err) {
+      if (tmp) { try { rmSync(tmp, { force: true }); } catch { /* ignore */ } }
+      if (err instanceof WorkbenchError) throw err;
+      throw new WorkbenchError(WRITEBACK_CODES.IO, '撤销准备失败：' + this._sanitizeFsError(err));
+    }
+
+    const now = this._now();
+    const opId = newOpId();
+    const intent = {
+      schemaVersion: 1, kind: 'undo', opId, artifactId, sessionId, entryName,
+      baseRevision: last.toRevision, fromRevision: last.toRevision, toRevision: predicted,
+      before: refCurrent, expectedAfter: refRestore, mode: entryRead.mode,
+      createdAt: new Date(now).toISOString(), state: 'prepared', targetWritebackId: last.id,
+    };
+    this._assertIntentReady();
+    writeIntent(this._journalDir, intent);
+    let renamed = false;
+    try {
+      let finalRecheck;
+      try { finalRecheck = await this._measureRevisionAsync(pathReal); }
+      catch (err) { throw new WorkbenchError(M2_HOST_CODES.READ_FAILED, '撤销前最终复检失败：' + this._sanitizeFsError(err)); }
+      finalRecheck = this._requireCompleteMeasurement(finalRecheck, '撤销前最终复检');
+      const finalRead = this._readEntryForWriteback(pathReal, entryName);
+      if (finalRecheck.revision !== last.toRevision || !finalRead.bytes.equals(entryRead.bytes)) {
+        throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '撤销前入口再次变化，已中止并清理 intent');
+      }
+      hookCall(this._hooks, 'writebackBeforeRename', { opId, artifactId, entryName, fromRevision: last.toRevision, toRevision: predicted, undo: true });
+      try { renameSync(tmp, pathReal); } catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '撤销写回失败：' + this._sanitizeFsError(err)); }
+      renamed = true;
+      try { fsyncDirSync(dirname(pathReal)); } catch { /* ignore */ }
+      hookCall(this._hooks, 'writebackAfterRename', { opId, artifactId, entryName, fromRevision: last.toRevision, toRevision: predicted, undo: true });
+    } catch (err) {
+      if (!renamed) {
+        try { rmSync(tmp, { force: true }); } catch { /* ignore */ }
+        try { removeIntent(this._journalDir, opId); } catch { /* ignore */ }
+      }
+      throw err;
+    }
+
+    let undoMeasured;
+    try { undoMeasured = await this._measureRevisionAsync(pathReal); }
+    catch (err) { throw new WorkbenchError(WRITEBACK_CODES.IO, '撤销后读取失败：' + this._sanitizeFsError(err)); }
+    undoMeasured = this._requireCompleteMeasurement(undoMeasured, '撤销后测量');
+    this._rememberWatchExts(artifactId, undoMeasured);
+    if (undoMeasured.revision !== last.fromRevision) throw new WorkbenchError(WRITEBACK_CODES.CONFLICT, '撤销后修订与写回前不一致');
+    intent.toRevision = undoMeasured.revision;
+    intent.state = 'replaced';
+    writeIntent(this._journalDir, intent);
+    await this._applyV2Metadata(intent, undoMeasured, now);
+    removeIntent(this._journalDir, opId);
+    this._pendingIntentCount = 0; this._intentBlock = null;
+
+    this._setAvailability(sessionId, artifactId, true, null, null);
+    const rt = this._ensureRuntime(sessionId);
+    rt.status = 'updating'; rt.error = null;
+    if (session.currentId === artifactId) rt.timing.stableAt = now;
+    this._bump(sessionId);
+    this._syncWatchers();
+    const wb = this._workbenches.get(artifactId);
+    return { ok: true, artifactId, revision: last.fromRevision, writeback: publicWriteback(wb ? wb.writeback : null) };
   }
 
   // ———————————————————— 监听与主动重算 ————————————————————
 
   _syncWatchers() {
     if (this._disposed || !this._domain) return;
+    if (this._mode === 'v2' && !this._isWritable) { this._watchHub.sync(new Map()); return; }
     const desired = new Map();
     const add = (session, id) => {
       const artifact = session.artifacts[id];
       if (!artifact) return;
       if (!this._availability(session.sessionId, id).available) return;
       const key = `${session.sessionId}\u0000${id}`;
-      desired.set(key, { sessionId: session.sessionId, artifactId: id, root: dirname(artifact.path) });
+      const exts = this._watchExts.get(id);
+      const filter = exts && exts.size
+        ? { allowExtensions: new Set([...DEFAULT_ALLOW_EXTENSIONS, ...exts]) }
+        : undefined;
+      desired.set(key, {
+        sessionId: session.sessionId, artifactId: id, root: dirname(artifact.path),
+        ...(filter ? { filter } : {}),
+      });
     };
     // 当前成果永远排在最前：再多的非当前成果也不能把当前画面的更新挤掉。
     for (const session of this._sessions.values()) {
@@ -1570,66 +2367,55 @@ export class M2Manager {
     for (const session of this._sessions.values()) {
       for (const id of session.order) if (id !== session.currentId) add(session, id);
     }
-    for (const [key, entry] of [...this._watchers]) {
-      const want = desired.get(key);
-      if (!want || want.root !== entry.root) {
-        if (entry.timer) clearTimeout(entry.timer);
-        try { entry.watcher.close(); } catch { /* 忽略 */ }
-        this._watchers.delete(key);
-      }
+    // 被移除的成果/会话连同其待触发 timer 一起回收；hub 按 root 引用计数关闭空闲 watcher。
+    const desiredKeys = new Set(desired.keys());
+    for (const key of [...this._watchTimers.keys()]) {
+      if (!desiredKeys.has(key)) { clearTimeout(this._watchTimers.get(key)); this._watchTimers.delete(key); }
     }
-    const rank = new Map([...desired.keys()].map((key, index) => [key, index]));
-    for (const [key, want] of desired) {
-      if (this._watchers.has(key) || this._watchUnavailable.has(key)) continue;
-      if (this._watchers.size >= M2_MAX_WATCHERS) {
-        // 新出现的当前成果优先级更高：腾掉一个最低优先级且尚未轮到的旧监听。
-        let victimKey = null; let victimRank = -1;
-        for (const existingKey of this._watchers.keys()) {
-          const existingRank = rank.has(existingKey) ? rank.get(existingKey) : Number.MAX_SAFE_INTEGER;
-          if (existingRank > victimRank) { victimRank = existingRank; victimKey = existingKey; }
-        }
-        if (victimKey === null || victimRank < rank.get(key)) break;
-        const victim = this._watchers.get(victimKey);
-        if (victim.timer) clearTimeout(victim.timer);
-        try { victim.watcher.close(); } catch { /* 忽略 */ }
-        this._watchers.delete(victimKey);
-      }
-      try {
-        const watcher = watch(want.root, { recursive: true }, () => this._onWatchEvent(key));
-        watcher.on('error', () => {
-          // 平台 watch 出错后不再把“没事件”当没变化；切换前 activate 一定主动重算。
-          this._watchUnavailable.add(key);
-          const e = this._watchers.get(key);
-          if (e) { if (e.timer) clearTimeout(e.timer); try { e.watcher.close(); } catch { /* 忽略 */ } this._watchers.delete(key); }
-        });
-        this._watchers.set(key, { ...want, watcher, timer: null });
-      } catch {
-        this._watchUnavailable.add(key);
-      }
-    }
+    this._watchHub.sync(desired);
   }
 
-  _onWatchEvent(key) {
-    const entry = this._watchers.get(key);
-    if (!entry) return;
-    const old = this._sessions.get(entry.sessionId);
-    if (old && old.currentId === entry.artifactId) {
-      const rt = this._ensureRuntime(entry.sessionId);
+  /** 记录一件成果完整测量闭包中的扩展名；自动监听在默认 Web 资源集合之外也覆盖其真实依赖。 */
+  _rememberWatchExts(artifactId, measured) {
+    if (!artifactId || !measured || !Array.isArray(measured.files)) return;
+    const exts = new Set();
+    for (const file of measured.files) {
+      const ext = extname(String(file && file.rel ? file.rel : '')).toLowerCase();
+      if (ext && ext.length > 1) exts.add(ext);
+    }
+    this._watchExts.set(artifactId, exts);
+  }
+
+  _stopWatchers() {
+    for (const timer of this._watchTimers.values()) clearTimeout(timer);
+    this._watchTimers.clear();
+  }
+
+  _onWatchEvent(sessionId, artifactId) {
+    const key = `${sessionId}\u0000${artifactId}`;
+    const old = this._sessions.get(sessionId);
+    if (!old || !old.artifacts[artifactId]) return;
+    if (old.currentId === artifactId) {
+      const rt = this._ensureRuntime(sessionId);
       if (rt.timing.appliedAt !== null) rt.timing = { firstSignalAt: null, stableAt: null, appliedAt: null, lastLatencyMs: null };
       if (rt.timing.firstSignalAt === null) rt.timing.firstSignalAt = this._now();
       rt.status = 'updating';
-      this._bump(entry.sessionId);
+      this._bump(sessionId);
     }
-    if (entry.timer) clearTimeout(entry.timer);
-    entry.timer = setTimeout(() => {
-      entry.timer = null;
-      this.refreshArtifact(entry.sessionId, entry.artifactId, { signal: true }).catch(() => { /* 结果在 state.host 可见 */ });
+    const previous = this._watchTimers.get(key);
+    if (previous) clearTimeout(previous);
+    const timer = setTimeout(() => {
+      this._watchTimers.delete(key);
+      this.refreshArtifact(sessionId, artifactId, { signal: true }).catch(() => { /* 结果在 state.host 可见 */ });
     }, this._debounceMs);
-    if (typeof entry.timer.unref === 'function') entry.timer.unref();
+    this._watchTimers.set(key, timer);
+    if (typeof timer.unref === 'function') timer.unref();
   }
 
   /** 重算一件成果摘要并落盘。供 watch、切换前后与测试用。 */
   async refreshArtifact(sessionId, artifactId, { signal = false } = {}) {
+    this._requireWritable();
+    this._assertIntentReady();
     if (!this._domain) return { changed: false, error: this._storage.error };
     const result = await this._run(async () => {
       if (!this._domain) return { changed: false, error: this._storage.error };
@@ -1641,7 +2427,10 @@ export class M2Manager {
       let measured = null;
       try {
         const { pathReal } = this._checkArtifact(old, oldArt);
-        measured = this._measureRevision(pathReal);
+        measured = this._requireCompleteMeasurement(
+          await this._measureRevisionAsync(pathReal), '刷新成果',
+        );
+        this._rememberWatchExts(artifactId, measured);
         revision = measured.revision;
       } catch (err) {
         const msg = httpSafeMessage(err);
@@ -1677,12 +2466,23 @@ export class M2Manager {
       });
       if (historyDirty && wb) { validateWorkbenchRecord(wb); await this._put('workbenches', artifactId, wb); }
       if (!changed) {
+        // 测量恢复成功且内容回到记录修订：解除“不可用”并恢复可用性（不改 revision）。
+        this._setAvailability(sessionId, artifactId, true, null, null);
+        let recoveredTarget = false;
+        if (artifact.target && artifact.target.stale && artifact.target.staleReason === 'unavailable') {
+          artifact.target.stale = false;
+          artifact.target.staleReason = null;
+          recoveredTarget = true;
+          validateSessionRecord(session);
+          await this._put('sessions', sessionId, session);
+          this._sessions.set(sessionId, session);
+        }
         if (old.currentId === artifactId) {
           rt.timing.stableAt = this._now();
           if (rt.status === 'updating') rt.status = 'ready';
           rt.error = null;
         }
-        if (historyDirty) this._bump(sessionId);
+        if (historyDirty || recoveredTarget) this._bump(sessionId);
         return { changed: false, error: null, revision };
       }
       // 发现新摘要时保留“正在查看旧修订”的指认；reportApplied 新修订后才失效。
@@ -1701,7 +2501,8 @@ export class M2Manager {
       const rt = this._runtime.get(sessionId);
       if (rt && this._sessions.get(sessionId)?.currentId === artifactId) rt.timing.stableAt = this._now();
     }
-    if (result.unavailable) this._syncWatchers();
+    // 不可用成果要撤下监听；成功测量后扩展名集合可能变化，也需重同步过滤条件。
+    if (result.unavailable || result.revision) this._syncWatchers();
     return result;
   }
 
@@ -1762,6 +2563,7 @@ export class M2Manager {
     let error = session && rt ? rt.error : null;
     if (!storageUp) { status = 'error'; error = this._storage.error || '成果状态存储尚不可用'; }
     else if (!this._server.ok && this._server.error) { status = 'error'; error = this._server.error; }
+    const watchStats = this._watchHub.stats();
     const base = {
       sessionId, artifacts: [], currentId: null, artifact: null, target: null, artifactUrl: null, contentUrl: null,
       openSeq: 0, ackedOpenSeq: 0, seq: rt?.seq || 0, status, error,
@@ -1771,9 +2573,50 @@ export class M2Manager {
       timing: rt?.timing ? { ...rt.timing } : null,
       host: {
         port: this.port,
-        server: { ok: this._server.ok, error: this._server.error || null },
-        storage: { ok: this._storage.ok, status: this._storage.status, error: this._storage.error || null, canRepair: Boolean(this._storage.canRepair), repaired: Boolean(this._storage.repaired) },
-        watchers: { active: this._watchers.size, limit: M2_MAX_WATCHERS },
+        server: { ok: this._server.ok, error: this._server.error || null, code: this._server.code || null },
+        storage: {
+          ok: this._storage.ok, status: this._storage.status, error: this._storage.error || null,
+          code: this._storage.code || null,
+          canRepair: Boolean(this._storage.canRepair), repaired: Boolean(this._storage.repaired),
+          readOnly: this._mode === 'v2' && !this._isWritable,
+          lease: this._lease ? this._lease.getStatus() : { mode: 'writer', reason: 'legacy', writable: true, takeover: false },
+          pendingWriteback: this._pendingIntentCount || 0,
+          pendingIntents: this._pendingIntentCount || 0,
+          writebackRecovery: this._intentBlock || null,
+          migration: this._migrationDiagnostics(),
+          gc: this._lastGc ? { ...this._lastGc } : null,
+          corrupt: { history: this._historyCorrupt || 0 },
+        },
+        // R2-3：只暴露计数与脱敏错误，不含绝对路径/文件名；dirs 是实际 watcher 数，refs 是订阅的成果引用数。
+        watchers: {
+          active: watchStats.watchers, limit: watchStats.limit, dirs: watchStats.dirs, refs: watchStats.refs,
+          artifacts: watchStats.artifacts,
+          timers: watchStats.timers, events: watchStats.events, processed: watchStats.processed,
+          deduped: watchStats.deduped, skipped: watchStats.skipped, fired: watchStats.fired,
+          errors: watchStats.errors, failed: watchStats.failed, debounceMs: this._debounceMs,
+          lastError: watchStats.lastError
+            ? { type: watchStats.lastError.type || null, code: watchStats.lastError.code || null, at: watchStats.lastError.at || null }
+            : null,
+        },
+        // R2-2：测量预算/耗时/跳过原因/缓存诊断（预算超限不抛到用户可读 error，见 accessibility 与 last）。
+        measure: {
+          budget: {
+            maxFileBytes: this._measureBudget.maxFileBytes,
+            maxTotalBytes: this._measureBudget.maxTotalBytes,
+            maxFiles: this._measureBudget.maxFiles,
+            chunkBytes: this._measureBudget.chunkBytes,
+          },
+          cache: this._measureCache.stats(),
+          early: this._lastBudgetNotice ? { ...this._lastBudgetNotice } : null,
+          last: this._lastMeasure
+            ? {
+                ...this._lastMeasure,
+                // 诊断只展示文件名与原因，不回显目录层级/绝对路径。
+                skipped: this._lastMeasure.skipped.map((s) => ({ rel: basename(String(s.rel || '')), reason: s.reason, size: s.size })),
+                stats: { ...this._lastMeasure.stats },
+              }
+            : null,
+        },
       },
     };
     if (!session) return base;
@@ -1861,20 +2704,34 @@ export class M2Manager {
     for (const sessionId of this._runtime.keys()) this._bump(sessionId);
   }
 
-  async dispose() {
+  dispose() {
+    if (this._disposePromise) return this._disposePromise;
     this._disposed = true;
-    for (const entry of this._watchers.values()) {
-      if (entry.timer) clearTimeout(entry.timer);
-      try { entry.watcher.close(); } catch { /* 忽略 */ }
-    }
-    this._watchers.clear();
-    this._watchUnavailable.clear();
-    // dispose 只清计时器；未到期的 pending 已随 workbench 落盘，下次 init 时提交。
-    for (const entry of this._versionTimers.values()) clearTimeout(entry.timer);
-    this._versionTimers.clear();
-    await this._queue.catch(() => undefined);
-    const domain = this._domain;
-    this._domain = null;
-    if (domain && typeof domain.close === 'function') { try { await domain.close(); } catch { /* 关闭期忽略 */ } }
+    this.stopped = true;
+    this._disposePromise = (async () => {
+      // 停止后不再创建/保留 watcher：先取消 manager 侧防抖 timer，再释放共享 hub。
+      this._stopWatchers();
+      this._watchHub.dispose();
+      // dispose 只清计时器；未到期的 pending 已随 workbench 落盘，下次 init 时提交。
+      for (const entry of this._versionTimers.values()) clearTimeout(entry.timer);
+      this._versionTimers.clear();
+      // 排空队列；等待期间新入队的任务也要等，避免关域后仍有在途写入。
+      for (;;) {
+        const tail = this._queue;
+        await tail.catch(() => undefined);
+        if (tail === this._queue) break;
+      }
+      const domain = this._domain;
+      this._domain = null;
+      this._storage = { ok: false, status: 'closed', error: null, canRepair: false, repaired: false };
+      if (domain && typeof domain.close === 'function') {
+        try { await domain.close(); } catch { /* 关闭期忽略 */ }
+      }
+      if (this._lease) {
+        try { this._lease.stopHeartbeat(); } catch { /* ignore */ }
+        try { await this._lease.release(); } catch { /* ignore */ }
+      }
+    })();
+    return this._disposePromise;
   }
 }
