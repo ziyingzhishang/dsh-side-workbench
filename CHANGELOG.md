@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.0-r4prep — 2026-12-28 — R2a/R2b 关闭记录与 R4-Prep 准备包（方案 A；不改变版本与默认行为）
+
+### R2a / R2b 关闭
+
+- **R2a 关闭（2026-12-28）**：负责人验收 G2a，接受 R2a 关闭、关闭 PERF-01。交付包括异步生命周期、测量/流式文件服务预算、共享 watcher 与客户端轮询收敛、错误与受控诊断；最终门禁 R2a **1467 项**通过。详见 [R2a 执行报告](docs/audit-20261227/10-r2a-execution-report.md)。
+- **R2b 关闭（2026-12-28）**：负责人原话“接受 R2b 关闭”，G2b 验收通过、R2b 正式关闭。交付逐记录 v2 存储/CAS、WriterLease、历史 manifest v2/GC、迁移与写回 intent 恢复、诊断脱敏；R2b 套件 **572 pass / 0 fail**、打包烟测 **20/0**、隔离真实 DSH live 通过。详见 [R2b 执行报告](docs/audit-20261227/14-r2b-execution-report.md) 与 [证据](docs/evidence/remediation-r2b/final/npm-test.log)。
+- **边界未变**：真实默认 profile 仍走 v1，未迁移、未切换；只有 `DSH_WORKBENCH_R2B=1` 才启用 v2/CAS/租约/迁移。R2a/R2b 关闭不等于可发布，G3/G4 仍未关闭。
+
+### R4-Prep（方案 A 授权范围）
+
+- **R4-1 死代码清单 v1**：新增 [docs/dead-code-inventory.md](docs/dead-code-inventory.md)。基线 `@local/dsh-workbench` pack 为 **42 文件**；用入口引用、pack 清单、测试/文档引用与负责人定性，未发现可立即删除的纯死代码。`index-m1.js`（`index.js:21,105` 回退）与 probe2 链仍是生产可达的**兼容**路径；`client.js` 是**测试夹具/历史遗留**（不是 `exports["./client"]`）；`probe3-harness/` 仅为测试夹具且不在 pack；`verify-m6f.mjs`/`verify-m6g.mjs`/`verify-m2-live.mjs`/`verify-m1-integration.mjs` 未接入当前脚本，归为历史证据，不删除。**本轮不删除 M1/探针、不改 R3 热文件、不改默认 v1/R2b gate。**
+- **R4-4 元数据与本地 link 定位**：三个 workspace 包补本地 MIT `LICENSE`（root LICENSE 原文副本）；`@local/workbench-core`、`@local/dsh-workbench` 新增包级 README，`@local/dsh-review-workbench` README 更新；三者 `files` 均包含 `LICENSE`/`README.md`；`dsh-workbench` description 不再写“M2a”。根 README 明确**当前仅本地 link、不发布 npm、不支持 npm/tarball 对外分发（pack 仅内部烟测）**，并写明 R2b 默认 v1 与 `DSH_WORKBENCH_R2B=1` 开关现状。根 README/兼容性说明修正过时事实：不再写“无第三方运行时依赖”（`dsh-workbench` 有 `zod@4.6.6` 运行时依赖与 storage-domain peer）、M6h 当前 **589** 项 / 评审包 **44** 项、DSH **0.4.0-rc.1**、`html-live-preview` 与 39417 静态服务已于 R1-2 下线；当前只在 macOS 实测。R4-Prep 后 pack：workbench **44**、workbench-core **11**、review **13** 文件。
+- **R4-6 证据与卫生（准备部分）**：新增 [docs/evidence/r4-prep/README.md](docs/evidence/r4-prep/README.md) 索引与 pack 前后 JSON 快照；更新本 CHANGELOG；检查新改文档链接与 `git diff --check`。未修改 `docs/audit-20261227/**` 与 `docs/evidence/**` 旧文件；未删除历史证据；未改 `package-lock.json`；未创建 tag/CI/发布流程；未提交/推送。
+
+### 当前已知限制
+
+- R3（CMP-02 手写 Fetch 控制面、CMP-03 宿主 DOM 业务依赖、CMP-05 用户文件绕过 `ctx.fs`）与 R4 主体（R4-2/R4-3/R4-5/R4-7、CI）未完成；不能宣称完全符合 DSH 规范或可发布。
+- M1 回退/探针文件仍在包内（见死代码清单），本轮不删除，避免破坏 `storageDomain` 缺失时的回退路径与多个默认离线门禁。
+- Package 声明 `engines.node = "^24.22.3 || >=26.13.1"`，而 R2a/R2b 实测环境为 Node `v24.14.1`；不一致保留为 R4-4 后续复核项（负责人 lead），本轮不改语义。
+- 仓库无 CI；默认门禁需手动运行。R4-Prep 为文档/元数据改动，**未重跑 `npm test`**；文中 589/44/1467/572 等计数引用 R2b 关闭时的归档日志（[npm-test.log](docs/evidence/remediation-r2b/final/npm-test.log)）。
+- 历史条目中的 M6h `448` 项、评审包 `26` 项是当时记录的快照，保留不改；当前门禁口径以本次实测 **589** / **44** 为准（见根 README 与 R2b 日志）。
+
 ## 0.1.0-r1 — 2026-12-27 — 安全边界与发布止血（R1：下线 html-live-preview、包闭包、engines 与门禁修正）
 
 - **下线 html-live-preview**：删除 `@local/html-live-preview` 包（`/api/html-live` 路由、39417–39428 静态服务与 documentPreviews 注册一并移除）；根 `npm test` / `npm run verify` 不再运行该 workspace。普通 `.html` / `.htm` 点击统一走共享案台入口；未安装共享案台时回退内置 HTML 预览。**迁移说明：旧 origin 的 localStorage、相对资源与任意路径预览不做迁移，旧页面数据不保留、不回填到新入口。**

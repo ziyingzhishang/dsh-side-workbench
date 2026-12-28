@@ -1,0 +1,3 @@
+- insert:
+    - id: r3m0-probe
+      name: '@local/dsh-r3m0-probe'

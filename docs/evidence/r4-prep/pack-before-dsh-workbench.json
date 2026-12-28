@@ -1,0 +1,226 @@
+[
+  {
+    "id": "@local/dsh-workbench@0.2.0",
+    "name": "@local/dsh-workbench",
+    "version": "0.2.0",
+    "size": 252415,
+    "unpackedSize": 992279,
+    "shasum": "d56f0636be9a5112eb9e33bbeafbd8edb9188a31",
+    "integrity": "sha512-dL1QiAwQFxrnkyHOREQtrbCju30Cl35nfl55gh5V1me9dTz3Z8mMlMSIrL/4a6anbf3YQeiB3fjiYcVVS8/XPA==",
+    "filename": "local-dsh-workbench-0.2.0.tgz",
+    "files": [
+      {
+        "path": "client-m2.js",
+        "size": 167934,
+        "mode": 420
+      },
+      {
+        "path": "client.js",
+        "size": 59701,
+        "mode": 420
+      },
+      {
+        "path": "cordis.patch.yml",
+        "size": 69,
+        "mode": 420
+      },
+      {
+        "path": "index-m1.js",
+        "size": 12106,
+        "mode": 420
+      },
+      {
+        "path": "index.js",
+        "size": 18866,
+        "mode": 420
+      },
+      {
+        "path": "lib/define-tool.js",
+        "size": 2601,
+        "mode": 420
+      },
+      {
+        "path": "lib/m1-server.js",
+        "size": 8283,
+        "mode": 420
+      },
+      {
+        "path": "lib/m2-manager.js",
+        "size": 143807,
+        "mode": 420
+      },
+      {
+        "path": "lib/m2-measure.js",
+        "size": 16795,
+        "mode": 384
+      },
+      {
+        "path": "lib/m2-server.js",
+        "size": 28538,
+        "mode": 420
+      },
+      {
+        "path": "lib/m2-watch-hub.js",
+        "size": 33093,
+        "mode": 384
+      },
+      {
+        "path": "lib/m4-history.js",
+        "size": 61459,
+        "mode": 420
+      },
+      {
+        "path": "lib/m4-versions.js",
+        "size": 6206,
+        "mode": 420
+      },
+      {
+        "path": "lib/m6-writeback.js",
+        "size": 6574,
+        "mode": 384
+      },
+      {
+        "path": "lib/r2b-domain.js",
+        "size": 8221,
+        "mode": 420
+      },
+      {
+        "path": "lib/r2b-intent.js",
+        "size": 4178,
+        "mode": 420
+      },
+      {
+        "path": "lib/r2b-internal.js",
+        "size": 15265,
+        "mode": 420
+      },
+      {
+        "path": "lib/r2b-lease.js",
+        "size": 15885,
+        "mode": 384
+      },
+      {
+        "path": "lib/r2b-migration.js",
+        "size": 26241,
+        "mode": 420
+      },
+      {
+        "path": "lib/workbench-manager.js",
+        "size": 11953,
+        "mode": 420
+      },
+      {
+        "path": "m1-assets/shell.html",
+        "size": 21765,
+        "mode": 420
+      },
+      {
+        "path": "m2-assets/m3-shell.css",
+        "size": 54629,
+        "mode": 420
+      },
+      {
+        "path": "m2-assets/m3-shell.js",
+        "size": 115723,
+        "mode": 420
+      },
+      {
+        "path": "m2-assets/m4-history.css",
+        "size": 35182,
+        "mode": 420
+      },
+      {
+        "path": "m2-assets/shell.html",
+        "size": 16087,
+        "mode": 420
+      },
+      {
+        "path": "m2-assets/wb-bridge.js",
+        "size": 15850,
+        "mode": 384
+      },
+      {
+        "path": "package.json",
+        "size": 2216,
+        "mode": 420
+      },
+      {
+        "path": "probe2/fixture.css",
+        "size": 6992,
+        "mode": 420
+      },
+      {
+        "path": "probe2/fixture.html",
+        "size": 4393,
+        "mode": 420
+      },
+      {
+        "path": "probe2/fixture.js",
+        "size": 921,
+        "mode": 420
+      },
+      {
+        "path": "probe2/shell.css",
+        "size": 8384,
+        "mode": 420
+      },
+      {
+        "path": "probe2/shell.html",
+        "size": 3101,
+        "mode": 420
+      },
+      {
+        "path": "probe2/shell.js",
+        "size": 23866,
+        "mode": 420
+      },
+      {
+        "path": "server.js",
+        "size": 6516,
+        "mode": 420
+      },
+      {
+        "path": "vendor/workbench-core/citation.js",
+        "size": 1651,
+        "mode": 420
+      },
+      {
+        "path": "vendor/workbench-core/errors.js",
+        "size": 612,
+        "mode": 420
+      },
+      {
+        "path": "vendor/workbench-core/index.js",
+        "size": 792,
+        "mode": 420
+      },
+      {
+        "path": "vendor/workbench-core/m2.js",
+        "size": 15685,
+        "mode": 420
+      },
+      {
+        "path": "vendor/workbench-core/prompt.js",
+        "size": 823,
+        "mode": 420
+      },
+      {
+        "path": "vendor/workbench-core/receipt.js",
+        "size": 430,
+        "mode": 420
+      },
+      {
+        "path": "vendor/workbench-core/revision.js",
+        "size": 352,
+        "mode": 420
+      },
+      {
+        "path": "vendor/workbench-core/store.js",
+        "size": 8534,
+        "mode": 420
+      }
+    ],
+    "entryCount": 42,
+    "bundled": []
+  }
+]

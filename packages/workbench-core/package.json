@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "共享案台 M1 纯状态核心：单会话 store / 回执 / 修订 / 引用清洗 / 动态提示（无 DSH/DOM/fs 依赖）",
+  "description": "共享案台纯状态核心：会话/成果/修订、target、回执、引用清洗与 M2 记录校验（无 DSH/DOM/fs 依赖）",
   "type": "module",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
@@ -20,6 +20,8 @@
     "revision.js",
     "citation.js",
     "prompt.js",
-    "store.js"
+    "store.js",
+    "README.md",
+    "LICENSE"
   ]
 }

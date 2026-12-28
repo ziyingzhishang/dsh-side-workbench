@@ -1,0 +1,749 @@
+{
+  "startedAt": "2026-12-28T08:19:02.874Z",
+  "suite": "R3-M0 DOM-free API probe",
+  "ok": true,
+  "checks": [
+    {
+      "id": "P-01",
+      "label": "probe client plugin loaded and mounted in session-scope slot",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "P-02",
+      "label": "ctx.sessions.binding + eventSource available",
+      "pass": true,
+      "detail": "{\"sessionId\":\"session-31f0553d-c025-4e7b-a194-21cc011363be\",\"bindingSessionId\":\"session-31f0553d-c025-4e7b-a194-21cc011363be\",\"hasGetSnapshot\":true,\"hasSubscribe\":true}"
+    },
+    {
+      "id": "P-03",
+      "label": "useTheme standard prop readable (dark/light via active.colorScheme)",
+      "pass": true,
+      "detail": "themeScheme=light active={\"id\":\"light\",\"colorScheme\":\"light\",\"keys\":[\"id\",\"colorScheme\",\"tokens\"]}"
+    },
+    {
+      "id": "P-04",
+      "label": "locale t standard prop resolves registered dictionary",
+      "pass": true,
+      "detail": "t(probe)=探针文案-中文 t(title)=R3-M0 探针"
+    },
+    {
+      "id": "P-05",
+      "label": "inputActions standard prop exposes captureInsertion/insertText/setDraft/submit",
+      "pass": true,
+      "detail": "{\"insertQuote\":\"function\",\"captureInsertion\":\"function\",\"insertText\":\"function\",\"setDraft\":\"function\",\"persistDraft\":\"function\",\"addAttachments\":\"function\",\"removeAttachment\":\"function\",\"pruneAttachments\":\"function\",\"submit\":\"function\"}"
+    },
+    {
+      "id": "P-06",
+      "label": "useSession/useInput standard props present",
+      "pass": true,
+      "detail": "useSession=true useInput=true"
+    },
+    {
+      "id": "P-07",
+      "label": "captureInsertion returns TokenSpan with draftRev",
+      "pass": true,
+      "detail": "{\"ok\":true,\"span\":{\"start\":6,\"end\":6,\"draftRev\":1},\"spanKeys\":[\"start\",\"end\",\"draftRev\"]}"
+    },
+    {
+      "id": "P-08",
+      "label": "insertText(fresh span) === true and draft contains inserted text",
+      "pass": true,
+      "detail": "{\"draft\":\"alpha BETA\",\"phase\":\"plain\"}"
+    },
+    {
+      "id": "P-09",
+      "label": "insertText(stale span) === false and user edit preserved (no overwrite)",
+      "pass": true,
+      "detail": "{\"call\":{\"result\":{\"ok\":true,\"result\":false},\"draftNow\":\"alpha BETA\"},\"after\":{\"draft\":\"user edited later\",\"phase\":\"plain\"}}"
+    },
+    {
+      "id": "P-10",
+      "label": "useTheme updates to dark after theme.setTheme(dark)",
+      "pass": true,
+      "detail": "{\"themeScheme\":\"dark\",\"themeSnapshot\":{\"preference\":\"system\",\"active\":\"light\",\"colorScheme\":\"light\",\"revision\":0}}"
+    },
+    {
+      "id": "P-11",
+      "label": "useTheme updates to light after theme.setTheme(light)",
+      "pass": true,
+      "detail": "{\"themeScheme\":\"light\"}"
+    },
+    {
+      "id": "P-12",
+      "label": "locale setLocale(en) swaps t() text at runtime",
+      "pass": true,
+      "detail": "{\"t\":\"probe-copy-en\",\"tTitle\":\"R3-M0 Probe\",\"renders\":25}"
+    },
+    {
+      "id": "P-13",
+      "label": "locale setLocale(zh) restores Chinese t() text",
+      "pass": true,
+      "detail": "{\"t\":\"探针文案-中文\",\"tTitle\":\"R3-M0 探针\",\"renders\":27}"
+    },
+    {
+      "id": "P-14",
+      "label": "eventSource subscription received updates after submit",
+      "pass": true,
+      "detail": "subscribe windows=24 types=event:permission/preset,event:sandbox/mode,event:approval/policy,event:agent/inbox/spliced,event:turn/start,event:environment/change,event:step/start,event:system/message,event:user/message,event:request/header,event:request/context,event:session/title,event:session/title-llm-request,transient:assistant/live-chunk,event:assistant/message,event:step/end,event:turn/end"
+    },
+    {
+      "id": "P-15",
+      "label": "durable user/message observed through eventSource (no DOM)",
+      "pass": true,
+      "detail": "eventTypes=event:permission/preset,event:sandbox/mode,event:approval/policy,event:agent/inbox/spliced,event:turn/start,event:environment/change,event:step/start,event:system/message,event:user/message,event:request/header,event:request/context,event:session/title,event:session/title-llm-request,transient:assistant/live-chunk,event:assistant/message,event:step/end,event:turn/end"
+    }
+  ],
+  "steps": [
+    {
+      "id": "I-1",
+      "label": "setDraft base",
+      "ok": true,
+      "ms": 5,
+      "value": "{\"ok\":true}"
+    },
+    {
+      "id": "I-2",
+      "label": "captureInsertion",
+      "ok": true,
+      "ms": 2,
+      "value": "{\"ok\":true,\"span\":{\"start\":6,\"end\":6,\"draftRev\":1},\"spanKeys\":[\"start\",\"end\",\"draftRev\"]}"
+    },
+    {
+      "id": "I-3",
+      "label": "insertText with fresh span",
+      "ok": true,
+      "ms": 5,
+      "value": "{\"ok\":true,\"result\":true}"
+    },
+    {
+      "id": "T-1",
+      "label": "setTheme(dark)",
+      "ok": true,
+      "ms": 12,
+      "value": "{\"ok\":true,\"snapshot\":{\"id\":\"dark\",\"colorScheme\":\"dark\",\"tokens\":{}}}"
+    },
+    {
+      "id": "T-2",
+      "label": "setTheme(light)",
+      "ok": true,
+      "ms": 7,
+      "value": "{\"ok\":true,\"snapshot\":{\"id\":\"light\",\"colorScheme\":\"light\",\"tokens\":{}}}"
+    },
+    {
+      "id": "L-1",
+      "label": "setLocale(en)",
+      "ok": true,
+      "ms": 14,
+      "value": "{\"ok\":true,\"snapshot\":\"en\"}"
+    },
+    {
+      "id": "L-2",
+      "label": "setLocale(zh)",
+      "ok": true,
+      "ms": 15,
+      "value": "{\"ok\":true,\"snapshot\":\"zh\"}"
+    },
+    {
+      "id": "E-1",
+      "label": "submit via inputActions",
+      "ok": true,
+      "ms": 7,
+      "value": "{\"ok\":true}"
+    }
+  ],
+  "notes": [],
+  "fakeLlm": true,
+  "fakeLlmPort": 51587,
+  "dshPort": 51585,
+  "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-r3m0-a2FVmB/home",
+  "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-r3m0-a2FVmB/workspace",
+  "dshStarted": true,
+  "url": "http://127.0.0.1:51585/?token=[REDACTED]",
+  "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+  "initial": {
+    "ctxServices": {
+      "sessions": true,
+      "theme": true,
+      "locale": true,
+      "slots": true,
+      "sidebarRight": true,
+      "sidebarRightTabs": true
+    },
+    "latest": {
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "themeActive": {
+        "id": "light",
+        "colorScheme": "light",
+        "keys": [
+          "id",
+          "colorScheme",
+          "tokens"
+        ]
+      },
+      "tProbe": "探针文案-中文",
+      "tTitle": "R3-M0 探针",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ],
+      "inputActionsFns": {
+        "insertQuote": "function",
+        "captureInsertion": "function",
+        "insertText": "function",
+        "setDraft": "function",
+        "persistDraft": "function",
+        "addAttachments": "function",
+        "removeAttachment": "function",
+        "pruneAttachments": "function",
+        "submit": "function"
+      },
+      "hasUseTheme": true,
+      "hasT": true,
+      "hasUseSession": true,
+      "hasUseConversation": true,
+      "hasUseInput": true,
+      "hasUseProjection": true,
+      "hasUseAccess": true,
+      "sessionRunning": false,
+      "sessionSnapshotKeys": [
+        "sessionId",
+        "cwd",
+        "pendingSubmissions",
+        "running",
+        "subagent",
+        "removed",
+        "openState",
+        "openError",
+        "hasMore",
+        "historyWasPartial",
+        "loadingOlder",
+        "historyLoadStatus",
+        "promptError",
+        "blank",
+        "lastAgentError",
+        "promptAttempted",
+        "awaitingFirstTurn"
+      ],
+      "inputDraft": "",
+      "inputPhase": "plain",
+      "inputStateKeys": [
+        "draft",
+        "attachmentIds",
+        "draftRev",
+        "phase",
+        "occurrences",
+        "queue"
+      ]
+    },
+    "propsSeen": {
+      "useMobile": "function",
+      "useContextMenu": "function",
+      "useDocumentPortal": "function",
+      "useDocumentViewport": "function",
+      "useTheme": "function",
+      "usePanelInfo": "function",
+      "useSessions": "function",
+      "useSessionStatus": "function",
+      "useWorkspaces": "function",
+      "useMediaQuery": "function",
+      "useResource": "function",
+      "useRemoteAccess": "function",
+      "useSessionRetainInfo": "function",
+      "useSessionAccess": "function",
+      "useWorkspaceAccess": "function",
+      "sessionId": "string",
+      "inputActions": "object",
+      "useSession": "function",
+      "useConversation": "function",
+      "useInput": "function",
+      "useTrajectory": "function",
+      "useChat": "function",
+      "useProjection": "function",
+      "useAccess": "function",
+      "renderFactorySlot": "function",
+      "t": "function",
+      "useTabInfo": "function",
+      "children": "undefined"
+    },
+    "renders": 13,
+    "subscribeInfo": {
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "sameId": true,
+      "hasGetSnapshot": true,
+      "hasSubscribe": true,
+      "initial": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      }
+    },
+    "localeSnapshot": {
+      "active": "zh",
+      "revision": 38,
+      "locales": [
+        "zh",
+        "en",
+        "ja",
+        "es",
+        "fr",
+        "de",
+        "ru",
+        "pt"
+      ]
+    },
+    "themeSnapshot": {
+      "preference": "system",
+      "active": "light",
+      "colorScheme": "light",
+      "revision": 0
+    }
+  },
+  "sessionSnapshotKeys": [
+    "sessionId",
+    "cwd",
+    "pendingSubmissions",
+    "running",
+    "subagent",
+    "removed",
+    "openState",
+    "openError",
+    "hasMore",
+    "historyWasPartial",
+    "loadingOlder",
+    "historyLoadStatus",
+    "promptError",
+    "blank",
+    "lastAgentError",
+    "promptAttempted",
+    "awaitingFirstTurn"
+  ],
+  "afterFreshInsert": {
+    "inputDraft": "alpha BETA",
+    "inputPhase": "plain",
+    "spanKeys": [
+      "start",
+      "end",
+      "draftRev"
+    ]
+  },
+  "freshInsert": {
+    "draft": "alpha BETA",
+    "phase": "plain"
+  },
+  "staleInsert": {
+    "call": {
+      "result": {
+        "ok": true,
+        "result": false
+      },
+      "draftNow": "alpha BETA"
+    },
+    "after": {
+      "draft": "user edited later",
+      "phase": "plain"
+    }
+  },
+  "themeDark": {
+    "themeScheme": "dark",
+    "themeSnapshot": {
+      "preference": "system",
+      "active": "light",
+      "colorScheme": "light",
+      "revision": 0
+    }
+  },
+  "themeLight": {
+    "themeScheme": "light"
+  },
+  "localeEn": {
+    "t": "probe-copy-en",
+    "tTitle": "R3-M0 Probe",
+    "renders": 25
+  },
+  "localeZh": {
+    "t": "探针文案-中文",
+    "tTitle": "R3-M0 探针",
+    "renders": 27
+  },
+  "rendersBeforeLocale": 23,
+  "probeMessage": "R3M0-EVENT-PROBE-1798445954672",
+  "bindingBeforeSubmit": {
+    "binding": true,
+    "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+    "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+    "hasGetSnapshot": true,
+    "hasSubscribe": true,
+    "snapshot": {
+      "hasMore": false,
+      "revision": 1,
+      "changeKind": "replace",
+      "entryCount": 3,
+      "types": {
+        "event:permission/preset": 1,
+        "event:sandbox/mode": 1,
+        "event:approval/policy": 1
+      },
+      "tail": [
+        {
+          "entryType": "event",
+          "eventType": "permission/preset",
+          "seq": 0,
+          "time": 1798445946462,
+          "dataKeys": [
+            "preset"
+          ]
+        },
+        {
+          "entryType": "event",
+          "eventType": "sandbox/mode",
+          "seq": 1,
+          "time": 1798445946465,
+          "dataKeys": [
+            "mode"
+          ]
+        },
+        {
+          "entryType": "event",
+          "eventType": "approval/policy",
+          "seq": 2,
+          "time": 1798445946465,
+          "dataKeys": [
+            "policy"
+          ]
+        }
+      ]
+    }
+  },
+  "bindingAfterSubmit": {
+    "binding": true,
+    "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+    "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+    "hasGetSnapshot": true,
+    "hasSubscribe": true,
+    "snapshot": {
+      "hasMore": false,
+      "revision": 25,
+      "changeKind": "append",
+      "entryCount": 21,
+      "types": {
+        "event:permission/preset": 1,
+        "event:sandbox/mode": 1,
+        "event:approval/policy": 1,
+        "event:agent/inbox/spliced": 2,
+        "event:turn/start": 1,
+        "event:environment/change": 1,
+        "event:step/start": 1,
+        "event:system/message": 1,
+        "event:user/message": 4,
+        "event:request/header": 1,
+        "event:request/context": 1,
+        "event:session/title": 2,
+        "event:session/title-llm-request": 1,
+        "event:assistant/message": 1,
+        "event:step/end": 1,
+        "event:turn/end": 1
+      },
+      "tail": [
+        {
+          "entryType": "event",
+          "eventType": "request/header",
+          "seq": 13,
+          "time": 1798445955029,
+          "dataKeys": [
+            "header",
+            "reason"
+          ]
+        },
+        {
+          "entryType": "event",
+          "eventType": "request/context",
+          "seq": 14,
+          "time": 1798445955030,
+          "dataKeys": [
+            "provider",
+            "model",
+            "contextWindow",
+            "systemPromptUpdate"
+          ]
+        },
+        {
+          "entryType": "event",
+          "eventType": "session/title",
+          "seq": 15,
+          "time": 1798445955031,
+          "dataKeys": [
+            "title",
+            "messageSeqs",
+            "source"
+          ]
+        },
+        {
+          "entryType": "event",
+          "eventType": "session/title-llm-request",
+          "seq": 16,
+          "time": 1798445955033,
+          "dataKeys": [
+            "titleProvider",
+            "messageSeqs",
+            "route",
+            "system",
+            "messages",
+            "maxTokens",
+            "reasoningEffort"
+          ]
+        },
+        {
+          "entryType": "event",
+          "eventType": "assistant/message",
+          "seq": 17,
+          "time": 1798445955064,
+          "dataKeys": [
+            "turn",
+            "step",
+            "message",
+            "usage",
+            "stream"
+          ],
+          "data": {
+            "turn": 1,
+            "step": 1,
+            "message": {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "FAKE_ASSISTANT_TEXT_OK"
+                }
+              ],
+              "source": {
+                "kind": "model",
+                "provider": "deepseek-official",
+                "model": "deepseek-flash",
+                "replayState": {
+                  "response": {
+                    "kind": "deepseek-messages",
+                    "version": 1,
+                    "model": "deepseek-flash"
+                  },
+                  "blocks": [
+                    {
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "id": "07ce86ef-0f0c-429e-aa2e-c9615ce72cd7"
+            },
+            "usage": {
+              "inputTokens": 12,
+              "outputTokens": 6,
+              "totalTokens": 18
+            },
+            "stream": [
+              {
+                "type": "chunk",
+                "time": 1798445955061,
+                "chunk": {
+                  "type": "block-start",
+                  "index": 0,
+                  "blockType": "text"
+                }
+              },
+              {
+                "type": "text-chunks",
+                "time0": 1798445955062,
+                "index": 0,
+                "dt": [],
+                "texts": [
+                  "FAKE_ASSISTANT_TEXT_OK"
+                ]
+              },
+              {
+                "type": "chunk",
+                "time": 1798445955062,
+                "chunk": {
+                  "type": "block-end",
+                  "index": 0,
+                  "block": {
+                    "type": "text",
+                    "text": "FAKE_ASSISTANT_TEXT_OK"
+                  }
+                }
+              },
+              {
+                "type": "chunk",
+                "time": 1798445955062,
+                "chunk": {
+                  "type": "usage",
+                  "usage": {
+                    "inputTokens": 12,
+                    "outputTokens": 6,
+                    "totalTokens": 18
+                  }
+                }
+              },
+              {
+                "type": "chunk",
+                "time": 1798445955062,
+                "chunk": {
+                  "type": "finish",
+                  "reason": {
+                    "kind": "stop"
+                  },
+                  "replayState": {
+                    "response": {
+                      "kind": "deepseek-messages",
+                      "version": 1,
+                      "model": "deepseek-flash"
+                    },
+                    "blocks": [
+                      {
+                        "type": "text"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "entryType": "event",
+          "eventType": "step/end",
+          "seq": 18,
+          "time": 1798445955065,
+          "dataKeys": [
+            "turn",
+            "step"
+          ]
+        },
+        {
+          "entryType": "event",
+          "eventType": "turn/end",
+          "seq": 19,
+          "time": 1798445955065,
+          "dataKeys": [
+            "turn",
+            "reason"
+          ],
+          "data": {
+            "turn": 1,
+            "reason": {
+              "kind": "completed"
+            }
+          }
+        },
+        {
+          "entryType": "event",
+          "eventType": "session/title",
+          "seq": 20,
+          "time": 1798445955068,
+          "dataKeys": [
+            "title",
+            "messageSeqs",
+            "source"
+          ]
+        }
+      ]
+    }
+  },
+  "afterSubmitLatest": {
+    "inputDraft": "",
+    "inputPhase": "plain",
+    "sessionRunning": false
+  },
+  "eventTypesObserved": [
+    "event:permission/preset",
+    "event:sandbox/mode",
+    "event:approval/policy",
+    "event:agent/inbox/spliced",
+    "event:turn/start",
+    "event:environment/change",
+    "event:step/start",
+    "event:system/message",
+    "event:user/message",
+    "event:request/header",
+    "event:request/context",
+    "event:session/title",
+    "event:session/title-llm-request",
+    "transient:assistant/live-chunk",
+    "event:assistant/message",
+    "event:step/end",
+    "event:turn/end"
+  ],
+  "afterSubmit": {
+    "inputDraft": "",
+    "phase": "plain",
+    "renders": 46
+  },
+  "pageSnippet": "R3-M0 探针 · R3-M0 探针\nmodule=n/a react=19.3.1\nuseTheme.colorScheme=light\nt('probe')=探针文案-中文 / t('title')=R3-M0 探针\nsessionId=session-31f0553d-c025-4e7b-a194-21cc011363be\ninputActions=insertQuote,captureInsertion,insertText,setDraft,persistDraft,addAttachments,removeAttachment,pruneAttachments,submit\nprops=useMobile,useContextMenu,useDocumentPortal,useDocumentViewport,useTheme,usePanelInfo,useSessions,useSessionStatus,useWorkspaces,useMediaQuery,useResource,useRemoteAccess,useSessionRetainInfo,useSessionAccess,useWorkspaceAccess,sessionId,inputActions,useSession,useConversation,useInput,useTrajectory,useChat,useProjection,useAccess,renderFactorySlot,t,useTabInfo,children",
+  "console": [],
+  "exceptions": [],
+  "fakeLlmRequests": [
+    {
+      "method": "POST",
+      "url": "/anthropic/v1/messages",
+      "headers": {
+        "content-type": "application/json",
+        "x-api-key": "[present]"
+      },
+      "bodyBytes": 70186
+    },
+    {
+      "method": "POST",
+      "url": "/anthropic/v1/messages",
+      "headers": {
+        "content-type": "application/json",
+        "x-api-key": "[present]"
+      },
+      "bodyBytes": 17010
+    }
+  ],
+  "tempRunRootRemoved": true,
+  "finishedAt": "2026-12-28T08:19:19.551Z"
+}

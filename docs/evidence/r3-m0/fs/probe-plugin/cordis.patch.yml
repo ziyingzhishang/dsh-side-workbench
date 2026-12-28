@@ -1,0 +1,3 @@
+- insert:
+    - id: r3m0-fs-poc
+      name: '@local/r3m0-fs-poc'

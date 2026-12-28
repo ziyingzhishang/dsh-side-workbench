@@ -1,0 +1,1058 @@
+{
+  "at": "2026-12-28T08:19:06.076Z",
+  "moduleLoaded": true,
+  "renders": 16,
+  "windows": [
+    {
+      "tag": "render-effect",
+      "at": 1798445946762,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "poll",
+      "at": 1798445947262,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "after-subscribe",
+      "at": 1798445947262,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "poll",
+      "at": 1798445947763,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "poll",
+      "at": 1798445948263,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "poll",
+      "at": 1798445948763,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "poll",
+      "at": 1798445949264,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "poll",
+      "at": 1798445949762,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "poll",
+      "at": 1798445950263,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "poll",
+      "at": 1798445950763,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "poll",
+      "at": 1798445951263,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    },
+    {
+      "tag": "poll",
+      "at": 1798445951763,
+      "binding": true,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "snapshot": {
+        "hasMore": false,
+        "revision": 1,
+        "changeKind": "replace",
+        "entryCount": 3,
+        "types": {
+          "event:permission/preset": 1,
+          "event:sandbox/mode": 1,
+          "event:approval/policy": 1
+        },
+        "tail": [
+          {
+            "entryType": "event",
+            "eventType": "permission/preset",
+            "seq": 0,
+            "time": 1798445946462,
+            "dataKeys": [
+              "preset"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "sandbox/mode",
+            "seq": 1,
+            "time": 1798445946465,
+            "dataKeys": [
+              "mode"
+            ]
+          },
+          {
+            "entryType": "event",
+            "eventType": "approval/policy",
+            "seq": 2,
+            "time": 1798445946465,
+            "dataKeys": [
+              "policy"
+            ]
+          }
+        ]
+      },
+      "hasGetSnapshot": true,
+      "hasSubscribe": true
+    }
+  ],
+  "renderSamples": [
+    {
+      "at": 1798445946759,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445946764,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445946764,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445947086,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445947258,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445947757,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445948256,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445948756,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445949256,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445949756,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445950256,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445950757,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445951257,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445951482,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445951756,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    },
+    {
+      "at": 1798445951790,
+      "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+      "themeScheme": "light",
+      "tProbe": "探针文案-中文",
+      "inputActionsKeys": [
+        "insertQuote",
+        "captureInsertion",
+        "insertText",
+        "setDraft",
+        "persistDraft",
+        "addAttachments",
+        "removeAttachment",
+        "pruneAttachments",
+        "submit"
+      ]
+    }
+  ],
+  "propsSeen": {
+    "useMobile": "function",
+    "useContextMenu": "function",
+    "useDocumentPortal": "function",
+    "useDocumentViewport": "function",
+    "useTheme": "function",
+    "usePanelInfo": "function",
+    "useSessions": "function",
+    "useSessionStatus": "function",
+    "useWorkspaces": "function",
+    "useMediaQuery": "function",
+    "useResource": "function",
+    "useRemoteAccess": "function",
+    "useSessionRetainInfo": "function",
+    "useSessionAccess": "function",
+    "useWorkspaceAccess": "function",
+    "sessionId": "string",
+    "inputActions": "object",
+    "useSession": "function",
+    "useConversation": "function",
+    "useInput": "function",
+    "useTrajectory": "function",
+    "useChat": "function",
+    "useProjection": "function",
+    "useAccess": "function",
+    "renderFactorySlot": "function",
+    "t": "function",
+    "useTabInfo": "function",
+    "children": "undefined"
+  },
+  "actions": {},
+  "errors": [],
+  "ctxServices": {
+    "sessions": true,
+    "theme": true,
+    "locale": true,
+    "slots": true,
+    "sidebarRight": true,
+    "sidebarRightTabs": true
+  },
+  "localeSnapshot": {
+    "active": "zh",
+    "revision": 38,
+    "locales": [
+      "zh",
+      "en",
+      "ja",
+      "es",
+      "fr",
+      "de",
+      "ru",
+      "pt"
+    ]
+  },
+  "themeSnapshot": {
+    "preference": "system",
+    "active": "light",
+    "colorScheme": "light",
+    "revision": 0
+  },
+  "timeouts": [],
+  "autoOpened": true,
+  "latest": {
+    "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+    "themeScheme": "light",
+    "themeActive": {
+      "id": "light",
+      "colorScheme": "light",
+      "keys": [
+        "id",
+        "colorScheme",
+        "tokens"
+      ]
+    },
+    "tProbe": "探针文案-中文",
+    "tTitle": "R3-M0 探针",
+    "inputActionsKeys": [
+      "insertQuote",
+      "captureInsertion",
+      "insertText",
+      "setDraft",
+      "persistDraft",
+      "addAttachments",
+      "removeAttachment",
+      "pruneAttachments",
+      "submit"
+    ],
+    "inputActionsFns": {
+      "insertQuote": "function",
+      "captureInsertion": "function",
+      "insertText": "function",
+      "setDraft": "function",
+      "persistDraft": "function",
+      "addAttachments": "function",
+      "removeAttachment": "function",
+      "pruneAttachments": "function",
+      "submit": "function"
+    },
+    "hasUseTheme": true,
+    "hasT": true,
+    "hasUseSession": true,
+    "hasUseConversation": true,
+    "hasUseInput": true,
+    "hasUseProjection": true,
+    "hasUseAccess": true,
+    "sessionRunning": false,
+    "sessionSnapshotKeys": [
+      "sessionId",
+      "cwd",
+      "pendingSubmissions",
+      "running",
+      "subagent",
+      "removed",
+      "openState",
+      "openError",
+      "hasMore",
+      "historyWasPartial",
+      "loadingOlder",
+      "historyLoadStatus",
+      "promptError",
+      "blank",
+      "lastAgentError",
+      "promptAttempted",
+      "awaitingFirstTurn"
+    ],
+    "inputDraft": "alpha BETA",
+    "inputPhase": "plain",
+    "inputStateKeys": [
+      "draft",
+      "attachmentIds",
+      "draftRev",
+      "phase",
+      "occurrences",
+      "queue"
+    ]
+  },
+  "subscribeInfo": {
+    "sessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+    "bindingSessionId": "session-31f0553d-c025-4e7b-a194-21cc011363be",
+    "sameId": true,
+    "hasGetSnapshot": true,
+    "hasSubscribe": true,
+    "initial": {
+      "hasMore": false,
+      "revision": 1,
+      "changeKind": "replace",
+      "entryCount": 3,
+      "types": {
+        "event:permission/preset": 1,
+        "event:sandbox/mode": 1,
+        "event:approval/policy": 1
+      },
+      "tail": [
+        {
+          "entryType": "event",
+          "eventType": "permission/preset",
+          "seq": 0,
+          "time": 1798445946462,
+          "dataKeys": [
+            "preset"
+          ]
+        },
+        {
+          "entryType": "event",
+          "eventType": "sandbox/mode",
+          "seq": 1,
+          "time": 1798445946465,
+          "dataKeys": [
+            "mode"
+          ]
+        },
+        {
+          "entryType": "event",
+          "eventType": "approval/policy",
+          "seq": 2,
+          "time": 1798445946465,
+          "dataKeys": [
+            "policy"
+          ]
+        }
+      ]
+    }
+  },
+  "unsubscribeIsFunction": true,
+  "_span": {
+    "start": 6,
+    "end": 6,
+    "draftRev": 1
+  }
+}

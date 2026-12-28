@@ -43,7 +43,7 @@
 | 能力 | 实际情况 | 对 R3 的影响 |
 | --- | --- | --- |
 | `ctx.fs`、`dsh-fs-sandbox`、`sandboxPolicy` | 接口与包存在；真实注入链、策略拒绝、会话级条件写未做运行时 PoC | R3-6 可以验证，但风险集中在写回 CAS/intent 顺序 |
-| Slots、Theme、Locale、Session 事件、`inputActions` | 官方运行时存在；`dsh-client-ui-input` / `dsh-client-ui-locale` 这两个 R0 文档包名在安装包中不存在，实际输入在 `dsh-client-ui-conversation`，主题/语言在对应 UI 包 | R3-2 前先修订包名引用与事件窗口语义 |
+| Slots、Theme、Locale、Session 事件、`inputActions` | 官方运行时存在；R0 文档的 `dsh-client-ui-input` / `dsh-client-ui-locale` 包名不准确：输入/会话标准 props 在 `dsh-client-ui-conversation`，主题在 `dsh-client-ui-theme`，语言在 `dsh-client-locale`，事件窗口在 `dsh-api-session-controller`（R3-M0 已实测并修订 ADR-003） | R3-2 按 M0 实测的事件窗口语义实施 |
 | Typert 运行时 | `@Remote`、`@RemoteScope`、loader、registry 存在 | 不能替代生成器 |
 | Typert 生成器 | 安装包内未发现 `dsh-tool-typert` / `dsh-typert` / 生成器包 | **R3-1 PoC 必须先验证**，否则不得承诺“迁 Remote” |
 
@@ -167,3 +167,29 @@
 - 工作树基线：最近提交 `f24573d`，43 项未提交；本评估不构成对 git 提交/推送的授权。
 - 预算：均按工程师人日口径；M0 后应重估一次，AI 执行墙钟不能换算为工程师人日。
 - 相关文档：[06 §9/§10](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/06-remediation-iteration-plan.md>)、[07 §5](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/07-iteration-gate-assessments.md>)、[ADR-003](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/adr/ADR-003-dsh-integration.md>)、[R0 dsh-api 研究](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/remediation-r0/research/dsh-api.md>)、[14 R2b 执行报告](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/audit-20261227/14-r2b-execution-report.md>)。
+
+## 7. 方案 A 准备包执行后的复核（2026-12-28）
+
+> 本节按实际执行结果复核上文评估；上文作为执行前评估保留。**已批准的只是本准备包，不是全量 R3/R4 开工。**
+
+### 7.1 实际完成
+
+- **R2 基线：** 已本地提交 `77e62dc`（未推送）。上文“43 项未提交/f24573d”为执行前状态，现已过时；当前工作树为准备包产物（R3-M0/R4-Prep 文档与包元数据）未提交。
+- **R3-M0：** 三项 PoC 均完成，总报告与证据见 [R3-M0 README](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r3-m0/README.md>)。
+  - Remote 生成链：**条件 PASS**，真实 DSH 0.4.0-rc.1 + Chrome 12/12；生成器可经 npm 安装，但 `@deepseek-ai/dsh-typert-protocol` 源码必须以工作区包参与，第三方单包**零配置**接入未证实。
+  - `ctx.fs` + `sandboxPolicy`：**PASS**，42/42 探针断言 + 4/4 oracle；mutation 必须显式传会话级策略，读不经写围栏，无二进制流 API，watch 非递归。
+  - 去 DOM：**PASS**，假 provider 与无凭据两场景各 15/15；R3-2 必须处理 durable/transient、`settle-assistant`、`source.kind='user'` 过滤与失败 turn 无 assistant 消息。
+- **R4-Prep：** 交付 [死代码清单](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/dead-code-inventory.md>)、[R4-Prep 证据索引](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r4-prep/README.md>)、三包 README/LICENSE 与文档事实修正。M1 回退链仍生产可达，v1 无可立即删除的纯死代码；R4-2/R4-3/R4-5/R4-7 未做。R4-Prep 未重跑 `npm test`/live，只做了 pack 清单、链接与空白检查。
+
+### 7.2 对预算与路径的复核
+
+- **不再下调估算。** 分项之和：M0–M5 15–24（Remote 生成链）/ 13–21（唯一适配层+豁免）+ R3c 5–8 + R4 12–20 = **生成链 32–52 人日 / 适配层 30–49 人日**。上文摘要“27–44”未计入 R3c 的 5–8 人日，以此处分项合计为准。
+- **R3-1 路径待负责人确认：** 生成链可行，但须把协议源码工作区登记与版本同步纳入交付（计入 R3-1 4–6 人日）；若不接受该维护成本，则改走唯一适配层 + 豁免 ADR（1.5–2.5 人日）。在决定前不得开始迁移 13 条路由。
+- **R4 主体仍未获批准：** R4-2 删除前先决定是否保留“无 `storageDomain` 的 M1 回退”；R4-3 历史别名/CI/`verify:full`/`verify:live`、R4-5 无障碍/兼容实测、R4-7 最终验收均未做。
+- **不变量：** R2b 默认仍为 v1，仅 `DSH_WORKBENCH_R2B=1` 启用 v2；真实默认 profile 未迁移；本地 link/不发布 npm 的 D3-1 定位未变。
+
+### 7.3 下一步待负责人决定
+
+1. 是否审阅并本地提交准备包产物（当前未提交、未推送）。
+2. 是否批准全量 R3/R4 开工；若批准，R3-1 选生成链（协议源码工作区登记）还是唯一适配层+豁免。
+3. R4-2 的 M1 回退去留；R4 支持矩阵/CI 范围；R2b 生产启用仍另行批准。

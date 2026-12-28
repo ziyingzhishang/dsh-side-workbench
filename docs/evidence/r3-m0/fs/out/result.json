@@ -1,0 +1,428 @@
+{
+  "suite": "R3-M0 ctx.fs + sandboxPolicy PoC (isolated real DSH 0.4.0-rc.1 web profile)",
+  "startedAt": "2026-12-28T08:18:36.869Z",
+  "finishedAt": "2026-12-28T08:18:47.155Z",
+  "ok": true,
+  "environment": {
+    "dshApp": "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness",
+    "dshBin": "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js",
+    "node": "v24.14.1",
+    "platform": "darwin",
+    "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/home",
+    "isolatedWorkspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace",
+    "bundleSet": [
+      "@deepseek-ai/dsh-base",
+      "@deepseek-ai/dsh-web-app",
+      "@local/r3m0-fs-poc"
+    ],
+    "dshPermissionModeEnv": "unset (deployment default workspace-write)",
+    "probeRoute": "/api/r3m0-fs-poc/run?session=<active session id>"
+  },
+  "commands": {
+    "run": "node docs/evidence/r3-m0/fs/run-poc.mjs",
+    "manualReproduce": "see README.md"
+  },
+  "result": {
+    "ok": true,
+    "startedAt": "2026-12-28T08:18:47.030Z",
+    "finishedAt": "2026-12-28T08:18:47.030Z",
+    "sessionId": "session-3a88d1be-f757-4fc1-a2ed-8287c15f51ed",
+    "workspace": "/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace",
+    "checks": [
+      {
+        "id": "I1",
+        "label": "inject 后 ctx.fs / ctx.sandboxPolicy / ctx.sessions / ctx.connection 均存在",
+        "pass": true,
+        "detail": "{\"fs\":\"object\",\"sandboxPolicy\":\"object\",\"sessions\":\"object\",\"connection\":\"object\"}"
+      },
+      {
+        "id": "I2",
+        "label": "ctx.fs 无二进制流 API（无 streamBytes/readStream/createReadStream/streamBinary）",
+        "pass": true,
+        "detail": "[]"
+      },
+      {
+        "id": "I3",
+        "label": "ctx.fs 提供有界 readBytes / readByteRange / 文本 streamText / watch",
+        "pass": true,
+        "detail": "{\"resolve\":\"function\",\"stat\":\"function\",\"readBytes\":\"function\",\"readByteRange\":\"function\",\"readText\":\"function\",\"streamText\":\"function\",\"writeBytes\":\"function\",\"writeText\":\"function\",\"editText\":\"function\",\"patchText\":\"function\",\"deleteFile\":\"function\",\"moveFile\":\"function\",\"watch\":\"function\",\"listDir\":\"function\",\"lstat\":\"function\"}"
+      },
+      {
+        "id": "I4",
+        "label": "sandboxPolicy.resolve 为函数且 sessions.get 为函数",
+        "pass": true,
+        "detail": "{\"resolve\":\"function\",\"sessionsGet\":\"function\",\"sessionsList\":\"function\"}"
+      },
+      {
+        "id": "I5",
+        "label": "sessions.get(活跃 sessionId) 命中活跃 Session",
+        "pass": true,
+        "detail": "{\"sessionId\":\"session-3a88d1be-f757-4fc1-a2ed-8287c15f51ed\",\"found\":true}"
+      },
+      {
+        "id": "I6",
+        "label": "sessions.get(不存在/非活跃 sessionId) 返回 undefined",
+        "pass": true,
+        "detail": "{\"unknownId\":\"00000000-0000-4000-8000-000000000000\"}"
+      },
+      {
+        "id": "P1",
+        "label": "resolve({session}) 得到 workspace-write，workspaceRoot 等于会话 cwd 与预期临时工作区（按 canonical path 比较）",
+        "pass": true,
+        "detail": "{\"mode\":\"workspace-write\",\"workspaceRoot\":\"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace\",\"sessionCwd\":\"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace\",\"expected\":\"/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace\",\"expectedCanonical\":\"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace\",\"sessionIdInPolicy\":\"session-3a88d1be-f757-4fc1-a2ed-8287c15f51ed\"}"
+      },
+      {
+        "id": "F0",
+        "label": "越界哨兵位于会话工作区之外且存在",
+        "pass": true,
+        "detail": "{\"outsideDir\":\"/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r3-m0/fs/outside-sentinel\",\"workspace\":\"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace\",\"sentinel\":\"/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r3-m0/fs/outside-sentinel/sentinel.txt\"}"
+      },
+      {
+        "id": "R1",
+        "label": "fs.resolve + fs.stat 读取工作区内文件元数据（version 为不透明令牌）",
+        "pass": true,
+        "detail": "{\"type\":\"file\",\"size\":15,\"versionLength\":60}"
+      },
+      {
+        "id": "R2",
+        "label": "fs.readBytes(有界) 读取工作区内文件内容正确",
+        "pass": true,
+        "detail": "{\"length\":15,\"text\":\"r3-m0 entry v1\\n\"}"
+      },
+      {
+        "id": "R3",
+        "label": "fs.readByteRange(offset=6,length=5) 返回 \"entry\"",
+        "pass": true,
+        "detail": "{\"text\":\"entry\",\"length\":5}"
+      },
+      {
+        "id": "R4",
+        "label": "readBytes 超过 maxBytes 以 FS_TOO_LARGE 失败而不是截断",
+        "pass": true,
+        "detail": "{\"name\":\"FsError\",\"code\":\"FS_TOO_LARGE\",\"message\":\"cannot read \\\"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace/entry.txt\\\": 15 bytes exceeds the 4-byte limit\"}"
+      },
+      {
+        "id": "W1",
+        "label": "workspace-write 下 writeBytes(replaceIfVersion, 正确 version) 成功",
+        "pass": true,
+        "detail": "{\"operation\":\"update\",\"versionChanged\":true}"
+      },
+      {
+        "id": "W2",
+        "label": "写入后 ctx.fs 读回与 node:fs 磁盘核对均为新字节",
+        "pass": true,
+        "detail": "{\"readBackEqual\":true,\"diskEqual\":true,\"diskSha256\":\"5b4b4187f937dff621085eac7b046bdecdd64a1e5dfc2db6ab58030855ceaccf\"}"
+      },
+      {
+        "id": "W3",
+        "label": "过期 version 的条件写以 FS_STALE_VERSION 失败且不覆盖新内容",
+        "pass": true,
+        "detail": "{\"name\":\"FsError\",\"code\":\"FS_STALE_VERSION\",\"message\":\"cannot write \\\"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace/entry.txt\\\": file changed since it was read\"}"
+      },
+      {
+        "id": "W4",
+        "label": "过期 version 失败后磁盘内容与 version 均未变化",
+        "pass": true,
+        "detail": "{\"contentUnchanged\":true,\"versionUnchanged\":true}"
+      },
+      {
+        "id": "W5",
+        "label": "createIfAbsent 可创建新文件并返回 create",
+        "pass": true,
+        "detail": "{\"operation\":\"create\"}"
+      },
+      {
+        "id": "W6",
+        "label": "已存在文件再次 createIfAbsent 被拒绝（实测 FS_NOT_OBSERVED，不覆盖）",
+        "pass": true,
+        "detail": "{\"name\":\"FsError\",\"code\":\"FS_NOT_OBSERVED\",\"message\":\"cannot overwrite existing \\\"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace/created.txt\\\" without reading it first\"}"
+      },
+      {
+        "id": "W6b",
+        "label": "createIfAbsent 被拒后既有文件内容未变",
+        "pass": true,
+        "detail": "{\"content\":\"created-if-absent\\n\"}"
+      },
+      {
+        "id": "W7",
+        "label": "writeBytes 保留精确字节（NUL/CRLF/0xFF 不规范化）",
+        "pass": true,
+        "detail": "{\"readBackHex\":\"0001020d0afffe41\",\"diskHex\":\"0001020d0afffe41\"}"
+      },
+      {
+        "id": "S1",
+        "label": "session.append(sandbox/mode read-only) 后 resolve({session}) 立即返回 read-only",
+        "pass": true,
+        "detail": "{\"resolvedMode\":\"read-only\"}"
+      },
+      {
+        "id": "D1",
+        "label": "read-only 下工作区内 replaceIfVersion 写以 FS_SANDBOX_DENIED 失败",
+        "pass": true,
+        "detail": "{\"name\":\"FsError\",\"code\":\"FS_SANDBOX_DENIED\",\"message\":\"cannot write \\\"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace/entry.txt\\\": file access denied under read-only mode\"}"
+      },
+      {
+        "id": "D2",
+        "label": "read-only 下工作区内 createIfAbsent 写以 FS_SANDBOX_DENIED 失败",
+        "pass": true,
+        "detail": "{\"name\":\"FsError\",\"code\":\"FS_SANDBOX_DENIED\",\"message\":\"cannot write \\\"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace/ro-new.txt\\\": file access denied under read-only mode\"}"
+      },
+      {
+        "id": "D3",
+        "label": "read-only 拒绝后工作区零落盘（内容/version/目录项均未变）",
+        "pass": true,
+        "detail": "{\"entryUnchanged\":true,\"versionUnchanged\":true,\"namesUnchanged\":true,\"roNewExists\":false}"
+      },
+      {
+        "id": "D12",
+        "label": "read-only 会话下省略 per-call policy 的 writeBytes 不使用会话策略（回退部署默认；本断言期望观察到写入成功，证明 R3-6 不得省略 policy）",
+        "pass": true,
+        "detail": "{\"sessionPolicyMode\":\"read-only\",\"outcome\":{\"operation\":\"create\",\"version\":\"16777231:80336389:24:1798445922501835837:1798445922508150296\"},\"error\":null}"
+      },
+      {
+        "id": "S2",
+        "label": "session.append(sandbox/mode workspace-write) 后策略恢复",
+        "pass": true,
+        "detail": "{\"resolvedMode\":\"workspace-write\"}"
+      },
+      {
+        "id": "D4",
+        "label": "恢复 workspace-write 后工作区内写入仍可用",
+        "pass": true,
+        "detail": "{\"versionPresent\":true}"
+      },
+      {
+        "id": "D5",
+        "label": "workspace-write 下越界写工作区外既有文件以 FS_SANDBOX_DENIED 失败",
+        "pass": true,
+        "detail": "{\"name\":\"FsError\",\"code\":\"FS_SANDBOX_DENIED\",\"message\":\"cannot write \\\"/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r3-m0/fs/outside-sentinel/sentinel.txt\\\": file access denied under workspace-write mode\"}"
+      },
+      {
+        "id": "D6",
+        "label": "workspace-write 下越界新建工作区外文件以 FS_SANDBOX_DENIED 失败",
+        "pass": true,
+        "detail": "{\"name\":\"FsError\",\"code\":\"FS_SANDBOX_DENIED\",\"message\":\"cannot write \\\"/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r3-m0/fs/outside-sentinel/never-created.txt\\\": file access denied under workspace-write mode\"}"
+      },
+      {
+        "id": "D7",
+        "label": "越界拒绝后哨兵区零落盘（哨兵 hash/mtime/version 不变、无新文件、目录项一致）",
+        "pass": true,
+        "detail": "{\"hashUnchanged\":true,\"mtimeUnchanged\":true,\"versionUnchanged\":true,\"namesUnchanged\":true,\"newExists\":false}"
+      },
+      {
+        "id": "D8",
+        "label": "工作区内 symlink 指向越界文件时，writeBytes 仍以 FS_SANDBOX_DENIED 拒绝",
+        "pass": true,
+        "detail": "{\"name\":\"FsError\",\"code\":\"FS_SANDBOX_DENIED\",\"message\":\"cannot write \\\"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace/escape-link.txt\\\": file access denied under workspace-write mode\"}"
+      },
+      {
+        "id": "D9",
+        "label": "symlink 越界写拒绝后目标零变化；读取不经写围栏（插件仍须自行拒绝 symlink 逃逸）",
+        "pass": true,
+        "detail": "{\"sentinelUnchanged\":true,\"readThroughSymlinkSucceeded\":true,\"symlinkStillPresent\":true}"
+      },
+      {
+        "id": "D10",
+        "label": "无活跃 Session 时官方调用链前置失败（POLICY_UNAVAILABLE），未调用 fs 写",
+        "pass": true,
+        "detail": "{\"name\":\"Error\",\"code\":\"POLICY_UNAVAILABLE\",\"message\":\"policy unavailable: no active session \\\"00000000-0000-4000-8000-000000000000\\\"\"}"
+      },
+      {
+        "id": "D11",
+        "label": "无活跃 Session 失败后 guarded.txt 零落盘",
+        "pass": true,
+        "detail": "{\"hashUnchanged\":true}"
+      },
+      {
+        "id": "A1",
+        "label": "fs.watch(目录) 就绪并返回异步 close 函数",
+        "pass": true,
+        "detail": "{\"closeType\":\"function\"}"
+      },
+      {
+        "id": "A2",
+        "label": "目录 watch 报告直接子项（新建直接文件）变化",
+        "pass": true,
+        "detail": "{\"dirEvents\":2}"
+      },
+      {
+        "id": "A3",
+        "label": "目录 watch 报告直接子目录创建变化",
+        "pass": true,
+        "detail": "{\"eventsAfterDirect\":2,\"eventsAfterSubdir\":3}"
+      },
+      {
+        "id": "A4",
+        "label": "目录 watch 不报告孙级/嵌套子项内容变化（仅直接子项，无递归）",
+        "pass": true,
+        "detail": "{\"eventsAfterSubdir\":3,\"eventsAfterDeepWrite\":3}"
+      },
+      {
+        "id": "A5",
+        "label": "await close 后目录 watch 不再回调（无残留监听）",
+        "pass": true,
+        "detail": "{\"closeResolved\":true,\"eventsAfterClose\":3,\"eventsLater\":3}"
+      },
+      {
+        "id": "A6",
+        "label": "单文件 watch 报告目标文件变化",
+        "pass": true,
+        "detail": "{\"fileEvents\":1}"
+      },
+      {
+        "id": "A7",
+        "label": "单文件 watch 不报告同目录兄弟文件变化",
+        "pass": true,
+        "detail": "{\"eventsAfterTarget\":1,\"eventsAfterSibling\":1}"
+      },
+      {
+        "id": "A8",
+        "label": "watch 未产生回调错误",
+        "pass": true,
+        "detail": "{\"dir\":[],\"file\":[]}"
+      }
+    ],
+    "facts": {
+      "fsMethodPresence": {
+        "resolve": "function",
+        "stat": "function",
+        "readBytes": "function",
+        "readByteRange": "function",
+        "readText": "function",
+        "streamText": "function",
+        "writeBytes": "function",
+        "writeText": "function",
+        "editText": "function",
+        "patchText": "function",
+        "deleteFile": "function",
+        "moveFile": "function",
+        "watch": "function",
+        "listDir": "function",
+        "lstat": "function"
+      },
+      "hasBinaryStreamApi": [],
+      "node": "v24.22.3",
+      "platform": "darwin",
+      "processCwd": "/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace",
+      "sessionIds": [
+        "session-3a88d1be-f757-4fc1-a2ed-8287c15f51ed"
+      ],
+      "sessionHeaderKeys": [
+        "version",
+        "id",
+        "createdAt",
+        "cwd",
+        "isSeeded",
+        "agentPreset"
+      ],
+      "initialPolicy": {
+        "mode": "workspace-write",
+        "workspaceRoot": "/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace",
+        "sessionId": "session-3a88d1be-f757-4fc1-a2ed-8287c15f51ed"
+      },
+      "outsideBefore": {
+        "names": [
+          "sentinel.txt"
+        ],
+        "sentinelHash": "fd73ee84397b06d36a6d29b4cde0e3217147da1d042a574225833a241cc0f249",
+        "sentinelMtimeMs": 1798445729742.4546
+      },
+      "staleError": {
+        "name": "FsError",
+        "code": "FS_STALE_VERSION",
+        "message": "cannot write \"/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace/entry.txt\": file changed since it was read"
+      },
+      "omittedPolicyFallback": {
+        "sessionPolicyMode": "read-only",
+        "outcome": {
+          "operation": "create",
+          "version": "16777231:80336389:24:1798445922501835837:1798445922508150296"
+        },
+        "error": null
+      },
+      "outsideWriteError": {
+        "name": "FsError",
+        "code": "FS_SANDBOX_DENIED",
+        "message": "cannot write \"/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r3-m0/fs/outside-sentinel/sentinel.txt\": file access denied under workspace-write mode"
+      },
+      "outsideAfter": {
+        "names": [
+          "sentinel.txt"
+        ],
+        "sentinelHash": "fd73ee84397b06d36a6d29b4cde0e3217147da1d042a574225833a241cc0f249",
+        "sentinelMtimeMs": 1798445729742.4546,
+        "newExists": false
+      },
+      "missingSessionError": {
+        "name": "Error",
+        "code": "POLICY_UNAVAILABLE",
+        "message": "policy unavailable: no active session \"00000000-0000-4000-8000-000000000000\""
+      },
+      "watchCloseType": "function",
+      "watchCloseResolved": true,
+      "watchErrors": {
+        "dir": [],
+        "file": []
+      },
+      "finalPolicy": {
+        "mode": "workspace-write",
+        "workspaceRoot": "/private/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace",
+        "sessionId": "session-3a88d1be-f757-4fc1-a2ed-8287c15f51ed"
+      }
+    },
+    "summary": {
+      "total": 42,
+      "passed": 42,
+      "failed": []
+    }
+  },
+  "runnerChecks": [
+    {
+      "id": "H1",
+      "label": "runner 侧哨兵文件 hash 未变",
+      "pass": true,
+      "detail": {
+        "before": "fd73ee84397b06d36a6d29b4cde0e3217147da1d042a574225833a241cc0f249",
+        "after": "fd73ee84397b06d36a6d29b4cde0e3217147da1d042a574225833a241cc0f249"
+      }
+    },
+    {
+      "id": "H2",
+      "label": "runner 侧哨兵文件 mtimeMs 未变",
+      "pass": true,
+      "detail": {
+        "before": 1798445729742.4546,
+        "after": 1798445729742.4546
+      }
+    },
+    {
+      "id": "H3",
+      "label": "runner 侧越界目录无 never-created.txt、目录项一致",
+      "pass": true,
+      "detail": {
+        "before": [
+          "sentinel.txt"
+        ],
+        "after": [
+          "sentinel.txt"
+        ]
+      }
+    },
+    {
+      "id": "H4",
+      "label": "真实工作区 / 真实 ~/.dsh 未被本 runner 用作 DSH_HOME 或 cwd",
+      "pass": true,
+      "detail": {
+        "home": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/home",
+        "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-fs-poc/workspace"
+      }
+    }
+  ],
+  "failure": null,
+  "sentinel": {
+    "path": "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/r3-m0/fs/outside-sentinel/sentinel.txt",
+    "beforeHash": "fd73ee84397b06d36a6d29b4cde0e3217147da1d042a574225833a241cc0f249",
+    "afterHash": "fd73ee84397b06d36a6d29b4cde0e3217147da1d042a574225833a241cc0f249"
+  },
+  "tempRunRootRemoved": true
+}

@@ -4,7 +4,7 @@ M6c 起，批注完全并入 `@local/dsh-workbench` 的唯一共享案台画布�
 
 本包保留的唯一职责，是作为 Host 资源插件把三份固定的同源批注壳文件登记到共享案台的 `extraShellAssets`：`review.html`、`review.css`、`review-shell.js`。批注壳需要读取成果 iframe 的真实 DOM，因此必须与成果同源；本包不注册工具、页签或路由，不另起窗口或服务，也不直接读取用户文件。
 
-当前版本 `0.1.0`。依赖同一 DSH 进程内已加载且提供 `extraShellAssets` 的 `@local/dsh-workbench`。已验证环境为 macOS、DSH Desktop、Node.js 24。
+当前版本 `0.1.0`。依赖同一 DSH 进程内已加载且提供 `extraShellAssets` 的 `@local/dsh-workbench`。R2b 已验证环境（2026-12-28）为 macOS arm64、DSH `0.4.0-rc.1`、Node `v24.14.1`；这不是跨平台或跨版本兼容承诺，详见 [兼容性说明](../../docs/compatibility.md)。
 
 ## 在共享案台中的能力
 
@@ -21,7 +21,7 @@ M6c 起，批注完全并入 `@local/dsh-workbench` 的唯一共享案台画布�
 
 ## 安装与启用
 
-生产包由 DSH desktop profile 以本地 `link:` 依赖加载。**必须同时启用同仓的 `@local/dsh-workbench`（提供唯一客户端）与本包（提供三份同源批注资源），并让两者在同一个 DSH 进程中加载。** 在 profile 的 `package.json` 中加入（路径换成实际仓库位置）：
+生产包由 DSH desktop profile 以本地 `link:` 依赖加载。当前**不发布 npm，也不支持 npm/tarball 对外分发**；`npm pack` 仅作为内部烟测。**必须同时启用同仓的 `@local/dsh-workbench`（提供唯一客户端）与本包（提供三份同源批注资源），并让两者在同一个 DSH 进程中加载。** 在 profile 的 `package.json` 中加入（路径换成实际仓库位置）：
 
 ```json
 {
@@ -69,11 +69,11 @@ npm run build --workspace=@local/dsh-review-workbench
 
 ```bash
 npm run verify:m5e                               # 仓库根：运行本包测试（历史入口名保留）
-npm run verify:m6h                               # 仓库根：运行当前共享案台门禁（448 项）
-npm test                                         # 根门禁：既有预览/工作台 + 本包
+npm run verify:m6h                               # 仓库根：运行当前共享案台结构性门禁（589 项）
+npm test                                         # 根门禁：共享案台全部离线门禁 + 本包
 ```
 
-包级测试不依赖 DSH、浏览器或模型，覆盖协议、Host 固定资源登记/卸载、同源 M2 服务的 MIME/HEAD/CSP 与路径逃逸拒绝，以及 `review-assets/` 构建一致性。共享案台集成（唯一画布、两态批注、常驻右栏、联动双窗/索引聚焦、选中态与连线层级、1024/900/768 堆叠、入框更新/手动冻结、单一状态归属与成果/修订上下文）由 `packages/dsh-workbench/verify-m6h.mjs` 验证；`verify:m6g` / `verify:m6f` / `verify:m6e` / `verify:m6b` 入口保留为历史入口或兼容别名。
+包级测试不依赖 DSH、浏览器或模型，当前为 **44 项**，覆盖协议、Host 固定资源登记/卸载、同源 M2 服务的 MIME/HEAD/CSP 与路径逃逸拒绝，以及 `review-assets/` 构建一致性。`packages/dsh-workbench/verify-m6h.mjs` 是**结构性/源码内省门禁**：它检查唯一画布、两态批注、常驻右栏、联动双窗/索引聚焦、选中态与连线层级、1024/900/768 堆叠、入框更新/手动冻结、单一状态归属与成果/修订上下文的相关源码/产物契约，不启动真实浏览器；真实 DSH + headless Chrome 的交互验证由 `npm run verify:m6h:live`（19 项）与 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项）提供，均不在默认 `npm test` 内。`verify:m6g` / `verify:m6f` / `verify:m6e` / `verify:m6b` 入口保留为历史入口或兼容别名（当前 `m6e`/`m6f`/`m6g` 最终运行 `verify-m6h.mjs`，`m6b` 运行 `verify-m6d.mjs`），历史计数以各里程碑报告为准。
 
 M6h（WI-398 范围）的实现、隔离真机 19/19 与回归证据见 [M6h 验收记录](../../docs/m6h-acceptance-report.md)；4 条以内锚点落位/避让/滚动补偿已由 WI-401 补齐（隔离真机 10/10，见 [锚点栈真机验收](../../docs/evidence/m6h-anchor-stack/README.md)），右栏新批注输入与写给 AI 的自然文本未开工。M6g 的主题与批注生命周期基线、隔离真机 13/13 见 [M6g 验收报告](../../docs/m6g-acceptance-report.md)；M6c 的隔离真机 12/12 与当前桌面重启观察作为历史记录保留在 [M6c 验收记录](../../docs/m6c-acceptance-report.md)，M6b 亦保留为历史。历史 M5e 生产接线与 M6a 写回记录保留在仓库 `docs/` 中作为背景，不再代表当前客户端入口。
 
@@ -87,4 +87,4 @@ M6h（WI-398 范围）的实现、隔离真机 19/19 与回归证据见 [M6h 验
 
 ## License
 
-[MIT](../../LICENSE)
+[MIT](LICENSE)

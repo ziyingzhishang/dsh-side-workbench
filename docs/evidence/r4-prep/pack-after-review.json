@@ -1,0 +1,81 @@
+[
+  {
+    "id": "@local/dsh-review-workbench@0.1.0",
+    "name": "@local/dsh-review-workbench",
+    "version": "0.1.0",
+    "size": 111908,
+    "unpackedSize": 448871,
+    "shasum": "0525a72c4b459824a35489a6c09ce57e4d89933e",
+    "integrity": "sha512-nzJZ9YRkSr+whJFLRD0Yce96qqbwF4yStBOKm8l5LmUs5/pAaaYk0a30z16TYYSrwo0Q3s2Ki3dOyUq1wIAH8w==",
+    "filename": "local-dsh-review-workbench-0.1.0.tgz",
+    "files": [
+      {
+        "path": "LICENSE",
+        "size": 1066,
+        "mode": 420
+      },
+      {
+        "path": "README.md",
+        "size": 11813,
+        "mode": 384
+      },
+      {
+        "path": "cordis.patch.yml",
+        "size": 83,
+        "mode": 420
+      },
+      {
+        "path": "index.js",
+        "size": 1526,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 701,
+        "mode": 420
+      },
+      {
+        "path": "review-assets/review-shell.js",
+        "size": 143886,
+        "mode": 420
+      },
+      {
+        "path": "review-assets/review.css",
+        "size": 71686,
+        "mode": 420
+      },
+      {
+        "path": "review-assets/review.html",
+        "size": 396,
+        "mode": 420
+      },
+      {
+        "path": "src/build.mjs",
+        "size": 2135,
+        "mode": 420
+      },
+      {
+        "path": "src/protocol.mjs",
+        "size": 10827,
+        "mode": 384
+      },
+      {
+        "path": "src/review-shell-core.js",
+        "size": 49651,
+        "mode": 420
+      },
+      {
+        "path": "src/view.css",
+        "size": 71686,
+        "mode": 384
+      },
+      {
+        "path": "src/view.js",
+        "size": 83415,
+        "mode": 384
+      }
+    ],
+    "entryCount": 13,
+    "bundled": []
+  }
+]

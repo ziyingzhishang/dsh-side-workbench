@@ -1,0 +1,276 @@
+{
+  "capturedAt": "2026-12-28T08:27:39.017Z",
+  "startedAt": "2026-12-28T08:27:31.349Z",
+  "verdict": "PASS",
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v24.14.1",
+    "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "dshAppBin": "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness",
+    "dshBin": "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js"
+  },
+  "isolation": {
+    "runRoot": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-remote-poc-cYH805",
+    "dshHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-remote-poc-cYH805/home",
+    "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-remote-poc-cYH805/workspace",
+    "profile": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-remote-poc-cYH805/home/profiles/web",
+    "profileBundles": [
+      "@deepseek-ai/dsh-base",
+      "@deepseek-ai/dsh-web-app",
+      "@local/typert-poc"
+    ],
+    "profileLink": "link:/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-remote-poc-cYH805/poc/packages/typert-poc",
+    "webUrl": "http://127.0.0.1:55291/?token=***"
+  },
+  "artifacts": {
+    "host": {
+      "bytes": 6003,
+      "sha256": "0e7ca46a63f525629d9c919d6ce0f403a7f514ea527f54b014aef76c2c321eac"
+    },
+    "remoteClient": {
+      "bytes": 4057,
+      "sha256": "52fe2cf4e0232370568d7ee4cbd5f06ca2bbae0fd1305aab1d7f83eb5bdfc933"
+    },
+    "remoteClientDts": {
+      "bytes": 1162,
+      "sha256": "427ee9e8395e41b3b4a70c91a356a97499fcffef6e271e2d1d8d753cef048213"
+    },
+    "client": {
+      "bytes": 11411,
+      "sha256": "987bba273d21efb4550099cc52cf2290b8e82574d85c3e1ecb576a014c08be9c"
+    }
+  },
+  "assertions": [
+    {
+      "id": "G1",
+      "pass": true,
+      "detail": "generated typert.host.js carries poc/state and poc/watch descriptors"
+    },
+    {
+      "id": "G2",
+      "pass": true,
+      "detail": "generated typert.remote-client.js default-exports TYPERT_REMOTE"
+    },
+    {
+      "id": "G3",
+      "pass": true,
+      "detail": "generated .d.ts declares remote namespace methods and stream handle"
+    },
+    {
+      "id": "G4",
+      "pass": true,
+      "detail": "client.js is a ModuleLoader factory; zod stays external and generated remote code is inlined"
+    },
+    {
+      "id": "I1",
+      "pass": true,
+      "detail": "DSH_HOME is isolated under run root: /var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r3m0-remote-poc-cYH805/home/profiles/web"
+    },
+    {
+      "id": "I2",
+      "pass": true,
+      "detail": "profile bundles = [\"@deepseek-ai/dsh-base\",\"@deepseek-ai/dsh-web-app\",\"@local/typert-poc\"]"
+    },
+    {
+      "id": "B1",
+      "pass": true,
+      "detail": "boot graph row = {\"id\":\"@local/typert-poc\",\"url\":\"plugins/??@local/typert-poc/client.js&rev=8c4a52f2a4a3\",\"inject\":[\"@deepseek-ai/dsh-api-remotes\"],\"immediately\":true}"
+    },
+    {
+      "id": "B2",
+      "pass": true,
+      "detail": "unary request POST http://127.0.0.1:55291/api/poc/state -> HTTP 200, method=poc/state"
+    },
+    {
+      "id": "B3",
+      "pass": true,
+      "detail": "probe unary state = {\"ok\":true,\"value\":{\"rev\":7,\"note\":\"hello-from-typert-poc\"}}"
+    },
+    {
+      "id": "B4",
+      "pass": true,
+      "detail": "stream open poc/watch on ws://127.0.0.1:55291/api/remote.mux, streamId=7c7408d8-6fef-4b9d-9da4-8a5895cfb254"
+    },
+    {
+      "id": "B5",
+      "pass": true,
+      "detail": "stream items = [{\"rev\":7,\"text\":\"tick-7\"},{\"rev\":8,\"text\":\"tick-8\"}]; probe.frames = [{\"rev\":7,\"text\":\"tick-7\"},{\"rev\":8,\"text\":\"tick-8\"}]"
+    },
+    {
+      "id": "B6",
+      "pass": true,
+      "detail": "console errors = 0; probe.steps = [\"unary resolved\",\"stream finished\"]"
+    }
+  ],
+  "probe": {
+    "status": "ok",
+    "state": {
+      "ok": true,
+      "value": {
+        "rev": 7,
+        "note": "hello-from-typert-poc"
+      }
+    },
+    "frames": [
+      {
+        "rev": 7,
+        "text": "tick-7"
+      },
+      {
+        "rev": 8,
+        "text": "tick-8"
+      }
+    ],
+    "steps": [
+      "unary resolved",
+      "stream finished"
+    ]
+  },
+  "page": {
+    "title": "DeepSeek Harness",
+    "boot": {
+      "rev": "0fc9468c00e4",
+      "entries": [
+        {
+          "id": "@deepseek-ai/dsh-api-gateway",
+          "url": "plugins/??@deepseek-ai/dsh-api-gateway/client.js&rev=89c0020cdb4b",
+          "inject": [
+            "@deepseek-ai/dsh-typert-registry",
+            "@deepseek-ai/dsh-client-connection"
+          ],
+          "immediately": true
+        },
+        {
+          "id": "@deepseek-ai/dsh-api-remotes",
+          "url": "plugins/??@deepseek-ai/dsh-api-remotes/client.js&rev=642777703359",
+          "inject": [
+            "@deepseek-ai/dsh-api-gateway"
+          ],
+          "immediately": true
+        },
+        {
+          "id": "@local/typert-poc",
+          "url": "plugins/??@local/typert-poc/client.js&rev=8c4a52f2a4a3",
+          "inject": [
+            "@deepseek-ai/dsh-api-remotes"
+          ],
+          "immediately": true
+        }
+      ]
+    }
+  },
+  "gatewayEvidence": {
+    "unary": {
+      "request": {
+        "requestId": "74270.25",
+        "method": "POST",
+        "url": "http://127.0.0.1:55291/api/poc/state",
+        "postData": "{\"type\":\"client-request\",\"rpcId\":\"2ea3874f-af2f-4ef4-a59e-95a60e2f2805\",\"method\":\"poc/state\",\"payload\":{\"args\":{}}}"
+      },
+      "response": {
+        "requestId": "74270.25",
+        "status": 200,
+        "url": "http://127.0.0.1:55291/api/poc/state"
+      },
+      "decodedPostData": {
+        "type": "client-request",
+        "rpcId": "2ea3874f-af2f-4ef4-a59e-95a60e2f2805",
+        "method": "poc/state",
+        "payload": {
+          "args": {}
+        }
+      }
+    },
+    "stream": {
+      "socket": "ws://127.0.0.1:55291/api/remote.mux",
+      "openFrame": {
+        "type": "open",
+        "streamId": "7c7408d8-6fef-4b9d-9da4-8a5895cfb254",
+        "endpoint": "poc/watch",
+        "payload": {
+          "args": {
+            "request": {
+              "since": 7
+            }
+          }
+        }
+      },
+      "streamId": "7c7408d8-6fef-4b9d-9da4-8a5895cfb254",
+      "itemFrames": [
+        {
+          "rev": 7,
+          "text": "tick-7"
+        },
+        {
+          "rev": 8,
+          "text": "tick-8"
+        }
+      ],
+      "rawFramesSent": [
+        {
+          "type": "open",
+          "streamId": "7c7408d8-6fef-4b9d-9da4-8a5895cfb254",
+          "endpoint": "poc/watch",
+          "payload": {
+            "args": {
+              "request": {
+                "since": 7
+              }
+            }
+          }
+        }
+      ],
+      "rawFramesReceived": [
+        {
+          "type": "item",
+          "streamId": "7c7408d8-6fef-4b9d-9da4-8a5895cfb254",
+          "value": {
+            "rev": 7,
+            "text": "tick-7"
+          }
+        },
+        {
+          "type": "item",
+          "streamId": "7c7408d8-6fef-4b9d-9da4-8a5895cfb254",
+          "value": {
+            "rev": 8,
+            "text": "tick-8"
+          }
+        },
+        {
+          "type": "end",
+          "streamId": "7c7408d8-6fef-4b9d-9da4-8a5895cfb254"
+        }
+      ]
+    },
+    "webSocketConnections": [
+      {
+        "requestId": "74270.24",
+        "url": "ws://127.0.0.1:55291/api/remote.mux"
+      }
+    ],
+    "apiRequests": [
+      {
+        "requestId": "74270.25",
+        "method": "POST",
+        "url": "http://127.0.0.1:55291/api/poc/state",
+        "postData": "{\"type\":\"client-request\",\"rpcId\":\"2ea3874f-af2f-4ef4-a59e-95a60e2f2805\",\"method\":\"poc/state\",\"payload\":{\"args\":{}}}"
+      }
+    ],
+    "apiResponses": [
+      {
+        "requestId": "74270.25",
+        "status": 200,
+        "url": "http://127.0.0.1:55291/api/poc/state"
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "logs": {
+    "dsh": "out/dsh-log-redacted.txt",
+    "chrome": "out/chrome-log-redacted.txt",
+    "screenshot": "out/screenshot.png"
+  },
+  "runRootRemoved": true
+}

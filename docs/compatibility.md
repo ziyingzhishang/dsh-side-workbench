@@ -1,57 +1,87 @@
 # 兼容性与真机 smoke
 
-## 已实测环境
+> 当前口径（2026-12-28，R4-Prep / R4-4 更新）。此前基于 M0 `@local/html-live-preview` 与 39417 端口的说明已失效；相关历史见 [CHANGELOG](../CHANGELOG.md) 与 [m0-migration.md](m0-migration.md)，`html-live-preview` 已于 R1-2 下线。
+
+## 当前已验证环境
 
 | 项 | 值 |
-|---|---|
-| 日期 | 2026-12-21 |
-| 系统 | macOS 27.3（本机） |
-| DSH | 0.3.0-rc.4（`/Applications/DeepSeek Harness.app`，bundle 版本同号） |
-| Node | v24.14.1 |
-| npm | 11.14.1 |
-| pnpm | 10.33.0 |
-| 插件 | `@local/html-live-preview@1.0.0`（M0 保留原包名与版本） |
+| --- | --- |
+| 日期 | 2026-12-28（R2b 最终门禁） |
+| 系统 | macOS arm64（本机） |
+| DSH | `0.4.0-rc.1`（`/Applications/DeepSeek Harness.app`，本机安装版本） |
+| Node | `v24.14.1` |
+| npm | `11.14.1` |
+| 交付 | 本地 `link:`：`@local/dsh-workbench@0.2.0` + `@local/dsh-review-workbench@0.1.0`；`@local/workbench-core@0.1.0` 以 `dsh-workbench` 的 `vendor/workbench-core/` 副本加载 |
+| 浏览器 | 本机 headless Google Chrome（自动化 live / Chrome 套件） |
 
-这不是跨版本兼容性承诺。DSH 是移动中的宿主，升级后先跑离线测试，再按下面清单在真机确认。
+包声明的 `engines.dsh = ">=0.4.0-rc.1 <0.5.0"` 覆盖上述实测 DSH 版本。包声明的 `engines.node = "^24.22.3 || >=26.13.1"` **高于**本轮实际验证的 Node `v24.14.1`；本机在 workspace 本地 link 下完成了 R2a/R2b 验证，但两者不一致的事实保留为待复核项（负责人：lead；建议在 R4-4 后续或下一迭代与 DSH 宿主 Node 基线统一），不据此宣称 Node 版本支持矩阵。
 
-## 离线回归（每次改动后）
+## 支持范围与已知限制
 
-```bash
-cd /Users/xudong/Documents/deepseek-harness/dsh-side-workbench
-npm test
-```
+- **唯一支持的交付方式**是 DSH desktop profile 的本地 `link:`。三个包均为 `private: true`；**不发布 npm，不支持 npm/tarball 对外分发**，也不以官方插件索引/registry 收录为目标。`npm pack`、`npm run verify:r2b:pack` 仅作为内部打包烟测。
+- **已实测平台**只有 macOS 桌面 Chromium/Electron 主路径。Windows、Linux、其他 DSH 版本或其他 Node 版本未验证。
+- **尚未验收**：Safari/Firefox、200% 缩放、320px 窄视口、触屏、IME、读屏器（VoiceOver/NVDA）与对比度量化。R1-6 的键盘流程是 Chrome 夹具级回归（20/20 中的 KEY-01），不构成无障碍认证；R4-5 未开展。
+- **存储默认值**：R2b 默认关闭，真实默认 profile 继续使用 v1，不自动迁移；只有显式 `DSH_WORKBENCH_R2B=1` 才启用 v2/CAS/WriterLease/迁移。详见下文。
+- **CI 缺失**：仓库当前没有 CI 配置，默认/专项门禁需在 macOS 本机手动执行。
+- **R3/R4 主体未关闭**：CMP-02（手写 Fetch 控制面）、CMP-03（宿主 DOM 业务依赖）、CMP-05（用户文件绕过 `ctx.fs`）仍在；R4-2 删除、R4-3 测试/文档一致性、R4-5 兼容无障碍、R4-7 最终验收未完成。当前不能宣称“完全符合 DSH 规范/可发布”。
 
-- **route**：假 Cordis `ctx`；每个 path 只注册一次、`POST/GET/HEAD` 分派、`requestBody=buffered`。
-- **client**：假模块加载器、只提供 `inject` 声明服务的假 ctx；`documentPreviews` 注册、优先级、`slots` 注册、文案无 `undefined`。
-- **host**：真实监听 localhost 的临时服务器。39417 被正在运行的 DSH 占用时会顺延，并显式断言 `stableOrigin=false`。检查主文档、相对 JSON、ESM MIME、无/错 token 拒绝、目录字面逃逸拒绝、`frame-ancestors` 金断言、`nosniff`、`no-referrer`。
+## 依赖
 
-离线绿色只说明这几条代码路径符合预期，**不能代替**真机 smoke，也不能证明 M1 的探针。
+`@local/dsh-workbench` 声明：
 
-## 真机 smoke（M0 切换链接后，重启 DSH）
+- 运行时依赖 `zod@4.6.6`；
+- peer `@deepseek-ai/dsh-storage-domain@0.4.0-rc.1`；
+- 开发依赖 `@deepseek-ai/dsh-storage-json@0.4.0-rc.1`。
 
-前置：M0 已把 profile 的 `@local/html-live-preview` link 指向本仓；DSH 已退出并重启（仅重载页面不等于 Host 重新加载插件）。详见 [m0-migration.md](m0-migration.md)。
+`@local/workbench-core` 与 `@local/dsh-review-workbench` 不声明第三方依赖。此前“没有第三方运行时依赖”的表述已过时。依赖与打包闭包以 [package-lock.json](../package-lock.json) 和包清单为准。
 
-- [ ] DSH 启动无插件加载失败；日志中没有从旧 `default-workspace/packages/html-live-preview` 取包。
-- [ ] 在默认工作区打开 `hlp-selfcheck/index.html` 的预览。
-- [ ] 正文是**独立 origin 的 HTML 预览**：顶部可见「独立 origin：localStorage / ES module / 相对资源可用」提示栏，不是内置的纯文本/受限沙箱视图。
-- [ ] 页面自检显示六行「✅ 全部通过」；localStorage、relative fetch、ES module 等自检项都正常。
-- [ ] 打开任意另一个 `.html` 仍能看到相同顶栏；没有新增空白、报错或手动刷新要求。
-- [ ] 页内「在浏览器打开」仍指向 `http://127.0.0.1:<port>/m/...`，不在浏览器地址栏出现查询串 token。
-
-用户只需确认看到的页面；终端测试不需要用户复述。若某行标红，请把该行文字贴回。
-
-## 运行观察（只读）
+## 离线回归
 
 ```bash
-lsof -nP -iTCP:39417 -sTCP:LISTEN   # 正常应看到 DSH 的 Preview 服务端口
-curl -s http://127.0.0.1:39417/health # 若端口被偏好占用：{"ok":true,"port":39417,"mounts":...}
+npm install
+npm test              # 等同 npm run verify
 ```
 
-`/health` 不带 token 只返回端口和 mount 数量，不返回文件内容或 token；这是诊断用途。M0 不修安全发现，M1 的最小安全护槛要在实现中收紧并验证。
+根 `npm test` 当前顺序为：`verify:core`（`dsh-workbench` 离线套件 + `dsh-review-workbench` 包级测试）→ `verify:m4b`（M4b 核心 + 真实 Chrome 的 M3/M4a/M4b）→ `verify:r1-security` → `verify:r2a` → `verify:r2b`。
 
-## 已知未覆盖（M0 明确不冒充已验）
+2026-12-28 R2b 最终门禁退出码 0。关键计数：M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h **589**、R1-4 资源回收 146、评审包 **44**；M4b 核心 237 + 真实 Chrome 124；R1 安全 20/20；R2a 1467；R2b 572；`verify:r2b:pack` 20。原始日志见 [evidence/remediation-r2b/final/npm-test.log](evidence/remediation-r2b/final/npm-test.log)、[r2b-gate.log](evidence/remediation-r2b/final/r2b-gate.log)、[r2b-pack.log](evidence/remediation-r2b/final/r2b-pack.log)。
 
-- 页面标签跨 DSH 重启恢复；同源外框内元素选取；指认进入真实下一轮——这三条属于 M1 探针，M0 未实现。
-- 跨重启稳定 origin：端口首次占用时 `stableOrigin=false`，localStorage 可能不保留；不以持久化为 M0 卖点。
-- 符号链接真实路径逃逸、宽 CORS、进程级全局 token、旧 query token 兼容、iframe 无 sandbox：均为既有基线问题，M1 最小护槛 / M2 完整隔离的范围，不在 M0 偷改。
-- Windows / Linux、其他 DSH 版本、其他 Node 版本：未测。
+说明：
+
+- `M6h` 离线门禁主要是有边界的**源码/产物内省**（文件头自述），不启动真实 DSH/Chrome；真实交互需单独跑 live。
+- 默认门禁包含探针/Chrome 套件与 M3/M4 真实 Chrome；探针 2/3 的 Chrome 默认查找 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` 等路径，其他位置用 `CHROME_PATH=/path/to/chrome npm test`。
+- 本文件为 R4-Prep 的文档更新，未在文档改动后重跑 `npm test`；上述结果来自 R2b 关闭时已归档的日志。历史里程碑行文中的 `448`/`26` 等数字是当时快照，不代表当前门禁。
+
+## 真机 smoke（本地 link 更新后，完整重启 DSH）
+
+前置：profile 的 `dependencies` 与 `bundles` 同时包含 `@local/dsh-workbench` 与 `@local/dsh-review-workbench`；`workbench-core` 不需要单独 link。完整退出并重开 DSH（仅刷新页面不等于重新加载 Host 插件）。安装步骤见 [仓库根 README](../README.md)。
+
+- [ ] DSH 启动日志无插件加载失败、无缺包；profile 中没有旧 `@local/html-live-preview` 依赖或 bundle。
+- [ ] 在会话中呈报或点击一个工作区 `.html`/`.htm`：进入共享案台，不再出现独立 `html-live-preview` 页签/预览服务。
+- [ ] 共享案台右栏只有一个画布与批注栏/页脚；可选元素/文字、保存批注、查看批注常驻右栏与锚点连线。
+- [ ] 点击「添加到对话」只追加输入框、不自动发送；提交批次后可见回执能映射回批注，确认/重新打开可用。
+- [ ] 带改稿建议的批注经“确认应用”写回入口 HTML，资源文件不变；撤销最近一次写回可恢复。
+- [ ] 完整重启后成果、修订、版本/历史上下文与有效指认恢复；评审草稿/批次/回执不跨完整退出持久化（预期边界）。
+- [ ] 可选 R2b 路径（仅隔离环境）：按下方开关确认 v2/迁移/租约/诊断；不在真实默认 profile 上操作。
+
+若某行失败，请保留日期、DSH 版本、终端/日志片段与复现步骤。离线绿色不能代替真机 smoke。
+
+## R2b 默认关闭与隔离启用
+
+- 代码依据：[packages/dsh-workbench/index.js](../packages/dsh-workbench/index.js) `apply()` 中 `if (!ctx.storageDomain) return m1.apply(ctx)`，以及 `const r2bEnabled = process.env.DSH_WORKBENCH_R2B === '1'`（约第 110 行）。未设置时 `dataRoot`/`storageRoot` 为空，继续 v1。
+- 默认真实 profile **未迁移、未切换**。R2b 的 572 项、打包 20 项与隔离 live 15 项证明的是实现能力，不是生产默认启用。
+- 隔离验证：`DSH_WORKBENCH_R2B=1 npm run verify:m2b-live` 使用临时 `DSH_HOME`、独立 DSH/Chrome/案台端口，不修改桌面 profile；日志见 [r2b-live.log](evidence/remediation-r2b/final/r2b-live.log) 与 [r2b-live-result.json](evidence/remediation-r2b/final/r2b-live-result.json)。
+- 未来若在真实 profile 默认启用，需另行批准备份、迁移预检、降级/回滚与恢复演练。
+
+## 已下线历史（不要再按旧说明操作）
+
+- `@local/html-live-preview` 包、`/api/html-live` 路由、`html-live-preview` 的 39417–39428 静态服务与 `documentPreviews` 注册已于 R1-2 删除；不再参与 `npm test`，也没有 `/health` 诊断端口。
+- 旧 origin 的 localStorage、相对资源与任意路径预览不做迁移；普通 HTML 点击走共享案台，未安装共享案台时回退 DSH 内置预览。
+- 旧 `verify-probe*`、M1 回退文件的保留原因见 [docs/dead-code-inventory.md](dead-code-inventory.md)；本轮不删除、不改变默认行为。
+
+## 证据与索引
+
+- [R4-Prep 证据索引](evidence/r4-prep/README.md)
+- [R2a 执行报告 §3](audit-20261227/10-r2a-execution-report.md)、[R2b 执行报告 §3](audit-20261227/14-r2b-execution-report.md)、[R1 执行报告](audit-20261227/09-r1-execution-report.md)
+- [15 下一迭代评估](audit-20261227/15-r3-r4-next-iteration-assessment.md)
+- [死代码清单 v1](dead-code-inventory.md)
