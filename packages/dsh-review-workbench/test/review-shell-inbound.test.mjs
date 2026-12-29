@@ -116,6 +116,7 @@ test('R1-3 行为：所有控制消息都要求同时匹配 sessionId 与 artifa
     harness.send({ channel: CHANNEL, type: 'rail-anchors', sessionId: SESSION, artifactId: ARTIFACT, ...variant, anchors: [{ id: 'n-1-1', y: 10 }], layout: 'stacked' });
     harness.send({ channel: CHANNEL, type: 'create-note', sessionId: SESSION, artifactId: ARTIFACT, ...variant, anchor: { selector: '#x', label: 'X' }, comment: '非法创建' });
     harness.send({ channel: CHANNEL, type: 'select-note', sessionId: SESSION, artifactId: ARTIFACT, ...variant, noteId: 'n-1-1' });
+    harness.send({ channel: CHANNEL, type: 'focus-note-action', sessionId: SESSION, artifactId: ARTIFACT, ...variant, noteId: 'n-1-1', action: 'apply-change' });
     harness.send({ channel: CHANNEL, type: 'measure-layer', sessionId: SESSION, artifactId: ARTIFACT, ...variant, requestId: 'm-1' });
     harness.send({ channel: CHANNEL, type: 'add-batch', sessionId: SESSION, artifactId: ARTIFACT, ...variant });
   }
@@ -126,7 +127,7 @@ test('R1-3 行为：所有控制消息都要求同时匹配 sessionId 与 artifa
   assert.equal(state.selectedId, null);
   assert.equal(state.batches.length, 0);
   assert.equal(harness.documentElement.getAttribute('data-review-theme'), 'dark');
-  assert.ok(!harness.appCalls.some((call) => call.op === 'sync' || call.op === 'mode' || call.op === 'rail' || call.op === 'select'));
+  assert.ok(!harness.appCalls.some((call) => call.op === 'sync' || call.op === 'mode' || call.op === 'rail' || call.op === 'select' || call.op === 'focus-action'));
   assert.equal(harness.lastOutbound('measure-layer-result'), null, '标识不匹配时不得执行 measure-layer');
 });
 
@@ -169,6 +170,15 @@ test('R1-3 行为：合法控制消息按白名单生效', () => {
   assert.equal(selects[0].noteId, 'n-1-1');
   assert.equal(plain(selects[0].options).reveal, 'anchor');
   assert.equal(harness.state().selectedId, 'n-1-1');
+
+  // focus-note-action：只接受合法批注 id 与白名单动作，并同步交给视图聚焦。
+  harness.send(withIds({ type: 'focus-note-action', noteId: '"><img src=x>', action: 'apply-change' }));
+  harness.send(withIds({ type: 'focus-note-action', noteId: 'n-1-1', action: 'evil' }));
+  harness.send(withIds({ type: 'focus-note-action', noteId: 'n-1-1', action: 'apply-change' }));
+  const focusActions = harness.appCalls.filter((call) => call.op === 'focus-action');
+  assert.equal(focusActions.length, 1);
+  assert.equal(focusActions[0].noteId, 'n-1-1');
+  assert.equal(focusActions[0].action, 'apply-change');
 
   // measure-layer：合法请求得到结果，requestId 非法则忽略。
   harness.send(withIds({ type: 'measure-layer', requestId: 'm-1' }));

@@ -572,10 +572,13 @@ function createReviewApp(root, bridge) {
     card.focus({ preventScroll: true });
   }
 
-  function focusNoteAction(noteId, action) {
+  /** 同步聚焦批注卡上的操作按钮；按钮暂不存在时回退到卡片本身。返回 'button' | 'card' | 'missing'。 */
+  function focusNoteActionSync(noteId, action) {
     const card = bringCardIntoRail(noteId);
-    const button = card ? $(`[data-action="${action}"]`, card) : null;
-    if (button) button.focus({ preventScroll: true });
+    if (!card) return 'missing';
+    const button = action ? $(`[data-action="${action}"]`, card) : null;
+    (button || card).focus({ preventScroll: true });
+    return button ? 'button' : 'card';
   }
 
   function focusComposer() {
@@ -1112,6 +1115,9 @@ function createReviewApp(root, bridge) {
   function renderNoteMenu() {
     const menu = byId('noteMenu');
     if (!menu) return;
+    const activeBefore = doc.activeElement;
+    const focusWasInMenu = Boolean(activeBefore && activeBefore !== menu && menu.contains(activeBefore));
+    const focusedAction = focusWasInMenu ? activeBefore.getAttribute('data-action') : '';
     const note = openMenuId ? getNote(openMenuId) : null;
     const trigger = openMenuId
       ? $$('.note-menu__trigger').find((el) => el.dataset.noteId === openMenuId)
@@ -1132,6 +1138,15 @@ function createReviewApp(root, bridge) {
     if (top + height > win.innerHeight - 8) top = Math.max(8, triggerRect.top - height - 6);
     menu.style.left = `${Math.round(left)}px`;
     menu.style.top = `${Math.round(top)}px`;
+    // 重绘（renderAll / 尺寸变化 / 宿主推送 railAnchors）期间若焦点仍在菜单内，
+    // 把焦点还给同一个 data-action；动作项已不存在时落到首个菜单项，而不是丢到 body。
+    // 菜单由触发器打开时焦点还在触发器上，这里不主动抢焦点（首次聚焦由 focusNoteMenu 负责）。
+    if (focusWasInMenu) {
+      const items = $$('[role^="menuitem"]', menu);
+      const target = (focusedAction && items.find((item) => item.getAttribute('data-action') === focusedAction))
+        || items[0];
+      if (target) target.focus({ preventScroll: true });
+    }
   }
 
   function focusNoteMenu() {
@@ -1146,9 +1161,11 @@ function createReviewApp(root, bridge) {
     const menu = byId('noteMenu');
     if (menu) { menu.hidden = true; menu.innerHTML = ''; }
     if (focusTrigger && previous) {
-      win.requestAnimationFrame(() => {
-        const trigger = $$('.note-menu__trigger').find((el) => el.dataset.noteId === previous);
-        if (trigger) trigger.focus({ preventScroll: true });
+      const trigger = $$('.note-menu__trigger').find((el) => el.dataset.noteId === previous);
+      if (trigger) trigger.focus({ preventScroll: true });
+      else win.requestAnimationFrame(() => {
+        const retry = $$('.note-menu__trigger').find((el) => el.dataset.noteId === previous);
+        if (retry) retry.focus({ preventScroll: true });
       });
     }
   }
@@ -1462,7 +1479,7 @@ function createReviewApp(root, bridge) {
       if (current) { current.status = 'resolved'; current.resolvedAt = new Date().toISOString(); }
       draft.selectedId = noteId;
     });
-    win.requestAnimationFrame(() => focusNoteAction(noteId, 'reopen-note'));
+    win.requestAnimationFrame(() => focusNoteActionSync(noteId, 'reopen-note'));
     announce(`批注 ${note.number} 已确认解决，可在此卡重新打开`);
   }
 
@@ -1475,7 +1492,7 @@ function createReviewApp(root, bridge) {
       if (current) { current.status = 'waiting'; current.resolvedAt = null; }
       draft.selectedId = noteId;
     });
-    win.requestAnimationFrame(() => focusNoteAction(noteId, 'resolve-note'));
+    win.requestAnimationFrame(() => focusNoteActionSync(noteId, 'resolve-note'));
     announce(`批注 ${note.number} 已重新打开，回到待你确认`);
   }
 
@@ -1838,25 +1855,32 @@ function createReviewApp(root, bridge) {
     });
   });
 
-  root.addEventListener('keydown', (event) => {
-    if (openMenuId) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeNoteMenu({ focusTrigger: true });
-        return;
-      }
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        const items = $$('#noteMenu [role^="menuitem"]');
-        if (items.length) {
-          event.preventDefault();
-          const current = items.indexOf(doc.activeElement);
-          const step = event.key === 'ArrowDown' ? 1 : -1;
-          const next = current < 0 ? 0 : (current + step + items.length) % items.length;
-          items[next].focus({ preventScroll: true });
-        }
-        return;
-      }
+  // 菜单键盘管理挂在 window 捕获阶段：即使菜单打开期间焦点被抛到 body，
+  // 方向键/Escape 仍然生效；capture 先于 root 的冒泡监听处理并阻断它，避免双重处理。
+  const onMenuKeydown = (event) => {
+    if (!openMenuId || event.defaultPrevented) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeNoteMenu({ focusTrigger: true });
+      return;
     }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
+    const items = $$('#noteMenu [role^="menuitem"]');
+    if (!items.length) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const current = items.indexOf(doc.activeElement);
+    let next;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = items.length - 1;
+    else if (event.key === 'ArrowDown') next = current < 0 ? 0 : (current + 1) % items.length;
+    else next = current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length;
+    items[next].focus({ preventScroll: true });
+  };
+  win.addEventListener('keydown', onMenuKeydown, true);
+
+  root.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       const s = getState();
       if (s.composer) { event.preventDefault(); closeComposer({ focusTarget: true }); }
@@ -1962,6 +1986,21 @@ function createReviewApp(root, bridge) {
     focusComposerInput() {
       win.requestAnimationFrame(() => focusComposer());
     },
+    /** 宿主把焦点还回批注卡操作按钮（如写回确认栏取消/失败后的「应用此建议」）。
+        同步聚焦，不依赖 requestAnimationFrame；卡片/按钮尚未渲染时在 0ms、60ms 后重试。 */
+    focusNoteAction(noteId, action) {
+      if (destroyed) return false;
+      const wanted = typeof action === 'string' ? action : '';
+      const first = focusNoteActionSync(noteId, wanted);
+      if (first === 'button') return true;
+      const retry = () => {
+        if (destroyed) return;
+        focusNoteActionSync(noteId, wanted);
+      };
+      win.setTimeout(retry, 0);
+      win.setTimeout(retry, 60);
+      return first !== 'missing';
+    },
     /** 宿主/M3 选中一条批注时调用；reveal 可为 'anchor' 或 'card'。 */
     selectNote(noteId, options) {
       const note = getNote(noteId);
@@ -2042,6 +2081,7 @@ function createReviewApp(root, bridge) {
       win.removeEventListener('resize', onResize);
       win.removeEventListener('blur', onWindowBlur);
       win.removeEventListener('message', onBridgeMessage);
+      win.removeEventListener('keydown', onMenuKeydown, true);
       root.removeEventListener('click', onRootClick);
       if (railListForScroll) railListForScroll.removeEventListener('scroll', onRailScroll);
       if (resizeObserver) resizeObserver.disconnect();
@@ -3073,6 +3113,13 @@ function reconcileWritebackNotes(state, artifactRevision) {
           scheduleStatePost(0);
           if (app && typeof app.selectNote === 'function') app.selectNote(message.noteId, { reveal });
         }
+        return;
+      }
+      case 'focus-note-action': {
+        if (!messageIdsMatch(message) || !isReviewSafeId(message.noteId)) return;
+        if (!['apply-change', 'resolve-note', 'reopen-note'].includes(message.action)) return;
+        // 同步聚焦（不依赖 rAF）；app 内部对暂未渲染的卡片做 0/60ms 重试。
+        if (app && typeof app.focusNoteAction === 'function') app.focusNoteAction(message.noteId, message.action);
         return;
       }
       case 'measure-layer': {

@@ -649,10 +649,26 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     '[data-m6h-topbar] .wb-bar__track',
     '[data-m6h-topbar] .wb-bar__menu-row[aria-checked="true"] .wb-bar__track',
     '.wb-bar__btn[aria-pressed="true"]',
-    '@media (max-width: 760px)',
+    '[data-m6h-topbar][data-density="compact"]',
+    '[data-m6h-topbar][data-density="minimal"]',
+    '[data-m6h-topbar][data-density="minimal"] .wb-bar__group { display: none; }',
     '@media (prefers-reduced-motion: reduce)',
     '[data-m2-theme="dark"] [data-m6h-topbar]',
   ], '统一顶栏为 44px 单行，并具备版本按钮、成果选择、更多菜单与浅深主题和窄宽降级');
+  hasNot(topbarCss, ['@media (max-width: 760px)'], '顶栏窄宽降级只按容器宽度（data-density），不再依赖窗口宽度媒体查询');
+  has(client, [
+    "const [topbarDensity, setTopbarDensity] = React.useState('full');",
+    '"data-m6h-topbar": "true", "data-density": topbarDensity',
+    "const width = bar.clientWidth || 0;",
+    "const next = width >= 640 ? 'full' : width >= 420 ? 'compact' : 'minimal';",
+    "observer.observe(bar);",
+  ], '顶栏密度由容器 clientWidth 与 ResizeObserver 分档（full/compact/minimal），不按窗口宽度');
+  has(client, [
+    "if (event.key === 'Tab') {\n            event.preventDefault();\n            const items = topbarMenuItems();",
+    "? (event.shiftKey ? items.length - 1 : 0)",
+    ": (current + (event.shiftKey ? -1 : 1) + items.length) % items.length;",
+  ], '顶栏「更多」菜单 Tab 在菜单项间环绕并 preventDefault（焦点不进入 iframe、菜单保持打开）');
+  hasNot(client, ["setTimeout(() => setTopbarMenuOpen(false), 0)"], '「更多」菜单 Tab 不再延迟关闭菜单（用户锁定：菜单内环绕）');
   const topbarJsx = between(client, 'h("div", {\n          "data-m6h-topbar": "true"', 'h("div", {\n          ref: canvasStageRef,', '宿主统一顶栏 JSX');
   has(topbarJsx, [
     'role: "toolbar"',
@@ -672,7 +688,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'value: ui.frame && ui.frame.artifactId ? ui.frame.artifactId : ""',
     'activateArtifact(next)',
     '"aria-haspopup": "menu"',
-    'topbarMenuOpen ? h("div", { className: "wb-bar__menu", role: "menu"',
+    'topbarMenuOpen ? h("div", { ref: moreMenuRef, id: moreMenuIdRef.current, className: "wb-bar__menu", role: "menu"',
     'role: "menuitemcheckbox", "aria-checked": ui.paused ? "false" : "true"',
     'h("strong", null, tr("autoUpdate", "自动更新"))',
     '"当前修订"',

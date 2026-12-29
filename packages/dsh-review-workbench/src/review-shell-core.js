@@ -1024,6 +1024,13 @@ function reconcileWritebackNotes(state, artifactRevision) {
         }
         return;
       }
+      case 'focus-note-action': {
+        if (!messageIdsMatch(message) || !isReviewSafeId(message.noteId)) return;
+        if (!['apply-change', 'resolve-note', 'reopen-note'].includes(message.action)) return;
+        // 同步聚焦（不依赖 rAF）；app 内部对暂未渲染的卡片做 0/60ms 重试。
+        if (app && typeof app.focusNoteAction === 'function') app.focusNoteAction(message.noteId, message.action);
+        return;
+      }
       case 'measure-layer': {
         // M6d：父窗无法直接读取跨 origin 子帧；由本壳临时解除拉伸量出批注栏自然高度。
         if (!messageIdsMatch(message) || typeof message.requestId !== 'string' || !message.requestId || message.requestId.length > 128) return;

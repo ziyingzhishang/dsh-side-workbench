@@ -86,7 +86,9 @@ window.__ModuleLoader__.load({
       [data-m6h-topbar] .wb-bar__count {
         display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
         padding: 0 4px; border-radius: 8px; background: rgba(47,99,214,0.12); font-size: 10px; font-weight: 700;
+        color: #1d4ed8;
       }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__count { color: #a9c7ff; }
       [data-m6h-topbar] .wb-bar__select {
         display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: #4a5260;
       }
@@ -114,7 +116,7 @@ window.__ModuleLoader__.load({
         white-space: normal;
       }
       [data-m6h-topbar] .wb-bar__menu-row strong { display: block; font-size: 12px; font-weight: 600; }
-      [data-m6h-topbar] .wb-bar__menu-row small { display: block; margin-top: 3px; color: #7b8390; font-size: 10px; line-height: 1.4; }
+      [data-m6h-topbar] .wb-bar__menu-row small { display: block; margin-top: 3px; color: #5f6775; font-size: 10px; line-height: 1.4; }
       [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__menu-row small { color: #949aa6; }
       [data-m6h-topbar] .wb-bar__track {
         display: inline-block; position: relative; flex: 0 0 auto; width: 30px; height: 17px; border-radius: 9px;
@@ -131,14 +133,33 @@ window.__ModuleLoader__.load({
       [data-m6h-topbar] .wb-bar__meta { display: flex; justify-content: space-between; gap: 10px; padding: 6px 4px; font-size: 11px; color: #6c7280; }
       [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__meta { color: #9b9ba2; }
       [data-m6h-topbar] .wb-bar__meta code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
-      [data-m6h-topbar] .wb-bar__note { margin: 6px 4px 2px; color: #7b8390; font-size: 10px; line-height: 1.5; }
+      [data-m6h-topbar] .wb-bar__note { margin: 6px 4px 2px; color: #5f6775; font-size: 10px; line-height: 1.5; }
       [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__note { color: #949aa6; }
-      @media (max-width: 760px) {
-        [data-m6h-topbar] .wb-bar__title, [data-m6h-topbar] .wb-bar__brand { display: none; }
-        [data-m6h-topbar] .wb-bar__select > span { display: none; }
-        [data-m6h-topbar] select { max-width: 112px; }
-        [data-m6h-topbar] button { padding: 0 7px; }
-      }
+      /* R4-5a：顶栏内容装不下时按容器实际宽度降密度（不是按窗口宽度），避免选择器被推出舞台。 */
+      [data-m6h-topbar][data-density="compact"],
+      [data-m6h-topbar][data-density="minimal"] { gap: 4px; padding: 0 8px; }
+      [data-m6h-topbar][data-density="compact"] .wb-bar__brand,
+      [data-m6h-topbar][data-density="compact"] .wb-bar__title,
+      [data-m6h-topbar][data-density="minimal"] .wb-bar__brand,
+      [data-m6h-topbar][data-density="minimal"] .wb-bar__title { display: none; }
+      [data-m6h-topbar][data-density="compact"] .wb-bar__select > span,
+      [data-m6h-topbar][data-density="minimal"] .wb-bar__select > span { display: none; }
+      [data-m6h-topbar][data-density="compact"] .wb-bar__version-current,
+      [data-m6h-topbar][data-density="minimal"] .wb-bar__version-current { display: none; }
+      [data-m6h-topbar][data-density="compact"] .wb-bar__group,
+      [data-m6h-topbar][data-density="minimal"] .wb-bar__group { gap: 2px; }
+      [data-m6h-topbar][data-density="compact"] button,
+      [data-m6h-topbar][data-density="minimal"] button { padding: 0 6px; }
+      [data-m6h-topbar][data-density="compact"] .wb-bar__sep,
+      [data-m6h-topbar][data-density="minimal"] .wb-bar__sep { margin: 0 1px; }
+      [data-m6h-topbar][data-density="compact"] select { max-width: 112px; }
+      /* minimal：版本/浏览/批注不再占用顶栏，等价入口移到「更多」菜单里。 */
+      [data-m6h-topbar][data-density="minimal"] .wb-bar__group { display: none; }
+      [data-m6h-topbar][data-density="minimal"] > .wb-bar__sep { display: none; }
+      [data-m6h-topbar][data-density="minimal"] select { max-width: 144px; }
+      [data-m6h-topbar] .wb-bar__menu-check { flex: 0 0 auto; min-width: 14px; color: #2f63d6; font-weight: 700; font-size: 12px; text-align: right; }
+      [data-m2-theme="dark"] [data-m6h-topbar] .wb-bar__menu-check { color: #9fc1ff; }
+      [data-dsh-writeback-confirm] button:focus-visible { outline: 2px solid #9cc2ff; outline-offset: 2px; }
       @media (prefers-reduced-motion: reduce) {
         [data-m6h-topbar] .wb-bar__track, [data-m6h-topbar] .wb-bar__track::after { transition: none; }
       }
@@ -1044,17 +1065,21 @@ function reviewM2Refresh() {
 // 这样产物/评审壳都没有直接写回 API 能力，且每次写回都绑定一次真实用户手势。
 let writebackConfirm = null; // { operation, requestId, noteId, writebackId, baseRevision, edits, source, origin, current, reply, summary }
 let writebackConfirmListener = null;
+let WB_WRITEBACK_ID_SEQ = 0;
+let WB_MENU_ID_SEQ = 0;
 function setWritebackConfirmListener(fn) { writebackConfirmListener = fn; }
 function notifyWritebackConfirm() { if (writebackConfirmListener) writebackConfirmListener(writebackConfirm); }
 function rejectCurrentWriteback(reason) {
   if (!writebackConfirm) return;
   const c = writebackConfirm;
+  c.outcome = 'cancelled';
   writebackConfirm = null; notifyWritebackConfirm();
   c.reply({ operation: c.operation, ok: false, noteId: c.noteId, writebackId: c.writebackId, error: reason, errorCode: 'WRITEBACK_CANCELLED' });
 }
 function confirmCurrentWriteback() {
   const c = writebackConfirm;
   if (!c) return;
+  c.outcome = 'confirmed';
   writebackConfirm = null; notifyWritebackConfirm();
   if (c.operation === 'apply') void performWritebackApply(c);
   else if (c.operation === 'undo') void performWritebackUndo(c);
@@ -1846,6 +1871,112 @@ function ReviewWorkbenchView(props) {
     setWritebackConfirmListener(setWritebackConfirm);
     return () => setWritebackConfirmListener(null);
   }, []);
+  // R4-5a：写回确认条是自定义模态（role=dialog），自行管理焦点：打开进「确认」按钮，
+  // Tab/Shift+Tab 在确认/取消间环绕（焦点在条外时拉回条内），Escape 取消；关闭后把焦点还给触发点。
+  const confirmBarRef = React.useRef(null);
+  const confirmPrimaryRef = React.useRef(null);
+  const confirmCancelRef = React.useRef(null);
+  const confirmIdRef = React.useRef(null);
+  if (!confirmIdRef.current) confirmIdRef.current = 'dsh-wb-writeback-' + (++WB_WRITEBACK_ID_SEQ);
+  const confirmTitleId = confirmIdRef.current + '-title';
+  const confirmSummaryId = confirmIdRef.current + '-summary';
+  const confirmWasOpenRef = React.useRef(null);
+  if (writebackConfirm) confirmWasOpenRef.current = writebackConfirm;
+  const trRef = React.useRef(tr);
+  trRef.current = tr;
+  const focusConfirmPrimary = React.useCallback((node) => {
+    confirmPrimaryRef.current = node;
+    if (node && typeof node.focus === 'function') {
+      try { node.focus({ preventScroll: true }); } catch (error) { try { node.focus(); } catch (ignore) { /* 非浏览器环境 */ } }
+    }
+  }, []);
+  const captureConfirmCancel = React.useCallback((node) => { confirmCancelRef.current = node; }, []);
+  React.useEffect(() => {
+    if (!writebackConfirm) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+        event.stopPropagation();
+        rejectCurrentWriteback(trRef.current('writebackCancelled', '已取消写回'));
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const bar = confirmBarRef.current;
+      if (!bar) return;
+      const items = [confirmPrimaryRef.current, confirmCancelRef.current].filter((el) => el && typeof el.focus === 'function');
+      if (!items.length) return;
+      event.preventDefault();
+      let index = items.indexOf(document.activeElement);
+      if (index < 0) index = event.shiftKey ? 0 : items.length - 1;
+      const next = event.shiftKey ? (index - 1 + items.length) % items.length : (index + 1) % items.length;
+      try { items[next].focus(); } catch (error) { /* ignore */ }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [Boolean(writebackConfirm)]);
+  React.useEffect(() => {
+    if (writebackConfirm) return undefined;
+    const closed = confirmWasOpenRef.current;
+    confirmWasOpenRef.current = null;
+    if (closed) scheduleWritebackFocusRestore(closed);
+    return undefined;
+  }, [Boolean(writebackConfirm)]);
+  function scheduleWritebackFocusRestore(closed) {
+    if (!closed || typeof setTimeout !== 'function') return;
+    const outcome = closed.outcome === 'confirmed' ? 'confirmed' : 'cancelled';
+    if (closed.operation === 'undo') {
+      const attempt = () => {
+        if (writebackConfirm) return;
+        let undo = null;
+        let more = null;
+        try { undo = document.querySelector('[data-m6h-undo-writeback]'); } catch (error) { undo = null; }
+        try { more = document.querySelector('[data-m6h-topbar] button[aria-haspopup="menu"]'); } catch (error) { more = null; }
+        const active = document.activeElement;
+        const free = !active || active === document.body || active.isConnected === false;
+        if (undo && (free || active === undo)) {
+          try { undo.focus({ preventScroll: true }); } catch (error) { try { undo.focus(); } catch (ignore) { /* ignore */ } }
+          return;
+        }
+        // 撤销成功后顶栏的「撤销写回」会消失：退回「更多」触发器，避免焦点落回 body。
+        if (!undo && more && free) {
+          try { more.focus({ preventScroll: true }); } catch (error) { try { more.focus(); } catch (ignore) { /* ignore */ } }
+        }
+      };
+      const delays = outcome === 'confirmed' ? [0, 100, 400, 1000] : [0, 80];
+      for (const delay of delays) setTimeout(attempt, delay);
+      return;
+    }
+    if (closed.operation !== 'apply') return;
+    const noteId = closed.noteId || '';
+    if (!noteId) return;
+    const targetSession = (closed.current && closed.current.sessionId) || sessionId;
+    const targetArtifact = (closed.current && closed.current.artifactId) || artifactId;
+    const send = (delayed) => {
+      if (writebackConfirm) return;
+      const frame = frameRef.current;
+      if (!frame || !frame.contentWindow) return;
+      const active = document.activeElement;
+      if (delayed) {
+        // 用户已把焦点移到宿主其它位置时不再抢；焦点仍在评审 iframe 内（activeElement 即该 iframe）时允许重试。
+        if (active && active !== document.body && active !== frame && !frame.contains(active)) return;
+      }
+      let origin = null;
+      if (closed.origin && closed.origin !== 'null' && closed.origin !== '*') origin = closed.origin;
+      if (!origin) {
+        try {
+          const url = new URL((frame.src || reviewSrc || ''), window.location.href);
+          origin = url.origin !== 'null' ? url.origin : null;
+        } catch (error) { origin = null; }
+      }
+      if (!origin || origin === 'null' || origin === '*') return;
+      try {
+        frame.contentWindow.postMessage({ channel: REVIEW_CHANNEL, type: 'focus-note-action', sessionId: targetSession, artifactId: targetArtifact, noteId, action: 'apply-change' }, origin);
+      } catch (error) { /* ignore */ }
+    };
+    const delays = outcome === 'confirmed' ? [0, 80, 360, 900] : [0, 80];
+    for (const delay of delays) setTimeout(() => send(delay !== 0), delay);
+  }
   const activeRef = React.useRef({ sessionId, artifact, artifactUrl, contentUrl, reviewSrc, artifactId, writeback, theme: hostTheme,
     artifactMode: props.artifactMode,
     railAnchors: props.railAnchors, railLayout: props.railLayout });
@@ -2158,16 +2289,18 @@ function ReviewWorkbenchView(props) {
     style: { display: 'flex', flexDirection: 'column', flex: '1 1 0%', alignSelf: 'stretch', width: '100%', height: '100%', minWidth: 0, minHeight: 0, maxHeight: '100%', overflow: 'hidden', background: '#151f29' },
   },
     writebackConfirm ? h('div', {
-      'data-dsh-writeback-confirm': 'true', role: 'dialog', 'aria-live': 'polite',
+      ref: confirmBarRef, 'data-dsh-writeback-confirm': 'true', role: 'dialog', 'aria-modal': 'true',
+      'aria-labelledby': confirmTitleId, 'aria-describedby': confirmSummaryText ? confirmSummaryId : undefined,
+      tabIndex: -1, 'aria-live': 'polite',
       style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', background: '#223044', borderBottom: '1px solid #2c3a50', color: '#dfe6ee', fontSize: '13px', lineHeight: 1.4 },
     },
       h('div', { style: { flex: '1 1 auto', minWidth: 0 } },
-        h('div', { style: { fontWeight: 600 } }, writebackConfirm.operation === 'apply' ? tr('writebackConfirmApplyTitle', '确认写回改稿建议？') : tr('writebackConfirmUndoTitle', '确认撤销最近一次写回？')),
-        confirmSummaryText ? h('div', { style: { color: '#9aa7b5', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, confirmSummaryText) : null),
-      h('button', { type: 'button', onClick: () => confirmCurrentWriteback(),
-        style: { padding: '6px 14px', borderRadius: '6px', border: 0, cursor: 'pointer', background: '#3b82f6', color: '#fff', fontSize: '13px' } },
+        h('div', { id: confirmTitleId, style: { fontWeight: 600 } }, writebackConfirm.operation === 'apply' ? tr('writebackConfirmApplyTitle', '确认写回改稿建议？') : tr('writebackConfirmUndoTitle', '确认撤销最近一次写回？')),
+        confirmSummaryText ? h('div', { id: confirmSummaryId, style: { color: '#9aa7b5', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, confirmSummaryText) : null),
+      h('button', { type: 'button', ref: focusConfirmPrimary, onClick: () => confirmCurrentWriteback(),
+        style: { padding: '6px 14px', borderRadius: '6px', border: 0, cursor: 'pointer', background: '#1d4ed8', color: '#fff', fontSize: '13px', fontWeight: 600 } },
         writebackConfirm.operation === 'apply' ? tr('writebackConfirmApply', '确认应用') : tr('writebackConfirmUndo', '确认撤销')),
-      h('button', { type: 'button', onClick: () => rejectCurrentWriteback(tr('writebackCancelled', '已取消写回')),
+      h('button', { type: 'button', ref: captureConfirmCancel, onClick: () => rejectCurrentWriteback(tr('writebackCancelled', '已取消写回')),
         style: { padding: '6px 14px', borderRadius: '6px', border: '1px solid #3a4a5e', cursor: 'pointer', background: 'transparent', color: '#c6d0db', fontSize: '13px' } }, tr('writebackConfirmCancel', '取消')),
     ) : null,
     reviewSrc && artifactId
@@ -2339,6 +2472,13 @@ function ReviewWorkbenchView(props) {
       const [railMode, setRailMode] = React.useState('linked');
       const [artifactTopbar, setArtifactTopbar] = React.useState({ mode: 'browse', versionOpen: false, versionNumber: null });
       const [topbarMenuOpen, setTopbarMenuOpen] = React.useState(false);
+      const [topbarDensity, setTopbarDensity] = React.useState('full');
+      const topbarDensityRef = React.useRef('full');
+      const moreTriggerRef = React.useRef(null);
+      const moreMenuRef = React.useRef(null);
+      const moreMenuIdRef = React.useRef(null);
+      if (!moreMenuIdRef.current) moreMenuIdRef.current = "dsh-wb-more-menu-" + (++WB_MENU_ID_SEQ);
+      const moreMenuTriggerId = moreMenuIdRef.current + "-trigger";
       const reviewTick = useReviewVersion();
       const reviewSessionId = normalizeReviewSessionId(sessionId);
       const reviewSnapForLayer = ui.frame ? getReviewSnapshot(reviewSessionId, ui.frame.artifactId) : null;
@@ -2389,19 +2529,118 @@ function ReviewWorkbenchView(props) {
         setTopbarMenuOpen(false);
       }, [ui.frame && ui.frame.key]);
 
+      // R4-5a：按顶栏容器实际宽度选密度（full / compact / minimal），不按窗口宽度；
+      // 监听容器尺寸并用 window resize 兜底，无帧环境也能在布局后同步一次。
+      React.useEffect(() => {
+        const bar = topbarRef.current;
+        if (!bar) return undefined;
+        const update = () => {
+          const width = bar.clientWidth || 0;
+          const next = width >= 640 ? 'full' : width >= 420 ? 'compact' : 'minimal';
+          if (topbarDensityRef.current !== next) {
+            topbarDensityRef.current = next;
+            setTopbarDensity(next);
+          }
+        };
+        update();
+        let observer = null;
+        if (typeof ResizeObserver === 'function') {
+          observer = new ResizeObserver(update);
+          observer.observe(bar);
+        }
+        window.addEventListener('resize', update);
+        const timers = [0, 120, 400].map((delay) => setTimeout(update, delay));
+        return () => {
+          if (observer) observer.disconnect();
+          window.removeEventListener('resize', update);
+          for (const timer of timers) clearTimeout(timer);
+        };
+      }, [ui.frame && ui.frame.key]);
+
+      function topbarMenuItems() {
+        const menu = moreMenuRef.current;
+        if (!menu) return [];
+        return Array.from(menu.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'))
+          .filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true');
+      }
+      function focusMoreTrigger(force) {
+        const trigger = moreTriggerRef.current;
+        if (!trigger || typeof trigger.focus !== 'function') return;
+        const active = document.activeElement;
+        if (!force && active && active !== document.body && active !== trigger) return;
+        try { trigger.focus({ preventScroll: true }); } catch (error) { try { trigger.focus(); } catch (ignore) { /* ignore */ } }
+      }
+      function closeTopbarMenuAndRefocus() {
+        setTopbarMenuOpen(false);
+        // 菜单卸载后焦点会落回 body；rAF 在无帧环境不回调，用 setTimeout 并在 80ms 兜底一次（仅在焦点落空时）。
+        setTimeout(() => focusMoreTrigger(false), 0);
+        setTimeout(() => focusMoreTrigger(false), 80);
+      }
+      const focusFirstTopbarMenuItem = React.useCallback((node) => {
+        if (node && typeof node.focus === 'function') {
+          try { node.focus({ preventScroll: true }); } catch (error) { try { node.focus(); } catch (ignore) { /* ignore */ } }
+        }
+      }, []);
       React.useEffect(() => {
         if (!topbarMenuOpen) return undefined;
         const onPointer = (event) => {
           const root = topbarRef.current;
           if (root && !root.contains(event.target)) setTopbarMenuOpen(false);
         };
-        const onKey = (event) => { if (event.key === 'Escape') setTopbarMenuOpen(false); };
+        const onKey = (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            closeTopbarMenuAndRefocus();
+            return;
+          }
+          const menu = moreMenuRef.current;
+          const trigger = moreTriggerRef.current;
+          if (!menu || !(menu.contains(event.target) || event.target === trigger)) return;
+          // 用户锁定约束：Tab 在菜单项间环绕并 preventDefault，绝不能把焦点交给后续的成果 iframe
+          // （焦点进入跨源 iframe 后顶层收不到 Escape，菜单就关不掉了）。菜单保持打开，Escape 是关闭出口。
+          if (event.key === 'Tab') {
+            event.preventDefault();
+            const items = topbarMenuItems();
+            if (items.length) {
+              const current = items.indexOf(document.activeElement);
+              // 焦点不在菜单项时：Tab→首项、Shift+Tab→末项；否则按方向首尾环绕（单项时保持不变）。
+              const next = current < 0
+                ? (event.shiftKey ? items.length - 1 : 0)
+                : (current + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+              try { items[next].focus({ preventScroll: true }); } catch (error) { try { items[next].focus(); } catch (ignore) { /* ignore */ } }
+            }
+            return;
+          }
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
+          const items = topbarMenuItems();
+          if (!items.length) return;
+          event.preventDefault();
+          let index = items.indexOf(document.activeElement);
+          if (event.key === 'Home') index = 0;
+          else if (event.key === 'End') index = items.length - 1;
+          else if (index < 0) index = event.key === 'ArrowDown' ? 0 : items.length - 1;
+          else index = (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          try { items[index].focus(); } catch (error) { /* ignore */ }
+        };
         window.addEventListener('pointerdown', onPointer, true);
         window.addEventListener('keydown', onKey);
         return () => {
           window.removeEventListener('pointerdown', onPointer, true);
           window.removeEventListener('keydown', onKey);
         };
+      }, [topbarMenuOpen]);
+      React.useEffect(() => {
+        if (!topbarMenuOpen) return undefined;
+        const menu = moreMenuRef.current;
+        if (!menu) return undefined;
+        const active = document.activeElement;
+        if (active && menu.contains(active)) return undefined;
+        const first = topbarMenuItems()[0];
+        if (first && typeof first.focus === 'function') {
+          try { first.focus({ preventScroll: true }); } catch (error) { /* ignore */ }
+        }
+        return undefined;
       }, [topbarMenuOpen]);
 
       function postToCanvasFrame(payload) {
@@ -3157,7 +3396,7 @@ function ReviewWorkbenchView(props) {
       },
         h("style", { key: "m6h-topbar-style", dangerouslySetInnerHTML: { __html: M2_TOPBAR_CSS } }),
         h("div", {
-          "data-m6h-topbar": "true", ref: topbarRef, role: "toolbar", "aria-label": tr("toolbar", "共享案台工具栏"),
+          "data-m6h-topbar": "true", "data-density": topbarDensity, ref: topbarRef, role: "toolbar", "aria-label": tr("toolbar", "共享案台工具栏"),
         },
           h("span", { className: "wb-bar__brand" }, tr("brand", "共享案台")),
           h("span", { className: "wb-bar__title", title: topbarTitle }, topbarTitle),
@@ -3198,14 +3437,49 @@ function ReviewWorkbenchView(props) {
             }, (item.title || item.entryName || item.id) + (item.hasUpdate ? " · " + tr("hasUpdate", "有更新") : ""))))
           ),
           h("button", {
-            type: "button", className: "wb-bar__btn", "aria-haspopup": "menu",
+            type: "button", className: "wb-bar__btn", id: moreMenuTriggerId, ref: moreTriggerRef, "aria-haspopup": "menu",
             "aria-expanded": topbarMenuOpen ? "true" : "false",
-            onClick: () => setTopbarMenuOpen((open) => !open),
+            "aria-controls": moreMenuIdRef.current,
+            onKeyDown: (event) => {
+              if (event.key === 'ArrowDown' && !topbarMenuOpen) { event.preventDefault(); setTopbarMenuOpen(true); }
+            },
+            onClick: () => { if (topbarMenuOpen) closeTopbarMenuAndRefocus(); else setTopbarMenuOpen(true); },
           }, tr("more", "更多")),
-          topbarMenuOpen ? h("div", { className: "wb-bar__menu", role: "menu", "aria-label": tr("moreMenu", "更多工作台操作") },
+          topbarMenuOpen ? h("div", { ref: moreMenuRef, id: moreMenuIdRef.current, className: "wb-bar__menu", role: "menu", "aria-label": tr("moreMenu", "更多工作台操作") },
             h("div", { className: "wb-bar__menu-head" }, tr("statusHead", "成果状态")),
+            topbarDensity === "minimal" ? h("button", {
+              type: "button", className: "wb-bar__menu-row", role: "menuitem", "aria-haspopup": "dialog", ref: focusFirstTopbarMenuItem,
+              onClick: () => { closeTopbarMenuAndRefocus(); applyTopbarVersion(true); },
+            },
+              h("span", null,
+                h("strong", null, tr("version", "版本")),
+                h("small", null, tr("versionTitle", "查看这份成果的版本")))
+            ) : null,
+            topbarDensity === "minimal" ? h("button", {
+              type: "button", className: "wb-bar__menu-row", role: "menuitemradio",
+              "aria-checked": artifactTopbar.mode === "browse" ? "true" : "false",
+              onClick: () => { closeTopbarMenuAndRefocus(); applyTopbarMode("browse"); },
+            },
+              h("span", null, h("strong", null, tr("browse", "浏览"))),
+              h("span", { className: "wb-bar__menu-check", "aria-hidden": "true" }, artifactTopbar.mode === "browse" ? "✓" : "")
+            ) : null,
+            topbarDensity === "minimal" ? h("button", {
+              type: "button", className: "wb-bar__menu-row", role: "menuitemradio",
+              "aria-checked": artifactTopbar.mode === "annotate" ? "true" : "false",
+              onClick: () => { closeTopbarMenuAndRefocus(); applyTopbarMode("annotate"); },
+            },
+              h("span", null, h("strong", null, tr("annotate", "批注") + (annotationCount > 0 ? " (" + annotationCount + ")" : ""))),
+              h("span", { className: "wb-bar__menu-check", "aria-hidden": "true" }, artifactTopbar.mode === "annotate" ? "✓" : "")
+            ) : null,
+            topbarDensity === "minimal" && canUndoWriteback ? h("button", {
+              type: "button", className: "wb-bar__menu-row", role: "menuitem",
+              onClick: () => { closeTopbarMenuAndRefocus(); requestHostUndoWriteback(reviewSessionId, ui.frame.artifactId); },
+            },
+              h("span", null, h("strong", null, tr("undoWriteback", "撤销写回")))
+            ) : null,
             h("button", {
               type: "button", className: "wb-bar__menu-row", role: "menuitemcheckbox", "aria-checked": ui.paused ? "false" : "true",
+              ref: topbarDensity === "minimal" ? undefined : focusFirstTopbarMenuItem,
               onClick: () => { if (!ui.busy) togglePaused(); },
             },
               h("span", null,

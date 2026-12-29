@@ -943,7 +943,7 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible, textarea:focus-
 .m5d-shell .include-toggle { display: inline-flex; align-items: center; gap: 4px; margin-right: auto; color: #8fa4b6; font-size: 9.5px; cursor: pointer; user-select: none; }
 .m5d-shell .include-toggle input { width: 12px; height: 12px; margin: 0; accent-color: var(--clay); cursor: pointer; }
 .m5d-shell .note-card__reply strong { color: #b9d7c8; }
-.m5d-shell .note-card__reply-label { display: block; margin-bottom: 2px; color: #7f9789; font-family: var(--mono); font-size: 8px; letter-spacing: .08em; }
+.m5d-shell .note-card__reply-label { display: block; margin-bottom: 2px; color: #9fc2ad; font-family: var(--mono); font-size: 8px; letter-spacing: .08em; }
 .m5d-shell .note-card[data-status="sent"] .note-number, .m5d-shell .note-card[data-status="sending"] .note-number { background: rgba(125, 158, 186, 0.16); color: #b8d0e5; }
 .m5d-shell .status-pill[data-status="sent"], .m5d-shell .status-pill[data-status="sending"] { background: rgba(125, 158, 186, 0.13); color: #b8d0e5; }
 .m5d-shell .status-pill[data-status="inserted"], .m5d-shell .status-pill[data-status="inserting"] { background: rgba(240, 197, 114, 0.15); color: #f6d48c; }
@@ -973,13 +973,13 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible, textarea:focus-
 .m5d-shell .change-card__message { margin: 0 0 5px; color: #a9bccb; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
 .m5d-shell .change-card--stale { border-color: rgba(240, 197, 114, 0.28); background: rgba(240, 197, 114, 0.045); }
 .m5d-shell .change-card__stale { margin: 0 0 5px; padding: 4px 6px; border-radius: 4px; background: rgba(240, 197, 114, 0.09); color: #ecd399; font-size: 9.5px; line-height: 1.5; overflow-wrap: anywhere; }
-.m5d-shell .change-card__rev { display: block; margin-top: 4px; color: #7f9789; font-family: var(--mono); font-size: 8.5px; }
+.m5d-shell .change-card__rev { display: block; margin-top: 4px; color: #96aabc; font-family: var(--mono); font-size: 8.5px; }
 .m5d-shell .change-edit-list { list-style: none; margin: 0 0 5px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .m5d-shell .change-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 5px; align-items: center; }
 .m5d-shell .change-edit__old, .m5d-shell .change-edit__new { padding: 3px 5px; border-radius: 4px; font-size: 9.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .m5d-shell .change-edit__old { background: rgba(255, 146, 127, 0.09); color: #c9a79c; text-decoration: line-through; }
 .m5d-shell .change-edit__new { background: rgba(109, 211, 170, 0.10); color: #b9d7c8; }
-.m5d-shell .change-edit__arrow { color: #728597; font-size: 9px; }
+.m5d-shell .change-edit__arrow { color: #96aabc; font-size: 9px; }
 .m5d-shell .change-card__actions { display: flex; justify-content: flex-end; }
 .m5d-shell .change-card__actions .btn { min-height: 24px; }
 
@@ -1077,6 +1077,7 @@ html[data-review-theme="light"], html[data-review-theme="light"] body { backgrou
 .m5d-shell[data-theme="light"] .note-card__reply,
 .m5d-shell[data-theme="light"] .note-card__waiting,
 .m5d-shell[data-theme="light"] .change-card__message { color: #5b6a77; }
+.m5d-shell[data-theme="light"] .note-card__reply-label { color: #4f6458; }
 .m5d-shell[data-theme="light"] .note-card { border-color: rgba(22,34,44,0.13); background: #ffffff; box-shadow: 0 1px 2px rgba(22,34,44,0.04); }
 .m5d-shell[data-theme="light"] .note-card[data-status="resolved"] { border-color: rgba(32,122,84,0.25); background: #f1f8f3; }
 .m5d-shell[data-theme="light"] .note-card.is-selected { border-color: rgba(198,84,36,0.86); background: #fff7f2; box-shadow: 0 0 0 1px rgba(198,84,36,0.24), 0 0 0 4px rgba(198,84,36,0.07); }
@@ -1114,6 +1115,7 @@ html[data-review-theme="light"], html[data-review-theme="light"] body { backgrou
 .m5d-shell[data-theme="light"] .note-card__actions .locate { color: #3d596f; }
 .m5d-shell[data-theme="light"] .note-card__actions .locate:hover { background: rgba(73,102,127,0.08); color: #243747; }
 .m5d-shell[data-theme="light"] .note-edit textarea { border-color: rgba(22,34,44,0.2); background: #ffffff; color: #1e2a35; }
+.m5d-shell[data-theme="light"] .note-edit textarea::placeholder { color: #5f6673; }
 .m5d-shell[data-theme="light"] .rail-empty { border-color: rgba(22,34,44,0.18); background: rgba(22,34,44,0.035); color: #536370; }
 .m5d-shell[data-theme="light"] .batch-bar { border-color: rgba(22,34,44,0.13); background: #ffffff; }
 .m5d-shell[data-theme="light"] .batch-bar[data-state="inserting"],
@@ -1128,7 +1130,7 @@ html[data-review-theme="light"], html[data-review-theme="light"] body { backgrou
 .m5d-shell[data-theme="light"] .change-card { border-color: rgba(198,84,36,0.22); background: rgba(198,84,36,0.045); }
 .m5d-shell[data-theme="light"] .change-card__title { color: #8d3a18; }
 .m5d-shell[data-theme="light"] .change-card__rev,
-.m5d-shell[data-theme="light"] .change-edit__arrow { color: #6d7b87; }
+.m5d-shell[data-theme="light"] .change-edit__arrow { color: #56636f; }
 .m5d-shell[data-theme="light"] .change-status--ready { background: rgba(198,84,36,0.13); color: #8d3a18; }
 .m5d-shell[data-theme="light"] .change-status--applying { background: rgba(73,102,127,0.13); color: #40596f; }
 .m5d-shell[data-theme="light"] .change-status--applied { background: rgba(32,122,84,0.13); color: #1b6747; }
@@ -1154,7 +1156,7 @@ html.m5d-embed, html.m5d-embed body { min-width: 0; }
   color-scheme: dark;
   --clay: #7aaaff; --clay-deep: #a5c5ff; --gold: #7aaaff; --teal: #7ddc9f; --red: #ff9d97;
   --m6h-bg: #1b1b1e; --m6h-card: #252528; --m6h-line: #303034; --m6h-line-strong: #4a4a50;
-  --m6h-text: #f3f3f4; --m6h-text-2: #c6c6ca; --m6h-muted: #9b9ba2; --m6h-faint: #74747b;
+  --m6h-text: #f3f3f4; --m6h-text-2: #c6c6ca; --m6h-muted: #a4a4ab; --m6h-faint: #a0a0a8;
   --m6h-accent: #7aaaff; --m6h-accent-ink: #0d131d; --m6h-accent-strong: #a5c5ff; --m6h-accent-weak: rgba(122,170,255,.15);
   --m6h-hover: rgba(255,255,255,.075); --m6h-danger: #ff9d97;
   --m6h-selected: #1e2f4b; --m6h-selected-edge: #a7c8ff; --m6h-selected-glow: rgba(122,170,255,.42);
@@ -1165,8 +1167,8 @@ html.m5d-embed, html.m5d-embed body { min-width: 0; }
   color-scheme: light;
   --clay: #3b70de; --clay-deep: #265ac9; --gold: #3b70de; --teal: #207a54; --red: #b42318;
   --m6h-bg: #f6f7f9; --m6h-card: #ffffff; --m6h-line: #e7e9ed; --m6h-line-strong: #cdd2da;
-  --m6h-text: #101216; --m6h-text-2: #30343b; --m6h-muted: #6c7280; --m6h-faint: #959aa5;
-  --m6h-accent: #3b70de; --m6h-accent-ink: #ffffff; --m6h-accent-strong: #265ac9; --m6h-accent-weak: rgba(59,112,222,.11);
+  --m6h-text: #101216; --m6h-text-2: #30343b; --m6h-muted: #5c6270; --m6h-faint: #5f6673;
+  --m6h-accent: #2f63d6; --m6h-accent-ink: #ffffff; --m6h-accent-strong: #265ac9; --m6h-accent-weak: rgba(59,112,222,.11);
   --m6h-hover: rgba(17,19,23,.055); --m6h-danger: #b42318;
   --m6h-selected: #e8f1ff; --m6h-selected-edge: #2f63d6; --m6h-selected-glow: rgba(59,112,222,.28);
   --m6h-ok: #1b6747; --m6h-ok-weak: rgba(32,122,84,.12);
@@ -1237,6 +1239,7 @@ html.m5d-embed, html.m5d-embed body { min-width: 0; }
 .m5d-shell.drawer-only .note-edit__label { color: var(--m6h-text); }
 .m5d-shell.drawer-only .note-edit__hint { color: var(--m6h-muted); }
 .m5d-shell.drawer-only .note-edit textarea { border-color: var(--m6h-line-strong); background: var(--m6h-card); color: var(--m6h-text); font-size: 12.5px; }
+.m5d-shell.drawer-only .note-edit textarea::placeholder { color: var(--m6h-faint); }
 .m5d-shell.drawer-only .note-edit textarea:focus { border-color: var(--m6h-accent); box-shadow: 0 0 0 2px var(--m6h-accent-weak); }
 .m5d-shell.drawer-only .rail-list { scrollbar-color: var(--m6h-line-strong) transparent; }
 .m5d-shell.drawer-only button:focus-visible,
@@ -1315,6 +1318,8 @@ html.m5d-embed, html.m5d-embed body { min-width: 0; }
 }
 .m5d-shell.drawer-only .note-menu__trigger:hover,
 .m5d-shell.drawer-only .note-menu__trigger[aria-expanded="true"] { background: var(--m6h-hover); color: var(--m6h-text); }
+.m5d-shell.drawer-only .btn--primary { background: var(--m6h-accent); color: var(--m6h-accent-ink); }
+.m5d-shell.drawer-only .btn--primary:hover { background: var(--m6h-accent-strong); }
 .m5d-shell.drawer-only .rail-empty {
   flex: 1 1 auto; min-height: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 12px 18px 36px; border: 0; border-radius: 0; background: transparent; text-align: center;

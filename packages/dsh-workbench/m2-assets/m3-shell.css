@@ -907,11 +907,11 @@
     .annotation-composer__excerpt { margin: 9px 0 10px; padding: 8px 9px; border-left: 2px solid rgba(122, 170, 255, 0.55); border-radius: 0 6px 6px 0; background: rgba(255,255,255,0.035); color: #abb9c9; font-size: 11px; line-height: 1.55; }
     .annotation-composer__label { display: block; margin-bottom: 5px; color: #9eb0c2; font-size: 10px; }
     .annotation-composer textarea { display: block; width: 100%; box-sizing: border-box; resize: none; height: 74px; padding: 9px 10px; border: 1px solid rgba(122, 170, 255, 0.35); border-radius: 8px; background: #0e131a; color: #edf2f8; font: inherit; font-size: 12px; line-height: 1.55; }
-    .annotation-composer textarea::placeholder { color: #6f8495; }
+    .annotation-composer textarea::placeholder { color: #7b90a2; }
     .annotation-composer textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(122, 170, 255, 0.15); }
     .annotation-composer__error { margin: 7px 0 0; color: #ffb3a2; font-size: 10.5px; }
     .annotation-composer__actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-    .annotation-composer__hint { margin-left: auto; margin-right: 0; color: #778b9d; font-size: 9px; white-space: nowrap; }
+    .annotation-composer__hint { margin-left: auto; margin-right: 0; color: #8296a8; font-size: 9px; white-space: nowrap; }
     .annotation-composer__cite { color: #dce8ff !important; }
     .annotation-composer__inserted { display: inline-flex; align-items: center; color: #a5e7ba; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
     .annotation-composer__actions .btn { height: 28px; padding: 0 10px; font-size: 11px; }
@@ -996,10 +996,15 @@
     .workbench[data-theme="light"] .annotation-flag.is-selected { box-shadow: 0 0 0 3px rgba(59,112,222,0.25), 0 6px 14px rgba(22,34,44,0.3); }
     .workbench[data-theme="light"] .annotation-composer__eyebrow { color: #265ac9; }
     .workbench[data-theme="light"] .annotation-composer__hint,
-    .workbench[data-theme="light"] .annotation-composer__label { color: #657482; }
+    .workbench[data-theme="light"] .annotation-composer__label { color: #596775; }
     .workbench[data-theme="light"] .annotation-composer__excerpt { background: rgba(22,34,44,0.045); color: #4e5d6b; }
     .workbench[data-theme="light"] .annotation-composer textarea { border-color: rgba(59, 112, 222, 0.32); background: #ffffff; color: #1e2a35; }
-    .workbench[data-theme="light"] .annotation-composer textarea::placeholder { color: #8995a0; }
+    .workbench[data-theme="light"] .annotation-composer textarea::placeholder { color: #5b6672; }
+    .workbench[data-theme="light"] .annotation-composer__error { color: #b4372f; }
+    .workbench[data-theme="light"] .annotation-composer .btn--ghost { color: #4e5d6b; border-color: rgba(22, 34, 44, 0.18); }
+    .workbench[data-theme="light"] .annotation-composer .btn--ghost:hover { background: rgba(22, 34, 44, 0.07); color: #1e2a35; }
+    .workbench[data-theme="light"] .annotation-composer .btn--accent { background: #3366d0; }
+    .workbench[data-theme="light"] .annotation-composer .btn--accent:hover { background: #2c5ec8; }
     .workbench[data-theme="light"] .annotation-composer__cite { color: #265ac9 !important; }
     .workbench[data-theme="light"] .popover,
     .workbench[data-theme="light"] .selection-bar { border-color: rgba(22,34,44,0.16); background: rgba(255,255,255,0.98); color: #1e2a35; box-shadow: 0 14px 36px rgba(22,34,44,0.16); }

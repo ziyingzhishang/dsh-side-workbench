@@ -192,6 +192,7 @@ export function createCoreHarness() {
       applyParentSync(payload) { appCalls.push({ op: 'sync', payload }); },
       focusComposerInput() {},
       selectNote(noteId, options) { appCalls.push({ op: 'select', noteId, options }); },
+      focusNoteAction(noteId, action) { appCalls.push({ op: 'focus-action', noteId, action }); },
     };
   };
   const context = {

@@ -1,12 +1,12 @@
 # 兼容性与真机 smoke
 
-> 当前口径（2026-12-28，R4-Prep / R4-4 更新）。此前基于 M0 `@local/html-live-preview` 与 39417 端口的说明已失效；相关历史见 [CHANGELOG](../CHANGELOG.md) 与 [m0-migration.md](m0-migration.md)，`html-live-preview` 已于 R1-2 下线。
+> 当前口径（2026-12-29，R4-5a 修复批次后更新）。此前基于 M0 `@local/html-live-preview` 与 39417 端口的说明已失效；相关历史见 [CHANGELOG](../CHANGELOG.md) 与 [m0-migration.md](m0-migration.md)，`html-live-preview` 已于 R1-2 下线。
 
 ## 当前已验证环境
 
 | 项 | 值 |
 | --- | --- |
-| 日期 | 2026-12-28（R2b 最终门禁） |
+| 日期 | 2026-12-29（R4-5a 修复后 live + R3-2 最终门禁） |
 | 系统 | macOS arm64（本机） |
 | DSH | `0.4.0-rc.1`（`/Applications/DeepSeek Harness.app`，本机安装版本） |
 | Node | `v24.14.1` |
@@ -20,10 +20,11 @@
 
 - **唯一支持的交付方式**是 DSH desktop profile 的本地 `link:`。三个包均为 `private: true`；**不发布 npm，不支持 npm/tarball 对外分发**，也不以官方插件索引/registry 收录为目标。`npm pack`、`npm run verify:r2b:pack` 仅作为内部打包烟测。
 - **已实测平台**只有 macOS 桌面 Chromium/Electron 主路径。Windows、Linux、其他 DSH 版本或其他 Node 版本未验证。
-- **尚未验收**：Safari/Firefox、200% 缩放、320px 窄视口、触屏、IME、读屏器（VoiceOver/NVDA）与对比度量化。R1-6 的键盘流程是 Chrome 夹具级回归（20/20 中的 KEY-01），不构成无障碍认证；R4-5 未开展。
+- **R4-5a 已完成（桌面可访问性/兼容基线）**：隔离 DSH + 真实 Chrome/CDP 的修复后 live 为 **57 PASS / 0 FAIL** + 2 limitation + 5 探索 + 2 信息；覆盖写回确认栏焦点/ARIA/Escape、顶栏「更多」菜单键盘环绕与还焦点、WCAG AA 对比度（亮/暗）、容器宽度驱动的窄栏折叠、200% 等效 CSS 缩放与 560–1024 视口。详情、截图与限制见 [R4-5a 证据](evidence/r4-5a/README.md)。
+- **仍未验收/未覆盖**：Safari/Firefox、触屏、IME、读屏器（VoiceOver/NVDA）与真实 OS 缩放。K18/K19 的成果区内真实 `Cmd+A` 选区仍需真人键盘复核；R1-6 的键盘流程是 Chrome 夹具级回归，不构成无障碍认证。**R4-5a 不等于 R4-5 全量完成**。
 - **存储默认值**：R2b 默认关闭，真实默认 profile 继续使用 v1，不自动迁移；只有显式 `DSH_WORKBENCH_R2B=1` 才启用 v2/CAS/WriterLease/迁移。详见下文。
 - **CI 缺失**：仓库当前没有 CI 配置，默认/专项门禁需在 macOS 本机手动执行。
-- **R3/R4 主体未关闭**：CMP-02（手写 Fetch 控制面）、CMP-03（宿主 DOM 业务依赖）、CMP-05（用户文件绕过 `ctx.fs`）仍在；R4-2 删除、R4-3 测试/文档一致性、R4-5 兼容无障碍、R4-7 最终验收未完成。当前不能宣称“完全符合 DSH 规范/可发布”。
+- **R3/R4 主体未关闭**：CMP-02（手写 Fetch 控制面）、CMP-05（用户文件绕过 `ctx.fs`）仍在；CMP-03（宿主 DOM 业务依赖）的实现随 R3-2 提交 `8ce23e3`，待负责人验收后关闭。R4-2 删除、R4-3 测试/文档一致性、R4-5 全量兼容无障碍、R4-7 最终验收与 CI 未完成。当前不能宣称“完全符合 DSH 规范/可发布”。
 
 ## 依赖
 
@@ -45,6 +46,8 @@ npm test              # 等同 npm run verify
 根 `npm test` 当前顺序为：`verify:core`（`dsh-workbench` 离线套件 + `dsh-review-workbench` 包级测试）→ `verify:m4b`（M4b 核心 + 真实 Chrome 的 M3/M4a/M4b）→ `verify:r1-security` → `verify:r2a` → `verify:r2b` → `verify:r3m1`。
 
 2026-12-29 R3-2 最终门禁退出码 0。关键计数：M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h **600**、M6g **239**、R3-2 语言快照 **153**、R1-4/R3-2 资源回收 **109**、评审包 **47**；M4b 核心 237 + 真实 Chrome 124；R1 安全 20/20；R2a 1467；R2b 572；R3-M1 184；`verify:r2b:pack` 20。日志见 [R3-2 全量日志](evidence/r3-m2/lead-full-root-test.log)；R2b 历史日志见 [evidence/remediation-r2b/final/npm-test.log](evidence/remediation-r2b/final/npm-test.log)、[r2b-gate.log](evidence/remediation-r2b/final/r2b-gate.log)、[r2b-pack.log](evidence/remediation-r2b/final/r2b-pack.log)。
+
+R4-5a 修复后隔离 live：**57 PASS / 0 FAIL / 2 limitation / 5 探索 / 2 信息**；原始结果与逐条摘要见 [out-fix/result.json](evidence/r4-5a/out-fix/result.json) 与 [out-fix/run.log](evidence/r4-5a/out-fix/run.log)。该 live 使用隔离 DSH_HOME/workspace，不把结论冒充真实桌面 profile 的用户验收。
 
 说明：
 
