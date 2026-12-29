@@ -798,12 +798,9 @@ try {
     'M3：新指认指向新修订 r5 且后端 current');
   await clearSelectionByShell();
 
-  // ⑥ 真正的草稿阻挡：焦点在非空 textarea 时仅提示；失焦且草稿已清空后自动应用。
+  // ⑥ 草稿阻挡：宿主输入快照含非空草稿时仅提示；草稿清空后自动应用（R3-2：不检查宿主 DOM/焦点）。
   stage('⑥ 草稿阻挡与自动补上');
-  await pageCdp.evalContext(await pageCdp.findContext(topPrefix, '/m3-harness.html'), `(() => {
-    const t = document.createElement('textarea'); t.id = 'm3-test-draft'; t.value = '正在编写的草稿';
-    document.body.appendChild(t); t.focus(); return document.activeElement === t;
-  })()`);
+  await topDo("window.__nf1Harness.actions.setDraft('正在编写的草稿')");
   const rev6 = await refreshTo('第六修订标题', '有未发送草稿');
   s = await waitFor(async () => {
     const x = await shellState();
@@ -811,10 +808,8 @@ try {
   }, 15000, 'M3：有草稿时 r6 只提示');
   ok(s.revisionNoticeHidden === false && s.revisionDetail === '当前草稿未发送，暂不切换画面' && s.childText === '第五修订标题' && s.selected === null,
     'M3：真实草稿阻挡切帧并给出正确提示', JSON.stringify(s));
-  await pageCdp.evalContext(await pageCdp.findContext(topPrefix, '/m3-harness.html'), `(() => {
-    const t = document.getElementById('m3-test-draft'); if (t) t.remove(); document.activeElement && document.activeElement.blur(); return true;
-  })()`);
-  await waitShell(rev6, '第六修订标题', 'M3：移除草稿/失焦后自动切到 r6');
+  await topDo("window.__nf1Harness.actions.setDraft('')");
+  await waitShell(rev6, '第六修订标题', 'M3：清空草稿后自动切到 r6');
   await waitBackend((x) => x.artifact.viewedRevision === rev6, 'M3：r6 回报 viewedRevision');
 
   // ⑦ 页面完整重载：有效指认只恢复外层概要，不伪造页内高亮、不自动插入。

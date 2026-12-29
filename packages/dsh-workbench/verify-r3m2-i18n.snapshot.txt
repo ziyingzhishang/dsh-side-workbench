@@ -1,0 +1,53 @@
+## M2Body loading (en)
+<section data-side-workbench-m2="true" data-m2-phase="loading" data-m2-session="s1" data-m2-paused="false" data-m2-deferred="false" data-m2-entry-error="false" data-m2-nonblocking-error="false" data-m2-selected="false" data-m2-inserted="false" data-m2-has-stale-target="false" data-m2-theme="dark" data-m2-revision="" data-m2-artifact-id="" data-m2-artifact-count="0" data-m2-host-error="false" lang="en">
+  <div data-m2-loading="true">
+    text: "Connecting to artifact…"
+
+## ReviewWorkbenchView empty (en)
+<div data-dsh-review-tab="true" data-dsh-review-tab-session="s1" data-dsh-review-tab-artifact="" lang="en">
+  <div data-dsh-review-empty="true">
+    text: "No artifact in this session yet. Report an HTML artifact with workbench_present first."
+
+## ReviewWorkbenchView undo confirm (en)
+<div data-dsh-review-tab="true" data-dsh-review-tab-session="s1" data-dsh-review-tab-artifact="a1" lang="en">
+  <div data-dsh-writeback-confirm="true" role="dialog">
+    <div>
+      <div>
+        text: "Undo the latest writeback?"
+      <div>
+        text: "Undo the latest writeback"
+    <button>
+      text: "Undo"
+    <button>
+      text: "Cancel"
+  <div data-dsh-review-empty="true">
+    text: "Waiting for the artifact service…"
+
+## ReviewWorkbenchView apply confirm (en)
+<div data-dsh-review-tab="true" data-dsh-review-tab-session="s1" data-dsh-review-tab-artifact="a1" lang="en">
+  <div data-dsh-writeback-confirm="true" role="dialog">
+    <div>
+      <div>
+        text: "Apply the suggested edits?"
+      <div>
+        text: "Apply the suggested edits from annotation 3"
+    <button>
+      text: "Apply"
+    <button>
+      text: "Cancel"
+  <div data-dsh-review-empty="true">
+    text: "Waiting for the artifact service…"
+
+## DocumentEntryAction opening (en)
+<div data-m2-entry-opening="true" role="status">
+  text: "Opening Shared Workbench…"
+
+## DocumentEntryAction no-session error (en)
+<div data-m2-entry-action="error" role="alert">
+  <span data-m2-entry-error-text="true">
+    text: "Cannot open Shared Workbench: The current session is unavailable, so Shared Workbench cannot be opened."
+  <div>
+    <button data-m2-entry-retry="true">
+      text: "Retry"
+    <button data-m2-entry-dismiss="true">
+      text: "Close"

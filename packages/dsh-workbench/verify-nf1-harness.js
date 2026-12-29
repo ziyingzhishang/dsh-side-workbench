@@ -8,7 +8,7 @@
   // 会话 id 通过 harness 页 URL 的查询串传入（宿主页 URL 本身不带 session）。
   var scriptParams = new URL(location.href).searchParams;
   var SESSION = scriptParams.get('session') || '';
-  var H = { mounted: false, loaded: false, renderCount: 0, lastRenderAt: 0, reactErrors: [], inserted: [], SESSION: SESSION };
+  var H = { mounted: false, loaded: false, renderCount: 0, lastRenderAt: 0, reactErrors: [], inserted: [], SESSION: SESSION, input: { draft: '' }, inputListeners: [] };
   window.__nf1Harness = H;
   window.addEventListener('error', function (e) { H.reactErrors.push('window: ' + (e && e.message ? e.message : String(e))); });
   window.addEventListener('unhandledrejection', function (e) { H.reactErrors.push('rejection: ' + (e && e.reason && (e.reason.stack || e.reason.message) || String(e))); });
@@ -380,6 +380,21 @@
     createElement: createElement, useState: useState, useRef: useRef, useReducer: useReducer,
     useMemo: useMemo, useCallback: useCallback, useEffect: useEffect,
   };
+  // R3-2：宿主公开输入快照的最小夹具，只读 draft；setDraft 用于离线测试模拟宿主输入态。
+  function useInput(selector) {
+    var pair = miniReact.useState(function () { return H.input; });
+    var setSnapshot = pair[1];
+    miniReact.useEffect(function () {
+      var listener = function () { setSnapshot(H.input); };
+      H.inputListeners.push(listener);
+      setSnapshot(H.input);
+      return function () {
+        var i = H.inputListeners.indexOf(listener);
+        if (i >= 0) H.inputListeners.splice(i, 1);
+      };
+    }, []);
+    return typeof selector === 'function' ? selector(pair[0]) : pair[0];
+  }
 
   var actions = {
     insertQuote: function (text, summary) {
@@ -391,6 +406,11 @@
     },
     insertText: function (text) {
       H.inserted.push({ kind: 'insertText', text: String(text), at: Date.now() });
+      return true;
+    },
+    setDraft: function (text) {
+      H.input = Object.assign({}, H.input, { draft: String(text == null ? '' : text) });
+      H.inputListeners.slice().forEach(function (listener) { listener(); });
       return true;
     },
     captureInsertion: function () { return { start: 0, end: 0 }; },
@@ -421,7 +441,7 @@
         var wb = exports && exports.__workbenchM2;
         if (!wb || typeof wb.M2Body !== 'function') throw new Error('M2Body export missing');
         rootContainer = document.getElementById('root');
-        rootInst = { type: wb.M2Body, props: { sessionId: SESSION, inputActions: actions }, key: null, hooks: [] };
+        rootInst = { type: wb.M2Body, props: { sessionId: SESSION, inputActions: actions, useInput: useInput }, key: null, hooks: [] };
         mounted = true;
         H.mounted = true;
         renderRoot();

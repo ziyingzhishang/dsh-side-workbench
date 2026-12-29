@@ -15,7 +15,6 @@ window.__ModuleLoader__.load({
     const WB_CHANNEL = "dsh-workbench-m2";
     // D5/R2-3：可见页面的状态轮询间隔统一为 700ms（隐藏页面由共享轮询器完全停掉）。
     const WB_POLL_MS = 700;
-    const WB_RECENT_INPUT_MS = 800;
     const WB_LIMITS = { selector: 300, excerpt: 600, label: 120, tag: 40, raw: 20000 };
     const WB_ROUTES = {
       state: "/api/dsh-workbench/m2/state",
@@ -184,7 +183,7 @@ window.__ModuleLoader__.load({
         if (typeof error.message === "string" && error.message !== "") return error.message;
         if (typeof error.code === "string" && error.code !== "") return error.code;
       }
-      return "HTTP " + (typeof status === "number" && status ? status : "错误");
+      return "HTTP " + (typeof status === "number" && status ? status : contextLocaleText('unknownError', '错误'));
     }
 
     function sanitizeSelection(raw) {
@@ -498,18 +497,309 @@ function containsBatchMarker(text, batchId) {
 // @protocol-block:end
 /* M6c：批注 UI 复用共享案台选区与右栏抽屉，以下状态归属 dsh-workbench 客户端模块。 */
 const REVIEW_CHANNEL = 'dsh-review-bridge';
+const WB_LOCALE_NS = 'dsh-workbench';
+// R3-2：界面文案使用插槽标准 props.t，语言来自宿主 locale；这里保留中文兜底，
+// 不读取宿主 DOM，也不假设宿主页面语言。
+const WB_LOCALE_MESSAGES = {
+  zh: {
+    brand: '共享案台',
+    toolbar: '共享案台工具栏',
+    tabTitle: '共享案台',
+    guideTitle: '共享案台',
+    guideDescription: '与 AI 对同一组 HTML 成果连续协作；可切换、更新保护、指认带入输入框',
+    versionGroup: '版本与操作方式',
+    versionTitle: '查看这份成果的版本',
+    version: '版本',
+    current: '当前',
+    browse: '浏览',
+    annotate: '批注',
+    undoWriteback: '撤销写回',
+    undoTitle: '撤销最近一次写回，恢复入口 HTML',
+    artifact: '成果',
+    chooseArtifact: '选择成果',
+    more: '更多',
+    moreMenu: '更多工作台操作',
+    statusHead: '成果状态',
+    autoUpdate: '自动更新',
+    autoUpdateDesc: '新修订到达时自动应用',
+    currentRevision: '当前修订',
+    viewedRevision: '已查看修订',
+    autoUpdateNote: '只更新这份成果的画面，不会发送消息。',
+    railLabel: '批注栏',
+    artifactFrameTitle: '共享案台成果',
+    reviewFrameTitle: '共享案台 · 批注',
+    addToChat: '添加到对话',
+    updateChat: '更新到对话',
+    frozen: '已冻结',
+    footerNoEditable: '当前没有可加入对话的批注',
+    footerBusy: '正在处理，请稍候',
+    footerTitleInserted: '把当前可编辑批注同步到主窗输入框（不会自动发送）',
+    footerTitleAdd: '把全部可编辑批注加入主窗输入框（不会自动发送）',
+    footerHintEmptySide: '在左侧点选元素或文字，批注会常驻右侧。',
+    footerHintEmptyStacked: '在成果上点选元素或文字，批注会常驻下方。',
+    footerHintFrozen: '{n} 条批注已发送、冻结或待确认，不再支持编辑。',
+    footerHintEditable: '{n} 条可编辑{readonly} · 只加入输入框，不自动发送',
+    footerHintReadonly: ' · {n} 条只读',
+    currentArtifact: '当前成果',
+    hasUpdate: '有更新',
+    reviewEmptyWaiting: '正在等待成果服务就绪…',
+    reviewEmptyNone: '本会话还没有当前成果。请先用 workbench_present 呈报一份 HTML 成果。',
+    loading: '正在连接成果…',
+    emptyTitle: '本会话还没有呈报成果。',
+    emptyDesc: '请 AI 用 workbench_present 呈报一份 HTML 成果，画面会在此自动出现。',
+    entryErrorTitle: '成果入口名不安全或缺失',
+    entryErrorDesc: '请让 AI 用 workbench_present 重新呈报一个入口名合法的 HTML 成果（不要以点开头）。',
+    errorTitle: '案台暂不可用：',
+    errorDesc: '页面会自动重试；存储或端口故障时可用重试按钮。持久化恢复失败时不会用空状态覆盖旧记录。',
+    unavailableTitle: '当前成果暂不可用：',
+    unavailableDefault: '文件缺失、越界或无法读取',
+    unavailableDesc: '原文件恢复后，可切换到别的成果再切回（或让 AI 重新呈报）以重新核对。此前指认不会因此复活为当前。',
+    preparing: '正在准备成果画布…',
+    unknownError: '未知错误',
+    writebackConfirmApplyTitle: '确认写回改稿建议？',
+    writebackConfirmUndoTitle: '确认撤销最近一次写回？',
+    writebackConfirmApply: '确认应用',
+    writebackConfirmUndo: '确认撤销',
+    writebackConfirmCancel: '取消',
+    writebackCancelled: '已取消写回',
+    writebackUndoSummary: '撤销最近一次写回',
+    writebackApplySummary: '应用批注 {n} 的改稿建议',
+    writebackUndoDetail: '恢复入口 HTML 到写回前的版本。',
+    entryOpening: '正在打开共享案台…',
+    entryErrorPrefix: '无法打开共享案台：',
+    entryRetry: '重试',
+    entryClose: '关闭',
+    entryNoSession: '当前会话不可用，无法打开共享案台。',
+    entryNotHtml: '只支持从 .html / .htm 文件进入共享案台。',
+    entryNoOpenTab: '当前预览不支持自动打开共享案台，请从右侧栏「共享案台」进入。',
+    entryRegisterFailed: '共享案台未能登记这份文件，请重试。',
+    entryNotOpened: '文件已加入共享案台，但未能自动打开；请从右侧栏「共享案台」打开。',
+    insertRequestIncomplete: '添加请求内容不完整',
+    insertBatchExpired: '评审窗的待添加批次已过期，请重新载入',
+    insertBatchHandled: '这一批已经处理过，不会重复放入输入框',
+    composerUnavailable: '当前会话的输入区尚未就绪，请稍后重试',
+    insertComposerNotEditable: '输入框当前不可编辑，未放入',
+    insertDraftChanged: '输入框刚刚发生变化，未放入；请再点一次「添加到对话」',
+    insertComposerChanged: '输入框当前不可编辑或已变化，未放入；请聚焦输入框后重试',
+    insertNotAccepted: '主窗输入区未接受',
+    replaceRequestIncomplete: '更新请求不完整',
+    replaceBatchExpired: '这一批的更新请求已过期，请重新载入',
+    replaceDraftUnreadable: '无法读取主窗输入框的当前草稿，未更新；请直接在主窗编辑',
+    replaceComposerNotEditable: '输入框当前不可编辑，未更新',
+    replaceDraftChanged: '输入框刚刚发生变化，请再点一次「更新到对话」',
+    replaceManualEdit: '输入框里的这一批已被手动修改，已冻结；不会再覆盖你的文字',
+    replaceNotLocatable: '无法安全定位输入框里的原批次，未更新；请直接在主窗编辑',
+    replaceContentChanged: '输入框内容刚刚发生变化，未更新；请再点一次「更新到对话」',
+    replaceNotAccepted: '主窗输入区未接受更新',
+    writebackRequestIncomplete: '写回请求内容不完整',
+    writebackNoChange: '该批注没有可应用的改稿建议，请重新载入',
+    writebackNoteMissing: '批注已不存在，请刷新',
+    writebackAppliedNote: '已写回入口 HTML。',
+    writebackNetworkFailed: '写回网络异常',
+    writebackUndoRequestIncomplete: '撤销请求内容不完整',
+    writebackNothingToUndo: '没有可撤销的写回，可能已过期',
+    writebackUndoneNote: '已撤销上次写回，可重新应用。',
+    writebackUndoNetworkFailed: '撤销网络异常',
+    writebackHttpFailed: '写回失败（HTTP {status}）',
+    aiReplyEmpty: 'AI 已回应这条批注，但没有附带文字说明。',
+    aiNoReply: 'AI 本轮未回复：',
+    noticeInvalidSelection: '收到的选区无效或过长，已忽略。',
+    noticeNoRevision: '当前没有可指认的修订。',
+    noticeBusy: '上一项操作仍在进行，请稍候再选。',
+    noticeFrameChanged: '画面已切换，旧选区未记入；请在新画面重新选取。',
+    noticeSelectionRejected: '该指认已不被当前画面接受，请等画面更新后重新选取。',
+    noticeSelectFailed: '指认失败：',
+    noticeOriginalStale: '原指认已失效，未写入输入框；请重新选取。',
+    noticeNoComposer: '当前会话没有可用的输入框入口。',
+    noticeSelectionChanged: '选区已变化，未写入输入框；请重新选取。',
+    noticeComposerUneditable: '输入框当前不可编辑，未插入；请等它恢复后再重新选取。',
+    noticeInserted: '已放入输入框（未发送）。请补充要求后手动发送。',
+    noticeReceiptStale: '回执已不是当前选区，未写入输入框；请重新选取。',
+    noticeInsertUnconfirmed: '未写入输入框：无法确认回执仍有效，请重试或重新选取。',
+    noticeCancelFailed: '取消指认失败：',
+    noticeClearStaleFailed: '清除失效指认失败：',
+    noticeUpdateLater: '稍后提醒；当前画面保持不动。',
+    noticeActivateFailed: '切换失败：',
+    noticeRemoved: '已从案台移除。',
+    noticeRemoveFailed: '移除失败：',
+    noticeRetryFailed: '重试失败：',
+    noticeRepairFailed: '修复失败：',
+    noticeSelectionOtherWindow: '当前选区已在其他窗口更新或清除，已同步撤销；请重新选取。',
+    noticeBackendNoTarget: '后端未返回目标',
+    connectionHostTitle: '共享案台连接异常',
+    connectionUpdateTitle: '成果更新遇到问题，仍显示上一修订',
+  },
+  en: {
+    brand: 'Shared Workbench',
+    toolbar: 'Shared Workbench toolbar',
+    tabTitle: 'Shared Workbench',
+    guideTitle: 'Shared Workbench',
+    guideDescription: 'Work with the AI on the same HTML artifacts; switch, protect updates, and bring annotations into the composer.',
+    versionGroup: 'Version and mode',
+    versionTitle: 'View versions of this artifact',
+    version: 'Version',
+    current: 'Current',
+    browse: 'Browse',
+    annotate: 'Annotate',
+    undoWriteback: 'Undo writeback',
+    undoTitle: 'Undo the latest writeback and restore the entry HTML',
+    artifact: 'Artifact',
+    chooseArtifact: 'Choose artifact',
+    more: 'More',
+    moreMenu: 'More workbench actions',
+    statusHead: 'Artifact status',
+    autoUpdate: 'Auto update',
+    autoUpdateDesc: 'Apply new revisions automatically as they arrive',
+    currentRevision: 'Current revision',
+    viewedRevision: 'Viewed revision',
+    autoUpdateNote: 'Only the artifact view updates; no message is sent.',
+    railLabel: 'Annotations',
+    artifactFrameTitle: 'Shared Workbench artifact',
+    reviewFrameTitle: 'Shared Workbench · Annotations',
+    addToChat: 'Add to conversation',
+    updateChat: 'Update conversation',
+    frozen: 'Frozen',
+    footerNoEditable: 'No annotations can be added right now',
+    footerBusy: 'Working, please wait',
+    footerTitleInserted: 'Sync the editable annotations into the composer (does not send)',
+    footerTitleAdd: 'Add all editable annotations to the composer (does not send)',
+    footerHintEmptySide: 'Select an element or text on the left; annotations stay on the right.',
+    footerHintEmptyStacked: 'Select an element or text on the artifact; annotations stay below.',
+    footerHintFrozen: '{n} annotations were sent, frozen, or await confirmation and are read-only.',
+    footerHintEditable: '{n} editable{readonly} · added to the composer without sending',
+    footerHintReadonly: ' · {n} read-only',
+    currentArtifact: 'Current artifact',
+    hasUpdate: 'update available',
+    reviewEmptyWaiting: 'Waiting for the artifact service…',
+    reviewEmptyNone: 'No artifact in this session yet. Report an HTML artifact with workbench_present first.',
+    loading: 'Connecting to artifact…',
+    emptyTitle: 'No artifact has been reported in this session yet.',
+    emptyDesc: 'Ask the AI to report an HTML artifact with workbench_present; it will appear here automatically.',
+    entryErrorTitle: 'Artifact entry name is unsafe or missing',
+    entryErrorDesc: 'Ask the AI to report an HTML artifact with a valid entry name (not starting with a dot) using workbench_present.',
+    errorTitle: 'Workbench unavailable: ',
+    errorDesc: 'The page retries automatically; use Retry when storage or the port fails. A failed restore never overwrites old records with empty state.',
+    unavailableTitle: 'Artifact unavailable: ',
+    unavailableDefault: 'missing, out of bounds, or unreadable',
+    unavailableDesc: 'After the source is restored, switch to another artifact and back (or ask the AI to report it again) to re-check. Previous annotations do not become current again.',
+    preparing: 'Preparing the artifact canvas…',
+    unknownError: 'Unknown error',
+    writebackConfirmApplyTitle: 'Apply the suggested edits?',
+    writebackConfirmUndoTitle: 'Undo the latest writeback?',
+    writebackConfirmApply: 'Apply',
+    writebackConfirmUndo: 'Undo',
+    writebackConfirmCancel: 'Cancel',
+    writebackCancelled: 'Writeback cancelled',
+    writebackUndoSummary: 'Undo the latest writeback',
+    writebackApplySummary: 'Apply the suggested edits from annotation {n}',
+    writebackUndoDetail: 'Restore the entry HTML to its state before the writeback.',
+    entryOpening: 'Opening Shared Workbench…',
+    entryErrorPrefix: 'Cannot open Shared Workbench: ',
+    entryRetry: 'Retry',
+    entryClose: 'Close',
+    entryNoSession: 'The current session is unavailable, so Shared Workbench cannot be opened.',
+    entryNotHtml: 'Only .html / .htm files can be opened in Shared Workbench.',
+    entryNoOpenTab: 'This preview cannot open Shared Workbench automatically. Open it from Shared Workbench in the right sidebar.',
+    entryRegisterFailed: 'Shared Workbench could not register this file. Please try again.',
+    entryNotOpened: 'The file was added to Shared Workbench but could not be opened automatically. Open it from Shared Workbench in the right sidebar.',
+    insertRequestIncomplete: 'The add request is incomplete',
+    insertBatchExpired: 'The pending batch from the review panel has expired; reload and try again',
+    insertBatchHandled: 'This batch has already been handled and will not be added to the composer again',
+    composerUnavailable: 'The composer for this session is not ready; try again shortly',
+    insertComposerNotEditable: 'The composer is not editable right now; nothing was added',
+    insertDraftChanged: 'The composer just changed; nothing was added. Click "Add to conversation" again',
+    insertComposerChanged: 'The composer is not editable or has changed; nothing was added. Focus the composer and try again',
+    insertNotAccepted: 'The main-window composer did not accept the insertion',
+    replaceRequestIncomplete: 'The update request is incomplete',
+    replaceBatchExpired: 'The update request for this batch has expired; reload and try again',
+    replaceDraftUnreadable: 'Could not read the current draft in the main-window composer; nothing was updated. Edit directly in the main window',
+    replaceComposerNotEditable: 'The composer is not editable right now; nothing was updated',
+    replaceDraftChanged: 'The composer just changed; click "Update conversation" again',
+    replaceManualEdit: 'This batch in the composer was edited manually and is now frozen; your text will not be overwritten',
+    replaceNotLocatable: 'Could not safely locate the original batch in the composer; nothing was updated. Edit directly in the main window',
+    replaceContentChanged: 'The composer content just changed; nothing was updated. Click "Update conversation" again',
+    replaceNotAccepted: 'The main-window composer did not accept the update',
+    writebackRequestIncomplete: 'The writeback request is incomplete',
+    writebackNoChange: 'This annotation has no suggested edits to apply; reload and try again',
+    writebackNoteMissing: 'The annotation no longer exists; refresh',
+    writebackAppliedNote: 'Entry HTML written back.',
+    writebackNetworkFailed: 'Writeback network error',
+    writebackUndoRequestIncomplete: 'The undo request is incomplete',
+    writebackNothingToUndo: 'No writeback to undo; it may have expired',
+    writebackUndoneNote: 'The last writeback was undone and can be applied again.',
+    writebackUndoNetworkFailed: 'Undo network error',
+    writebackHttpFailed: 'Writeback failed (HTTP {status})',
+    aiReplyEmpty: 'The AI responded to this annotation without any text.',
+    aiNoReply: 'The AI did not reply this turn: ',
+    noticeInvalidSelection: 'The received selection was invalid or too long and was ignored.',
+    noticeNoRevision: 'There is no revision to annotate right now.',
+    noticeBusy: 'Another action is still in progress; try selecting again shortly.',
+    noticeFrameChanged: 'The view has changed, so the old selection was not recorded; select again in the new view.',
+    noticeSelectionRejected: 'This selection is no longer accepted by the current view; wait for the view to update and select again.',
+    noticeSelectFailed: 'Selection failed: ',
+    noticeOriginalStale: 'The previous selection is no longer valid and was not written to the composer; select again.',
+    noticeNoComposer: 'This session has no available composer.',
+    noticeSelectionChanged: 'The selection changed and was not written to the composer; select again.',
+    noticeComposerUneditable: 'The composer is not editable right now, so nothing was inserted; wait for it to recover and select again.',
+    noticeInserted: 'Added to the composer (not sent). Add your request and send it manually.',
+    noticeReceiptStale: 'The receipt no longer matches the current selection, so nothing was written to the composer; select again.',
+    noticeInsertUnconfirmed: 'Nothing was written to the composer: the receipt could not be confirmed as valid; try again or select again.',
+    noticeCancelFailed: 'Failed to cancel the selection: ',
+    noticeClearStaleFailed: 'Failed to clear the stale selection: ',
+    noticeUpdateLater: 'Reminder later; the current view stays unchanged.',
+    noticeActivateFailed: 'Failed to switch: ',
+    noticeRemoved: 'Removed from the workbench.',
+    noticeRemoveFailed: 'Failed to remove: ',
+    noticeRetryFailed: 'Retry failed: ',
+    noticeRepairFailed: 'Repair failed: ',
+    noticeSelectionOtherWindow: 'The selection was updated or cleared in another window and was revoked here; select again.',
+    noticeBackendNoTarget: 'The backend did not return a target',
+    connectionHostTitle: 'Shared Workbench connection problem',
+    connectionUpdateTitle: 'Artifact update problem; still showing the previous revision',
+  },
+};
+function localeLanguageFromContext(ctx) {
+  try {
+    const snapshot = ctx && ctx.locale && typeof ctx.locale.getSnapshot === 'function' ? ctx.locale.getSnapshot() : null;
+    const active = snapshot && snapshot.active;
+    if (typeof active === 'string' && /^en(?:-|$)/i.test(active)) return 'en';
+  } catch { /* 宿主 locale 不可用时采用中文兜底 */ }
+  return 'zh';
+}
+function localeTagFromContext(ctx) {
+  return localeLanguageFromContext(ctx) === 'en' ? 'en' : 'zh-CN';
+}
+function contextText(ctx, key, fallback) {
+  const messages = WB_LOCALE_MESSAGES[localeLanguageFromContext(ctx)];
+  return messages && Object.prototype.hasOwnProperty.call(messages, key) ? messages[key] : fallback;
+}
+function formatLocaleText(value, vars) {
+  if (!vars) return value;
+  return value.replace(/\{(\w+)\}/g, (match, name) => (
+    Object.prototype.hasOwnProperty.call(vars, name) && vars[name] !== null && vars[name] !== undefined ? String(vars[name]) : match
+  ));
+}
+function localeText(t, key, fallback, vars) {
+  let value = fallback;
+  if (typeof t === 'function') {
+    try {
+      const translated = t(key);
+      if (typeof translated === 'string' && translated && translated !== key) value = translated;
+    } catch { /* 缺失字典时保留中文兜底 */ }
+  }
+  return formatLocaleText(value, vars);
+}
+// 无 props.t 的模块级/非插槽路径使用当前宿主 locale 的字典；locale 不可用时保留中文兜底。
+function contextLocaleText(key, fallback, vars) {
+  return formatLocaleText(contextText(pluginContext, key, fallback), vars);
+}
 const reviewCache = new Map();
 const activeFrames = new Map();
 const reviewListeners = new Set();
 let reviewVersion = 0;
-let chatObserver = null;
-let domSyncTimer = 0;
-let observerRetry = 0;        // 等待 document.body 的已重试次数（上限 40）
-let observerRetryTimer = 0;   // 该重试的计时器句柄；旧实现只计数不保存句柄，无法清理
 let pluginContext = null;
-// R1-4：聊天 DOM 观察器、DOM 防抖计时器与 body 重试计时器都由当前 apply 的唯一 owner 持有。
-// HMR/卸载/apply 重入时先释放上一代：disconnect + clearTimeout + 重置计数；计时器回调还会
-// 比对 owner，过期回调即使被环境强行触发也不会再同步旧会话。
+// R1-4/R3-2：插件级资源与调试全局由当前 apply 的唯一 owner 持有；聊天同步不再安装
+// 宿主 DOM 观察器，改由 M2Body 订阅当前会话的 eventSource，并在组件 effect 清理时退订。
 let reviewResourceOwner = null;
 let reviewResourceSeq = 0;
 
@@ -533,52 +823,24 @@ function useReviewVersion() {
   return reviewVersion;
 }
 function cloneReviewValue(value) { return JSON.parse(JSON.stringify(value)); }
-// M6g：批注界面跟随宿主主题。DSH 在 body 上以 data-ds-dark-theme 标记暗色，属性变化时实时同步。
-function readHostTheme() {
-  if (typeof document === 'undefined' || !document.body) return 'dark';
-  return document.body.hasAttribute('data-ds-dark-theme') ? 'dark' : 'light';
+// R3-2：主题完全来自插槽标准 props.useTheme 的 ThemeSnapshot.active.colorScheme。
+// 不读取 document.body 的属性，也不安装 MutationObserver；宿主切换主题会触发组件重渲染。
+function selectHostColorScheme(snapshot) {
+  return snapshot && snapshot.active && snapshot.active.colorScheme === 'light' ? 'light' : 'dark';
 }
-function useHostTheme() {
-  const [theme, setTheme] = React.useState(readHostTheme);
-  React.useEffect(() => {
-    if (typeof document === 'undefined' || !document.body) return undefined;
-    const body = document.body;
-    const update = () => { const next = readHostTheme(); setTheme((prev) => prev === next ? prev : next); };
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] });
-    return () => observer.disconnect();
-  }, []);
-  return theme;
+function useWorkbenchTheme(props) {
+  const scheme = props && typeof props.useTheme === 'function' ? props.useTheme(selectHostColorScheme) : 'dark';
+  return scheme === 'light' ? 'light' : 'dark';
 }
-// M6h：宿主输入框是原生可编辑区，软换行会回到最左边。量它的真实列宽交给批注壳折行；
-// 只读测量，不改输入框；找不到时退回保守列宽，宁可多折一行也不让硬换行被再次打散。
-function measureChatLineUnits() {
-  if (typeof document === "undefined") return 34;
-  let best = null;
-  let bestScore = 0;
-  let candidates = [];
-  try {
-    candidates = [...document.querySelectorAll('textarea, [contenteditable="true"], [role="textbox"]')];
-  } catch { candidates = []; }
-  for (const el of candidates) {
-    if (!el || !el.isConnected) continue;
-    let rect;
-    try { rect = el.getBoundingClientRect(); } catch { continue; }
-    if (!(rect.width >= 180 && rect.height >= 18 && rect.height <= 360)) continue;
-    let style;
-    try { style = window.getComputedStyle(el); } catch { continue; }
-    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") continue;
-    const atBottom = rect.bottom > window.innerHeight * 0.55;
-    const score = rect.width + (atBottom ? window.innerWidth : 0);
-    if (score > bestScore) { bestScore = score; best = { el, rect, style }; }
-  }
-  if (!best) return 34;
-  const padding = (parseFloat(best.style.paddingLeft) || 0) + (parseFloat(best.style.paddingRight) || 0);
-  const border = (parseFloat(best.style.borderLeftWidth) || 0) + (parseFloat(best.style.borderRightWidth) || 0);
-  const contentWidth = Math.max(0, best.rect.width - padding - border);
-  const fontPx = parseFloat(best.style.fontSize) || 14;
-  return Math.max(18, Math.floor(contentWidth / fontPx) - 2);
+// D3-2：不再测量宿主输入框 DOM 列宽，消息固定采用协议层保守的 34 列预折行。
+const WB_CHAT_LINE_UNITS = 34;
+function hasPendingInputWork(inputState) {
+  if (!inputState || typeof inputState !== 'object') return false;
+  const draft = typeof inputState.draft === 'string' ? inputState.draft : '';
+  if (draft.trim() !== '') return true;
+  if (Array.isArray(inputState.queue) && inputState.queue.length > 0) return true;
+  if (Array.isArray(inputState.attachmentIds) && inputState.attachmentIds.length > 0) return true;
+  return false;
 }
 const reviewActionsBySession = new Map();
 // M6g：缓存宿主公开的输入快照，用于核对草稿修订号并安全定位已入框批次；不改动其他文字/引用 chip。
@@ -661,7 +923,7 @@ function artifactContentUrlFor(artifactUrl, artifact, contentUrl) {
 }
 function reviewVersionLabel(artifact) {
   if (!artifact) return '';
-  const title = artifact.title || artifact.entryName || artifact.id || '当前成果';
+  const title = artifact.title || artifact.entryName || artifact.id || contextLocaleText('currentArtifact', '当前成果');
   const revision = typeof artifact.revision === 'string' ? artifact.revision.replace(/^rv-/, '').slice(0, 8) : '';
   return revision ? title + ' · ' + revision : title;
 }
@@ -764,7 +1026,7 @@ async function reviewWritebackPost(url, body) {
   if (!response.ok || !data || data.ok !== true) {
     const error = data && data.error ? data.error : null;
     const code = error && error.code ? error.code : '';
-    const message = error && error.message ? error.message : ('写回失败（HTTP ' + response.status + '）');
+    const message = error && error.message ? error.message : contextLocaleText('writebackHttpFailed', '写回失败（HTTP {status}）', { status: response.status });
     return { ok: false, error: message, errorCode: code };
   }
   return { ok: true, data };
@@ -807,7 +1069,7 @@ function requestHostUndoWriteback(sessionId, artifactId) {
     operation: 'undo', requestId: '', noteId: wb.last.noteId || '', writebackId: wb.last.id,
     source: null, origin: null, current: { sessionId, artifactId },
     reply: () => {},
-    summary: { title: '撤销最近一次写回', detail: '恢复入口 HTML 到写回前的版本。' },
+    summary: { titleKey: 'writebackUndoSummary', detailKey: 'writebackUndoDetail' },
   };
   notifyWritebackConfirm();
 }
@@ -819,16 +1081,16 @@ async function handleReviewWritebackApply(data, source, origin, current) {
     try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'writeback-result', requestId, ...payload }, origin); }
     catch (error) { console.error('[dsh-review-workbench] writeback-result post failed', error); }
   };
-  if (!requestId || !noteId) { reply({ operation: 'apply', ok: false, noteId, error: '写回请求内容不完整' }); return; }
+  if (!requestId || !noteId) { reply({ operation: 'apply', ok: false, noteId, error: contextLocaleText('writebackRequestIncomplete', '写回请求内容不完整') }); return; }
   const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
   const note = snapshot && snapshot.notes.find((item) => item.id === noteId);
   if (!snapshot || !note || !note.change || !Array.isArray(note.change.edits) || !note.change.edits.length) {
-    reply({ operation: 'apply', ok: false, noteId, error: '该批注没有可应用的改稿建议，请重新载入' }); return;
+    reply({ operation: 'apply', ok: false, noteId, error: contextLocaleText('writebackNoChange', '该批注没有可应用的改稿建议，请重新载入') }); return;
   }
   writebackConfirm = {
     operation: 'apply', requestId, noteId, writebackId: '',
     baseRevision: note.change.baseRevision, edits: note.change.edits,
-    source, origin, current, reply, summary: { title: `应用批注 ${note.number || ''} 的改稿建议`, detail: note.comment || '' },
+    source, origin, current, reply, summary: { titleKey: 'writebackApplySummary', titleVars: { n: note.number || '' }, detail: note.comment || '' },
   };
   notifyWritebackConfirm();
   // 立即回执“等待确认”，评审壳据此取消 15s 超时并显示等待确认，最终结果由确认/取消后再回。
@@ -839,7 +1101,7 @@ async function performWritebackApply(c) {
   const { requestId, noteId, baseRevision, edits, current, reply } = c;
   const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
   const note = snapshot && snapshot.notes.find((item) => item.id === noteId);
-  if (!snapshot || !note) { reply({ operation: 'apply', ok: false, noteId, error: '批注已不存在，请刷新' }); return; }
+  if (!snapshot || !note) { reply({ operation: 'apply', ok: false, noteId, error: contextLocaleText('writebackNoteMissing', '批注已不存在，请刷新') }); return; }
   try {
     const result = await reviewWritebackPost('/api/dsh-workbench/m2/writeback/apply', {
       sessionId: current.sessionId, artifactId: current.artifactId, noteId, baseRevision, edits,
@@ -861,7 +1123,7 @@ async function performWritebackApply(c) {
     if (typeof revision === 'string') note.appliedRevision = revision;
     note.appliedAt = new Date().toISOString();
     note.writebackId = writeback && writeback.last ? writeback.last.id : null;
-    note.changeMessage = '已写回入口 HTML。';
+    note.changeMessage = contextLocaleText('writebackAppliedNote', '已写回入口 HTML。');
     if (writeback && typeof writeback === 'object') snapshot.writeback = writeback;
     reviewNotify();
     const patch = {
@@ -875,7 +1137,7 @@ async function performWritebackApply(c) {
     postReviewSync(current.sessionId, current.artifactId, { notes: [{ noteId, ...patch }], writeback: snapshot.writeback });
     reviewM2Refresh();
   } catch (error) {
-    const reason = String(error && error.message || error || '写回网络异常');
+    const reason = String(error && error.message || error || contextLocaleText('writebackNetworkFailed', '写回网络异常'));
     reply({ operation: 'apply', ok: false, noteId, error: reason, errorCode: '' });
   }
 }
@@ -887,15 +1149,15 @@ async function handleReviewWritebackUndo(data, source, origin, current) {
     try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'writeback-result', requestId, ...payload }, origin); }
     catch (error) { console.error('[dsh-review-workbench] writeback-result post failed', error); }
   };
-  if (!requestId || !writebackId) { reply({ operation: 'undo', ok: false, writebackId, error: '撤销请求内容不完整' }); return; }
+  if (!requestId || !writebackId) { reply({ operation: 'undo', ok: false, writebackId, error: contextLocaleText('writebackUndoRequestIncomplete', '撤销请求内容不完整') }); return; }
   const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
   const wb = snapshot && snapshot.writeback;
   if (!wb || !wb.last || wb.last.id !== writebackId) {
-    reply({ operation: 'undo', ok: false, writebackId, error: '没有可撤销的写回，可能已过期' }); return;
+    reply({ operation: 'undo', ok: false, writebackId, error: contextLocaleText('writebackNothingToUndo', '没有可撤销的写回，可能已过期') }); return;
   }
   writebackConfirm = {
     operation: 'undo', requestId, noteId: wb.last.noteId || '', writebackId,
-    source, origin, current, reply, summary: { title: '撤销最近一次写回', detail: '恢复入口 HTML 到写回前的版本。' },
+    source, origin, current, reply, summary: { titleKey: 'writebackUndoSummary', detailKey: 'writebackUndoDetail' },
   };
   notifyWritebackConfirm();
   reply({ operation: 'undo', writebackId, confirming: true });
@@ -906,7 +1168,7 @@ async function performWritebackUndo(c) {
   const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
   const wb = snapshot && snapshot.writeback;
   if (!wb || !wb.last || wb.last.id !== writebackId) {
-    reply({ operation: 'undo', ok: false, writebackId, error: '没有可撤销的写回，可能已过期' }); return;
+    reply({ operation: 'undo', ok: false, writebackId, error: contextLocaleText('writebackNothingToUndo', '没有可撤销的写回，可能已过期') }); return;
   }
   try {
     const result = await reviewWritebackPost('/api/dsh-workbench/m2/writeback/undo', {
@@ -921,7 +1183,7 @@ async function performWritebackUndo(c) {
     const note = snapshot.notes.find((item) => item.id === noteId);
     if (note) {
       note.changeStatus = 'ready';
-      note.changeMessage = '已撤销上次写回，可重新应用。';
+    note.changeMessage = contextLocaleText('writebackUndoneNote', '已撤销上次写回，可重新应用。');
       note.appliedRevision = null;
       note.appliedAt = null;
       note.writebackId = null;
@@ -940,36 +1202,71 @@ async function performWritebackUndo(c) {
     if (patch) postReviewSync(current.sessionId, current.artifactId, { notes: [patch], writeback: snapshot.writeback });
     reviewM2Refresh();
   } catch (error) {
-    const reason = String(error && error.message || error || '撤销网络异常');
+    const reason = String(error && error.message || error || contextLocaleText('writebackUndoNetworkFailed', '撤销网络异常'));
     reply({ operation: 'undo', ok: false, writebackId, error: reason, errorCode: '' });
   }
 }
 
-function isVisibleReviewNode(element) {
-  if (!element || !element.isConnected) return false;
-  if (element.getClientRects && element.getClientRects().length) return true;
-  return element.offsetWidth > 0 || element.offsetHeight > 0;
-}
-function reviewChatFlowNodes() {
-  if (typeof document === 'undefined') return [];
-  return [...document.querySelectorAll('[data-chat-flow-kind]')].filter(isVisibleReviewNode);
-}
-function isReviewAssistantFlow(node) {
-  const kind = node.getAttribute('data-chat-flow-kind') || '';
-  return kind.startsWith('assistant') || kind === 'reply' || kind === 'assistant-message';
-}
 function normalizeBatchMessageText(text) {
   return String(text || '').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, '');
 }
-// M6f：用户输入框只放自然语言；用完整文本（必要时用开头与各条批注）匹配真正提交的节点。
-// 不再要求用户消息中出现内部批次标记。
-function isBatchUserNode(node, batch, snapshot) {
-  if (!node || node.getAttribute('data-chat-flow-kind') !== 'user') return false;
-  const actual = normalizeBatchMessageText(node.innerText);
+function eventContentText(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content.map((block) => {
+    if (typeof block === 'string') return block;
+    return block && block.type === 'text' && typeof block.text === 'string' ? block.text : '';
+  }).filter(Boolean).join('\n');
+}
+// R3-2：从 eventSource 的持久事件窗口投影出用户消息、助手消息与本轮错误。
+// 只读 entry.type === 'event'；transient 流式片段不作为历史事实，避免 settle 后重复。
+function projectReviewEvents(windowSnapshot) {
+  let entries = [];
+  try { entries = windowSnapshot && windowSnapshot.entries ? Array.from(windowSnapshot.entries) : []; } catch { entries = []; }
+  const projected = [];
+  let currentTurn = null;
+  for (const entry of entries) {
+    if (!entry || entry.type !== 'event' || !entry.event) continue;
+    const event = entry.event;
+    const data = event.data && typeof event.data === 'object' ? event.data : {};
+    if (event.type === 'turn/start') {
+      currentTurn = Number.isInteger(data.turn) ? data.turn : currentTurn;
+      continue;
+    }
+    if (event.type === 'user/message') {
+      // 一次提交还会写入 runtime-context / skill-catalog / time-context 三条同类型事件；
+      // 只有 source.kind === 'user' 才是用户真正输入的内容。
+      if (!data.source || data.source.kind !== 'user') continue;
+      const text = eventContentText(data.content);
+      if (!text) continue;
+      projected.push({ kind: 'user', text, turn: currentTurn, time: typeof event.time === 'number' ? event.time : null });
+      continue;
+    }
+    if (event.type === 'assistant/message') {
+      const turn = Number.isInteger(data.turn) ? data.turn : currentTurn;
+      const text = eventContentText(data.message && data.message.content);
+      if (text) projected.push({ kind: 'assistant', text, turn, time: typeof event.time === 'number' ? event.time : null });
+      continue;
+    }
+    if (event.type === 'turn/end' && data.reason && data.reason.kind === 'error') {
+      const error = data.reason.error && typeof data.reason.error === 'object' ? data.reason.error : {};
+      const text = cleanReviewErrorText(error.message || error.code || contextLocaleText('unknownError', '未知错误'));
+      projected.push({ kind: 'error', text, turn: Number.isInteger(data.turn) ? data.turn : currentTurn, time: typeof event.time === 'number' ? event.time : null });
+    }
+  }
+  return projected;
+}
+function cleanReviewErrorText(text) {
+  return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+}
+// M6f：用户输入框只放自然语言；用完整文本（必要时用开头与各条批注）匹配真正提交的用户消息。
+// M0 约束：存在歧义时以批次的 insertedAt 为时间下界，不能把更早的相同消息误认成本批。
+function isBatchUserText(text, batch, snapshot) {
+  const actual = normalizeBatchMessageText(text);
   if (!actual) return false;
   const desired = normalizeBatchMessageText(batch.message);
   if (desired && (actual === desired || actual.includes(desired))) return true;
-  if (containsBatchMarker(node.innerText, batch.id)) return true;
+  if (containsBatchMarker(text, batch.id)) return true;
   const lines = String(batch.message || '').split('\n').filter((line) => line.trim());
   const opening = normalizeBatchMessageText(lines[0] || '');
   if (!opening || !actual.includes(opening)) return false;
@@ -980,43 +1277,63 @@ function isBatchUserNode(node, batch, snapshot) {
     .filter(Boolean);
   return comments.length > 0 && comments.every((comment) => actual.includes(comment));
 }
-function cleanReviewErrorText(text) {
-  return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+function findBatchUserIndex(events, batch, snapshot) {
+  const insertedAt = batch && typeof batch.insertedAt === 'string' ? Date.parse(batch.insertedAt) : NaN;
+  for (let i = 0; i < events.length; i += 1) {
+    const event = events[i];
+    if (!event || event.kind !== 'user') continue;
+    if (Number.isFinite(insertedAt) && typeof event.time === 'number' && event.time < insertedAt) continue;
+    if (isBatchUserText(event.text, batch, snapshot)) return i;
+  }
+  return -1;
 }
-function reviewTurnError(nodes, userIndex) {
-  for (let i = userIndex + 1; i < nodes.length; i += 1) {
-    const node = nodes[i];
-    const kind = node.getAttribute('data-chat-flow-kind') || '';
-    if (kind === 'user') break;
-    if (kind === 'turn-error') return cleanReviewErrorText(node.innerText);
+function reviewTurnError(events, userIndex) {
+  for (let i = userIndex + 1; i < events.length; i += 1) {
+    const event = events[i];
+    if (!event) continue;
+    if (event.kind === 'user') break;
+    if (event.kind === 'error') return event.text;
   }
   return '';
 }
-function reviewAssistantReply(nodes, userIndex, batch) {
+function reviewAssistantReply(events, userIndex, batch) {
   const found = new Map();
-  for (let i = userIndex + 1; i < nodes.length; i += 1) {
-    const node = nodes[i];
-    const kind = node.getAttribute('data-chat-flow-kind') || '';
-    if (kind === 'user') break;
-    if (!isReviewAssistantFlow(node) && kind !== 'turn-error') continue;
-    const parsed = parseReplyItems(node.innerText, batch.id, batch.noteIds, {
+  for (let i = userIndex + 1; i < events.length; i += 1) {
+    const event = events[i];
+    if (!event) continue;
+    if (event.kind === 'user') break;
+    if (event.kind !== 'assistant') continue;
+    const parsed = parseReplyItems(event.text, batch.id, batch.noteIds, {
       baseRevision: batch.baseRevision,
     });
     for (const item of parsed) found.set(item.noteId, item);
   }
   return found;
 }
-function syncReviewFrameFromDom(entry) {
+function reviewEventSourceFor(sessionId) {
+  try {
+    const ctx = pluginContext;
+    const binding = ctx && ctx.sessions && typeof ctx.sessions.binding === 'function' ? ctx.sessions.binding(sessionId) : null;
+    return binding && binding.eventSource ? binding.eventSource : null;
+  } catch { return null; }
+}
+function syncReviewFrameFromEvents(entry) {
   const sessionId = entry.sessionId;
   const artifactId = entry.artifactId;
   const snapshot = getReviewSnapshot(sessionId, artifactId);
   if (!snapshot || !snapshot.batches.length) return;
   const latest = snapshot.batches[snapshot.batches.length - 1];
   if (!['inserting', 'inserted', 'sending', 'submitted', 'error-ai'].includes(latest.status)) return;
-  const nodes = reviewChatFlowNodes();
-  if (!nodes.length) return;
-  const userIndex = nodes.findIndex((node) => isBatchUserNode(node, latest, snapshot));
-  // M6e：批次只把文字放进主窗输入框；看到带本批标记的用户消息后，才把「未发送」记为「待回应」。
+  let windowSnapshot = entry.eventWindow;
+  if (!windowSnapshot) {
+    const source = reviewEventSourceFor(sessionId);
+    if (!source || typeof source.getSnapshot !== 'function') return;
+    try { windowSnapshot = source.getSnapshot(); } catch { return; }
+  }
+  const events = projectReviewEvents(windowSnapshot);
+  if (!events.length) return;
+  const userIndex = findBatchUserIndex(events, latest, snapshot);
+  // M6e：批次只把文字放进主窗输入框；看到真正提交的本批用户消息后，才把「未发送」记为「待回应」。
   if ((latest.status === 'inserted' || latest.status === 'sending') && userIndex !== -1) {
     latest.status = 'submitted';
     latest.submittedAt = new Date().toISOString();
@@ -1036,14 +1353,14 @@ function syncReviewFrameFromDom(entry) {
     return;
   }
   if (latest.status === 'inserting' || latest.status === 'inserted' || latest.status === 'sending' || userIndex === -1) return;
-  const found = reviewAssistantReply(nodes, userIndex, latest);
+  const found = reviewAssistantReply(events, userIndex, latest);
   if (found.size) {
     const patches = [];
     for (const item of found.values()) {
       const note = snapshot.notes.find((entryNote) => entryNote.id === item.noteId);
       if (!note || !latest.noteIds.includes(note.id)) continue;
       const nextStatus = note.status === 'resolved' ? 'resolved' : 'waiting';
-      note.reply = item.reply || 'AI 已回应这条批注，但没有附带文字说明。';
+      note.reply = item.reply || contextLocaleText('aiReplyEmpty', 'AI 已回应这条批注，但没有附带文字说明。');
       note.status = nextStatus;
       note.replyReceivedAt = new Date().toISOString();
       const patch = { noteId: note.id, status: 'waiting', reply: note.reply, replyReceivedAt: note.replyReceivedAt };
@@ -1087,10 +1404,10 @@ function syncReviewFrameFromDom(entry) {
     return;
   }
   if (latest.status === 'submitted') {
-    const turnError = reviewTurnError(nodes, userIndex);
+    const turnError = reviewTurnError(events, userIndex);
     if (turnError) {
       latest.status = 'error-ai';
-      latest.error = 'AI 本轮未回复：' + turnError;
+      latest.error = contextLocaleText('aiNoReply', 'AI 本轮未回复：') + turnError;
       reviewNotify();
       postReviewSync(sessionId, artifactId, {
         batch: { id: latest.id, status: 'error-ai', error: latest.error },
@@ -1100,43 +1417,8 @@ function syncReviewFrameFromDom(entry) {
 }
 function syncAllReviewSessions() {
   for (const entry of activeFrames.values()) {
-    try { syncReviewFrameFromDom(entry); } catch (error) { console.error('[dsh-review-workbench] DOM sync failed', error); }
+    try { syncReviewFrameFromEvents(entry); } catch (error) { console.error('[dsh-review-workbench] event sync failed', error); }
   }
-}
-function scheduleReviewDomSyncForOwner(owner, delay) {
-  if (typeof window === 'undefined') return;
-  if (!owner || !owner.alive || reviewResourceOwner !== owner) return;
-  if (domSyncTimer) clearTimeout(domSyncTimer);
-  domSyncTimer = setTimeout(() => {
-    domSyncTimer = 0;
-    // owner 已被 disposer 释放或被下一次 apply 取代：旧计时器回调不得再同步。
-    if (reviewResourceOwner !== owner || !owner.alive) return;
-    syncAllReviewSessions();
-  }, typeof delay === 'number' ? delay : 160);
-}
-function ensureReviewChatObserver() {
-  if (typeof document === 'undefined') return;
-  const owner = reviewResourceOwner;
-  // 只有仍存活的 apply owner 才能安装观察器；组件 effect 在卸载后迟到的调用不会复活它。
-  if (!owner || !owner.alive || chatObserver) return;
-  if (!document.body) {
-    if (observerRetry < 40 && !observerRetryTimer) {
-      observerRetry += 1;
-      observerRetryTimer = setTimeout(() => {
-        observerRetryTimer = 0;
-        if (reviewResourceOwner !== owner || !owner.alive) return;
-        ensureReviewChatObserver();
-      }, 250);
-    }
-    return;
-  }
-  if (observerRetryTimer) { clearTimeout(observerRetryTimer); observerRetryTimer = 0; }
-  // 以同名局部闭包绑定本代 owner：观察器回调仍写成已验证的既有形式，
-  // 而旧观察器即使被宿主误触发，也不会替新 owner 排同步。
-  const scheduleReviewDomSync = () => { scheduleReviewDomSyncForOwner(owner); };
-  chatObserver = new MutationObserver(() => scheduleReviewDomSync());
-  chatObserver.observe(document.body, { subtree: true, childList: true, characterData: true });
-  scheduleReviewDomSyncForOwner(owner, 60);
 }
 // R1-4：调试全局默认不暴露。只有显式打开以下任一开发开关才设置两个诊断别名：
 //   window.__DSH_WORKBENCH_DEBUG__ === true
@@ -1150,15 +1432,6 @@ function isReviewDebugEnabled() {
     if (typeof localStorage !== 'undefined' && localStorage.getItem('dsh-workbench:debug') === '1') return true;
   } catch { /* localStorage 不可用时视为关闭 */ }
   return false;
-}
-function resetReviewDomSyncState() {
-  if (domSyncTimer) { clearTimeout(domSyncTimer); domSyncTimer = 0; }
-  if (observerRetryTimer) { clearTimeout(observerRetryTimer); observerRetryTimer = 0; }
-  observerRetry = 0;
-  if (chatObserver) {
-    try { chatObserver.disconnect(); } catch { /* 已断开 */ }
-    chatObserver = null;
-  }
 }
 function activateReviewResources() {
   // 重入时旧 apply 可能还没 dispose：先释放上一代的观察器/计时器/调试全局，
@@ -1181,7 +1454,6 @@ function releaseReviewRuntime(owner) {
   owner.debugGlobals = {};
   if (reviewResourceOwner !== owner) return;
   reviewResourceOwner = null;
-  resetReviewDomSyncState();
   pluginContext = null;
 }
 function resetReviewModuleState() {
@@ -1197,7 +1469,6 @@ function resetReviewModuleState() {
   latestInputSnapshots.clear();
   insertedBatchBoundaries.clear();
   WB_LOCAL_RECEIPTS.clear();
-  lastInputAt = 0;
   reviewVersion = 0;
 }
 function disposeReviewResources(owner) {
@@ -1558,7 +1829,8 @@ function useReviewM2State(sessionId) {
 // 批注是共享案台的第二种视图：不再自己轮询或注册页签，由 M2Body 统一供状态。
 function ReviewWorkbenchView(props) {
   const sessionId = normalizeReviewSessionId(props.sessionId);
-  const hostTheme = useHostTheme();
+  const hostTheme = props.theme === 'light' ? 'light' : 'dark';
+  const tr = (key, fallback, vars) => localeText(props.t, key, contextText(pluginContext, key, fallback), vars);
   rememberReviewActions(sessionId, props.inputActions);
   const m2 = props.m2 || null;
   const artifact = (m2 && m2.artifact) || props.artifact || null;
@@ -1598,7 +1870,6 @@ function ReviewWorkbenchView(props) {
   }, [props.artifactMode, reviewSrc]);
 
   React.useEffect(() => {
-    ensureReviewChatObserver();
     if (!artifactId || !reviewSrc) return undefined;
     let origin;
     try { origin = new URL(reviewSrc).origin; } catch { return undefined; }
@@ -1609,7 +1880,44 @@ function ReviewWorkbenchView(props) {
     };
     activeFrames.set(sessionId, entry);
     reviewNotify();
+    // R3-2：只订阅当前会话公开的 eventSource。binding 是借用，可能暂时为 undefined
+    // 或被宿主收回；用组件 effect 自有的轻量计时器核对绑定身份，变化时退订并重建。
+    // 卸载时退订、清计时器，不把宿主 DOM 或全局观察器作为兜底。
+    let disposed = false;
+    let unsubscribe = null;
+    let subscribedSource = null;
+    const update = () => {
+      if (disposed) return;
+      try { entry.eventWindow = subscribedSource.getSnapshot(); } catch { /* 绑定关闭时保留已有窗口 */ }
+      syncAllReviewSessions();
+    };
+    const ensureEventSource = () => {
+      if (disposed) return;
+      const source = reviewEventSourceFor(sessionId);
+      if (source === subscribedSource) return;
+      if (unsubscribe) {
+        try { unsubscribe(); } catch { /* 已退订 */ }
+        unsubscribe = null;
+      }
+      subscribedSource = source;
+      if (!source) return;
+      try {
+        const off = source.subscribe(update);
+        unsubscribe = typeof off === 'function' ? off : null;
+      } catch {
+        // 订阅失败时保留已有窗口，下个探测周期再试。
+        subscribedSource = null;
+        unsubscribe = null;
+        return;
+      }
+      update();
+    };
+    ensureEventSource();
+    const eventSourceTimer = setInterval(ensureEventSource, 1000);
     return () => {
+      disposed = true;
+      clearInterval(eventSourceTimer);
+      if (unsubscribe) { try { unsubscribe(); } catch { /* 已退订 */ } }
       if (activeFrames.get(sessionId) === entry) { activeFrames.delete(sessionId); reviewNotify(); }
     };
   }, [sessionId, artifactId, reviewSrc]);
@@ -1683,7 +1991,7 @@ function ReviewWorkbenchView(props) {
     if (current.writeback && typeof current.writeback === 'object') payload.writeback = current.writeback;
     payload.theme = current.theme || 'dark';
     payload.uiMode = current.artifactMode === 'annotate' ? 'annotate' : 'browse';
-    payload.chatLineUnits = measureChatLineUnits();
+    payload.chatLineUnits = WB_CHAT_LINE_UNITS;
     payload.railAnchors = Array.isArray(current.railAnchors) ? current.railAnchors : [];
     payload.railLayout = current.railLayout === 'stacked' ? 'stacked' : 'split';
     frame.contentWindow.postMessage(payload, origin);
@@ -1712,27 +2020,6 @@ function ReviewWorkbenchView(props) {
     try { frame.contentWindow.postMessage({ channel: REVIEW_CHANNEL, type: 'theme', theme: hostTheme, sessionId, artifactId }, origin); } catch { /* ignore */ }
   }, [hostTheme, reviewSrc, sessionId, artifactId]);
 
-  React.useEffect(() => {
-    if (!reviewSrc || !artifactId) return undefined;
-    let origin;
-    try { origin = new URL(reviewSrc).origin; } catch { return undefined; }
-    const postMetrics = () => {
-      const frame = frameRef.current;
-      if (!frame || !frame.contentWindow) return;
-      try {
-        frame.contentWindow.postMessage({ channel: REVIEW_CHANNEL, type: 'chat-metrics',
-          chatLineUnits: measureChatLineUnits(), sessionId, artifactId }, origin);
-      } catch { /* ignore */ }
-    };
-    postMetrics();
-    window.addEventListener('resize', postMetrics);
-    const timer = window.setInterval(postMetrics, 900);
-    return () => {
-      window.removeEventListener('resize', postMetrics);
-      window.clearInterval(timer);
-    };
-  }, [reviewSrc, sessionId, artifactId]);
-
   function reportReviewApplied() {
     // 仅当 iframe 真正加载完成并成功收到 init 后回报已应用修订；
     // 从 activeRef 同步取当前 revision/artifactId，避免旧异步回报覆盖当前状态。
@@ -1758,26 +2045,26 @@ function ReviewWorkbenchView(props) {
       try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'insert-result', requestId, ok, error: error || '', ...(extra || {}) }, origin); }
       catch (errorPost) { console.error('[dsh-review-workbench] insert-result post failed', errorPost); }
     };
-    if (!requestId || !batchId || !message.trim()) { reply(false, '添加请求内容不完整'); return; }
+    if (!requestId || !batchId || !message.trim()) { reply(false, contextLocaleText('insertRequestIncomplete', '添加请求内容不完整')); return; }
     const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
     const batch = snapshot && snapshot.batches.find((item) => item.id === batchId);
-    if (!batch || batch.message !== message) { reply(false, '评审窗的待添加批次已过期，请重新载入'); return; }
-    if (batch.status !== 'inserting') { reply(false, '这一批已经处理过，不会重复放入输入框'); return; }
+    if (!batch || batch.message !== message) { reply(false, contextLocaleText('insertBatchExpired', '评审窗的待添加批次已过期，请重新载入')); return; }
+    if (batch.status !== 'inserting') { reply(false, contextLocaleText('insertBatchHandled', '这一批已经处理过，不会重复放入输入框')); return; }
     const actions = getReviewActions(current.sessionId) || current.inputActions;
     if (!actions || typeof actions.insertText !== 'function' || typeof actions.captureInsertion !== 'function') {
-      reply(false, '当前会话的输入区尚未就绪，请稍后重试'); return;
+      reply(false, contextLocaleText('composerUnavailable', '当前会话的输入区尚未就绪，请稍后重试')); return;
     }
     Promise.resolve().then(async () => {
       try {
         const input = latestInputSnapshots.get(normalizeReviewSessionId(current.sessionId));
         const span = actions.captureInsertion();
-        if (!span || typeof span !== 'object') throw new Error('输入框当前不可编辑，未放入');
+        if (!span || typeof span !== 'object') throw new Error(contextLocaleText('insertComposerNotEditable', '输入框当前不可编辑，未放入'));
         if (input && Number.isFinite(input.draftRev) && span.draftRev !== input.draftRev) {
-          throw new Error('输入框刚刚发生变化，未放入；请再点一次「添加到对话」');
+          throw new Error(contextLocaleText('insertDraftChanged', '输入框刚刚发生变化，未放入；请再点一次「添加到对话」'));
         }
         let inserted = actions.insertText(message, span);
         if (inserted && typeof inserted.then === 'function') inserted = await inserted;
-        if (inserted !== true) throw new Error('输入框当前不可编辑或已变化，未放入；请聚焦输入框后重试');
+        if (inserted !== true) throw new Error(contextLocaleText('insertComposerChanged', '输入框当前不可编辑或已变化，未放入；请聚焦输入框后重试'));
         // 记下插入点之后原有的紧邻原文，供以后判断用户是否手动改过这一批的边界。
         if (input && typeof input.draft === 'string' && span.draftRev === input.draftRev) {
           const clipEnd = detectOffsetToClipboard(input, span.end);
@@ -1790,7 +2077,7 @@ function ReviewWorkbenchView(props) {
         }
         reply(true);
       } catch (error) {
-        const reason = String(error && error.message || error || '主窗输入区未接受');
+        const reason = String(error && error.message || error || contextLocaleText('insertNotAccepted', '主窗输入区未接受'));
         reply(false, reason);
       }
     });
@@ -1806,26 +2093,26 @@ function ReviewWorkbenchView(props) {
       try { source.postMessage({ channel: REVIEW_CHANNEL, type: 'insert-result', requestId, ok, error: error || '', ...(extra || {}) }, origin); }
       catch (errorPost) { console.error('[dsh-review-workbench] update-result post failed', errorPost); }
     };
-    if (!requestId || !batchId) { reply(false, '更新请求不完整'); return; }
+    if (!requestId || !batchId) { reply(false, contextLocaleText('replaceRequestIncomplete', '更新请求不完整')); return; }
     const snapshot = getReviewSnapshot(current.sessionId, current.artifactId);
     const batch = snapshot && snapshot.batches.find((item) => item.id === batchId);
     if (!batch || batch.status !== 'updating' || batch.pendingMessage !== message) {
-      reply(false, '这一批的更新请求已过期，请重新载入'); return;
+      reply(false, contextLocaleText('replaceBatchExpired', '这一批的更新请求已过期，请重新载入')); return;
     }
     const actions = getReviewActions(current.sessionId) || current.inputActions;
     if (!actions || typeof actions.insertText !== 'function' || typeof actions.captureInsertion !== 'function') {
-      reply(false, '当前会话的输入区尚未就绪，请稍后重试'); return;
+      reply(false, contextLocaleText('composerUnavailable', '当前会话的输入区尚未就绪，请稍后重试')); return;
     }
     const input = latestInputSnapshots.get(normalizeReviewSessionId(current.sessionId));
     const oldMessage = batch.message;
     Promise.resolve().then(async () => {
       try {
         if (!input || typeof input.draft !== 'string' || !Number.isFinite(input.draftRev)) {
-          throw Object.assign(new Error('无法读取主窗输入框的当前草稿，未更新；请直接在主窗编辑'), { code: 'manual-edit' });
+          throw Object.assign(new Error(contextLocaleText('replaceDraftUnreadable', '无法读取主窗输入框的当前草稿，未更新；请直接在主窗编辑')), { code: 'manual-edit' });
         }
         const caret = actions.captureInsertion();
-        if (!caret || !Number.isFinite(caret.draftRev)) throw new Error('输入框当前不可编辑，未更新');
-        if (caret.draftRev !== input.draftRev) throw new Error('输入框刚刚发生变化，请再点一次「更新到对话」');
+        if (!caret || !Number.isFinite(caret.draftRev)) throw new Error(contextLocaleText('replaceComposerNotEditable', '输入框当前不可编辑，未更新'));
+        if (caret.draftRev !== input.draftRev) throw new Error(contextLocaleText('replaceDraftChanged', '输入框刚刚发生变化，请再点一次「更新到对话」'));
         const draft = input.draft;
         // 即使只要求替换原批次，也先确认它仍唯一存在且未被手动改动；原文重复出现时绝不猜测替换哪一处。
         const first = draft.indexOf(oldMessage);
@@ -1836,21 +2123,21 @@ function ReviewWorkbenchView(props) {
         const boundaryIntact = Boolean(boundary && boundary.message === oldMessage)
           && (boundary.suffixAtEnd ? endOfOld === draft.length : draft.slice(endOfOld, endOfOld + boundary.suffixPreview.length) === boundary.suffixPreview);
         if (first < 0 || second >= 0 || !boundaryIntact) {
-          reply(false, '输入框里的这一批已被手动修改，已冻结；不会再覆盖你的文字', { code: 'manual-edit' });
+          reply(false, contextLocaleText('replaceManualEdit', '输入框里的这一批已被手动修改，已冻结；不会再覆盖你的文字'), { code: 'manual-edit' });
           return;
         }
         const start = clipboardOffsetToDetect(input, first);
         const end = clipboardOffsetToDetect(input, first + oldMessage.length);
         if (!Number.isFinite(start) || !Number.isFinite(end) || end - start !== oldMessage.length) {
-          throw new Error('无法安全定位输入框里的原批次，未更新；请直接在主窗编辑');
+          throw new Error(contextLocaleText('replaceNotLocatable', '无法安全定位输入框里的原批次，未更新；请直接在主窗编辑'));
         }
         let updated = actions.insertText(message, { start, end, draftRev: input.draftRev });
         if (updated && typeof updated.then === 'function') updated = await updated;
-        if (updated !== true) throw new Error('输入框内容刚刚发生变化，未更新；请再点一次「更新到对话」');
+        if (updated !== true) throw new Error(contextLocaleText('replaceContentChanged', '输入框内容刚刚发生变化，未更新；请再点一次「更新到对话」'));
         insertedBatchBoundaries.set(insertedBatchKey(current.sessionId, current.artifactId, batchId), { ...boundary, message });
         reply(true);
       } catch (error) {
-        reply(false, String(error && error.message || error || '主窗输入区未接受更新'), error && error.code ? { code: error.code } : undefined);
+        reply(false, String(error && error.message || error || contextLocaleText('replaceNotAccepted', '主窗输入区未接受更新')), error && error.code ? { code: error.code } : undefined);
       }
     });
   }
@@ -1860,9 +2147,14 @@ function ReviewWorkbenchView(props) {
   // 不能写 height:'100%'，否则确认条出现时总高超过父容器、底部被 overflow:hidden 裁掉。
   const frameStyle = { display: 'block', flex: '1 1 0%', width: '100%', height: 'auto', minHeight: 0, border: 0, background: frameBackground };
   const confirmSummary = writebackConfirm && writebackConfirm.summary ? writebackConfirm.summary : null;
+  const confirmSummaryText = confirmSummary
+    ? (confirmSummary.titleKey
+        ? tr(confirmSummary.titleKey, confirmSummary.titleKey === 'writebackUndoSummary' ? '撤销最近一次写回' : '应用批注 {n} 的改稿建议', confirmSummary.titleVars)
+        : confirmSummary.title)
+    : null;
   return h('div', {
     'data-dsh-review-tab': 'true', 'data-dsh-review-tab-session': sessionId,
-    'data-dsh-review-tab-artifact': artifactId || '', lang: 'zh-CN',
+    'data-dsh-review-tab-artifact': artifactId || '', lang: props.lang || localeTagFromContext(pluginContext),
     style: { display: 'flex', flexDirection: 'column', flex: '1 1 0%', alignSelf: 'stretch', width: '100%', height: '100%', minWidth: 0, minHeight: 0, maxHeight: '100%', overflow: 'hidden', background: '#151f29' },
   },
     writebackConfirm ? h('div', {
@@ -1870,47 +2162,26 @@ function ReviewWorkbenchView(props) {
       style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', background: '#223044', borderBottom: '1px solid #2c3a50', color: '#dfe6ee', fontSize: '13px', lineHeight: 1.4 },
     },
       h('div', { style: { flex: '1 1 auto', minWidth: 0 } },
-        h('div', { style: { fontWeight: 600 } }, writebackConfirm.operation === 'apply' ? '确认写回改稿建议？' : '确认撤销最近一次写回？'),
-        confirmSummary ? h('div', { style: { color: '#9aa7b5', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, confirmSummary.title) : null),
+        h('div', { style: { fontWeight: 600 } }, writebackConfirm.operation === 'apply' ? tr('writebackConfirmApplyTitle', '确认写回改稿建议？') : tr('writebackConfirmUndoTitle', '确认撤销最近一次写回？')),
+        confirmSummaryText ? h('div', { style: { color: '#9aa7b5', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, confirmSummaryText) : null),
       h('button', { type: 'button', onClick: () => confirmCurrentWriteback(),
         style: { padding: '6px 14px', borderRadius: '6px', border: 0, cursor: 'pointer', background: '#3b82f6', color: '#fff', fontSize: '13px' } },
-        writebackConfirm.operation === 'apply' ? '确认应用' : '确认撤销'),
-      h('button', { type: 'button', onClick: () => rejectCurrentWriteback('已取消写回'),
-        style: { padding: '6px 14px', borderRadius: '6px', border: '1px solid #3a4a5e', cursor: 'pointer', background: 'transparent', color: '#c6d0db', fontSize: '13px' } }, '取消'),
+        writebackConfirm.operation === 'apply' ? tr('writebackConfirmApply', '确认应用') : tr('writebackConfirmUndo', '确认撤销')),
+      h('button', { type: 'button', onClick: () => rejectCurrentWriteback(tr('writebackCancelled', '已取消写回')),
+        style: { padding: '6px 14px', borderRadius: '6px', border: '1px solid #3a4a5e', cursor: 'pointer', background: 'transparent', color: '#c6d0db', fontSize: '13px' } }, tr('writebackConfirmCancel', '取消')),
     ) : null,
     reviewSrc && artifactId
       ? h('iframe', {
-          ref: frameRef, key: reviewSrc + ':' + loadCount, src: reviewSrc, title: '共享案台 · 批注',
+          ref: frameRef, key: reviewSrc + ':' + loadCount, src: reviewSrc, title: props.title || tr('reviewFrameTitle', '共享案台 · 批注'),
           'data-dsh-review-frame': 'true', 'data-dsh-review-artifact-id': artifactId,
           onLoad: () => { if (sendReviewInit()) reportReviewApplied(); },
           style: frameStyle,
         })
       : h('div', { 'data-dsh-review-empty': 'true', style: { display: 'flex', flex: '1 1 0%', alignItems: 'center', justifyContent: 'center', width: '100%', height: 'auto', minHeight: 0, padding: '20px', color: '#a8b1be', fontSize: '12px', textAlign: 'center' } },
-          artifact ? '正在等待成果服务就绪…' : '本会话还没有当前成果。请先用 workbench_present 呈报一份 HTML 成果。')
+          artifact ? tr('reviewEmptyWaiting', '正在等待成果服务就绪…') : tr('reviewEmptyNone', '本会话还没有当前成果。请先用 workbench_present 呈报一份 HTML 成果。'))
   );
 }
 
-
-let lastInputAt = 0;
-    function markInput() { lastInputAt = Date.now(); }
-    function detectActiveDraft() {
-      try {
-        const active = typeof document !== "undefined" ? document.activeElement : null;
-        if (active) {
-          const tag = (active.tagName || "").toLowerCase();
-          if (tag === "input" || tag === "textarea" || active.isContentEditable) {
-            const value = typeof active.value === "string" ? active.value : (active.textContent || "");
-            if (value && value.trim() !== "") return true;
-          }
-        }
-        if (typeof document !== "undefined" && Date.now() - lastInputAt < WB_RECENT_INPUT_MS) return true;
-        if (typeof window !== "undefined" && typeof window.getSelection === "function") {
-          const sel = window.getSelection();
-          if (sel && sel.rangeCount > 0 && !sel.isCollapsed) return true;
-        }
-      } catch { /* 忽略 */ }
-      return false;
-    }
 
     function wbPost(url, body) {
       return fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(async (response) => {
@@ -1944,11 +2215,11 @@ let lastInputAt = 0;
      */
     async function openDocumentInWorkbench({ sessionId, path, openTab, closeTab, request }) {
       const post = typeof request === "function" ? request : wbPost;
-      if (typeof sessionId !== "string" || sessionId === "") throw new Error("当前会话不可用，无法打开共享案台。");
-      if (!isHtmlEntryPath(path)) throw new Error("只支持从 .html / .htm 文件进入共享案台。");
-      if (typeof openTab !== "function") throw new Error("当前预览不支持自动打开共享案台，请从右侧栏「共享案台」进入。");
+      if (typeof sessionId !== "string" || sessionId === "") throw new Error(contextLocaleText("entryNoSession", "当前会话不可用，无法打开共享案台。"));
+      if (!isHtmlEntryPath(path)) throw new Error(contextLocaleText("entryNotHtml", "只支持从 .html / .htm 文件进入共享案台。"));
+      if (typeof openTab !== "function") throw new Error(contextLocaleText("entryNoOpenTab", "当前预览不支持自动打开共享案台，请从右侧栏「共享案台」进入。"));
       const data = await post(WB_ROUTES.entry, { sessionId, path });
-      if (!data || data.ok !== true) throw new Error("共享案台未能登记这份文件，请重试。");
+      if (!data || data.ok !== true) throw new Error(contextLocaleText("entryRegisterFailed", "共享案台未能登记这份文件，请重试。"));
       // R2-3：登记成功后立即通知共享轮询器刷新所有订阅者，不必等下一个 700ms 周期。
       try {
         if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
@@ -1958,7 +2229,7 @@ let lastInputAt = 0;
       try {
         await openTab(WB_KIND, { replaceTab: true });
       } catch {
-        throw new Error("文件已加入共享案台，但未能自动打开；请从右侧栏「共享案台」打开。");
+        throw new Error(contextLocaleText("entryNotOpened", "文件已加入共享案台，但未能自动打开；请从右侧栏「共享案台」打开。"));
       }
       // 案台已在同一面板时，openTab 会聚焦它而不是替换当前 HTML 预览；这时把
       // 已无用的预览标签合上。若刚才真的完成了替换，旧 tabId 已消失，close 是空操作。
@@ -1974,6 +2245,7 @@ let lastInputAt = 0;
      * 包括无会话、文件不可用、以及“已登记但未能自动打开”的诚实提示。
      */
     function DocumentEntryAction(props) {
+      const tr = (key, fallback) => localeText(props.t, key, contextText(pluginContext, key, fallback));
       const tabInfo = typeof props.useTabInfo === "function" ? props.useTabInfo() : null;
       const tab = tabInfo && tabInfo.tab ? tabInfo.tab : null;
       const meta = typeof props.useResource === "function" ? props.useResource(tab ? tab.contentId : "") : null;
@@ -2014,17 +2286,17 @@ let lastInputAt = 0;
         return h("div", {
           "data-m2-entry-opening": "true", role: "status",
           style: { ...base, border: "1px solid rgba(255,255,255,.18)", background: "#1b222c", color: "#d7dde5" },
-        }, "正在打开共享案台…");
+        }, tr("entryOpening", "正在打开共享案台…"));
       }
       const retry = () => { claimedRef.current = ""; setStatus(null); setAttempt((n) => n + 1); };
       return h("div", {
         "data-m2-entry-action": "error", role: "alert",
         style: { ...base, display: "flex", flexDirection: "column", gap: "8px", border: "1px solid rgba(255,185,185,.5)", background: "#2a171a", color: "#ffd9d9" },
       },
-        h("span", { "data-m2-entry-error-text": "true" }, "无法打开共享案台：" + status.message),
+        h("span", { "data-m2-entry-error-text": "true" }, tr("entryErrorPrefix", "无法打开共享案台：") + status.message),
         h("div", { style: { display: "flex", gap: "8px", justifyContent: "flex-end" } },
-          h("button", { type: "button", "data-m2-entry-retry": "true", onClick: retry, style: { border: "1px solid rgba(255,185,185,.5)", borderRadius: "6px", background: "transparent", color: "#ffd9d9", cursor: "pointer", fontSize: "11.5px", padding: "3px 9px" } }, "重试"),
-          h("button", { type: "button", "data-m2-entry-dismiss": "true", onClick: () => setStatus({ phase: "dismissed" }), style: { border: "1px solid rgba(255,255,255,.2)", borderRadius: "6px", background: "transparent", color: "#a8b1be", cursor: "pointer", fontSize: "11.5px", padding: "3px 9px" } }, "关闭"),
+          h("button", { type: "button", "data-m2-entry-retry": "true", onClick: retry, style: { border: "1px solid rgba(255,185,185,.5)", borderRadius: "6px", background: "transparent", color: "#ffd9d9", cursor: "pointer", fontSize: "11.5px", padding: "3px 9px" } }, tr("entryRetry", "重试")),
+          h("button", { type: "button", "data-m2-entry-dismiss": "true", onClick: () => setStatus({ phase: "dismissed" }), style: { border: "1px solid rgba(255,255,255,.2)", borderRadius: "6px", background: "transparent", color: "#a8b1be", cursor: "pointer", fontSize: "11.5px", padding: "3px 9px" } }, tr("entryClose", "关闭")),
         ),
       );
     }
@@ -2040,10 +2312,14 @@ let lastInputAt = 0;
 
     function M2Body(props) {
       const sessionId = typeof props.sessionId === "string" ? props.sessionId : "";
-      const hostTheme = useHostTheme();
+      const hostTheme = useWorkbenchTheme(props);
+      const lang = localeTagFromContext(pluginContext);
+      const tr = (key, fallback, vars) => localeText(props.t, key, contextText(pluginContext, key, fallback), vars);
       // M6g：只读取宿主公开的 useInput 快照；没有该标准 prop 时安全降级，首次添加仍可用，原地更新会提示重试。
       const hostInput = typeof props.useInput === "function" ? props.useInput((snapshot) => snapshot) : null;
       if (hostInput && typeof hostInput.draft === "string") latestInputSnapshots.set(normalizeReviewSessionId(sessionId), hostInput);
+      const hostInputRef = React.useRef(hostInput);
+      hostInputRef.current = hostInput;
       // 右栏抽屉从右上控制簇下方展开，把簇所在的一行让出来；底部留出选区条与操作区的余量。
       const ANNOTATION_DRAWER_TOP = 54;
       const ANNOTATION_DRAWER_BOTTOM = 64;
@@ -2244,12 +2520,6 @@ let lastInputAt = 0;
         };
       }, [annotationDrawerOpen, annotationCount, reviewTick, ui.frame && ui.frame.key]);
 
-      React.useEffect(() => {
-        const events = ["input", "keydown", "compositionstart", "compositionend", "paste"];
-        events.forEach((name) => document.addEventListener(name, markInput, true));
-        return () => events.forEach((name) => document.removeEventListener(name, markInput, true));
-      }, []);
-
       // 只有“当前画面 + 后端仍认当前”的指认才可带入。新修订已在摘要里、但画面还没切换时，
       // 指认仍指向用户正在看的修订，应继续有效（M3）。
       function usableSelectionOf(cur) {
@@ -2328,9 +2598,9 @@ let lastInputAt = 0;
         const nonblockingError = (st && st.status === "error" && st.error) ? readableError(st.error)
           : (snap && snap.error ? readableError(snap.error) : null);
         const connection = hostError
-          ? { title: "共享案台连接异常", copy: readableError(hostError), canRepair }
+          ? { title: tr("connectionHostTitle", "共享案台连接异常"), copy: readableError(hostError), canRepair }
           : nonblockingError
-            ? { title: "成果更新遇到问题，仍显示上一修订", copy: nonblockingError, canRepair: false }
+            ? { title: tr("connectionUpdateTitle", "成果更新遇到问题，仍显示上一修订"), copy: nonblockingError, canRepair: false }
             : null;
         const active = usableSelectionOf(cur);
         const loc = active ? locatorOf(active.target) : null;
@@ -2382,18 +2652,18 @@ let lastInputAt = 0;
           },
         };
         try { frameEl.contentWindow.postMessage(payload, origin); } catch { /* 壳就绪消息会再次触发同步 */ }
-      }, [reviewSessionId, annotationDrawerOpen, hostTheme]);
+      }, [reviewSessionId, annotationDrawerOpen, hostTheme, lang]);
 
       React.useEffect(() => { postShellState(); }, [ui, postShellState]);
       React.useEffect(() => { postShellState(); }, [reviewTick, postShellState]);
 
       function handleSelection(raw) {
         const sel = sanitizeSelection(raw);
-        if (!sel) { setUi((p) => ({ ...p, notice: "收到的选区无效或过长，已忽略。" })); return; }
+        if (!sel) { setUi((p) => ({ ...p, notice: tr("noticeInvalidSelection", "收到的选区无效或过长，已忽略。") })); return; }
         const cur = uiRef.current;
-        if (!cur.frame) { setUi((p) => ({ ...p, notice: "当前没有可指认的修订。" })); return; }
+        if (!cur.frame) { setUi((p) => ({ ...p, notice: tr("noticeNoRevision", "当前没有可指认的修订。") })); return; }
         const { revision, artifactId } = cur.frame;
-        if (cur.busy) { setUi((p) => ({ ...p, notice: "上一项操作仍在进行，请稍候再选。" })); return; }
+        if (cur.busy) { setUi((p) => ({ ...p, notice: tr("noticeBusy", "上一项操作仍在进行，请稍候再选。") })); return; }
         setUi((p) => ({ ...p, busy: "selecting", notice: "" }));
         wbPost(WB_ROUTES.select, {
           sessionId, artifactId, revision, kind: sel.kind, selector: sel.selector,
@@ -2403,10 +2673,10 @@ let lastInputAt = 0;
           if (target) rememberLocalReceipt(target.receipt);
           const now = uiRef.current;
           if (!now.frame || now.frame.revision !== revision || now.frame.artifactId !== artifactId) {
-            setUi((p) => ({ ...p, busy: null, notice: "画面已切换，旧选区未记入；请在新画面重新选取。" }));
+            setUi((p) => ({ ...p, busy: null, notice: tr("noticeFrameChanged", "画面已切换，旧选区未记入；请在新画面重新选取。") }));
             return;
           }
-          if (!target || !locatorOf(target)) throw new Error("后端未返回目标");
+          if (!target || !locatorOf(target)) throw new Error(tr("noticeBackendNoTarget", "后端未返回目标"));
           const art = now.snapshot && now.snapshot.state ? now.snapshot.state.artifact : null;
           const citation = data.citation && typeof data.citation === "object"
             ? { text: data.citation.text, summary: data.citation.summary } : buildCitation(target, art);
@@ -2423,8 +2693,8 @@ let lastInputAt = 0;
           setUi((p) => ({
             ...p, busy: null, selection: null,
             notice: error && error.status === 409
-              ? "该指认已不被当前画面接受，请等画面更新后重新选取。"
-              : "指认失败：" + (error && error.message ? error.message : String(error)),
+              ? tr("noticeSelectionRejected", "该指认已不被当前画面接受，请等画面更新后重新选取。")
+              : tr("noticeSelectFailed", "指认失败：") + (error && error.message ? error.message : String(error)),
           }));
         });
       }
@@ -2433,12 +2703,12 @@ let lastInputAt = 0;
         const cur = uiRef.current;
         const usable = usableSelectionOf(cur);
         if (!usable || cur.inserted || cur.busy) {
-          if (cur.selection && !usable) setUi((p) => ({ ...p, selection: null, inserted: false, notice: "原指认已失效，未写入输入框；请重新选取。" }));
+          if (cur.selection && !usable) setUi((p) => ({ ...p, selection: null, inserted: false, notice: tr("noticeOriginalStale", "原指认已失效，未写入输入框；请重新选取。") }));
           return;
         }
         const actions = actionsRef.current;
         if (!actions || typeof actions.insertQuote !== "function") {
-          setUi((p) => ({ ...p, notice: "当前会话没有可用的输入框入口。" }));
+        setUi((p) => ({ ...p, notice: tr("noticeNoComposer", "当前会话没有可用的输入框入口。") }));
           return;
         }
         const { target, citation } = usable;
@@ -2447,7 +2717,7 @@ let lastInputAt = 0;
         wbPost(WB_ROUTES.inserted, { sessionId, receipt: target.receipt }).then(() => {
           const now = uiRef.current;
           if (!usableSelectionOf(now) || !now.selection || now.selection.target.receipt !== target.receipt) {
-            setUi((p) => ({ ...p, busy: null, inserted: false, selection: null, notice: "选区已变化，未写入输入框；请重新选取。" }));
+        setUi((p) => ({ ...p, busy: null, inserted: false, selection: null, notice: tr("noticeSelectionChanged", "选区已变化，未写入输入框；请重新选取。") }));
             return;
           }
           let ok = false;
@@ -2459,15 +2729,15 @@ let lastInputAt = 0;
           }
           if (!ok) {
             wbPost(WB_ROUTES.clear, { sessionId, receipt: target.receipt }).catch(() => { /* 回报失败时仍不保留选中态 */ });
-            setUi((p) => ({ ...p, busy: null, selection: null, inserted: false, notice: "输入框当前不可编辑，未插入；请等它恢复后再重新选取。" }));
+        setUi((p) => ({ ...p, busy: null, selection: null, inserted: false, notice: tr("noticeComposerUneditable", "输入框当前不可编辑，未插入；请等它恢复后再重新选取。") }));
             return;
           }
-          setUi((p) => ({ ...p, busy: null, inserted: true, notice: "已放入输入框（未发送）。请补充要求后手动发送。" }));
+        setUi((p) => ({ ...p, busy: null, inserted: true, notice: tr("noticeInserted", "已放入输入框（未发送）。请补充要求后手动发送。") }));
         }).catch((error) => {
           if (error && error.status === 409) {
-            setUi((p) => ({ ...p, busy: null, inserted: false, selection: null, notice: "回执已不是当前选区，未写入输入框；请重新选取。" }));
+        setUi((p) => ({ ...p, busy: null, inserted: false, selection: null, notice: tr("noticeReceiptStale", "回执已不是当前选区，未写入输入框；请重新选取。") }));
           } else {
-            setUi((p) => ({ ...p, busy: null, inserted: false, notice: "未写入输入框：无法确认回执仍有效，请重试或重新选取。" }));
+        setUi((p) => ({ ...p, busy: null, inserted: false, notice: tr("noticeInsertUnconfirmed", "未写入输入框：无法确认回执仍有效，请重试或重新选取。") }));
           }
         });
       }
@@ -2484,7 +2754,7 @@ let lastInputAt = 0;
           });
         }).catch((error) => {
           setUi((p) => ({
-            ...p, busy: null, notice: "取消指认失败：" + (error && error.message ? error.message : String(error)),
+            ...p, busy: null, notice: tr("noticeCancelFailed", "取消指认失败：") + (error && error.message ? error.message : String(error)),
           }));
         });
       }
@@ -2510,7 +2780,7 @@ let lastInputAt = 0;
         }).catch((error) => {
           setUi((p) => ({
             ...p, busy: null,
-            notice: "清除失效指认失败：" + (error && error.message ? error.message : String(error)),
+            notice: tr("noticeClearStaleFailed", "清除失效指认失败：") + (error && error.message ? error.message : String(error)),
           }));
         });
       }
@@ -2532,7 +2802,7 @@ let lastInputAt = 0;
             return { ...next, notice: "" };
           });
         }).catch((error) => {
-          setUi((p) => ({ ...p, notice: "清除失效指认失败：" + (error && error.message ? error.message : String(error)) }));
+        setUi((p) => ({ ...p, notice: tr("noticeClearStaleFailed", "清除失效指认失败：") + (error && error.message ? error.message : String(error)) }));
         });
       }
 
@@ -2545,7 +2815,7 @@ let lastInputAt = 0;
       }
 
       function updateLater() {
-        setUi((p) => p.deferred ? { ...p, deferredDismissed: true, notice: "稍后提醒；当前画面保持不动。" } : p);
+        setUi((p) => p.deferred ? { ...p, deferredDismissed: true, notice: tr("noticeUpdateLater", "稍后提醒；当前画面保持不动。") } : p);
       }
 
       function activateArtifact(artifactId) {
@@ -2554,7 +2824,7 @@ let lastInputAt = 0;
         wbPost(WB_ROUTES.activate, { sessionId, artifactId }).then((data) => {
           setUi((p) => ({ ...mergeSnapshot(p, data.state || null, null), busy: null }));
         }).catch((error) => {
-          setUi((p) => ({ ...p, busy: null, notice: "切换失败：" + (error && error.message ? error.message : String(error)) }));
+        setUi((p) => ({ ...p, busy: null, notice: tr("noticeActivateFailed", "切换失败：") + (error && error.message ? error.message : String(error)) }));
         });
       }
 
@@ -2564,7 +2834,7 @@ let lastInputAt = 0;
         wbPost(WB_ROUTES.remove, { sessionId, artifactId }).then((data) => {
           setUi((p) => ({
             ...mergeSnapshot(p, data.state || null, null), busy: null,
-            notice: data.siteDataNote || "已从案台移除。",
+            notice: data.siteDataNote || tr("noticeRemoved", "已从案台移除。"),
             frame: p.frame && p.frame.artifactId === artifactId ? null : p.frame,
             selection: p.frame && p.frame.artifactId === artifactId ? null : p.selection,
             inserted: p.frame && p.frame.artifactId === artifactId ? false : p.inserted,
@@ -2572,7 +2842,7 @@ let lastInputAt = 0;
             deferredDismissed: p.frame && p.frame.artifactId === artifactId ? false : p.deferredDismissed,
           }));
         }).catch((error) => {
-          setUi((p) => ({ ...p, busy: null, notice: "移除失败：" + (error && error.message ? error.message : String(error)) }));
+        setUi((p) => ({ ...p, busy: null, notice: tr("noticeRemoveFailed", "移除失败：") + (error && error.message ? error.message : String(error)) }));
         });
       }
 
@@ -2581,7 +2851,7 @@ let lastInputAt = 0;
         setUi((p) => ({ ...p, busy: "host-retry", notice: "" }));
         wbPost(WB_ROUTES.retry, { sessionId }).then((data) => {
           setUi((p) => ({ ...mergeSnapshot(p, data.state || null, null), busy: null }));
-        }).catch((error) => setUi((p) => ({ ...p, busy: null, notice: "重试失败：" + (error && error.message ? error.message : String(error)) })));
+        }).catch((error) => setUi((p) => ({ ...p, busy: null, notice: tr("noticeRetryFailed", "重试失败：") + (error && error.message ? error.message : String(error)) })));
       }
 
       function hostRepair() {
@@ -2589,7 +2859,7 @@ let lastInputAt = 0;
         setUi((p) => ({ ...p, busy: "host-repair", notice: "" }));
         wbPost(WB_ROUTES.repair, { sessionId }).then((data) => {
           setUi((p) => ({ ...mergeSnapshot(p, data.state || null, null), busy: null }));
-        }).catch((error) => setUi((p) => ({ ...p, busy: null, notice: "修复失败：" + (error && error.message ? error.message : String(error)) })));
+        }).catch((error) => setUi((p) => ({ ...p, busy: null, notice: tr("noticeRepairFailed", "修复失败：") + (error && error.message ? error.message : String(error)) })));
       }
 
       function shellAction(data) {
@@ -2644,7 +2914,7 @@ let lastInputAt = 0;
         const applyDeferredIfAllowed = () => {
           if (cancelled) return;
           const cur = uiRef.current;
-          if (cur.deferred && !cur.historyMode && !cur.paused && !detectActiveDraft() && !usableSelectionOf(cur)) {
+          if (cur.deferred && !cur.historyMode && !cur.paused && !hasPendingInputWork(hostInputRef.current) && !usableSelectionOf(cur)) {
             applyRevision(cur.deferred.src, cur.deferred.artifactId, cur.deferred.revision);
           }
         };
@@ -2679,7 +2949,7 @@ let lastInputAt = 0;
           return;
         }
         if (safeEntryPath(typeof artifact.entryName === "string" ? artifact.entryName : "") === null) {
-          if (!cur.entryError) setUi((p) => ({ ...p, entryError: "成果入口名不安全或缺失", frame: null, deferred: null, selection: null, inserted: false }));
+          if (!cur.entryError) setUi((p) => ({ ...p, entryError: "entryErrorTitle", frame: null, deferred: null, selection: null, inserted: false }));
           return;
         }
         const src = artifactUrl;
@@ -2691,7 +2961,7 @@ let lastInputAt = 0;
           return;
         }
         if (cur.frame.revision !== artifact.revision) {
-          const blocked = cur.historyMode || cur.paused || detectActiveDraft() || Boolean(usableSelectionOf(cur));
+          const blocked = cur.historyMode || cur.paused || hasPendingInputWork(hostInputRef.current) || Boolean(usableSelectionOf(cur));
           if (blocked) {
             setUi((p) => {
               if (p.deferred && p.deferred.revision === artifact.revision) return p;
@@ -2720,7 +2990,7 @@ let lastInputAt = 0;
           if (!target || target.receipt !== localReceipt) {
             // 另一窗口/标签已换选区或清空：本窗不能继续握着旧回执当有效选区。
             setUi((p) => p.selection && p.selection.target.receipt === localReceipt
-              ? { ...p, selection: null, inserted: false, notice: "当前选区已在其他窗口更新或清除，已同步撤销；请重新选取。" } : p);
+          ? { ...p, selection: null, inserted: false, notice: tr("noticeSelectionOtherWindow", "当前选区已在其他窗口更新或清除，已同步撤销；请重新选取。") } : p);
             return;
           }
           if (curSelection.stale || target.stale) {
@@ -2814,7 +3084,7 @@ let lastInputAt = 0;
       const tone = ui.inserted ? "#76d6a5" : (ui.busy || ui.deferred) ? "#f0b866" : "#a8b1be";
       const displayedArtifact = ui.frame
         ? { ...(artifact || {}), id: ui.frame.artifactId, revision: ui.frame.revision,
-            title: artifact && artifact.title ? artifact.title : (artifact && artifact.entryName) || "当前成果",
+            title: artifact && artifact.title ? artifact.title : (artifact && artifact.entryName) || tr("currentArtifact", "当前成果"),
             entryName: artifact && typeof artifact.entryName === "string" ? artifact.entryName : "" }
         : artifact;
       const lightHost = hostTheme === 'light';
@@ -2861,18 +3131,22 @@ let lastInputAt = 0;
       const insertedCount = chromeNotes.filter((note) => note.status === "inserted").length;
       const editableCount = draftCount + insertedCount;
       const readOnlyCount = chromeNotes.length - editableCount;
-      const footerLabel = editableCount === 0 ? (chromeNotes.length > 0 ? "已冻结" : "添加到对话")
-        : insertedCount > 0 ? "更新到对话" : "添加到对话";
-      const footerHint = chromeNotes.length === 0 ? (stacked ? "在成果上点选元素或文字，批注会常驻下方。" : "在左侧点选元素或文字，批注会常驻右侧。")
-        : editableCount === 0 ? `${readOnlyCount} 条批注已发送、冻结或待确认，不再支持编辑。`
-        : `${editableCount} 条可编辑${readOnlyCount ? ` · ${readOnlyCount} 条只读` : ""} · 只加入输入框，不自动发送`;
+      const footerLabel = editableCount === 0 ? (chromeNotes.length > 0 ? tr("frozen", "已冻结") : tr("addToChat", "添加到对话"))
+        : insertedCount > 0 ? tr("updateChat", "更新到对话") : tr("addToChat", "添加到对话");
+      const footerHint = chromeNotes.length === 0
+        ? (stacked ? tr("footerHintEmptyStacked", "在成果上点选元素或文字，批注会常驻下方。") : tr("footerHintEmptySide", "在左侧点选元素或文字，批注会常驻右侧。"))
+        : editableCount === 0 ? tr("footerHintFrozen", "{n} 条批注已发送、冻结或待确认，不再支持编辑。", { n: readOnlyCount })
+        : tr("footerHintEditable", "{n} 条可编辑{readonly} · 只加入输入框，不自动发送", {
+            n: editableCount,
+            readonly: readOnlyCount ? tr("footerHintReadonly", " · {n} 条只读", { n: readOnlyCount }) : "",
+          });
       const footerDisabled = editableCount === 0 || Boolean(ui.busy);
       const footerTitle = footerDisabled
-        ? (editableCount === 0 ? "当前没有可加入对话的批注" : "正在处理，请稍候")
-        : (insertedCount > 0 ? "把当前可编辑批注同步到主窗输入框（不会自动发送）" : "把全部可编辑批注加入主窗输入框（不会自动发送）");
+        ? (editableCount === 0 ? tr("footerNoEditable", "当前没有可加入对话的批注") : tr("footerBusy", "正在处理，请稍候"))
+        : (insertedCount > 0 ? tr("footerTitleInserted", "把当前可编辑批注同步到主窗输入框（不会自动发送）") : tr("footerTitleAdd", "把全部可编辑批注加入主窗输入框（不会自动发送）"));
       const topbarArtifacts = st && Array.isArray(st.artifacts) ? st.artifacts : [];
-      const topbarTitle = artifact ? (artifact.title || artifact.entryName || "当前成果") : "当前成果";
-      const topbarVersion = artifactTopbar.versionNumber !== null ? "v" + artifactTopbar.versionNumber : "版本";
+      const topbarTitle = artifact ? (artifact.title || artifact.entryName || tr("currentArtifact", "当前成果")) : tr("currentArtifact", "当前成果");
+      const topbarVersion = artifactTopbar.versionNumber !== null ? "v" + artifactTopbar.versionNumber : tr("version", "版本");
       const topbarMenuRevision = ui.frame && typeof ui.frame.revision === "string" ? ui.frame.revision.replace(/^rv-/, "").slice(0, 8) : "—";
       const topbarViewedRevision = artifact && typeof artifact.viewedRevision === "string" ? artifact.viewedRevision.replace(/^rv-/, "").slice(0, 8) : topbarMenuRevision;
       const topbarWriteback = reviewSnapForLayer && reviewSnapForLayer.writeback;
@@ -2883,65 +3157,65 @@ let lastInputAt = 0;
       },
         h("style", { key: "m6h-topbar-style", dangerouslySetInnerHTML: { __html: M2_TOPBAR_CSS } }),
         h("div", {
-          "data-m6h-topbar": "true", ref: topbarRef, role: "toolbar", "aria-label": "共享案台工具栏",
+          "data-m6h-topbar": "true", ref: topbarRef, role: "toolbar", "aria-label": tr("toolbar", "共享案台工具栏"),
         },
-          h("span", { className: "wb-bar__brand" }, "共享案台"),
+          h("span", { className: "wb-bar__brand" }, tr("brand", "共享案台")),
           h("span", { className: "wb-bar__title", title: topbarTitle }, topbarTitle),
           h("span", { className: "wb-bar__spacer" }),
-          h("div", { className: "wb-bar__group", role: "group", "aria-label": "版本与操作方式" },
+          h("div", { className: "wb-bar__group", role: "group", "aria-label": tr("versionGroup", "版本与操作方式") },
             h("button", {
               type: "button", className: "wb-bar__btn wb-bar__btn--version",
               "aria-haspopup": "dialog", "aria-expanded": artifactTopbar.versionOpen ? "true" : "false",
-              title: "查看这份成果的版本", onClick: () => applyTopbarVersion(!artifactTopbar.versionOpen),
+              title: tr("versionTitle", "查看这份成果的版本"), onClick: () => applyTopbarVersion(!artifactTopbar.versionOpen),
             },
               h("span", null, topbarVersion),
-              h("span", { className: "wb-bar__version-current" }, "当前")
+              h("span", { className: "wb-bar__version-current" }, tr("current", "当前"))
             ),
             h("span", { className: "wb-bar__sep", role: "separator", "aria-orientation": "vertical" }),
             h("button", {
               type: "button", className: "wb-bar__btn", "aria-pressed": artifactTopbar.mode === "browse" ? "true" : "false",
               onClick: () => applyTopbarMode("browse"),
-            }, "浏览"),
+            }, tr("browse", "浏览")),
             h("button", {
               type: "button", className: "wb-bar__btn", "aria-pressed": artifactTopbar.mode === "annotate" ? "true" : "false",
               onClick: () => applyTopbarMode("annotate"),
-            }, "批注", annotationCount > 0 ? h("span", { className: "wb-bar__count", "aria-hidden": "true" }, String(annotationCount)) : null),
+            }, tr("annotate", "批注"), annotationCount > 0 ? h("span", { className: "wb-bar__count", "aria-hidden": "true" }, String(annotationCount)) : null),
             canUndoWriteback ? h("span", { className: "wb-bar__sep", role: "separator", "aria-orientation": "vertical" }) : null,
             canUndoWriteback ? h("button", {
               type: "button", className: "wb-bar__btn", "data-m6h-undo-writeback": "true",
-              title: "撤销最近一次写回，恢复入口 HTML",
+              title: tr("undoTitle", "撤销最近一次写回，恢复入口 HTML"),
               onClick: () => requestHostUndoWriteback(reviewSessionId, ui.frame.artifactId),
-            }, "撤销写回") : null
+            }, tr("undoWriteback", "撤销写回")) : null
           ),
           h("span", { className: "wb-bar__sep", role: "separator", "aria-orientation": "vertical" }),
           h("label", { className: "wb-bar__select" },
-            h("span", null, "成果"),
+            h("span", null, tr("artifact", "成果")),
             h("select", {
-              "aria-label": "选择成果", value: ui.frame && ui.frame.artifactId ? ui.frame.artifactId : "",
+              "aria-label": tr("chooseArtifact", "选择成果"), value: ui.frame && ui.frame.artifactId ? ui.frame.artifactId : "",
               onChange: (event) => { const next = event.target.value; if (next && next !== (ui.frame && ui.frame.artifactId)) activateArtifact(next); },
             }, topbarArtifacts.map((item) => h("option", {
               key: item.id, value: item.id, disabled: item.available === false,
-            }, (item.title || item.entryName || item.id) + (item.hasUpdate ? " · 有更新" : ""))))
+            }, (item.title || item.entryName || item.id) + (item.hasUpdate ? " · " + tr("hasUpdate", "有更新") : ""))))
           ),
           h("button", {
             type: "button", className: "wb-bar__btn", "aria-haspopup": "menu",
             "aria-expanded": topbarMenuOpen ? "true" : "false",
             onClick: () => setTopbarMenuOpen((open) => !open),
-          }, "更多"),
-          topbarMenuOpen ? h("div", { className: "wb-bar__menu", role: "menu", "aria-label": "更多工作台操作" },
-            h("div", { className: "wb-bar__menu-head" }, "成果状态"),
+          }, tr("more", "更多")),
+          topbarMenuOpen ? h("div", { className: "wb-bar__menu", role: "menu", "aria-label": tr("moreMenu", "更多工作台操作") },
+            h("div", { className: "wb-bar__menu-head" }, tr("statusHead", "成果状态")),
             h("button", {
               type: "button", className: "wb-bar__menu-row", role: "menuitemcheckbox", "aria-checked": ui.paused ? "false" : "true",
               onClick: () => { if (!ui.busy) togglePaused(); },
             },
               h("span", null,
-                h("strong", null, "自动更新"),
-                h("small", null, "新修订到达时自动应用")),
+                h("strong", null, tr("autoUpdate", "自动更新")),
+                h("small", null, tr("autoUpdateDesc", "新修订到达时自动应用"))),
               h("span", { className: "wb-bar__track", "aria-hidden": "true" })
             ),
-            h("div", { className: "wb-bar__meta" }, h("span", null, "当前修订"), h("code", null, topbarMenuRevision)),
-            h("div", { className: "wb-bar__meta" }, h("span", null, "已查看修订"), h("code", null, topbarViewedRevision)),
-            h("p", { className: "wb-bar__note" }, "只更新这份成果的画面，不会发送消息。")
+            h("div", { className: "wb-bar__meta" }, h("span", null, tr("currentRevision", "当前修订")), h("code", null, topbarMenuRevision)),
+            h("div", { className: "wb-bar__meta" }, h("span", null, tr("viewedRevision", "已查看修订")), h("code", null, topbarViewedRevision)),
+            h("p", { className: "wb-bar__note" }, tr("autoUpdateNote", "只更新这份成果的画面，不会发送消息。"))
           ) : null
         ),
         h("div", {
@@ -2957,7 +3231,7 @@ let lastInputAt = 0;
               : { position: "relative", display: "flex", flex: "1 1 0%", minWidth: 0, minHeight: 0 },
           }, h("iframe", {
             key: ui.frame.key, ref: frameRef, src: ui.frame.src,
-            title: "共享案台成果", "data-m2-frame": "true",
+            title: tr("artifactFrameTitle", "共享案台成果"), "data-m2-frame": "true",
             style: { display: "block", flex: "1 1 auto", width: "100%", minHeight: stacked ? 0 : 320, height: "100%", border: 0, background: lightHost ? "#f6f6f3" : "#11161e" },
           })),
           connectors.length ? h("svg", {
@@ -2972,7 +3246,7 @@ let lastInputAt = 0;
             strokeLinecap: "round",
           }))) : null,
           h("aside", {
-            "data-m2-rail-pane": "true", "aria-label": "批注栏",
+            "data-m2-rail-pane": "true", "aria-label": tr("railLabel", "批注栏"),
             style: stacked
               ? { position: "relative", zIndex: 21, flex: `0 0 ${railHeight}px`, width: "100%", minWidth: 0, height: railHeight, minHeight: 0,
                   display: "flex", overflow: "hidden", boxSizing: "border-box",
@@ -2987,6 +3261,7 @@ let lastInputAt = 0;
             }, h(ReviewWorkbenchView, {
               key: "annotation:" + ui.frame.artifactId + ":" + ui.frame.revision,
               drawer: true, sessionId, inputActions: props.inputActions,
+              theme: hostTheme, lang, t: props.t, title: tr("reviewFrameTitle", "共享案台 · 批注"),
               artifactMode: artifactTopbar.mode,
               railAnchors: anchorGeometry,
               railLayout: stacked ? "stacked" : "split",
@@ -3038,41 +3313,41 @@ let lastInputAt = 0;
         "data-m2-revision": revision || "", "data-m2-artifact-id": artifact ? artifact.id : "",
         "data-m2-artifact-count": String(st && Array.isArray(st.artifacts) ? st.artifacts.length : 0),
         "data-m2-host-error": hostError ? "true" : "false",
-        lang: "zh-CN", style: baseStyle,
+        lang, style: baseStyle,
       },
       canvasStage || (phase === "entry-error"
         ? h("div", { "data-m2-entry-error": "true", role: "status", style: fallbackStyle },
-            h("p", { style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, ui.entryError || "成果入口名不安全或缺失"),
-            h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, "请让 AI 用 workbench_present 重新呈报一个入口名合法的 HTML 成果（不要以点开头）。"))
+            h("p", { style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, ui.entryError ? tr("entryErrorTitle", "成果入口名不安全或缺失") : null),
+            h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, tr("entryErrorDesc", "请让 AI 用 workbench_present 重新呈报一个入口名合法的 HTML 成果（不要以点开头）。")))
         : phase === "error"
           ? h("div", { "data-m2-error": "true", style: fallbackStyle },
-              h("p", { role: "status", style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, "案台暂不可用：" + (hostError || (snap && snap.error ? readableError(snap.error) : "未知错误"))),
-              h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, "页面会自动重试；存储或端口故障时可用重试按钮。持久化恢复失败时不会用空状态覆盖旧记录。"))
+              h("p", { role: "status", style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, tr("errorTitle", "案台暂不可用：") + (hostError || (snap && snap.error ? readableError(snap.error) : tr("unknownError", "未知错误")))),
+              h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, tr("errorDesc", "页面会自动重试；存储或端口故障时可用重试按钮。持久化恢复失败时不会用空状态覆盖旧记录。")))
           : phase === "loading"
-            ? h("div", { "data-m2-loading": "true", style: { ...fallbackStyle, alignItems: "center", color: "#a8b1be", fontSize: "13px" } }, "正在连接成果…")
+            ? h("div", { "data-m2-loading": "true", style: { ...fallbackStyle, alignItems: "center", color: "#a8b1be", fontSize: "13px" } }, tr("loading", "正在连接成果…"))
             : phase === "empty"
               ? h("div", { "data-m2-empty": "true", style: fallbackStyle },
-                  h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "13px" } }, "本会话还没有呈报成果。"),
-                  h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, "请 AI 用 workbench_present 呈报一份 HTML 成果，画面会在此自动出现。"))
+                  h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "13px" } }, tr("emptyTitle", "本会话还没有呈报成果。")),
+                  h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, tr("emptyDesc", "请 AI 用 workbench_present 呈报一份 HTML 成果，画面会在此自动出现。")))
               : phase === "unavailable"
                 ? h("div", { "data-m2-unavailable": "true", role: "status", style: fallbackStyle },
-                    h("p", { style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, "当前成果暂不可用：" + ((artifact && artifact.unavailableReason) || "文件缺失、越界或无法读取")),
-                    h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, "原文件恢复后，可切换到别的成果再切回（或让 AI 重新呈报）以重新核对。此前指认不会因此复活为当前。"))
+                    h("p", { style: { margin: 0, color: "#ffb9b9", fontSize: "13px" } }, tr("unavailableTitle", "当前成果暂不可用：") + ((artifact && artifact.unavailableReason) || tr("unavailableDefault", "文件缺失、越界或无法读取"))),
+                    h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, tr("unavailableDesc", "原文件恢复后，可切换到别的成果再切回（或让 AI 重新呈报）以重新核对。此前指认不会因此复活为当前。")))
                 : h("div", { "data-m2-no-frame": "true", style: fallbackStyle },
-                    h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, "正在准备成果画布…"))),
+                    h("p", { style: { margin: 0, color: "#a8b1be", fontSize: "12px" } }, tr("preparing", "正在准备成果画布…")))),
       );
     }
 
     return {
       name: "dsh-workbench",
-      inject: ["slots", "sidebarRightTabs", "sidebarRight"],
+      // R3-2：主题/语言走公开服务，聊天回执走 sessions.binding(id).events。
+      inject: ["slots", "sidebarRightTabs", "sidebarRight", "sessions", "theme", "locale"],
       apply(ctx) {
-        // R1-4：观察器、两个计时器与（可选的）调试全局归本代 owner 所有；
-        // 卸载/重入时由 disposer 一次性释放，并清空模块级会话状态。
+        // R1-4/R3-2：后代订阅资源与（可选的）调试全局归本代 owner 所有；
+        // 卸载/重入时由 disposer 一次性释放，并清空模块级会话状态。聊天同步不再安装 DOM 观察器。
         ctx.effect(() => {
           const owner = activateReviewResources();
           pluginContext = ctx;
-          ensureReviewChatObserver();
           if (typeof window !== "undefined" && isReviewDebugEnabled()) {
             const diagnostic = {
               tabKind: WB_KIND,
@@ -3094,19 +3369,22 @@ let lastInputAt = 0;
             window.__dshReviewWorkbench = diagnostic;
           }
           return () => disposeReviewResources(owner);
-        }, "dsh-workbench: review chat observer, timers & debug globals");
+        }, "dsh-workbench: review resources & debug globals");
+        if (ctx.locale && typeof ctx.locale.register === "function") {
+          ctx.effect(() => ctx.locale.register(WB_LOCALE_NS, WB_LOCALE_MESSAGES), "dsh-workbench: locale dictionaries");
+        }
         ctx.effect(() => ctx.sidebarRightTabs.register({
-          id: WB_ID, kind: WB_KIND, title: () => "共享案台",
-          guide: [{ id: "workbench", order: 0, title: () => "共享案台", description: () => "与 AI 对同一组 HTML 成果连续协作；可切换、更新保护、指认带入输入框" }],
+          id: WB_ID, kind: WB_KIND, title: () => contextText(ctx, "tabTitle", "共享案台"),
+          guide: [{ id: "workbench", order: 0, title: () => contextText(ctx, "guideTitle", "共享案台"), description: () => contextText(ctx, "guideDescription", "与 AI 对同一组 HTML 成果连续协作；可切换、更新保护、指认带入输入框") }],
         }), "dsh-workbench: m2 workbench type");
 
         ctx.effect(() => ctx.slots.inject(SLOT, () => ctx.slots.register(
-          { name: SLOT, key: WB_ID }, M2Body,
+          { name: SLOT, key: WB_ID, locale: WB_LOCALE_NS }, M2Body,
         )), "dsh-workbench: m2 workbench body");
 
         for (const key of DOCUMENT_ENTRY_KEYS) {
           ctx.effect(() => ctx.slots.inject(DOCUMENT_ACTION_SLOT, () => ctx.slots.register(
-            { name: DOCUMENT_ACTION_SLOT, key, inject: () => ({}) }, DocumentEntryAction,
+            { name: DOCUMENT_ACTION_SLOT, key, inject: () => ({}), locale: WB_LOCALE_NS }, DocumentEntryAction,
           )), "dsh-workbench: m2 document entry " + key);
         }
 
@@ -3131,9 +3409,14 @@ let lastInputAt = 0;
         }, "dsh-workbench: m2 auto-open");
       },
       __workbenchM2: {
-        ROUTES: WB_ROUTES, CHANNEL: WB_CHANNEL, POLL_MS: WB_POLL_MS, M2Body,
-        sanitizeSelection, buildCitation, detectActiveDraft, safeEntryPath, readableError, mergeSnapshot,
+        ROUTES: WB_ROUTES, CHANNEL: WB_CHANNEL, POLL_MS: WB_POLL_MS, M2Body, ReviewWorkbenchView,
+        sanitizeSelection, buildCitation, safeEntryPath, readableError, mergeSnapshot,
+        // R3-2：供离线门禁验证纯函数投影、输入态判定与固定折行列宽（不新增 window 全局）。
+        projectReviewEvents, hasPendingInputWork, CHAT_LINE_UNITS: WB_CHAT_LINE_UNITS,
+        LOCALE_NAMESPACE: WB_LOCALE_NS, LOCALE_MESSAGES: WB_LOCALE_MESSAGES,
+        localeTagFromContext, localeText,
         DocumentEntryAction, isHtmlEntryPath, isFreshHtmlNavigation, openDocumentInWorkbench,
+        requestHostUndoWriteback, handleReviewWritebackApply,
         // R2-3：状态轮询诊断/测试入口（不新增 window 全局；默认仅在模块导出上可读）。
         stateHub: WBStatePoller,
         pollStats() { return WBStatePoller.stats(); },

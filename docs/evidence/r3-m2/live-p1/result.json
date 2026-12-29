@@ -1,0 +1,592 @@
+{
+  "startedAt": "2026-12-29T02:11:41.992Z",
+  "suite": "R3-2 live isolated DSH acceptance",
+  "stages": "ABCDEFG",
+  "ok": true,
+  "checks": [
+    {
+      "id": "R3T2-A0",
+      "label": "公开 props 提供 inputActions 与 useInput（测试驱动可读取）",
+      "pass": true,
+      "detail": "{\"insertQuote\":\"function\",\"captureInsertion\":\"function\",\"insertText\":\"function\",\"setDraft\":\"function\",\"persistDraft\":\"function\",\"addAttachments\":\"function\",\"removeAttachment\":\"function\",\"pruneAttachments\":\"function\",\"submit\":\"function\"}"
+    },
+    {
+      "id": "R3T2-A1",
+      "label": "真实宿主 useInput 快照：draft 与 draftRev 随输入变化",
+      "pass": true,
+      "detail": "{\"draft\":\"R3T2_DRAFT_用户正在输入\",\"draftRev\":1,\"keys\":[\"draft\",\"attachmentIds\",\"draftRev\",\"phase\",\"occurrences\",\"queue\"]}"
+    },
+    {
+      "id": "R3T2-A2",
+      "label": "真实文件点击登记成果并挂载唯一 workbench（隔离 iframe）",
+      "pass": true,
+      "detail": "{\"artifactId\":\"wb-87d2909e\",\"frameSrc\":\"http://wb-87d2909e.localhost:54852/[CAP]/__wb_shell__/shell.html?rev=rv-742c145e9c1e1c62584524874d19a6913cb8463c28c1696daccdd9eefe095dfb&entry=r3t2-fixture.html\",\"topOrigin\":\"http://127.0.0.1:54850\"}"
+    },
+    {
+      "id": "R3T2-A3",
+      "label": "成果壳 iframe 与宿主跨源；宿主聊天流/主题 DOM 已被移除或改名后仍正常打开",
+      "pass": true,
+      "detail": "{\"shellOrigin\":\"http://wb-87d2909e.localhost:54852\",\"topOrigin\":\"http://127.0.0.1:54850\",\"tamper\":{\"themeMarkersRemoved\":0,\"flowRenamed\":0}}"
+    },
+    {
+      "id": "R3T2-B1",
+      "label": "ctx.theme.setTheme(light) 后 workbench data-m2-theme=light",
+      "pass": true,
+      "detail": "{\"baseTheme\":\"light\",\"theme\":\"light\"}"
+    },
+    {
+      "id": "R3T2-B2",
+      "label": "宿主被篡改为暗色标记时，workbench 仍保持 light（证明不依赖宿主 DOM 主题属性）",
+      "pass": true,
+      "detail": "{\"theme\":\"light\",\"driverTheme\":{\"active\":\"light\",\"colorScheme\":\"light\",\"preference\":\"light\",\"revision\":1}}"
+    },
+    {
+      "id": "R3T2-B3",
+      "label": "ctx.theme.setTheme(dark) 后 workbench=dark；移除宿主暗色标记仍保持 dark",
+      "pass": true,
+      "detail": "{\"theme\":\"dark\",\"driverTheme\":{\"active\":\"dark\",\"colorScheme\":\"dark\",\"preference\":\"dark\",\"revision\":2}}"
+    },
+    {
+      "id": "R3T2-C1",
+      "label": "ctx.locale.setLocale(en) 后 workbench lang=en 且文案为英文（props.t）",
+      "pass": true,
+      "detail": "{\"lang\":\"en\",\"text\":\"Shared Workbench\\nr3t2-fixture.html\\nv1\\nCurrent\\nBrowse\\nAnnotate\\nArtifact\\nr3t2-fixture.html\\nMore\\nSelect an element or text \",\"driverLocale\":{\"active\":\"en\",\"revision\":79}}"
+    },
+    {
+      "id": "R3T2-C2",
+      "label": "ctx.locale.setLocale(zh) 后 workbench lang=zh-CN 且文案回中文；未丢失成果",
+      "pass": true,
+      "detail": "{\"lang\":\"zh-CN\",\"artifactId\":\"wb-87d2909e\",\"text\":\"共享案台\\nr3t2-fixture.html\\nv1\\n当前\\n浏览\\n批注\\n成果\\nr3t2-fixture.html\\n更多\\n在左侧点选元素或文字，批注会常驻右侧。\\n添加到对话\"}"
+    },
+    {
+      "id": "R3T2-D1",
+      "label": "真实拖选创建 2 条批注并进入评审栏（draft）",
+      "pass": true,
+      "detail": "[{\"id\":\"n-1-1\",\"number\":1,\"status\":\"draft\",\"anchorKind\":\"text\"},{\"id\":\"n-1-2\",\"number\":2,\"status\":\"draft\",\"anchorKind\":\"text\"}]"
+    },
+    {
+      "id": "R3T2-D2",
+      "label": "点击「添加到对话」只入输入框：批次 inserted、主窗草稿含批次文本、尚未提交",
+      "pass": true,
+      "detail": "{\"batch\":\"b-1\",\"status\":\"inserted\",\"submittedAt\":null,\"hostDraftFound\":true}"
+    },
+    {
+      "id": "R3T2-D3",
+      "label": "通过主窗 inputActions 提交后：批次进入 submitted 流程、主窗草稿清空",
+      "pass": true,
+      "detail": "{\"submitResult\":{\"ok\":true},\"status\":\"replied\",\"submittedAt\":\"2026-12-29T02:11:56.503Z\",\"hostDraftFoundAfter\":false,\"draftRevBefore\":2}"
+    },
+    {
+      "id": "R3T2-E1",
+      "label": "助手 JSON 回复按 ref 逐条归属：ref1→第一条批注、ref2→第二条（倒序返回也不串位）",
+      "pass": true,
+      "detail": "{\"batch\":{\"id\":\"b-1\",\"status\":\"replied\",\"replyCount\":2,\"repliedAt\":\"2026-12-29T02:11:56.521Z\"},\"notes\":[{\"n\":1,\"status\":\"waiting\",\"reply\":\"REPLY_FOR_REF1_第一条的回复\"},{\"n\":2,\"status\":\"waiting\",\"reply\":\"REPLY_FOR_REF2_第二条的回复\"}]}"
+    },
+    {
+      "id": "R3T2-E2",
+      "label": "迟到/无关的助手消息不会重复改写已完成批次（回复时间戳已固定）",
+      "pass": true,
+      "detail": "{\"repliedAt\":\"2026-12-29T02:11:56.521Z\",\"replyReceivedAt\":\"2026-12-29T02:11:56.527Z\",\"fakeCalls\":1}"
+    },
+    {
+      "id": "R3T2-F0",
+      "label": "第三条批注（用于失败回合）已创建并保持 draft",
+      "pass": true,
+      "detail": "[{\"n\":1,\"status\":\"waiting\"},{\"n\":2,\"status\":\"waiting\"},{\"n\":3,\"status\":\"draft\"}]"
+    },
+    {
+      "id": "R3T2-F1",
+      "label": "模型端失败回合：批次为 error-ai，错误文本来自 turn/end error 且带「AI 本轮未回复」前缀",
+      "pass": true,
+      "detail": "{\"status\":\"error-ai\",\"error\":\"AI 本轮未回复：R3T2_FAKE_UPSTREAM_REJECTED 失败回合测试\"}"
+    },
+    {
+      "id": "R3T2-F2",
+      "label": "失败回合不伪造批注回复：批注不进入 waiting/replied，reply 为空",
+      "pass": true,
+      "detail": "{\"status\":\"sent\",\"reply\":null}"
+    },
+    {
+      "id": "R3T2-F3",
+      "label": "事件窗口中出现 turn/end 失败证据（含上游错误码/消息）",
+      "pass": true,
+      "detail": "[{\"type\":\"turn/end\",\"text\":\"completed\"},{\"type\":\"turn/start\",\"text\":\"\"},{\"type\":\"user/message\",\"text\":\"关于《r3t2-fixture.html》，我想调整这一处：\\n\\n1. 文字「第二段 用于失败回合验证」\\n   GAMMATOKEN99 第三条：这一轮应当失败\"},{\"type\":\"turn/end\",\"text\":\"{\\\"message\\\":\\\"R3T2_FAKE_UPSTREAM_REJECTED 失败回合测试\\\",\\\"code\\\":\\\"INVALID_REQUEST\\\",\\\"status\\\":400}\"}]"
+    },
+    {
+      "id": "R3T2-G0",
+      "label": "用于歧义验证的 2 条新批注为 draft，且旧批次批注不参与新批次",
+      "pass": true,
+      "detail": "[{\"n\":4,\"status\":\"draft\"},{\"n\":5,\"status\":\"draft\"}]"
+    },
+    {
+      "id": "R3T2-G1",
+      "label": "批次正文与先前普通消息完全相同（同文歧义成立），且先前事件早于 insertedAt",
+      "pass": true,
+      "detail": "{\"exact\":true,\"intendedHead\":\"关于《r3t2-fixture.html》，我想调整这几处：\\n\\n1. 文字「第三段 用于同文歧义第一处」\\n   AMBIGTOKEN44 第四条：不要把旧回复算\",\"actualHead\":\"关于《r3t2-fixture.html》，我想调整这几处：\\n\\n1. 文字「第三段 用于同文歧义第一处」\\n   AMBIGTOKEN44 第四条：不要把旧回复算\",\"earlierTime\":1798510319272,\"insertedAt\":\"2026-12-29T02:11:59.508Z\",\"createdAt\":\"2026-12-29T02:11:59.502Z\"}"
+    },
+    {
+      "id": "R3T2-G2",
+      "label": "相同正文不误归属：批次绑定到 insertedAt 之后的新回复，而非更早同文的旧回复",
+      "pass": true,
+      "detail": "{\"calls\":2,\"notes\":[{\"reply\":\"FRESH_REPLY_AMBIG_ref1\",\"status\":\"waiting\"},{\"reply\":\"FRESH_REPLY_AMBIG_ref2\",\"status\":\"waiting\"}]}"
+    },
+    {
+      "id": "R3T2-G3",
+      "label": "歧义批次只归属本批自己的事件：submittedAt/repliedAt 不早于 insertedAt",
+      "pass": true,
+      "detail": "{\"insertedAt\":\"2026-12-29T02:11:59.508Z\",\"createdAt\":\"2026-12-29T02:11:59.502Z\",\"submittedAt\":\"2026-12-29T02:11:59.746Z\",\"repliedAt\":\"2026-12-29T02:11:59.752Z\"}"
+    }
+  ],
+  "environment": {
+    "node": "v24.14.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "dshApp": "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness",
+    "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "ports": {
+      "dsh": 54850,
+      "debug": 54851,
+      "workbench": 54852,
+      "llm": 54853
+    },
+    "isolatedHome": "(tmp)",
+    "workspace": "(tmp)",
+    "bundles": [
+      "@deepseek-ai/dsh-base",
+      "@deepseek-ai/dsh-web-app",
+      "@local/dsh-workbench",
+      "@local/dsh-review-workbench",
+      "@local/dsh-r3t2-driver"
+    ]
+  },
+  "dshStarted": true,
+  "sessionId": "session-6678a1ed-5a7a-411d-8c4f-b6a98d442e56",
+  "driverInitial": {
+    "latest": {
+      "sessionId": "session-6678a1ed-5a7a-411d-8c4f-b6a98d442e56",
+      "propsKeys": [
+        "useMobile",
+        "useContextMenu",
+        "useDocumentPortal",
+        "useDocumentViewport",
+        "useTheme",
+        "usePanelInfo",
+        "useSessions",
+        "useSessionStatus",
+        "useWorkspaces",
+        "useMediaQuery",
+        "useResource",
+        "useRemoteAccess",
+        "useSessionRetainInfo",
+        "useSessionAccess",
+        "useWorkspaceAccess",
+        "sessionId",
+        "inputActions",
+        "useSession",
+        "useConversation",
+        "useInput",
+        "useTrajectory",
+        "useChat",
+        "useProjection",
+        "useAccess",
+        "renderFactorySlot",
+        "useTabInfo",
+        "children"
+      ],
+      "inputActionsFns": {
+        "insertQuote": "function",
+        "captureInsertion": "function",
+        "insertText": "function",
+        "setDraft": "function",
+        "persistDraft": "function",
+        "addAttachments": "function",
+        "removeAttachment": "function",
+        "pruneAttachments": "function",
+        "submit": "function"
+      },
+      "hasUseInput": true,
+      "themeScheme": "light",
+      "input": {
+        "keys": [
+          "draft",
+          "attachmentIds",
+          "draftRev",
+          "phase",
+          "occurrences",
+          "queue"
+        ],
+        "draft": "",
+        "draftRev": 0,
+        "phase": "plain",
+        "queue": 0,
+        "attachmentIds": 0
+      },
+      "tProbe": null,
+      "at": 1798510307698
+    },
+    "theme": {
+      "active": "light",
+      "colorScheme": "light",
+      "preference": "system",
+      "revision": 0
+    },
+    "locale": {
+      "active": "zh",
+      "revision": 78
+    }
+  },
+  "hostTamper": {
+    "themeMarkersRemoved": 0,
+    "flowRenamed": 0
+  },
+  "workbenchReady": {
+    "id": "wb-87d2909e",
+    "theme": "light",
+    "lang": "zh-CN",
+    "frameSrc": "http://wb-87d2909e.localhost:54852/46e19760fff88677dfaefc6a57e341eee3ed1b922e62e553/__wb_shell__/shell.html?rev=rv-742c145e9c1e1c62584524874d19a6913cb8463c28c1696daccdd9eefe095dfb&entry=r3t2-fixture.html",
+    "artifact": {
+      "id": "wb-87d2909e",
+      "type": "html",
+      "adapterId": "html-direct",
+      "viewerId": "html-iframe",
+      "layout": "sidebar-right",
+      "title": "r3t2-fixture.html",
+      "entryName": "r3t2-fixture.html",
+      "revision": "rv-742c145e9c1e1c62584524874d19a6913cb8463c28c1696daccdd9eefe095dfb",
+      "viewedRevision": "rv-742c145e9c1e1c62584524874d19a6913cb8463c28c1696daccdd9eefe095dfb",
+      "revisionChangedAt": 1798510311616,
+      "current": true,
+      "hasUpdate": false,
+      "history": [
+        {
+          "revision": "rv-742c145e9c1e1c62584524874d19a6913cb8463c28c1696daccdd9eefe095dfb",
+          "state": "complete",
+          "at": 1798510311616,
+          "entryName": "r3t2-fixture.html",
+          "fileCount": 1,
+          "totalBytes": 574,
+          "reason": null
+        }
+      ],
+      "versions": {
+        "currentId": "v1",
+        "items": [
+          {
+            "id": "v1",
+            "number": 1,
+            "revision": "rv-742c145e9c1e1c62584524874d19a6913cb8463c28c1696daccdd9eefe095dfb",
+            "state": "complete",
+            "committedAt": 1798510311616,
+            "entryName": "r3t2-fixture.html",
+            "summary": "初始版本",
+            "reason": null
+          }
+        ]
+      },
+      "available": true,
+      "unavailableReason": null
+    }
+  },
+  "reviewAfterTwoNotes": {
+    "notes": [
+      {
+        "id": "n-1-1",
+        "number": 1,
+        "status": "draft",
+        "include": true,
+        "comment": "ALPHATOKEN77 第一条：标题更清楚",
+        "reply": null,
+        "replyReceivedAt": null,
+        "anchorKind": "text"
+      },
+      {
+        "id": "n-1-2",
+        "number": 2,
+        "status": "draft",
+        "include": true,
+        "comment": "BETATOKEN88 第二条：段落补一句说明",
+        "reply": null,
+        "replyReceivedAt": null,
+        "anchorKind": "text"
+      }
+    ],
+    "batches": [],
+    "batchSeq": 0,
+    "activeBatchId": null,
+    "notice": ""
+  },
+  "d2Diag": {
+    "parent": {
+      "footerLabel": "更新到对话",
+      "disabled": false,
+      "title": "把当前可编辑批注同步到主窗输入框（不会自动发送）",
+      "hint": "2 条可编辑 · 只加入输入框，不自动发送",
+      "attrs": {
+        "phase": "ready",
+        "artifactId": "wb-87d2909e",
+        "inserted": "false",
+        "deferred": "false",
+        "hostError": "false"
+      }
+    },
+    "shell": {
+      "notice": "第 1 批已放入输入框，尚未发送；请到主窗确认后手动发送。",
+      "selectedId": "n-1-2",
+      "batches": [
+        {
+          "id": "b-1",
+          "status": "inserted",
+          "error": ""
+        }
+      ],
+      "notes": [
+        {
+          "id": "n-1-1",
+          "status": "inserted"
+        },
+        {
+          "id": "n-1-2",
+          "status": "inserted"
+        }
+      ]
+    },
+    "consoleTail": [],
+    "exceptions": []
+  },
+  "batch1Inserted": {
+    "batch": [
+      {
+        "id": "b-1",
+        "number": 1,
+        "noteIds": [
+          "n-1-1",
+          "n-1-2"
+        ],
+        "status": "inserted",
+        "error": "",
+        "replyCount": 0,
+        "createdAt": "2026-12-29T02:11:54.881Z",
+        "insertedAt": "2026-12-29T02:11:54.890Z",
+        "submittedAt": null,
+        "repliedAt": null,
+        "messageHead": "关于《r3t2-fixture.html》，我想调整这几处：\n\n1. 文字「R3-2 真机隔离成果标题」\n   ALPHATOKEN77 第一条：标题更清楚\n2",
+        "messageTail": "成果标题」\n   ALPHATOKEN77 第一条：标题更清楚\n2. 文字「第一段 用于批注一与标题共用」\n   BETATOKEN88 第二条：段落补一句说明"
+      }
+    ],
+    "hostDraft": {
+      "found": true,
+      "samples": [
+        "关于《r3t2-fixture.html》，我想调整这几处：\n\n1. 文字「R3-2 真机隔离成果标题」\n   ALPHATOKEN77 第一条：标题更清楚\n2. 文字「第一段 用于批注一与标题共用」"
+      ]
+    }
+  },
+  "batch1Replied": {
+    "notes": [
+      {
+        "id": "n-1-1",
+        "number": 1,
+        "status": "waiting",
+        "include": true,
+        "comment": "ALPHATOKEN77 第一条：标题更清楚",
+        "reply": "REPLY_FOR_REF1_第一条的回复",
+        "replyReceivedAt": "2026-12-29T02:11:56.527Z",
+        "anchorKind": "text"
+      },
+      {
+        "id": "n-1-2",
+        "number": 2,
+        "status": "waiting",
+        "include": true,
+        "comment": "BETATOKEN88 第二条：段落补一句说明",
+        "reply": "REPLY_FOR_REF2_第二条的回复",
+        "replyReceivedAt": "2026-12-29T02:11:56.527Z",
+        "anchorKind": "text"
+      }
+    ],
+    "batches": [
+      {
+        "id": "b-1",
+        "number": 1,
+        "noteIds": [
+          "n-1-1",
+          "n-1-2"
+        ],
+        "status": "replied",
+        "error": "",
+        "replyCount": 2,
+        "createdAt": "2026-12-29T02:11:54.881Z",
+        "insertedAt": "2026-12-29T02:11:54.890Z",
+        "submittedAt": "2026-12-29T02:11:56.503Z",
+        "repliedAt": "2026-12-29T02:11:56.521Z",
+        "messageHead": "关于《r3t2-fixture.html》，我想调整这几处：\n\n1. 文字「R3-2 真机隔离成果标题」\n   ALPHATOKEN77 第一条：标题更清楚\n2",
+        "messageTail": "成果标题」\n   ALPHATOKEN77 第一条：标题更清楚\n2. 文字「第一段 用于批注一与标题共用」\n   BETATOKEN88 第二条：段落补一句说明"
+      }
+    ],
+    "batchSeq": 1,
+    "activeBatchId": "b-1",
+    "notice": "第 1 批已放入输入框，尚未发送；请到主窗确认后手动发送。"
+  },
+  "failTurn": {
+    "batch": {
+      "id": "b-2",
+      "number": 2,
+      "noteIds": [
+        "n-1-3"
+      ],
+      "status": "error-ai",
+      "error": "AI 本轮未回复：R3T2_FAKE_UPSTREAM_REJECTED 失败回合测试",
+      "replyCount": 0,
+      "createdAt": "2026-12-29T02:11:57.476Z",
+      "insertedAt": "2026-12-29T02:11:57.481Z",
+      "submittedAt": "2026-12-29T02:11:57.730Z",
+      "repliedAt": null,
+      "messageHead": "关于《r3t2-fixture.html》，我想调整这一处：\n\n1. 文字「第二段 用于失败回合验证」\n   GAMMATOKEN99 第三条：这一轮应当失败",
+      "messageTail": "关于《r3t2-fixture.html》，我想调整这一处：\n\n1. 文字「第二段 用于失败回合验证」\n   GAMMATOKEN99 第三条：这一轮应当失败"
+    },
+    "note": {
+      "number": 3,
+      "status": "sent",
+      "reply": null
+    },
+    "newEvents": [
+      {
+        "type": "turn/start",
+        "time": 1798510317698,
+        "turn": 2,
+        "sourceKind": null,
+        "text": ""
+      },
+      {
+        "type": "user/message",
+        "time": 1798510317714,
+        "turn": null,
+        "sourceKind": "user",
+        "text": "关于《r3t2-fixture.html》，我想调整这一处：\n\n1. 文字「第二段 用于失败回合验证」\n   GAMMATOKEN99 第三条：这一轮应当失败"
+      },
+      {
+        "type": "turn/end",
+        "time": 1798510317728,
+        "turn": 2,
+        "sourceKind": null,
+        "text": "{\"message\":\"R3T2_FAKE_UPSTREAM_REJECTED 失败回合测试\",\"code\":\"INVALID_REQUEST\",\"status\":400}"
+      }
+    ]
+  },
+  "ambiguity": {
+    "intendedMessage": "关于《r3t2-fixture.html》，我想调整这几处：\n\n1. 文字「第三段 用于同文歧义第一处」\n   AMBIGTOKEN44 第四条：不要把旧回复算进来\n2. 文字「第四段 用于同文歧义第二处」\n   DELTATOKEN55 第五条：同文歧义",
+    "batchId": "b-3",
+    "artifact": {
+      "title": "r3t2-fixture.html",
+      "entryName": "r3t2-fixture.html"
+    },
+    "earlierUser": {
+      "time": 1798510319272,
+      "textHead": "关于《r3t2-fixture.html》，我想调整这几处：\n\n1. 文字「第三段 用于同文歧义第一处」\n   AMBIGTOKEN44 第四条：不要把旧回复算"
+    },
+    "batchMessageExactMatch": true,
+    "insertedAt": "2026-12-29T02:11:59.508Z",
+    "earlierBeforeInserted": true,
+    "replied": {
+      "calls": 2,
+      "batch": {
+        "id": "b-3",
+        "number": 3,
+        "noteIds": [
+          "n-1-4",
+          "n-1-5"
+        ],
+        "status": "replied",
+        "error": "",
+        "replyCount": 2,
+        "createdAt": "2026-12-29T02:11:59.502Z",
+        "insertedAt": "2026-12-29T02:11:59.508Z",
+        "submittedAt": "2026-12-29T02:11:59.746Z",
+        "repliedAt": "2026-12-29T02:11:59.752Z",
+        "messageHead": "关于《r3t2-fixture.html》，我想调整这几处：\n\n1. 文字「第三段 用于同文歧义第一处」\n   AMBIGTOKEN44 第四条：不要把旧回复算",
+        "messageTail": "第一处」\n   AMBIGTOKEN44 第四条：不要把旧回复算进来\n2. 文字「第四段 用于同文歧义第二处」\n   DELTATOKEN55 第五条：同文歧义"
+      },
+      "notes": [
+        {
+          "n": 4,
+          "status": "waiting",
+          "reply": "FRESH_REPLY_AMBIG_ref1"
+        },
+        {
+          "n": 5,
+          "status": "waiting",
+          "reply": "FRESH_REPLY_AMBIG_ref2"
+        }
+      ]
+    }
+  },
+  "consoleTail": [],
+  "exceptions": [],
+  "fakeRequests": [
+    {
+      "at": "2026-12-29T02:11:56.508Z",
+      "method": "POST",
+      "url": "/anthropic/v1/messages",
+      "tools": 35,
+      "messages": 1,
+      "maxTokens": 256000,
+      "model": "deepseek-flash",
+      "systemLen": 6710,
+      "lastUser": "关于《r3t2-fixture.html》，我想调整这几处：\n\n1. 文字「R3-2 真机隔离成果标题」\n   ALPHATOKEN77 第一条：标题更清楚\n2. 文字「第一段 用于批注一与标题共用」\n   BETATOKEN88 第二条：段落补一句说明\n<system-reminder>\nThe following ",
+      "isChat": true,
+      "response": "handler:batch1"
+    },
+    {
+      "at": "2026-12-29T02:11:56.509Z",
+      "method": "POST",
+      "url": "/anthropic/v1/messages",
+      "tools": null,
+      "messages": 1,
+      "maxTokens": 4096,
+      "model": "deepseek-flash",
+      "systemLen": 481,
+      "lastUser": "Generate the session title from this JSON array of human messages:\n[{\"seq\":9,\"text\":\"关于《r3t2-fixture.html》，我想调整这几处：\\n\\n1. 文字「R3-2 真机隔离成果标题」\\n   ALPHATOKEN77 第一条",
+      "isChat": false,
+      "response": "default"
+    },
+    {
+      "at": "2026-12-29T02:11:57.725Z",
+      "method": "POST",
+      "url": "/anthropic/v1/messages",
+      "tools": 35,
+      "messages": 3,
+      "maxTokens": 256000,
+      "model": "deepseek-flash",
+      "systemLen": 6710,
+      "lastUser": "关于《r3t2-fixture.html》，我想调整这一处：\n\n1. 文字「第二段 用于失败回合验证」\n   GAMMATOKEN99 第三条：这一轮应当失败",
+      "isChat": true,
+      "response": "error:400"
+    },
+    {
+      "at": "2026-12-29T02:11:59.279Z",
+      "method": "POST",
+      "url": "/anthropic/v1/messages",
+      "tools": 35,
+      "messages": 3,
+      "maxTokens": 256000,
+      "model": "deepseek-flash",
+      "systemLen": 6710,
+      "lastUser": "关于《r3t2-fixture.html》，我想调整这一处：\n\n1. 文字「第二段 用于失败回合验证」\n   GAMMATOKEN99 第三条：这一轮应当失败\n关于《r3t2-fixture.html》，我想调整这几处：\n\n1. 文字「第三段 用于同文歧义第一处」\n   AMBIGTOKEN44 第四条：不要把旧回复算",
+      "isChat": true,
+      "response": "handler:ambiguity"
+    },
+    {
+      "at": "2026-12-29T02:11:59.744Z",
+      "method": "POST",
+      "url": "/anthropic/v1/messages",
+      "tools": 35,
+      "messages": 5,
+      "maxTokens": 256000,
+      "model": "deepseek-flash",
+      "systemLen": 6710,
+      "lastUser": "关于《r3t2-fixture.html》，我想调整这几处：\n\n1. 文字「第三段 用于同文歧义第一处」\n   AMBIGTOKEN44 第四条：不要把旧回复算进来\n2. 文字「第四段 用于同文歧义第二处」\n   DELTATOKEN55 第五条：同文歧义",
+      "isChat": true,
+      "response": "handler:ambiguity"
+    }
+  ],
+  "finishedAt": "2026-12-29T02:12:01.053Z"
+}

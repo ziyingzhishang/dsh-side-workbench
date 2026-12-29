@@ -1,5 +1,6 @@
-// 共享案台 M6g 离线门禁：已入框可原地更新、手动改动后冻结、右侧 Rail、底部工具条与宿主主题同步；并回归 M6f 的单一批注态与可见消息去噪。
-// 这里做的是有明确边界的内省断言；真实输入框局部替换、跨窗与浅/深主题仍需在 DSH 桌面中复验。
+// 共享案台 M6g 离线门禁：已入框可原地更新、手动改动后冻结、右侧 Rail 与宿主主题/事件同步。
+// M6h 已用常驻批注栏与统一顶栏取代 M6d/M6e 的覆盖抽屉和旧画布 UI 断言，那部分只保留在 verify-m6h.mjs；
+// 这里保留仍在使用的评审壳接缝与 R3-2 去 DOM 断言。真实输入框局部替换、跨窗与主题仍需在 DSH 桌面复验。
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -62,7 +63,8 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   hasNot(core, ['submitBatch', "'submit-batch'", '"submit-batch"', "'submit-draft'", '"submit-draft"', 'actions.submit', 'requestSubmit'],
     '评审壳不存在自动提交协议或函数');
   has(core, [
-    "if (message.type === 'add-batch' && message.artifactId === artifactId && message.sessionId === sessionId) {",
+    "case 'add-batch': {",
+    'if (!messageIdsMatch(message)) return;',
     'addBatchToConversation();',
   ], '评审壳接收底部工具条经 M2 转发的 add-batch 并执行既有入框/更新函数（M6g 真机发现缺失，已补回归）');
   has(core, [
@@ -138,7 +140,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'const batch = snapshot && snapshot.batches.find((item) => item.id === batchId);',
     "if (!batch || batch.message !== message)",
     "if (batch.status !== 'inserting')",
-    '这一批已经处理过，不会重复放入输入框',
+    "contextLocaleText('insertBatchHandled', '这一批已经处理过，不会重复放入输入框')",
     'actions.insertText',
     'actions.captureInsertion',
     'const span = actions.captureInsertion();',
@@ -160,7 +162,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   has(replace, [
     "if (!batch || batch.status !== 'updating' || batch.pendingMessage !== message)",
     "const caret = actions.captureInsertion();",
-    "if (caret.draftRev !== input.draftRev) throw new Error('输入框刚刚发生变化，请再点一次「更新到对话」');",
+    "if (caret.draftRev !== input.draftRev) throw new Error(contextLocaleText('replaceDraftChanged', '输入框刚刚发生变化，请再点一次「更新到对话」'));",
     "const first = draft.indexOf(oldMessage);",
     "const second = first >= 0 ? draft.indexOf(oldMessage, first + 1) : -1;",
     "const boundary = insertedBatchBoundaries.get(insertedBatchKey(current.sessionId, current.artifactId, batchId));",
@@ -171,7 +173,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'const start = clipboardOffsetToDetect(input, first);',
     'const end = clipboardOffsetToDetect(input, first + oldMessage.length);',
     'actions.insertText(message, { start, end, draftRev: input.draftRev })',
-    "reply(false, '输入框里的这一批已被手动修改，已冻结；不会再覆盖你的文字', { code: 'manual-edit' });",
+    "reply(false, contextLocaleText('replaceManualEdit', '输入框里的这一批已被手动修改，已冻结；不会再覆盖你的文字'), { code: 'manual-edit' });",
   ], '替换只接受当前 updating 且原文仍唯一存在的批次，手动改动回传 manual-edit 且不写入');
   hasNot(replace, ['actions.setDraft', 'actions.submit', 'actions.insertQuote', 'fetch(', "code: 'manual-edit' }); reply(true)"],
     '替换路径不覆盖整段草稿、不发送、不引用、不走网络');
@@ -187,27 +189,31 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'if (hostInput && typeof hostInput.draft === "string") latestInputSnapshots.set(normalizeReviewSessionId(sessionId), hostInput);',
   ], '宿主用最新 useInput 快照核对 draftRev，并把公开 draft 坐标按引用 chip 换算成 detect 坐标');
   const m2Head = client.slice(client.indexOf('function M2Body(props) {'), client.indexOf('function M2Body(props) {') + 600);
-  has(m2Head, ['const hostTheme = useHostTheme();'], 'M2Body 在渲染时读取宿主主题，供案台与批注抽屉同步');
+  has(m2Head, ['const hostTheme = useWorkbenchTheme(props);'], 'R3-2：M2Body 在渲染时经标准 useTheme props 取得主题');
   has(client, [
-    "observer.observe(body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] });",
+    'function useWorkbenchTheme(props) {',
+    "props.useTheme(selectHostColorScheme)",
     "payload.theme = current.theme || 'dark';",
-  ], '宿主监听 body 主题属性并同步到成果壳与评审壳的初始载荷');
-  has(core, ["if (message.type === 'theme') { applyTheme(message.theme); return; }", "document.documentElement.setAttribute('data-review-theme', resolved);"], '评审壳接收主题消息并切换根属性与 data-theme');
+  ], 'R3-2：宿主主题来自标准 props 并同步到成果壳与评审壳的初始载荷');
+  hasNot(client, ["new MutationObserver", 'readHostTheme'], '宿主不再读取 body 主题属性或安装主题 MutationObserver');
+  has(core, ["case 'theme': {", 'if (!messageIdsMatch(message)) return;', "applyTheme(message.theme);", "document.documentElement.setAttribute('data-review-theme', resolved);"], '评审壳接收主题消息并切换根属性与 data-theme');
 
-  const domSync = between(client, 'function syncReviewFrameFromDom(entry) {', 'function syncAllReviewSessions() {', 'DOM 回执同步');
+  const domSync = between(client, 'function syncReviewFrameFromEvents(entry) {', 'function syncAllReviewSessions() {', '事件回执同步');
   has(domSync, [
-    "const userIndex = nodes.findIndex((node) => isBatchUserNode(node, latest, snapshot));",
+    'const userIndex = findBatchUserIndex(events, latest, snapshot);',
     "latest.status === 'inserted' || latest.status === 'sending'",
     "latest.status = 'submitted'",
     "['inserted', 'sending'].includes(note.status)",
-  ], '只有主窗出现与本地批次文本匹配的用户消息，才记 submitted');
+  ], '只有 eventSource 出现与本地批次文本匹配的用户消息，才记 submitted');
   hasNot(domSync, ["status.indexOf('insert-draft')", "type === 'insert-draft'", 'onInsertResult'],
-    'DOM 同步不把添加成功当作发送成功');
+    '事件同步不把添加成功当作发送成功');
   has(client, [
-    'chatObserver = new MutationObserver(() => scheduleReviewDomSync());',
-    'chatObserver.observe(document.body, { subtree: true, childList: true, characterData: true });',
-  ],
-    '主窗 DOM 观察器持续同步人工发送/回应');
+    'function projectReviewEvents(windowSnapshot) {',
+    "event.type === 'user/message'",
+    "data.source.kind !== 'user'",
+    'source.subscribe(update)',
+  ], 'R3-2：宿主改由当前会话 eventSource 订阅事件投影人工发送/回应');
+  hasNot(client, ['new MutationObserver', 'chatObserver =', 'scheduleReviewDomSync'], '宿主不再安装聊天 DOM 观察器或 DOM 防抖计时器');
 }
 
 // ── 4. 批注栏 UI：已入框可编辑、冻结只读、文案与状态样式 ─────────────────────
@@ -265,16 +271,13 @@ const hostIndex = read('packages/dsh-workbench/index.js');
 
 // ── 5. 批注入口：右上只留版本/案台，底部工具条含总数与添加到对话；抽屉按需 ─────────────
 {
-  const cluster = between(shellHtml, '<div class="control-cluster" id="controlCluster">', '<!-- M6g：批注工具条固定在底部', 'shell.html 控制簇');
-  has(cluster, ['id="versionTrigger"', 'id="dockLauncher"'], '右上控制簇保留版本与案台工具');
-  hasNot(cluster, ['id="annotationTrigger"', 'annotation-trigger__count'], '批注入口不再占用右上控制簇');
+  has(shellHtml, ['<div class="dock" id="dock"', 'id="dockVersionButton"', 'id="artifactTrigger"'], '成果壳保留统一的版本/成果/模式 dock');
+  hasNot(shellHtml, ['id="annotationTrigger"', 'annotation-trigger__count', 'class="control-cluster"'], '批注入口不再占用右上控制簇');
   const toolbarHtml = between(shellHtml, '<!-- M6g：批注工具条固定在底部', '<div class="dock"', 'shell.html 底部批注工具条');
   has(toolbarHtml, ['class="annotation-toolbar"', 'id="annotationToolbar"', 'role="region"', 'aria-label="批注工具条"', 'hidden',
     'id="annotationToolbarList"', 'id="annotationToolbarCount"', 'id="annotationToolbarSummary"', 'id="annotationToolbarAdd"',
     '添加到对话', 'aria-controls="annotationLayer"', 'aria-expanded="false"'], '底部工具条默认隐藏，含批注总数/列表开关/摘要/添加到对话');
-  const beforeCluster = shellHtml.slice(0, shellHtml.indexOf('<div class="control-cluster"'));
-  ok(!/id="annotationPins"|class="annotation-pin|id="selectionAnnotate"/.test(beforeCluster),
-    '旧画布号码牌/常驻单行入口不在控制簇之外另起一份');
+  hasNot(shellHtml, ['id="annotationPins"', 'class="annotation-pin'], '旧画布号码牌层已移除');
   hasNot(shellJs, ['annotationPins', "className = 'annotation-pin'", 'annotation-pin '], '画布不再创建旧号码牌');
   hasNot(shellCss, ['annotation-pins', 'annotation-pin '], 'CSS 不再保留旧号码牌层');
 
@@ -298,224 +301,17 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   has(client, [
     "case \"annotation-add-batch\": {",
     'queueReviewCommand(reviewSessionId, frame.artifactId, { type: "add-batch" });',
-    'const [annotationDrawerOpen, setAnnotationDrawerOpen] = React.useState(false);',
-    'if (annotationCount === 0 && annotationDrawerOpen) setAnnotationDrawerOpen(false);',
     'case "annotation-open": {',
-    'case "annotation-close": setAnnotationDrawerOpen(false); break;',
-    'case "annotation-toggle": setAnnotationDrawerOpen((open) => !open); break;',
-    'const [annotationLayerHeight, setAnnotationLayerHeight] = React.useState(null);',
-    'if (!annotationDrawerOpen) setAnnotationLayerHeight(null);',
-  ], '抽屉默认关闭、零批注自动关闭，按内容量高并在关闭时释放高度；add-batch 复用原有通道');
-  has(client, ['"data-m2-annotation-layer": annotationDrawerOpen ? "open" : "closed"', '"aria-hidden": annotationDrawerOpen ? "false" : "true"'],
-    '抽屉同步 open/aria-hidden 状态');
-  const openCase = between(client, 'case "annotation-open": {', 'case "annotation-close"', 'annotation-open 分发');
-  has(openCase, ['setAnnotationDrawerOpen(true)', 'selectReviewNote(reviewSessionId, frame.artifactId, data.noteId)'],
-    '点击画布 callout 会打开抽屉并定位到同一条批注');
-  const openDock = between(shellJs, 'function openDock(pin, focus) {', 'function closeDock(focusLauncher) {', 'openDock');
-  has(openDock, ["if (S.annotationDrawerOpen) sendAction('annotation-close');"],
-    '打开案台工具坞前先关闭批注抽屉，避免层叠');
+    'data-m2-rail-pane',
+    'selectReviewNote(reviewSessionId, frame.artifactId, data.noteId, "card")',
+  ], 'M6h 起批注栏常驻 right pane，点击画布 callout 定位到同一条批注；add-batch 复用原有通道');
+  hasNot(client, ['data-m2-annotation-layer', 'setAnnotationDrawerOpen(true)'], '旧覆盖抽屉已移除，不再与常驻批注栏并存');
   const cite = shellJs.match(/function [A-Za-z0-9_]*[Cc]ite[A-Za-z0-9_]*\(/);
   ok(!cite, '原有的单条选区“引用到对话”入口已移除', cite && cite[0]);
   ok(!/sendAction\('selection-insert'|data-action="selection-insert"/.test(shellJs + client),
     '选区条不再提供单条直接插入动作');
 }
 
-// ── 6. 画布批注：精确范围 + 右侧单条紧凑 Rail，不拦截普通操作 ──────────────
-{
-  const render = between(shellJs, 'function renderAnnotations() {', '// ── 外层叠加层：高亮、悬停框', 'renderAnnotations');
-  has(render, [
-    "var isText = note.kind === 'text';",
-    'Number.isInteger(note.textStart)',
-    'Number.isInteger(note.textEnd) && note.textEnd > note.textStart',
-    'var range = hasOffsets ? annotationTextRange(note) : null;',
-    'if (isText && !range) return;',
-    "var rects = range ? rangeRects(range) : [rectOf(node)];",
-    "box.className = 'annotation-range';",
-    "button.className = 'annotation-callout';",
-    'String(note.number || \'\')',
-    "var summary = note.comment ? note.comment : (note.label || '批注');",
-    'copy.textContent = truncate(summary, 26);',
-    "sendAction('annotation-open', { noteId: noteId });",
-    "button.dataset.placement = 'rail';",
-  ], '批注渲染精确文本范围、编号与紧缩短语，点击回到同一批注');
-  hasNot(render, ['innerHTML', 'eval(', 'annotationPins', 'button.style.left', 'button.style.top', 'rectsOverlap(box, other, 4)'],
-    'callout 不再用绝对坐标碰撞避让，摘要用 textContent 不注入 HTML');
-  has(shellCss, [
-    '.annotation-callouts {',
-    'inset: 58px 8px 68px auto; width: min(178px, calc(100% - 16px));',
-    'display: flex; flex-direction: column; align-items: stretch; gap: 6px;',
-    '.annotation-callout {',
-    'position: relative; display: flex; align-items: center; gap: 7px; box-sizing: border-box;',
-    'flex: 0 0 auto; height: 30px; width: 100%; max-width: none; padding: 0 9px 0 5px;',
-    'text-overflow: ellipsis; white-space: nowrap;',
-    'pointer-events: auto;', 'cursor: pointer;',
-    '.annotation-toolbar {',
-    'position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 44;',
-    '.workbench[data-has-annotations="true"] .artifact-frame { width: calc(100% - 194px); }',
-    '@container (max-width: 520px) {',
-    '.workbench[data-has-annotations="true"] .annotation-callouts { width: 142px; }',
-  ], '右侧单列 Rail 与底部工具条有明确布局样式；有条目时成果 iframe 真正缩窄预留栏宽，窄屏同步收窄，条目为紧凑单行');
-  const range = between(shellJs, 'function annotationTextRange(note) {', 'function rectsOverlap', 'annotationTextRange');
-  has(range, [
-    'L.childDoc.createTreeWalker(anchor, 4, null)',
-    'node.nodeValue',
-    'note.textStart >= pos && note.textStart <= pos + len',
-    'note.textEnd >= pos && note.textEnd <= pos + len',
-    'L.childDoc.createRange()',
-    'range.setStart(startNode, startOffset);',
-    'range.setEnd(endNode, endOffset);',
-    'if (range.collapsed) return null;',
-  ], '字符偏移映射回原文本节点，跨节点仍可高亮');
-  has(shellJs, ['doc.addEventListener(\'scroll\', ls.viewport, true);', 'scheduleOverlay();', 'renderAnnotations();'],
-    '滚动/缩放后重算高亮与 Rail 条目');
-  has(shellCss, [
-    '.annotation-layer { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }',
-    '.annotation-ranges, .annotation-callouts { position: absolute; inset: 0; pointer-events: none; }',
-    '.annotation-range {', 'position: absolute; box-sizing: border-box;',
-    '.annotation-composer {', 'position: absolute; z-index: 35; left: 12px; top: 12px;',
-    'width: min(420px, calc(100% - 20px)); max-height: calc(100% - 20px); overflow-y: auto;',
-  ], '范围覆盖层不挡交互，批注编辑器固定在成果左上');
-  has(client, [
-    'kind: note.anchor.kind || (note.anchor.tag ? "element" : "text"),',
-    'textStart: Number.isInteger(note.anchor.textStart) ? note.anchor.textStart : null,',
-    'textEnd: Number.isInteger(note.anchor.textEnd) ? note.anchor.textEnd : null,',
-  ], '宿主向成果页传递批注 kind 与字符偏移');
-  const offsets = between(shellJs, 'function textOffsetIn(root, node, offset) {', 'function clearLocalSelection(', 'M6e 文本偏移锚点');
-  has(offsets, ['probe.setStart(root, 0);', 'probe.setEnd(node, offset);', 'return probe.toString().length;'],
-    '元素内纯文本偏移由 Range.toString 的长度计算');
-  const capture = between(shellJs, 'function captureTextSelection() {', 'function scheduleTextCapture() {', 'captureTextSelection');
-  has(capture, [
-    'var anchor = nearestLocatable(range.commonAncestorContainer);',
-    'var textStart = anchor ? textOffsetIn(anchor, range.startContainer, range.startOffset) : null;',
-    'var textEnd = anchor ? textOffsetIn(anchor, range.endContainer, range.endOffset) : null;',
-    "if (!L.textPointerDown) publishSelection();",
-    'kind: \'text\', range: range.cloneRange(), selector: anchor ? cssPath(anchor) : \'\',',
-  ], '选区记录纯文本偏移与原生 Range；拖选期间只更新预览，松开后发布');
-  const coreAnchors = between(core, 'const validOffsets = Number.isInteger(textStart) && Number.isInteger(textEnd)', 'const change = normalizeChangeField', 'normalizeAnchor');
-  has(coreAnchors, ['textStart: kind === \'text\' && validOffsets ? textStart : null,', 'textEnd: kind === \'text\' && validOffsets ? textEnd : null,'],
-    '评审壳 normalizeAnchor 只保留有效的文本偏移');
-}
-
-// ── 7. M6f：单一批注态、点选/拖选不打架、可见消息去噪、内部协议隐藏 ─────────────
-{
-  const modeGroup = between(shellHtml, '<div class="mode-group"', '</div>', '唯一模式组');
-  ok((modeGroup.match(/data-mode="/g) || []).length === 2, '模式组只有浏览与批注两个入口');
-  has(modeGroup, ['data-mode="browse"', 'data-mode="annotate"', '<span>浏览</span>', '<span>批注</span>',
-    'title="进入批注：点选元素，或拖选文字"'], '进入批注后同时接受元素与文字两种目标');
-  hasNot(modeGroup, ['data-mode="element"', 'data-mode="text"', '<span>选元素</span>', '<span>选文字</span>'],
-    '不再并列暴露选元素/选文字两个争抢入口');
-  hasNot(shellJs, ["L.mode === 'element'", "L.mode === 'text'", "L.mode = 'element'", "L.mode = 'text'",
-    "['browse', 'element', 'text']", "'选元素中'", "'选文字中'"], '脚本不再保留旧双模式的判断或标签');
-  has(shellJs, ['L.mode = \'annotate\';', "L.mode = saved.mode === 'annotate' ? 'annotate' : 'browse';",
-    "var label = L.mode === 'annotate' ? '批注中' : '案台';"], '旧元素/文字态收敛为 annotate，恢复时兼容归一');
-  has(shellJs, [
-    "if (L.mode === 'browse') return;",
-    '// 单一批注态：不拦截 pointerdown，让按住拖选与单击点选都由浏览器自然产生。',
-    'L.textPointerMoved = false;',
-    'L.pointerX = event.clientX;',
-    'L.pointerY = event.clientY;',
-  ], '批注态不再对 pointerdown 调用 preventDefault，浏览器可自然拖选文字');
-  const pointer = between(shellJs, 'pointerdown: function (event) {', 'keydown: function (event) {', '批注态指针处理');
-  has(pointer, [
-    'L.textPointerDown = true;',
-    'L.textPointerMoved = false;',
-    'L.pointerX = event.clientX;',
-    'L.pointerY = event.clientY;',
-    'var startSelection = L.childWin ? L.childWin.getSelection() : null;',
-    'L.pointerSelection = startSelection && startSelection.rangeCount > 0 && !startSelection.isCollapsed',
-    "? normalizeText(startSelection.toString()) : '';",
-  ], '指针按下时记录手势开始前的原生选区，供单击判定是否是新选区');
-  has(pointer, [
-    'if (L.textPointerDown) {',
-    'Math.abs(event.clientX - L.pointerX) > 3 || Math.abs(event.clientY - L.pointerY) > 3',
-    'if (L.textPointerMoved) hideHover();',
-    'drawHover(event.target);',
-  ], '同一指针处理器：拖动时收起元素悬停，未拖动才显示悬停框');
-  has(pointer, [
-    'L.suppressClick = true;',
-    'if (L.textPointerDown) {',
-    'if (moved) {',
-    'scheduleTextCapture();',
-  ], '拖选结束把随后那次 click 归还给文字选择，不误选元素');
-  has(pointer, [
-    "var selectedText = selection && selection.rangeCount > 0 && !selection.isCollapsed ? normalizeText(selection.toString()) : '';",
-    '// 单击时只采纳本次手势新产生的选区（如双击选词），旧选区残留不能劫持元素点选。',
-    'if (selectedText && (selectedText !== L.pointerSelection || event.detail > 1)) {',
-    'scheduleTextCapture();',
-    'return;',
-    'if (event.target && event.target.nodeType === 1) selectElement(event.target);',
-  ], '单击只采纳本次手势新产生的文字选区；旧选区残留不会劫持元素点选，两条路径共用同一张批注卡');
-  const saveAnnotation = between(shellJs, 'function saveAnnotation() {', 'function selectionAnchorRect() {', 'saveAnnotation');
-  has(saveAnnotation, [
-    '// 保存后清掉本次临时文字选区，避免下一次单击元素时被上一段原生选区误判为继续选字。',
-    'clearNativeText();',
-    'L.selection = null; L.selectionReceipt = null; L.selectionPending = false; L.preSelectionReceipt = null;',
-    'drawOverlay();',
-    'renderSelection();',
-  ], '保存文字批注后清理临时原生选区与本地选择，下一次点选元素不被旧选区劫持');
-  has(shellJs, [
-    'dockHoverSuppressed: false',
-    "if (event.pointerType !== 'mouse' || isConnectionBlocking() || L.dockHoverSuppressed) return;",
-    'L.dockHoverSuppressed = false;',
-    'if (L.dockHoverSuppressed) L.dockHoverSuppressed = false;',
-    'else { L.dockHoverSuppressed = true; closeDock(false); }',
-  ], '点「批注」收起 dock 后屏蔽原地 hover 重开，直到指针真实移动或显式点击 launcher');
-  has(shellJs, [
-    "if (L.ready && L.mode === 'annotate') scheduleTextCapture();",
-    'selectionBar.hidden = !stale;',
-    'selectionAnnotate.hidden = true;',
-  ], '选中文字自动识别；正常选区不再显示底部指认条，也不保留第二套写批注按钮');
-  has(shellJs, [
-    "L.composer = null;",
-    'L.composerHandledReceipt = null;',
-    'annotationComposerError.hidden = true;',
-  ], '点选或拖选新目标都会替换旧编辑态');
-  has(shellJs, [
-    "if (mode === 'browse') {",
-    'if (L.composer) { closeAnnotationComposer(false); return; }',
-    "if (mode === 'annotate' && L.selection) clearNativeText();",
-    "if (mode === 'annotate') setLive('已进入批注模式。点选一个元素，或拖选一段文字，松手后会在原处打开同一张批注卡；按 Esc 退出。');",
-  ], '浏览/批注二态切换有清晰收尾，不会留下旧模式编辑卡或原生蓝选区');
-  has(shellHtml, [
-    '写下问题或修改意图，保存后会显示在成果上',
-    'placeholder="例如：把标题前半句改得更具体，直接说清本季度增长来自哪里。"',
-  ], '批注卡文案引导用户写问题或修改意图，而非技术标签');
-
-  const syncedBuilder = between(client, 'function buildBatchMessage(batchId, notes, options = {}) {', 'function normalizeItems(', '客户端同步的自然消息生成器');
-  has(syncedBuilder, [
-    '关于《${title}》，我想调整${notes.length > 1 ? \'这几处\' : \'这一处\'}：',
-    '我的批注：',
-    '请先理解我的意图，只围绕这些位置给出必要的修改建议；不确定时先问我，不要直接改文件。',
-  ], '可见消息只保留成果、编号目标、用户批注与改动意图');
-  hasNot(syncedBuilder, ['batchOpen(batchId)', 'noteId=', 'anchor=', '当前修订：', '```json', 'REPLY_SCHEMA_HINT', 'oldText', 'needsConfirmation'],
-    '可见消息不出现批次标记、noteId、选择器、修订号、JSON 模板或内部字段');
-  has(client, [
-    'function normalizeBatchMessageText(text) {',
-    'function isBatchUserNode(node, batch, snapshot) {',
-    "if (!node || node.getAttribute('data-chat-flow-kind') !== 'user') return false;",
-    'if (desired && (actual === desired || actual.includes(desired))) return true;',
-    'const opening = normalizeBatchMessageText(lines[0] || \'\');',
-    'comments.every((comment) => actual.includes(comment))',
-    'const userIndex = nodes.findIndex((node) => isBatchUserNode(node, latest, snapshot));',
-  ], '人工发送后的对账使用自然消息全文/开头与批注指纹，不要求输入或消息里出现内部标记');
-  has(client, [
-    'const parsed = parseReplyItems(node.innerText, batch.id, batch.noteIds, {',
-    'baseRevision: batch.baseRevision,',
-  ], '回执按批注序号解析，并以本地批次修订作为改稿兜底');
-  has(client, ['if (!noteId && ref !== null && ref >= 1 && ref <= allowedNoteIds.length) {',
-    'noteId = allowedNoteIds[ref - 1];'], '隐藏回执的 ref 序号映射回本批 noteId');
-  hasNot(syncedBuilder, ['containsBatchMarker'], '新消息生成器不依赖旧标记');
-
-  const prompt = between(hostIndex, 'export function buildM2Prompt(artifact) {', 'export function apply(ctx) {', '隐藏的案台提示');
-  has(prompt, [
-    '【共享案台 · 批注请求】',
-    '当用户消息包含以“关于《…》，我想调整这一处/这几处：”开头的小节时，那就是用户从案台带入的本意',
-    '请按序号逐条回应，先理解并围绕用户真正想解决的问题；只给必要、具体的修改建议，不顺手做全篇审查或重写',
-    '目标或意图不明确时先问清楚，不要猜着改',
-    '"items":[{"ref":1,"reply":"给用户的具体回应或修改说明","change":{"edits":[{"oldText":"入口 HTML 中需精确且唯一匹配的原文","newText":"改写后的文字"}]}}]',
-    'ref 是用户消息里的序号，不得遗漏；没有可应用改动时省略 change；不需要填 batchId、noteId、baseRevision 或 needsConfirmation',
-  ], '隐藏系统提示保留序号回执与改稿规约，并把理解真实改动意图放在首位');
-}
 
 if (process.exitCode) process.exit(process.exitCode);
 console.log(`\nM6g 门禁：${passed} 项断言全部通过。`);

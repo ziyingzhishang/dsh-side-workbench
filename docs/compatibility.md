@@ -42,9 +42,9 @@ npm install
 npm test              # 等同 npm run verify
 ```
 
-根 `npm test` 当前顺序为：`verify:core`（`dsh-workbench` 离线套件 + `dsh-review-workbench` 包级测试）→ `verify:m4b`（M4b 核心 + 真实 Chrome 的 M3/M4a/M4b）→ `verify:r1-security` → `verify:r2a` → `verify:r2b`。
+根 `npm test` 当前顺序为：`verify:core`（`dsh-workbench` 离线套件 + `dsh-review-workbench` 包级测试）→ `verify:m4b`（M4b 核心 + 真实 Chrome 的 M3/M4a/M4b）→ `verify:r1-security` → `verify:r2a` → `verify:r2b` → `verify:r3m1`。
 
-2026-12-28 R2b 最终门禁退出码 0。关键计数：M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h **589**、R1-4 资源回收 146、评审包 **44**；M4b 核心 237 + 真实 Chrome 124；R1 安全 20/20；R2a 1467；R2b 572；`verify:r2b:pack` 20。原始日志见 [evidence/remediation-r2b/final/npm-test.log](evidence/remediation-r2b/final/npm-test.log)、[r2b-gate.log](evidence/remediation-r2b/final/r2b-gate.log)、[r2b-pack.log](evidence/remediation-r2b/final/r2b-pack.log)。
+2026-12-29 R3-2 最终门禁退出码 0。关键计数：M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h **600**、M6g **239**、R3-2 语言快照 **153**、R1-4/R3-2 资源回收 **109**、评审包 **47**；M4b 核心 237 + 真实 Chrome 124；R1 安全 20/20；R2a 1467；R2b 572；R3-M1 184；`verify:r2b:pack` 20。日志见 [R3-2 全量日志](evidence/r3-m2/lead-full-root-test.log)；R2b 历史日志见 [evidence/remediation-r2b/final/npm-test.log](evidence/remediation-r2b/final/npm-test.log)、[r2b-gate.log](evidence/remediation-r2b/final/r2b-gate.log)、[r2b-pack.log](evidence/remediation-r2b/final/r2b-pack.log)。
 
 说明：
 

@@ -31,7 +31,9 @@
 
 ```bash
 npm test                        # 根默认门禁：verify:core + verify:m4b + R1 安全 + R2a + R2b + R3-M1
-npm run verify:m6h              # 共享案台交互的结构性/源码内省门禁（当前 589 项）
+npm run verify:m6h              # 共享案台交互的结构性/源码内省门禁（当前 600 项）
+npm run verify:m6g              # M6g 门禁（239 项，已纳入默认 npm test）
+node verify-r3m2-i18n.mjs       # R3-2 语言迁移英文快照（153 项，已纳入默认 npm test）
 npm run verify:m6h:live         # 隔离 DSH + headless Chrome 真机（19 项，不在默认门禁）
 npm run verify:r2b              # R2b 存储/租约/迁移/历史/GC/manager（572 项）
 npm run verify:r2b:pack         # tarball 内部烟测：临时目录安装并按包名导入（20 项）
@@ -39,13 +41,13 @@ npm run verify:r3m1             # R3-M1：R3-5 协议单一来源 134 项 + R3-4
 npm run verify:m2b-live         # 隔离 DSH_HOME 的真实浏览器流程；R2b v2 路径加 DSH_WORKBENCH_R2B=1
 ```
 
-`verify` 中的离线套件包含探针 1–3、M1 核心/Host/UI、M2a/M2b、M6 写回、M6d、M6h、R1 资源回收与 R3-M1（R3-5 协议 134 项、R3-4 资产注册 50 项）。M6h 离线门禁以源码/产物内省为主（见 `verify-m6h.mjs` 文件头），不能替代真实浏览器行为验证；真机脚本与 R2b 验收日志见 [兼容性说明](../../docs/compatibility.md)。默认门禁不会加载真实 DSH profile，也不会调用模型凭据（live 脚本按需使用本机 DSH 与 headless Chrome）。
+`verify` 中的离线套件包含探针 1–3、M1 核心/Host/UI、M2a/M2b、M6 写回、M6d、M6h、M6g、R3-2 语言快照、R1 资源回收与 R3-M1（R3-5 协议 134 项、R3-4 资产注册 50 项）。M6h 离线门禁以源码/产物内省为主（见 `verify-m6h.mjs` 文件头），不能替代真实浏览器行为验证；真机脚本与 R2b 验收日志见 [兼容性说明](../../docs/compatibility.md)。默认门禁不会加载真实 DSH profile，也不会调用模型凭据（live 脚本按需使用本机 DSH 与 headless Chrome）。
 
 ## 兼容与历史路径（本轮未删除）
 
 包内仍包含 M1 回退与探针相关路径：`index-m1.js`、`client.js`、`server.js`、`lib/m1-server.js`、`lib/workbench-manager.js`、`m1-assets/`、`probe2/`。其中 `index.js` 在缺少 `storageDomain` 时调用 `index-m1.js`；`probe2/` 由该回退路径的探针路由使用；`client.js` 当前只被离线验证脚本读取，**不是** `exports["./client"]` 的生产入口。`probe3-harness/` 只是探针 3 的离线测试夹具，不在打包白名单中。
 
-这些文件不是已确认的死代码，也未在本轮删除；保留原因、引用证据、打包清单与后续 R4-2 处理建议见 [docs/dead-code-inventory.md](../../docs/dead-code-inventory.md)。R3-M1（R3-5 协议/上限单一来源与 R3-4 资产注册 Cordis 服务）已实现并验证；R3 其余项与 R4 主体尚未完成，不能宣称完全符合 DSH 规范或可发布；已知 CMP-02/03/05、R4-2/R4-3/R4-5 等未关闭项见根 README 与审计报告。
+这些文件不是已确认的死代码，也未在本轮删除；保留原因、引用证据、打包清单与后续 R4-2 处理建议见 [docs/dead-code-inventory.md](../../docs/dead-code-inventory.md)。R3-M1（R3-5 协议/上限单一来源与 R3-4 资产注册 Cordis 服务）与 R3-2（去宿主 DOM 业务依赖，两项 P1 已收口、真实 DSH 隔离回归 22/22，待负责人验收）已实现并验证；R3-1（CMP-02）、R3-6（CMP-05）与 R4 主体尚未完成，不能宣称完全符合 DSH 规范或可发布；已知 R4-2/R4-3/R4-5 等未关闭项见根 README 与审计报告。
 
 ## License
 

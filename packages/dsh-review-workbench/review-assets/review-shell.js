@@ -1991,6 +1991,13 @@ function createReviewApp(root, bridge) {
           if (payload.batch.status === 'submitted') batch.submittedAt = batch.submittedAt || new Date().toISOString();
           if (payload.batch.status === 'inserted') batch.insertedAt = batch.insertedAt || new Date().toISOString();
           if (payload.batch.status === 'replied') batch.repliedAt = batch.repliedAt || new Date().toISOString();
+          if (payload.batch.replyCount !== undefined) {
+            const nextCount = Math.min(100000, Math.max(0, Math.floor(Number(payload.batch.replyCount))));
+            if (Number.isFinite(nextCount) && batch.replyCount !== nextCount) { batch.replyCount = nextCount; changed = true; }
+          }
+          if (typeof payload.batch.repliedAt === 'string' && payload.batch.repliedAt && batch.repliedAt !== payload.batch.repliedAt) {
+            batch.repliedAt = payload.batch.repliedAt.slice(0, 64); changed = true;
+          }
         }
       }
       if (Array.isArray(payload && payload.notes)) {
@@ -2822,6 +2829,14 @@ function reconcileWritebackNotes(state, artifactRevision) {
       if (batch.error !== undefined) {
         if (typeof batch.error !== 'string' || batch.error.length > 2000) return null;
         clean.error = batch.error;
+      }
+      if (batch.replyCount !== undefined) {
+        if (!Number.isInteger(batch.replyCount) || batch.replyCount < 0 || batch.replyCount > 100000) return null;
+        clean.replyCount = batch.replyCount;
+      }
+      if (batch.repliedAt !== undefined) {
+        if (!optionalText(batch.repliedAt, 64)) return null;
+        clean.repliedAt = batch.repliedAt;
       }
       out.batch = clean;
     }

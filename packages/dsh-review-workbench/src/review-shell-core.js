@@ -779,6 +779,14 @@ function reconcileWritebackNotes(state, artifactRevision) {
         if (typeof batch.error !== 'string' || batch.error.length > 2000) return null;
         clean.error = batch.error;
       }
+      if (batch.replyCount !== undefined) {
+        if (!Number.isInteger(batch.replyCount) || batch.replyCount < 0 || batch.replyCount > 100000) return null;
+        clean.replyCount = batch.replyCount;
+      }
+      if (batch.repliedAt !== undefined) {
+        if (!optionalText(batch.repliedAt, 64)) return null;
+        clean.repliedAt = batch.repliedAt;
+      }
       out.batch = clean;
     }
     if (raw.notes !== undefined) {

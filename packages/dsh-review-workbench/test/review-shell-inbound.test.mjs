@@ -316,3 +316,26 @@ test('R1-3 行为：writeback-result 校验标识与字段形状，合法补丁�
   assert.equal(harness2.shell().getState().writeback.canUndo, true);
   assert.equal(harness2.lastOutbound('state').message.sessionId, SESSION);
 });
+
+test('R3-2 行为：sync 批次补丁透传 replyCount/repliedAt，非法值整条拒绝', () => {
+  const harness = booted({ notes: [draftNote()] });
+  const syncCalls = () => harness.appCalls.filter((call) => call.op === 'sync');
+  const sendSync = (payload) => harness.send(withIds({ type: 'sync', payload }));
+  const repliedAt = '2026-12-29T00:00:00.000Z';
+
+  sendSync({ batch: { id: 'b-1', status: 'replied', replyCount: 2, repliedAt } });
+  assert.equal(syncCalls().length, 1);
+  assert.deepEqual(plain(syncCalls()[0].payload),
+    { batch: { id: 'b-1', status: 'replied', replyCount: 2, repliedAt } },
+    '回复计数与完成时间属于批次补丁白名单');
+
+  for (const batch of [
+    { id: 'b-1', replyCount: -1 },
+    { id: 'b-1', replyCount: 1.5 },
+    { id: 'b-1', replyCount: '2' },
+    { id: 'b-1', replyCount: 100001 },
+    { id: 'b-1', repliedAt: 123 },
+    { id: 'b-1', repliedAt: 'x'.repeat(65) },
+  ]) sendSync({ batch });
+  assert.equal(syncCalls().length, 1, '非法 replyCount/repliedAt 必须拒绝');
+});

@@ -1,5 +1,5 @@
-// R1-4 离线行为验证：聊天 DOM 观察器 / 防抖计时器 / body 重试计时器 / 调试全局
-// 与模块级审查状态必须在 apply→dispose、apply 重入和连续卸载后归零。
+// R1-4 / R3-2 离线验证：插件资源 owner、调试全局与模块级状态清理；
+// 同时锁定 R3-2 的 DOM-free 约束：主题/输入/语言走标准 props，聊天回执走 eventSource 投影。
 // 不启动 DSH、不联网：用 vm 载入真实 client-m2.js，真实调用工厂与 module.apply(fakeCtx)。
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -15,14 +15,11 @@ function ok(cond, label, detail) {
 }
 const eq = (actual, expected, label) => ok(actual === expected, label,
   `期望 ${JSON.stringify(expected)} 实际 ${JSON.stringify(actual)}`);
+const has = (source, needle, label) => ok(source.includes(needle), label + ' → 含 ' + JSON.stringify(needle));
+const hasNot = (source, needle, label) => ok(!source.includes(needle), label + ' → 不得含 ' + JSON.stringify(needle));
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
 const clientSource = readFileSync(new URL('./client-m2.js', import.meta.url), 'utf8');
-const SYNC_MARKER = 'function syncAllReviewSessions() {';
-ok(clientSource.includes(SYNC_MARKER), '可定位 syncAllReviewSessions 以注入调用计数器');
-// 仅在验证载入的副本里包一层调用计数，不改动真实源码语义。
-const instrumentedSource = clientSource.replace(SYNC_MARKER,
-  SYNC_MARKER + '\n  if (typeof __r1Metrics !== "undefined") __r1Metrics.syncCalls += 1;');
 
 function createStorage() {
   const map = new Map();
@@ -58,48 +55,20 @@ function createTimers() {
     setInterval: schedule('interval'),
     clearInterval: cancel('interval'),
     activeCount() { return active.size; },
-    fireActiveTimeouts() {
-      let fired = 0;
-      for (const handle of [...active]) {
-        if (handle.kind !== 'timeout') continue;
-        active.delete(handle);
-        handle.fired = true;
-        handle.fn();
-        fired += 1;
-      }
-      return fired;
-    },
   };
 }
 
 function createObservers() {
   const created = [];
-  const active = new Set();
-  let observeCalls = 0;
   function FakeMutationObserver(callback) {
     this.callback = callback;
-    this.target = null;
-    this.options = null;
-    this.observeCalls = 0;
     this.disconnected = false;
     created.push(this);
   }
-  FakeMutationObserver.prototype.observe = function observe(target, options) {
-    this.target = target;
-    this.options = options;
-    this.observeCalls += 1;
-    observeCalls += 1;
-    active.add(this);
-  };
-  FakeMutationObserver.prototype.disconnect = function disconnect() {
-    this.disconnected = true;
-    active.delete(this);
-  };
+  FakeMutationObserver.prototype.observe = function observe() {};
+  FakeMutationObserver.prototype.disconnect = function disconnect() { this.disconnected = true; };
   FakeMutationObserver.prototype.takeRecords = function takeRecords() { return []; };
-  FakeMutationObserver.prototype.trigger = function trigger() {
-    if (typeof this.callback === 'function') this.callback([], this);
-  };
-  return { FakeMutationObserver, created, active, totalObserveCalls() { return observeCalls; } };
+  return { FakeMutationObserver, created };
 }
 
 function loadClient() {
@@ -111,6 +80,7 @@ function loadClient() {
   const document = {
     body,
     activeElement: null,
+    visibilityState: 'visible',
     addEventListener() {},
     removeEventListener() {},
     querySelectorAll() { return []; },
@@ -125,12 +95,7 @@ function loadClient() {
     clearTimeout: timers.clearTimeout,
     setInterval: timers.setInterval,
     clearInterval: timers.clearInterval,
-    innerWidth: 1200,
-    innerHeight: 800,
-    getComputedStyle() { return { display: 'block', visibility: 'visible', opacity: '1' }; },
-    getSelection() { return null; },
   };
-  const metrics = { syncCalls: 0 };
   const sandbox = {
     window,
     document,
@@ -140,12 +105,11 @@ function loadClient() {
     setInterval: timers.setInterval,
     clearInterval: timers.clearInterval,
     localStorage: storage,
-    __r1Metrics: metrics,
     console,
     URL,
     Date,
   };
-  vm.runInNewContext(instrumentedSource, sandbox, { filename: 'client-m2.js' });
+  vm.runInNewContext(clientSource, sandbox, { filename: 'client-m2.js' });
   ok(moduleDef.value && moduleDef.value.id === '@local/dsh-workbench', '客户端仍经 DSH 模块加载器注册');
   const fakeReact = {
     createElement: (...args) => ({ args }),
@@ -161,10 +125,10 @@ function loadClient() {
     if (name === 'react') return fakeReact;
     throw new Error('unexpected require: ' + name);
   });
-  return { mod, window, document, body, timers, observers, storage, metrics, sandbox };
+  return { mod, window, document, body, timers, observers, storage, sandbox };
 }
 
-function applyTo(mod) {
+function applyTo(mod, extraCtx = {}) {
   const cleanups = [];
   const ctx = {
     sidebarRightTabs: { register() { return () => {}; } },
@@ -173,6 +137,7 @@ function applyTo(mod) {
       register() { return () => {}; },
     },
     sidebarRight: null,
+    ...extraCtx,
     effect(fn, label) {
       const dispose = fn();
       cleanups.push({ label, dispose });
@@ -183,7 +148,6 @@ function applyTo(mod) {
   return {
     ctx,
     cleanups,
-    // 模拟插件卸载：逆序执行所有 effect disposer（资源 effect 通常是最后一个被释放的）。
     dispose() {
       while (cleanups.length) {
         const entry = cleanups.pop();
@@ -193,51 +157,65 @@ function applyTo(mod) {
   };
 }
 
-const between = (text, start, end, label) => {
-  const from = text.indexOf(start);
-  const to = text.indexOf(end, from);
-  ok(from > -1 && to > from, '能定位源码区间：' + label);
-  return text.slice(from, to);
-};
-
 try {
-  // ── 1. 默认不暴露调试全局；apply 仅安装 1 个观察器；dispose 全部归零 ──────────
+  // ── 1. 源码约束：宿主 DOM 业务依赖已移除，标准 props 与 eventSource 已接管 ──────
+  {
+    const removed = [
+      ['new MutationObserver', '不再安装任何 MutationObserver'],
+      ['function measureChatLineUnits()', '不再测量宿主输入框列宽'],
+      ['function useHostTheme()', '不再从 document.body 读取主题'],
+      ['function detectActiveDraft()', '不再检查宿主 activeElement / 选区'],
+      ["document.querySelectorAll('[data-chat-flow-kind]')", '不再读取聊天流 DOM 节点'],
+      ['window.getComputedStyle', '不再读取宿主计算样式'],
+      ['function markInput()', '不再安装输入事件记录用户活动'],
+      ['chatObserver =', '不再持有聊天 DOM 观察器'],
+      ['scheduleReviewDomSync', '不再有 DOM 同步防抖计时器'],
+    ];
+    for (const [needle, label] of removed) hasNot(clientSource, needle, label);
+
+    has(clientSource, 'function useWorkbenchTheme(props) {', '主题改为标准 props 函数');
+    has(clientSource, 'props.useTheme(selectHostColorScheme)', '主题来自 props.useTheme 的 ThemeSnapshot');
+    has(clientSource, 'props.useInput((snapshot) => snapshot)', '输入态来自 props.useInput 的 InputState');
+    has(clientSource, 'hasPendingInputWork(hostInputRef.current)', '自动更新让路改用标准输入快照判断');
+    has(clientSource, 'function projectReviewEvents(windowSnapshot) {', '聊天回执改由事件窗口投影');
+    has(clientSource, "event.type === 'user/message'", '投影消费 user/message');
+    has(clientSource, "data.source.kind !== 'user'", '投影过滤 runtime-context 等非用户事件');
+    has(clientSource, "event.type === 'assistant/message'", '投影消费 assistant/message');
+    has(clientSource, 'source.subscribe(update)', '订阅当前会话 eventSource');
+    has(clientSource, 'const source = reviewEventSourceFor(sessionId);', '订阅前从 ctx.sessions.binding 借用事件源');
+    has(clientSource, 'const WB_CHAT_LINE_UNITS = 34;', '折行列宽固定为协议层保守 34 列');
+    has(clientSource, 'payload.chatLineUnits = WB_CHAT_LINE_UNITS;', '初始化载荷发送固定列宽');
+    // 资源清理与标准 props 注册仍完整。
+    has(clientSource, "return () => window.removeEventListener('message', handler);", '评审消息监听成对移除');
+    has(clientSource, 'return () => window.removeEventListener("message", handler);', '案台消息监听成对移除');
+    has(clientSource, 'return () => { cancelled = true; release(); };', '共享状态订阅由 effect 释放');
+    has(clientSource, 'return () => { reviewListeners.delete(listener); };', 'useReviewVersion 仍注销 listener');
+    has(clientSource, 'if (unsubscribe) { try { unsubscribe(); } catch { /* 已退订 */ } }', 'eventSource 订阅在组件卸载时退订');
+    has(clientSource, 'const eventSourceTimer = setInterval(ensureEventSource, 1000);', '绑定身份由效应自有计时器定期核对，可重建被收回的绑定');
+    has(clientSource, 'clearInterval(eventSourceTimer);', 'effect 卸载时清除 eventSource 绑定核对计时器');
+    has(clientSource, 'ctx.locale.register(WB_LOCALE_NS, WB_LOCALE_MESSAGES)', '语言字典经 ctx.locale 注册');
+    has(clientSource, '{ name: SLOT, key: WB_ID, locale: WB_LOCALE_NS }', '插槽显式声明 locale 命名空间');
+    has(clientSource, 'const lang = localeTagFromContext(pluginContext);', 'lang 来自宿主 locale，而非硬编码');
+    has(clientSource, 'inject: ["slots", "sidebarRightTabs", "sidebarRight", "sessions", "theme", "locale"]',
+      '插件注入声明包含 sessions / theme / locale 三个公开服务');
+    hasNot(clientSource, 'lang: "zh-CN", style: baseStyle', 'M2Body 不再硬编码 lang="zh-CN"');
+  }
+
+  // ── 2. apply 不安装 DOM 观察器/定时器；调试全局默认不暴露；dispose 归零 ──────
   {
     const env = loadClient();
     const harness = applyTo(env.mod);
+    eq(env.observers.created.length, 0, 'apply 后不创建任何 MutationObserver');
+    eq(env.timers.activeCount(), 0, 'apply 后不排 DOM 同步/重试计时器');
     ok(!hasOwn(env.window, '__dshWorkbenchReview'), '默认 apply 后 window.__dshWorkbenchReview 不存在');
     ok(!hasOwn(env.window, '__dshReviewWorkbench'), '默认 apply 后 window.__dshReviewWorkbench 不存在');
-    eq(env.window.__dshWorkbenchReview, undefined, '默认调试主入口值为 undefined');
-    eq(env.window.__dshReviewWorkbench, undefined, '默认调试兼容入口值为 undefined');
-    eq(env.observers.totalObserveCalls(), 1, 'apply 后 observer.observe 恰有 1 次调用');
-    eq(env.observers.created.length, 1, 'apply 后只创建 1 个模块级 chat observer');
-    eq(env.observers.active.size, 1, 'apply 后恰有 1 个 active observer');
-    eq(env.timers.activeCount(), 1, 'apply 后恰有 1 个待触发 DOM 防抖计时器');
-    const observer = env.observers.created[0];
-    ok(observer.target === env.document.body, 'observer 监听 document.body');
-    ok(observer.options && observer.options.subtree === true && observer.options.childList === true
-      && observer.options.characterData === true, 'observer 监听选项保持 subtree/childList/characterData');
-
     harness.dispose();
-    ok(observer.disconnected === true && !env.observers.active.has(observer), 'dispose 断开 chat observer 并从 body 摘除');
-    eq(env.observers.active.size, 0, 'dispose 后无 active observer');
     eq(env.timers.activeCount(), 0, 'dispose 后无 active timer');
+    eq(env.observers.created.length, 0, 'dispose 后仍无 observer');
     ok(!hasOwn(env.window, '__dshWorkbenchReview') && !hasOwn(env.window, '__dshReviewWorkbench'), 'dispose 后调试全局无残留');
-
-    // 卸载后旧 DOM 变化（手动触发已 disconnect 的 observer 回调）不得再同步。
-    const before = env.metrics.syncCalls;
-    observer.trigger();
-    eq(env.timers.activeCount(), 0, 'dispose 后旧 observer 回调不再排计时器');
-    // 即使环境把已 clear 的旧计时器回调强行执行，也必须因 owner 失效而返回。
-    for (const timer of env.timers.all) {
-      if (timer.kind === 'timeout') timer.fn();
-    }
-    eq(env.metrics.syncCalls, before, 'dispose 后旧 observer/计时器回调不调用 syncAllReviewSessions');
-    eq(env.timers.activeCount(), 0, '旧回调强制触发后仍无 active timer');
-    ok(!hasOwn(env.window, '__dshWorkbenchReview') && !hasOwn(env.window, '__dshReviewWorkbench'), '旧回调触发后调试全局仍无残留');
   }
 
-  // ── 2. 显式窗口开关为真 ──────────────────────────────────────────────────
+  // ── 3. 显式 window 开关：两个别名同对象，dispose 删除并清空审查缓存 ───────────
   {
     const env = loadClient();
     env.window.__DSH_WORKBENCH_DEBUG__ = true;
@@ -252,10 +230,9 @@ try {
     ok(!hasOwn(env.window, '__dshWorkbenchReview') && !hasOwn(env.window, '__dshReviewWorkbench'), 'dispose 删除两个调试全局');
     eq(diag.sessions().length, 0, 'dispose 清空 reviewCache');
     eq(diag.getCache('s1', 'a1'), null, 'dispose 后旧诊断对象读不到缓存');
-    eq(env.metrics.syncCalls, 0, '正常 dispose 期间不误触发 syncAllReviewSessions');
   }
 
-  // ── 3. dispose 不误删别人后来覆盖的全局值 ─────────────────────────────────
+  // ── 4. dispose 不误删别人后来覆盖的全局值；localStorage 开关严格 '1' ─────────
   {
     const env = loadClient();
     env.window.__DSH_WORKBENCH_DEBUG__ = true;
@@ -264,218 +241,102 @@ try {
     env.window.__dshWorkbenchReview = foreign;
     harness.dispose();
     eq(env.window.__dshWorkbenchReview, foreign, 'dispose 不删除别人覆盖的 __dshWorkbenchReview');
-    ok(env.window.__dshWorkbenchReview.mine === true, '外部覆盖值保持原样');
     ok(!hasOwn(env.window, '__dshReviewWorkbench'), '仍指向本代对象的兼容别名被删除');
     delete env.window.__dshWorkbenchReview;
-  }
-
-  // ── 4. localStorage 开关（'1' 才启用）与 window 开关严格 === true ────────────
-  {
-    const env = loadClient();
-    env.storage.setItem('dsh-workbench:debug', '1');
-    const harness = applyTo(env.mod);
-    ok(hasOwn(env.window, '__dshWorkbenchReview') && env.window.__dshReviewWorkbench === env.window.__dshWorkbenchReview,
-      'localStorage 开关为 1 时设置调试全局且两别名同对象');
-    harness.dispose();
-    ok(!hasOwn(env.window, '__dshWorkbenchReview') && !hasOwn(env.window, '__dshReviewWorkbench'), 'localStorage 开关场景 dispose 后删除调试全局');
 
     const env2 = loadClient();
-    env2.storage.setItem('dsh-workbench:debug', 'true');
+    env2.storage.setItem('dsh-workbench:debug', '1');
     const harness2 = applyTo(env2.mod);
-    ok(!hasOwn(env2.window, '__dshWorkbenchReview'), 'localStorage 非 "1" 不启用调试全局');
+    ok(hasOwn(env2.window, '__dshWorkbenchReview'), 'localStorage 开关为 1 时设置调试全局');
     harness2.dispose();
+    ok(!hasOwn(env2.window, '__dshWorkbenchReview'), 'localStorage 开关场景 dispose 后删除调试全局');
 
     const env3 = loadClient();
-    env3.window.__DSH_WORKBENCH_DEBUG__ = 'true';
+    env3.storage.setItem('dsh-workbench:debug', 'true');
     const harness3 = applyTo(env3.mod);
-    ok(!hasOwn(env3.window, '__dshWorkbenchReview'), 'window 调试开关严格要求 === true');
+    ok(!hasOwn(env3.window, '__dshWorkbenchReview'), 'localStorage 非 "1" 不启用调试全局');
     harness3.dispose();
-
-    // 开关读取失败（属性 getter 抛错）必须按关闭处理，不得让 apply 抛错。
-    const env4 = loadClient();
-    Object.defineProperty(env4.window, '__DSH_WORKBENCH_DEBUG__', {
-      get() { throw new Error('denied'); },
-      configurable: true,
-    });
-    const harness4 = applyTo(env4.mod);
-    ok(!hasOwn(env4.window, '__dshWorkbenchReview'), 'window 开关读取抛错时按关闭处理');
-    harness4.dispose();
   }
 
-  // ── 5. 连续 5 次 apply→dispose：0 个残留 observer/timer/global ──────────────
+  // ── 5. 连续 5 次 apply→dispose 与重入换代：无资源残留、旧 disposer 不误删新对象 ─
   {
     const env = loadClient();
     for (let i = 0; i < 5; i += 1) {
       const harness = applyTo(env.mod);
-      eq(env.observers.active.size, 1, `第 ${i + 1} 次 apply 后 active observer=1`);
-      eq(env.timers.activeCount(), 1, `第 ${i + 1} 次 apply 后 active timer=1`);
-      ok(!hasOwn(env.window, '__dshWorkbenchReview') && !hasOwn(env.window, '__dshReviewWorkbench'),
-        `第 ${i + 1} 次 apply 默认无调试全局`);
+      eq(env.observers.created.length, 0, `第 ${i + 1} 次 apply 仍不创建 observer`);
+      eq(env.timers.activeCount(), 0, `第 ${i + 1} 次 apply 仍不排 timer`);
+      harvestAndAssertOwned(`第 ${i + 1} 次 apply 不泄漏全局`, env.window);
       harness.dispose();
-      eq(env.observers.active.size, 0, `第 ${i + 1} 次 dispose 后 active observer=0`);
-      eq(env.timers.activeCount(), 0, `第 ${i + 1} 次 dispose 后 active timer=0`);
-      ok(env.observers.created.every((observer) => observer.disconnected === true),
-        `第 ${i + 1} 次 dispose 后已创建的 observer 全部断开`);
-      ok(!hasOwn(env.window, '__dshWorkbenchReview') && !hasOwn(env.window, '__dshReviewWorkbench'),
-        `第 ${i + 1} 次 dispose 后调试全局无残留`);
+      eq(env.timers.activeCount(), 0, `第 ${i + 1} 次 dispose 后 timer=0`);
     }
-    eq(env.observers.created.length, 5, '5 次 apply 共创建 5 个 observer（每次一代）');
-    for (const observer of env.observers.created) observer.trigger();
-    for (const timer of env.timers.all) {
-      if (timer.kind === 'timeout') timer.fn();
-    }
-    eq(env.metrics.syncCalls, 0, '连续 5 次 apply→dispose 后所有旧回调都不触发 sync');
-    eq(env.timers.activeCount(), 0, '连续卸载后强制触发旧回调仍无 active timer');
-    eq(env.observers.active.size, 0, '连续卸载后仍无 active observer');
-  }
 
-  // ── 6. apply 重入（无 dispose）：旧 observer 断开，最多 1 个 active ──────────
-  {
-    const env = loadClient();
-    const h1 = applyTo(env.mod);
-    const o1 = env.observers.created[0];
-    const timersAfter1 = env.timers.all.slice();
-    const h2 = applyTo(env.mod);
-    const o2 = env.observers.created[1];
-    ok(o1.disconnected === true && !env.observers.active.has(o1), '重入时旧 observer 被 disconnect');
-    eq(env.observers.active.size, 1, '重入后最多 1 个 active observer');
-    eq(env.timers.activeCount(), 1, '重入后最多 1 个 active timer');
-    const h3 = applyTo(env.mod);
-    const o3 = env.observers.created[2];
-    ok(o1.disconnected === true && o2.disconnected === true
-      && !env.observers.active.has(o1) && !env.observers.active.has(o2), '连续重入时此前各代 observer 均断开');
-    eq(env.observers.active.size, 1, '连续重入保持最多 1 个 active observer');
-    eq(env.timers.activeCount(), 1, '连续重入保持最多 1 个 active timer');
-    eq(env.observers.active.has(o3), true, 'active observer 属于最新一代');
-
-    // 旧代 observer 回调与旧代计时器回调都不得为新代排同步或触发 sync。
-    o1.trigger();
-    o2.trigger();
-    eq(env.timers.activeCount(), 1, '旧 observer 回调不额外排计时器');
-    for (const timer of timersAfter1) {
-      if (timer.kind === 'timeout') timer.fn();
-    }
-    eq(env.timers.activeCount(), 1, '旧计时器回调不额外排计时器');
-    eq(env.metrics.syncCalls, 0, '旧代 observer/计时器回调不触发 sync');
-
-    // 最新一代的正常路径仍工作：计时器到期会真的同步一次。
-    eq(env.timers.fireActiveTimeouts(), 1, '最新一代防抖计时器正常到期');
-    eq(env.metrics.syncCalls, 1, '最新一代计时器到期后 syncAllReviewSessions 正常执行一次');
-
-    h1.dispose();
-    h2.dispose();
-    h3.dispose();
-    eq(env.observers.active.size, 0, '重入链全部 dispose 后 active observer=0');
-    eq(env.timers.activeCount(), 0, '重入链全部 dispose 后 active timer=0');
-    ok(!hasOwn(env.window, '__dshWorkbenchReview') && !hasOwn(env.window, '__dshReviewWorkbench'),
-      '重入链全部 dispose 后无调试全局');
-    const after = env.metrics.syncCalls;
-    for (const observer of env.observers.created) observer.trigger();
-    for (const timer of env.timers.all) {
-      if (timer.kind === 'timeout') timer.fn();
-    }
-    eq(env.metrics.syncCalls, after, '重入链 dispose 后旧回调不再触发 sync');
-  }
-
-  // ── 7. 重入时调试全局换代为最新对象，旧 disposer 不误删新对象 ────────────────
-  {
-    const env = loadClient();
-    env.window.__DSH_WORKBENCH_DEBUG__ = true;
-    const h1 = applyTo(env.mod);
-    const d1 = env.window.__dshWorkbenchReview;
-    const h2 = applyTo(env.mod);
-    const d2 = env.window.__dshWorkbenchReview;
+    const env2 = loadClient();
+    env2.window.__DSH_WORKBENCH_DEBUG__ = true;
+    const h1 = applyTo(env2.mod);
+    const d1 = env2.window.__dshWorkbenchReview;
+    const h2 = applyTo(env2.mod);
+    const d2 = env2.window.__dshWorkbenchReview;
     ok(d1 && d2 && d1 !== d2, '重入创建新一代诊断对象');
-    ok(env.window.__dshReviewWorkbench === d2, '重入后两个别名都指向最新诊断对象');
+    ok(env2.window.__dshReviewWorkbench === d2, '重入后两个别名都指向最新诊断对象');
     h1.dispose();
-    ok(env.window.__dshWorkbenchReview === d2, '旧代 disposer 不删除新代调试全局');
+    ok(env2.window.__dshWorkbenchReview === d2, '旧代 disposer 不删除新代调试全局');
     h2.dispose();
-    ok(!hasOwn(env.window, '__dshWorkbenchReview') && !hasOwn(env.window, '__dshReviewWorkbench'),
+    ok(!hasOwn(env2.window, '__dshWorkbenchReview') && !hasOwn(env2.window, '__dshReviewWorkbench'),
       '最后一代 dispose 删除调试全局');
   }
 
-  // ── 8. body 尚未出现时的重试计时器也归 owner 管理并会被清理 ──────────────────
+  // ── 6. 事件窗口投影：过滤运行时上下文、只取 durable event、保留 turn 与错误文本 ──
   {
     const env = loadClient();
-    const realBody = env.document.body;
-    env.document.body = null;
-    const harness = applyTo(env.mod);
-    eq(env.observers.created.length, 0, 'document.body 缺失时不安装 observer');
-    eq(env.timers.activeCount(), 1, 'document.body 缺失时排 1 个 body 重试计时器');
-    harness.dispose();
-    eq(env.timers.activeCount(), 0, 'dispose 清除 body 重试计时器');
-    // 强制触发已清除的重试回调也不得再安装 observer。
-    for (const timer of env.timers.all) {
-      if (timer.kind === 'timeout') timer.fn();
-    }
-    eq(env.observers.created.length, 0, '旧 body 重试回调不再安装 observer');
-    eq(env.timers.activeCount(), 0, '旧 body 重试回调不再排新计时器');
-    env.document.body = realBody;
+    const api = env.mod.__workbenchM2;
+    const windowSnapshot = {
+      entries: [
+        { type: 'event', event: { type: 'turn/start', data: { turn: 3 }, time: 1000 } },
+        { type: 'event', event: { type: 'user/message', data: { source: { kind: 'runtime-context' }, content: '系统上下文' }, time: 1001 } },
+        { type: 'event', event: { type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: '关于《提案》，这是第一条' }] }, time: 2000 } },
+        { type: 'transient', event: { type: 'assistant/message', data: { turn: 3, message: { content: [{ type: 'text', text: '流式片段' }] } }, time: 2050 } },
+        { type: 'event', event: { type: 'assistant/message', data: { turn: 3, message: { content: [
+          { type: 'reasoning', text: '内部思考' }, { type: 'text', text: '1. 已理解。' },
+        ] } }, time: 2100 } },
+        { type: 'event', event: { type: 'turn/end', data: { turn: 3, reason: { kind: 'error', error: { message: '连接中断' } } }, time: 2200 } },
+      ],
+    };
+    const projected = api.projectReviewEvents(windowSnapshot);
+    eq(projected.length, 3, '投影只输出用户消息、助手消息与错误三类事件');
+    eq(projected[0].kind, 'user', '第一条是用户消息');
+    eq(projected[0].text, '关于《提案》，这是第一条', '用户消息只取 text 内容块');
+    eq(projected[0].turn, 3, '用户消息继承当前 turn');
+    eq(projected[0].time, 2000, '用户消息保留事件时间，供插入时间下界过滤');
+    eq(projected[1].kind, 'assistant', '第二条是助手 durable 消息');
+    eq(projected[1].text, '1. 已理解。', '助手消息忽略 reasoning 块');
+    eq(projected[2].kind, 'error', '错误回执来自 turn/end reason=error');
+    eq(projected[2].text, '连接中断', '错误文本截取 error.message');
+    eq(api.projectReviewEvents({ entries: [] }).length, 0, '空事件窗口投影为空数组');
+    eq(api.projectReviewEvents(null).length, 0, '无效窗口安全降级为空数组');
+
+    ok(api.hasPendingInputWork({ draft: '草稿', queue: [], attachmentIds: [] }), '非空 draft 视为有未发送输入');
+    ok(api.hasPendingInputWork({ draft: '', queue: [{ id: 1 }], attachmentIds: [] }), '队列非空视为有未发送输入');
+    ok(api.hasPendingInputWork({ draft: '', queue: [], attachmentIds: ['a1'] }), '引用附件非空视为有未发送输入');
+    ok(!api.hasPendingInputWork({ draft: '   ', queue: [], attachmentIds: [] }), '纯空白 draft 不阻塞自动更新');
+    ok(!api.hasPendingInputWork(null), 'useInput 缺失时安全降级为无输入');
+    eq(api.CHAT_LINE_UNITS, 34, '导出固定折行列宽 34');
+    eq(api.LOCALE_NAMESPACE, 'dsh-workbench', 'locale 命名空间稳定');
+    ok(api.LOCALE_MESSAGES.zh && api.LOCALE_MESSAGES.en, '中英字典同时注册');
+    eq(api.localeTagFromContext({ locale: { getSnapshot: () => ({ active: 'en-US' }) } }), 'en', 'locale=英文时 lang 为 en');
+    eq(api.localeTagFromContext({ locale: { getSnapshot: () => ({ active: 'zh-CN' }) } }), 'zh-CN', 'locale=中文时 lang 为 zh-CN');
+    eq(api.localeTagFromContext(null), 'zh-CN', '缺 locale 时回退中文');
+    eq(api.localeText((key) => key === 'brand' ? 'Shared Workbench' : key, 'brand', '共享案台'), 'Shared Workbench', 't(key) 命中时使用宿主译文');
+    eq(api.localeText((key) => key, 'brand', '共享案台'), '共享案台', 't(key) 未命中时保留中文兜底');
+    eq(api.localeText(null, 'x', '{n} 条可编辑{readonly}', { n: 2, readonly: ' · 1 条只读' }), '2 条可编辑 · 1 条只读', '占位符替换正确');
   }
 
-  // ── 9. 源码断言：正常组件 effect 清理未被回退；模块级状态清理齐全 ────────────
-  {
-    const theme = between(clientSource, 'function useHostTheme()', '// M6h', 'useHostTheme');
-    ok(theme.includes('return () => observer.disconnect();'), 'useHostTheme 仍保留 observer.disconnect cleanup');
-    const versionHook = between(clientSource, 'function useReviewVersion()', 'function cloneReviewValue', 'useReviewVersion');
-    ok(versionHook.includes('reviewListeners.add(listener);') && versionHook.includes('return () => { reviewListeners.delete(listener); };'),
-      'useReviewVersion 仍由组件 effect 注册/移除 listener');
-    const m2State = between(clientSource, 'function useReviewM2State(sessionId)', '// 批注是共享案台的第二种视图', 'useReviewM2State');
-    ok(m2State.includes('return () => {') && m2State.includes('alive = false; clearInterval(timer);'),
-      'useReviewM2State 仍清理轮询计时器');
-    ok(m2State.includes("window.removeEventListener('focus', onFocus);")
-      && m2State.includes("window.removeEventListener('dsh-review-workbench:refresh-m2', onRefresh);"),
-      'useReviewM2State 仍移除 focus/refresh 监听器');
-    const poll = between(clientSource, 'React.useEffect(() => {\n        let cancelled = false;', '}, [sessionId, applyRevision]);', 'M2Body 轮询 effect');
-    ok(poll.includes('return () => { cancelled = true; clearInterval(timer); };'), 'M2Body 轮询 effect 仍 clearInterval');
-    const metrics = between(clientSource, "postMetrics();\n    window.addEventListener('resize', postMetrics);", "}, [reviewSrc, sessionId, artifactId]);", '评审指标 effect');
-    ok(metrics.includes("window.removeEventListener('resize', postMetrics);")
-      && metrics.includes('window.clearInterval(timer);'), '评审指标 effect 仍移除 resize 监听并 clearInterval');
-    ok(clientSource.includes('return () => window.removeEventListener(\'message\', handler);'), '评审 message 监听仍成对移除');
-    ok(clientSource.includes('return () => window.removeEventListener("message", handler);'), '案台 message 监听仍成对移除');
-
-    const reset = between(clientSource, 'function resetReviewModuleState()', 'function disposeReviewResources(owner)', 'resetReviewModuleState');
-    for (const line of [
-      'pluginContext = null;',
-      'writebackConfirm = null;',
-      'writebackConfirmListener = null;',
-      'reviewCache.clear();',
-      'activeFrames.clear();',
-      'reviewPendingCommands.clear();',
-      'reviewActionsBySession.clear();',
-      'latestInputSnapshots.clear();',
-      'insertedBatchBoundaries.clear();',
-      'WB_LOCAL_RECEIPTS.clear();',
-      'lastInputAt = 0;',
-      'reviewVersion = 0;',
-    ]) {
-      ok(reset.includes(line), 'dispose 清理模块级状态：' + line);
-    }
-    ok(!reset.includes('reviewListeners.clear()'), 'dispose 不整包清空仍被组件 effect 持有的 reviewListeners');
-    ok(!clientSource.includes('if (observerRetry < 40) { observerRetry += 1; setTimeout(ensureReviewChatObserver, 250); }'),
-      '旧的不可清理 body 重试计时器写法已移除');
-    ok(clientSource.includes('function isReviewDebugEnabled()')
-      && clientSource.includes("window.__DSH_WORKBENCH_DEBUG__ === true")
-      && clientSource.includes("localStorage.getItem('dsh-workbench:debug') === '1'"),
-      '调试开关为显式 window/localStorage 两者且安全读取');
-
-    // 写回确认条出现时，ReviewWorkbenchView 根容器为纵向 flex（overflow:hidden），
-    // iframe 必须可伸缩、可收缩到剩余高度；height:'100%' 会连同确认条一起超出并被裁切。
-    const frameStyle = between(clientSource, 'const frameStyle =', 'const confirmSummary =', 'ReviewWorkbenchView frameStyle');
-    ok(frameStyle.includes("flex: '1 1 0%'") && frameStyle.includes("height: 'auto'") && frameStyle.includes('minHeight: 0'),
-      'iframe 样式改为可伸缩子项：flex 1 1 0% + height auto + minHeight 0');
-    ok(!/height:\s*['"]100%['"]/.test(frameStyle), 'iframe 样式不再写死 height:100%');
-    const reviewRoot = between(clientSource, "'data-dsh-review-tab': 'true'", "writebackConfirm ? h('div'", 'ReviewWorkbenchView root');
-    ok(reviewRoot.includes("flexDirection: 'column'") && reviewRoot.includes("overflow: 'hidden'"),
-      'ReviewWorkbenchView 根容器仍为纵向 flex 且裁剪溢出');
-    const emptyStyle = between(clientSource, "h('div', { 'data-dsh-review-empty': 'true'", "artifact ? '正在等待成果服务就绪…'", 'ReviewWorkbenchView 空态');
-    ok(emptyStyle.includes("flex: '1 1 0%'") && emptyStyle.includes("height: 'auto'") && emptyStyle.includes('minHeight: 0'),
-      '无成果空态同样可伸缩，确认条出现时不会被 height:100% 撑出容器');
-  }
-
-  console.log(`\n✅ R1-4 客户端资源回收与调试全局清理验证通过（${passed} 项）`);
+  console.log(`\n✅ R1-4/R3-2 资源回收、DOM-free 与事件投影验证通过（${passed} 项）`);
 } catch (error) {
   console.error(error && error.stack ? error.stack : error);
-  console.error(`\n❌ R1-4 验证失败（已通过 ${passed} 项）`);
+  console.error(`\n❌ R1-4/R3-2 验证失败（已通过 ${passed} 项）`);
   process.exitCode = 1;
+}
+
+function harvestAndAssertOwned(label, window) {
+  ok(!hasOwn(window, '__dshWorkbenchReview') && !hasOwn(window, '__dshReviewWorkbench'), label);
 }

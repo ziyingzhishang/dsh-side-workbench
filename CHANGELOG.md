@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.0-r3m2 — 2026-12-29 — R3-2：去除宿主 DOM 业务依赖（实现与验证完成，待负责人验收）
+
+### 交付
+
+- **主题/输入/语言改走公开契约**：`client-m2.js` 以 `props.useTheme`、`props.useInput`、`ctx.locale` 与 `props.t` 替换宿主 DOM 读取；删除主题/聊天流/输入区的 `MutationObserver` 与宿主输入框列宽测量；固定按 D3-2 使用协议层 34 列预折行。插件注入声明补 `theme` / `locale` / `sessions`。
+- **事件归属改用会话事件窗口**：通过 `ctx.sessions.binding(sessionId).eventSource` 投影 durable `event`，过滤 `source.kind='user'` 与 transient；批次归属覆盖 ref 倒序、失败 `turn/end` 与同文歧义（`insertedAt` 下界）。
+- **评审壳同步补齐**：`review-shell-core.js` / `view.js` 白名单与状态同步新增 `replyCount` / `repliedAt`；生成资产同步重建。
+- **P1 收口（2026-12-29，用户批准方案 A）**：写回确认栏与摘要、连接/更新异常、空态/加载、entry 提示、选区/插入/重试通知等用户可见文案全部走 `tr()` / `contextLocaleText()`；`ReviewWorkbenchView` 根节点 `lang` 随宿主 locale；中英词典各 **126** 个键且键集合一致。`verify-m6g.mjs` 接入包 `verify` 与根级 `npm test`，`verify:m6g` 指回真实脚本；新增 `verify-r3m2-i18n.mjs` 英文快照门禁 **153** 项（Node fake React 渲染真实组件）。
+
+### 验证与边界
+
+- 真实 DSH 隔离回归（隔离 HOME/workspace + 本地 fake 模型端点 + 真实 Chrome/CDP）**22/22** 通过，覆盖主题、语言、输入态、拖选批注、人工提交、回复归属、失败回合与同文歧义；证据见 [R3-2 证据](docs/evidence/r3-m2/README.md)。
+- 根级 `npm test` 退出码 **0**：M6h **600**、M6g **239**、R3-2 语言快照 **153**、R1-4/R3-2 资源 **109**、评审包 **47**，以及 M4b/M3、R1 安全、R2a/R2b、R3-M1 全链；日志见 [R3-2 全量日志](docs/evidence/r3-m2/full-root-test.log)。
+- **状态：实现、P1 收口与自动化验证完成，待负责人验收；不是 R3 关闭。** R3-1（CMP-02）与 R3-6（CMP-05）、R4 主体与 CI 仍未完成；R2b 默认仍为 v1，真实 profile 未迁移。
+- **保留边界**：写入主窗的批次/引用文本与 AI 隐藏协议提示仍为既有中文协议，不属于界面文案；A3 宿主 DOM 篡改用例在当前 DSH 构建下无目标节点，不能单独作为去 DOM 证明；P2（旧 M6g 断言删除）已按“旧评审壳选区实现被 R3-2 取代”记录，P3（A3 恒真、C2 弱断言）留待后续测试修正。
+
 ## 0.1.0-r3m1 — 2026-12-28 — R3-M1：协议/上限单一来源与资产注册 Cordis 服务
 
 ### 交付

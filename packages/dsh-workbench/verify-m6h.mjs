@@ -67,7 +67,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'data-m2-artifact-pane',
     'data-m2-rail-pane',
     'data-m2-layout',
-    '"aria-label": "批注栏"',
+    '"aria-label": tr("railLabel", "批注栏")',
     'flex: `0 0 ${railWidth}px`',
     'flex: `0 0 ${railHeight}px`',
     'height: artifactHeight',
@@ -121,8 +121,9 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'const insertedCount = chromeNotes.filter((note) => note.status === "inserted").length;',
     'const editableCount = draftCount + insertedCount;',
     'const readOnlyCount = chromeNotes.length - editableCount;',
-    'const footerLabel = editableCount === 0 ? (chromeNotes.length > 0 ? "已冻结" : "添加到对话")',
-    ': insertedCount > 0 ? "更新到对话" : "添加到对话";',
+    'tr("frozen", "已冻结")',
+    'tr("addToChat", "添加到对话")',
+    'tr("updateChat", "更新到对话")',
     'const footerDisabled = editableCount === 0 || Boolean(ui.busy);',
     '只加入输入框，不自动发送',
     'data-m6h-footer',
@@ -369,13 +370,10 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     'const commentLines = wrapForConversation(note.comment || \'\', budget - 3.2);'],
   '宿主侧同步的可见消息生成器与协议层一致');
   has(client, [
-    'function measureChatLineUnits() {',
-    'document.querySelectorAll(\'textarea, [contenteditable="true"], [role="textbox"]\')',
-    'const contentWidth = Math.max(0, best.rect.width - padding - border);',
-    'return Math.max(18, Math.floor(contentWidth / fontPx) - 2);',
-    'payload.chatLineUnits = measureChatLineUnits();',
-    'type: \'chat-metrics\',',
-  ], '宿主只读测量输入框实际列宽（下限 18），随初始化与尺寸变化同步给批注壳');
+    'const WB_CHAT_LINE_UNITS = 34;',
+    'payload.chatLineUnits = WB_CHAT_LINE_UNITS;',
+  ], 'R3-2：宿主固定采用协议层 34 列预折行，不再测量宿主输入框 DOM');
+  hasNot(client, ['function measureChatLineUnits() {', 'type: \'chat-metrics\','], '宿主不再读取输入框 DOM 列宽或周期性发送 chat-metrics');
   has(core, [
     'let chatLineUnits = 34;',
     'const units = Number(message.chatLineUnits);',
@@ -598,9 +596,13 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   hasNot(client, ['actions.submit', 'actions.setDraft', 'requestSubmit', 'submitBatch'],
     '宿主侧也没有提交或整段草稿覆盖调用');
   has(client, [
-    "observer.observe(body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] });",
+    "function useWorkbenchTheme(props) {",
+    "props.useTheme(selectHostColorScheme)",
+    "const hostTheme = props.theme === 'light' ? 'light' : 'dark';",
+    "theme: hostTheme",
     "payload.theme = current.theme || 'dark';",
-  ], '宿主监听 body 主题属性并同步到成果壳与评审壳的初始载荷');
+  ], 'R3-2：宿主经标准 useTheme props 取得主题，并同步到成果壳与评审壳的初始载荷');
+  hasNot(client, ["new MutationObserver", "readHostTheme", "observer.observe(body"], '宿主不再读取 body 主题属性或安装主题 MutationObserver');
   has(core, ["case 'theme': {",
     "if (!messageIdsMatch(message)) return;",
     "if (message.theme !== 'light' && message.theme !== 'dark') return;",
@@ -614,10 +616,14 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '评审壳浅色主题覆盖卡片、索引与页面背景');
   has(client, [
     'function normalizeBatchMessageText(text) {',
-    'function isBatchUserNode(node, batch, snapshot) {',
-    'const userIndex = nodes.findIndex((node) => isBatchUserNode(node, latest, snapshot));',
-    'const parsed = parseReplyItems(node.innerText, batch.id, batch.noteIds, {',
-  ], '人工发送后的对账使用自然消息全文/开头与批注指纹，不要求内部标记');
+    'function projectReviewEvents(windowSnapshot) {',
+    "event.type === 'user/message'",
+    "data.source.kind !== 'user'",
+    "event.type === 'assistant/message'",
+    'const userIndex = findBatchUserIndex(events, latest, snapshot);',
+    'const parsed = parseReplyItems(event.text, batch.id, batch.noteIds, {',
+  ], '人工发送后的对账改用 eventSource 投影的自然消息全文/开头与批注指纹，不要求内部标记');
+  hasNot(client, ['reviewChatFlowNodes', 'isBatchUserNode', "querySelectorAll('[data-chat-flow-kind]')"], '宿主不再读取聊天 DOM 节点');
   has(client, ["if (!noteId && ref !== null && ref >= 1 && ref <= allowedNoteIds.length) {",
     'noteId = allowedNoteIds[ref - 1];'], '隐藏回执的 ref 序号映射回本批 noteId');
   const prompt = between(hostIndex, 'export function buildM2Prompt(artifact) {', 'export function apply(ctx) {', '隐藏的案台提示');
@@ -650,25 +656,25 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   const topbarJsx = between(client, 'h("div", {\n          "data-m6h-topbar": "true"', 'h("div", {\n          ref: canvasStageRef,', '宿主统一顶栏 JSX');
   has(topbarJsx, [
     'role: "toolbar"',
-    '"aria-label": "共享案台工具栏"',
+    '"aria-label": tr("toolbar", "共享案台工具栏")',
     'className: "wb-bar__brand"',
-    '"共享案台"',
+    'tr("brand", "共享案台")',
     'className: "wb-bar__title"',
-    'title: "查看这份成果的版本"',
+    'title: tr("versionTitle", "查看这份成果的版本")',
     '"aria-haspopup": "dialog"',
     '"aria-expanded": artifactTopbar.versionOpen ? "true" : "false"',
     'onClick: () => applyTopbarVersion(!artifactTopbar.versionOpen)',
     'onClick: () => applyTopbarMode("browse")',
     'onClick: () => applyTopbarMode("annotate")',
     'className: "wb-bar__count"',
-    'h("span", null, "成果")',
-    '"aria-label": "选择成果"',
+    'h("span", null, tr("artifact", "成果"))',
+    '"aria-label": tr("chooseArtifact", "选择成果")',
     'value: ui.frame && ui.frame.artifactId ? ui.frame.artifactId : ""',
     'activateArtifact(next)',
     '"aria-haspopup": "menu"',
     'topbarMenuOpen ? h("div", { className: "wb-bar__menu", role: "menu"',
     'role: "menuitemcheckbox", "aria-checked": ui.paused ? "false" : "true"',
-    'h("strong", null, "自动更新")',
+    'h("strong", null, tr("autoUpdate", "自动更新"))',
     '"当前修订"',
     '"已查看修订"',
     '"只更新这份成果的画面，不会发送消息。"',
