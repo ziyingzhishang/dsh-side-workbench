@@ -198,6 +198,12 @@
       }
       if (k === 'style') {
         var style = v && typeof v === 'object' ? v : {};
+        var oldStyle = oldProps && oldProps.style && typeof oldProps.style === 'object' ? oldProps.style : {};
+        for (var pk in oldStyle) {
+          if (!(pk in style)) {
+            try { el.style[pk] = ''; } catch (e) { /* ignore */ }
+          }
+        }
         for (var sk in style) {
           var sv = style[sk];
           try { el.style[sk] = sv === null || sv === undefined ? '' : String(sv); } catch (e) { /* ignore */ }

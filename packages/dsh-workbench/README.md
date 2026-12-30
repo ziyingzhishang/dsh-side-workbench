@@ -31,17 +31,17 @@
 
 ```bash
 npm test                        # 根默认门禁：verify:core + verify:m4b + R1 安全 + R2a + R2b + R3-M1
-npm run verify:m6h              # 共享案台交互的结构性/源码内省门禁（当前 600 项）
+npm run verify:m6h              # 共享案台交互的结构性/源码内省门禁（当前 639 项）
 npm run verify:m6g              # M6g 门禁（239 项，已纳入默认 npm test）
-node verify-r3m2-i18n.mjs       # R3-2 语言迁移英文快照（153 项，已纳入默认 npm test）
+node verify-r3m2-i18n.mjs       # R3-2 语言迁移英文快照（162 项，已纳入默认 npm test）
 npm run verify:m6h:live         # 隔离 DSH + headless Chrome 真机（19 项，不在默认门禁）
 npm run verify:r2b              # R2b 存储/租约/迁移/历史/GC/manager（572 项）
 npm run verify:r2b:pack         # tarball 内部烟测：临时目录安装并按包名导入（20 项）
-npm run verify:r3m1             # R3-M1：R3-5 协议单一来源 134 项 + R3-4 资产注册服务 50 项
+npm run verify:r3m1             # R3-M1：R3-5 协议单一来源 134 项 + R3-4 资产注册服务 56 项
 npm run verify:m2b-live         # 隔离 DSH_HOME 的真实浏览器流程；R2b v2 路径加 DSH_WORKBENCH_R2B=1
 ```
 
-`verify` 中的离线套件包含探针 1–3、M1 核心/Host/UI、M2a/M2b、M6 写回、M6d、M6h、M6g、R3-2 语言快照、R1 资源回收与 R3-M1（R3-5 协议 134 项、R3-4 资产注册 50 项）。M6h 离线门禁以源码/产物内省为主（见 `verify-m6h.mjs` 文件头），不能替代真实浏览器行为验证；真机脚本与 R2b 验收日志见 [兼容性说明](../../docs/compatibility.md)。默认门禁不会加载真实 DSH profile，也不会调用模型凭据（live 脚本按需使用本机 DSH 与 headless Chrome）。
+`verify` 中的离线套件包含探针 1–3、M1 核心/Host/UI、M2a/M2b、M6 写回、M6d、M6h、M6g、R3-2 语言快照、R1 资源回收与 R3-M1（R3-5 协议 134 项、R3-4 资产注册 56 项）。M6h 离线门禁以源码/产物内省为主（见 `verify-m6h.mjs` 文件头），不能替代真实浏览器行为验证；真机脚本与 R2b 验收日志见 [兼容性说明](../../docs/compatibility.md)。默认门禁不会加载真实 DSH profile，也不会调用模型凭据（live 脚本按需使用本机 DSH 与 headless Chrome）。
 
 ## 兼容与历史路径（本轮未删除）
 

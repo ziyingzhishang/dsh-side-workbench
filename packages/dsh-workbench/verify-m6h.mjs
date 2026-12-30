@@ -44,6 +44,7 @@ const view = read('packages/dsh-review-workbench/src/view.js');
 const reviewCss = read('packages/dsh-review-workbench/src/view.css');
 const client = read('packages/dsh-workbench/client-m2.js');
 const shellJs = read('packages/dsh-workbench/m2-assets/m3-shell.js');
+const bridgeJs = read('packages/dsh-workbench/m2-assets/wb-bridge.js');
 const shellHtml = read('packages/dsh-workbench/m2-assets/shell.html');
 const shellCss = read('packages/dsh-workbench/m2-assets/m3-shell.css');
 const built = read('packages/dsh-review-workbench/review-assets/review-shell.js');
@@ -340,6 +341,23 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '成果壳不再为批注预留右侧 194px，正文恢复全宽');
   has(shellJs, ['doc.addEventListener(\'scroll\', ls.viewport, true);', 'renderAnnotations();'],
     '滚动时重算批注高亮与锚点几何');
+  const selectionGeometryHandler = between(shellJs,
+    "if (data.type === 'bridge-selection-geometry') {",
+    "if (data.type === 'bridge-scroll')", '当前选区滚动几何更新');
+  has(selectionGeometryHandler, [
+    'if (!L.ready || !L.selection) return;',
+    'current.bridgeRect = data.rect;',
+    'current.bridgeRects = data.rects;',
+    'scheduleOverlay();',
+  ], '成果壳接收桥的几何更新并原地重绘选区框与气泡');
+  hasNot(selectionGeometryHandler, ['prepareComposerForAnchor', 'publishSelection', 'L.composer ='],
+    '滚动几何更新不重开气泡、不重发选区、不清除已输入草稿');
+  has(bridgeJs, [
+    'var activeSelection = null;',
+    'function refreshActiveSelectionGeometry() {',
+    "post('bridge-selection-geometry'",
+    'scheduleSelectionGeometry();',
+  ], '产物桥在滚动/缩放后重算当前选区几何并只回传几何');
   const range = between(shellJs, 'function annotationTextRange(note) {', 'function rectsOverlap', 'annotationTextRange');
   has(range, ['L.childDoc.createTreeWalker(anchor, 4, null)', 'note.textStart >= pos && note.textStart <= pos + len',
     'L.childDoc.createRange()', 'range.setStart(startNode, startOffset);', 'range.setEnd(endNode, endOffset);'],
@@ -757,6 +775,29 @@ const hostIndex = read('packages/dsh-workbench/index.js');
     "'<button type=\"button\" class=\"rail-empty__start\" data-action=\"start-annotate\">开始批注</button>'",
     '${emptyCta}',
   ], '只有抽屉模式的浏览空态显示开始批注按钮，批注态改为直接操作提示');
+
+  const confirmLayout = between(client, "writebackConfirm ? h('div', {", 'reviewSrc && artifactId', '写回确认卡布局');
+  has(confirmLayout, [
+    "flexDirection: 'column'",
+    "boxShadow: 'inset 3px 0 0 #7aaaff'",
+    "whiteSpace: 'pre-wrap'",
+    "overflowWrap: 'anywhere'",
+    "overflowY: 'auto'",
+    "whiteSpace: 'nowrap'",
+    "flex: '1 1 0'",
+  ], '写回确认卡在窄批注栏内上下分层：标题/摘要先排，按钮同排均分且不折行');
+
+  const footerHintCode = between(client, 'const footerHint = chromeNotes.length === 0', 'const footerDisabled =', '底栏空态提示');
+  has(footerHintCode, [
+    'artifactTopbar.mode === "browse"',
+    'footerHintBrowse',
+    '浏览模式：切到「批注」后点选文字或元素。',
+    'footerHintEmptySide',
+  ], '底栏在浏览空态先引导切到批注，不再与批注模式的点选提示冲突');
+  has(client, [
+    "footerHintBrowse: '浏览模式：切到「批注」后点选文字或元素。'",
+    "footerHintBrowse: 'Browse mode: switch to Annotate, then select text or an element.'",
+  ], '浏览空态底栏提示有中英文文案');
 
   const railIndex = between(view, 'function renderRailIndex() {', 'function railStateInfo(notes) {', '索引只在聚焦时显示');
   has(railIndex, [

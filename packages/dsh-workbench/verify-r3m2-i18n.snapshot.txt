@@ -16,10 +16,11 @@
         text: "Undo the latest writeback?"
       <div>
         text: "Undo the latest writeback"
-    <button>
-      text: "Undo"
-    <button>
-      text: "Cancel"
+    <div>
+      <button>
+        text: "Undo"
+      <button>
+        text: "Cancel"
   <div data-dsh-review-empty="true">
     text: "Waiting for the artifact service…"
 
@@ -31,10 +32,11 @@
         text: "Apply the suggested edits?"
       <div>
         text: "Apply the suggested edits from annotation 3"
-    <button>
-      text: "Apply"
-    <button>
-      text: "Cancel"
+    <div>
+      <button>
+        text: "Apply"
+      <button>
+        text: "Cancel"
   <div data-dsh-review-empty="true">
     text: "Waiting for the artifact service…"
 

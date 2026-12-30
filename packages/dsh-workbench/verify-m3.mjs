@@ -1000,12 +1000,27 @@ try {
     const version = line.items[line.items.length - 1];
     return { revision: result.revision, version, line };
   };
-  // M6h：顶栏模式下壳自带的版本身份/坞已隐藏，唯一可见的版本入口在宿主统一顶栏（跨帧驱动同一壳面板）。
+  // M6h：顶栏模式下壳自带的版本身份/坞已隐藏；宽档在宿主顶栏直接呈现版本入口，最小档收进「更多」菜单的版本项（跨帧驱动同一壳面板）。
   const openVersionPanelFromHost = async () => {
     const t = await topState();
     const m = /^v(\d+)/.exec((t.topbarVersion || '').trim());
     if (!m) throw new Error('M4b：宿主顶栏版本入口尚未呈现当前版身份：' + t.topbarVersion);
-    await topClickBarButton('v' + m[1]);
+    if (t.topbarVersionVisible) {
+      await topClickBarButton('v' + m[1]);
+    } else {
+      if (!t.menuOpen) {
+        await topClickBarButton('更多');
+        await waitFor(async () => (await topState()).menuOpen, 6000, 'M4b：最小档「更多」菜单展开以访问版本入口');
+      }
+      const clicked = await topEval(`(() => {
+        const row = Array.from(document.querySelectorAll('[data-m6h-topbar] .wb-bar__menu-row'))
+          .find((x) => /^版本/.test((((x.querySelector('strong') || {}).textContent || '').trim())));
+        if (!row) return false;
+        row.click();
+        return true;
+      })()`);
+      if (!clicked) throw new Error('M4b：最小档「更多」菜单缺少版本入口');
+    }
     try {
       await waitFor(async () => {
         const x = await m4bUi();
@@ -1456,9 +1471,17 @@ try {
       && narrowProbe.shell.w === narrowProbe.top.frame.w, 'M4b：真实宿主视口切到 390 宽，跨源壳帧随父布局取实际可视宽度', JSON.stringify(narrowProbe));
   mu = await waitFor(async () => { const x = await m4bUi(); return x.viewportWidth === narrowProbe.shell.w ? x : null; }, 5000, 'M4b：真实视口切到宿主 390 宽（壳取实际帧宽）');
   t = await topState();
-  ok(mu.scrollWidth <= mu.viewportWidth && t.topbarVersionVisible === true && t.topbarVersion.includes(`v${vCurrentFinal.number}`)
-      && t.topbarVersion.includes('当前') && String(t.topbarVersionTitle || '').includes('版本'),
-    'M4b：宿主 390 宽下壳无横向溢出，宿主顶栏的版本身份入口仍可见并保留当前版标识', JSON.stringify({ width: mu.viewportWidth, scroll: mu.scrollWidth, hostVersion: t.topbarVersion, visible: t.topbarVersionVisible, title: t.topbarVersionTitle }));
+  let narrowVersionEntry = t.topbarVersionVisible === true;
+  if (!narrowVersionEntry) {
+    await topClickBarButton('更多');
+    await waitFor(async () => (await topState()).menuOpen, 6000, 'M4b：最小档「更多」菜单展开以核对版本入口');
+    narrowVersionEntry = await topEval(`(() => Array.from(document.querySelectorAll('[data-m6h-topbar] .wb-bar__menu-row'))
+      .some((x) => /^版本/.test((((x.querySelector('strong') || {}).textContent || '').trim()))))()`);
+    await closeHostMenu();
+  }
+  ok(mu.scrollWidth <= mu.viewportWidth && t.topbarVersion.includes(`v${vCurrentFinal.number}`)
+      && t.topbarVersion.includes('当前') && String(t.topbarVersionTitle || '').includes('版本') && narrowVersionEntry,
+    'M4b：宿主 390 宽下壳无横向溢出，版本身份保留并在最小档收进「更多」菜单入口', JSON.stringify({ width: mu.viewportWidth, scroll: mu.scrollWidth, hostVersion: t.topbarVersion, visible: t.topbarVersionVisible, versionEntry: narrowVersionEntry, title: t.topbarVersionTitle }));
   await openVersionPanelFromHost();
   mu = await waitFor(async () => { const x = await m4bUi(); return x.panelOpenAttr && x.panelRect.width > 0 ? x : null; }, 5000, 'M4b：窄栏打开版本面板');
   ok(mu.panelRect.left >= 0 && mu.panelRect.right <= mu.viewportWidth && mu.panelRect.top >= 0 && mu.panelRect.bottom <= mu.viewportHeight

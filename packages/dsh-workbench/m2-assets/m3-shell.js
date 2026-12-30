@@ -2277,6 +2277,21 @@
       if (L.ready) scheduleOverlay();
       return;
     }
+    if (data.type === 'bridge-selection-geometry') {
+      if (!L.ready || !L.selection) return;
+      var current = L.selection;
+      if (data.kind === 'element' && current.kind === 'element' && data.selector === current.selector) {
+        if (!data.rect || !(data.rect.width > 0 && data.rect.height > 0)) return;
+        current.bridgeRect = data.rect;
+      } else if (data.kind === 'text' && current.kind === 'text' && data.selector === current.selector
+        && data.textStart === current.textStart && data.textEnd === current.textEnd) {
+        if (!Array.isArray(data.rects) || !data.rects.length) return;
+        current.bridgeRects = data.rects;
+      } else return;
+      // 只更新几何：不重开/重置输入栏，草稿与焦点保持原样。
+      scheduleOverlay();
+      return;
+    }
     if (data.type === 'bridge-scroll') { if (L.ready) { scheduleOverlay(); hideHover(); } return; }
     if (data.type === 'bridge-hover') {
       if (!L.ready || L.mode !== 'annotate') { hideHover(); return; }

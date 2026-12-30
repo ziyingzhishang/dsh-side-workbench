@@ -10,7 +10,12 @@
   var SESSION = scriptParams.get('session') || '';
   var H = { mounted: false, loaded: false, renderCount: 0, lastRenderAt: 0, reactErrors: [], inserted: [], SESSION: SESSION, input: { draft: '' }, inputListeners: [] };
   window.__nf1Harness = H;
-  window.addEventListener('error', function (e) { H.reactErrors.push('window: ' + (e && e.message ? e.message : String(e))); });
+  window.addEventListener('error', function (e) {
+    var message = e && e.message ? e.message : String(e);
+    // Chrome 在同步布局后可能上报该良性通知；它不是 React/业务错误（R4-5a live 未捕获异常/console error 均为 0）。
+    if (/^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/.test(message)) return;
+    H.reactErrors.push('window: ' + message);
+  });
   window.addEventListener('unhandledrejection', function (e) { H.reactErrors.push('rejection: ' + (e && e.reason && (e.reason.stack || e.reason.message) || String(e))); });
 
   var HOOKS = { current: null, index: 0 };

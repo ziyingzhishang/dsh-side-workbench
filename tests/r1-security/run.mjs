@@ -1100,7 +1100,7 @@ async function main() {
   }).then((r) => r);
 
   /* 无障碍基本键鼠流程（R1-6 完成标准：正常用户流程与无障碍基本键鼠流程通过） */
-  await check('KEY-01', '无障碍基本键鼠流程：Tab 可达顶栏按钮且有焦点样式；Enter/Space 切换批注；Escape 关闭「更多」且无焦点陷阱', async () => {
+  await check('KEY-01', '无障碍基本键鼠流程：Tab 可达顶栏按钮且有焦点样式；Enter/Space 切换批注；Tab 在「更多」内环绕不逃逸，Escape 关闭并还焦点', async () => {
     const focusInfo = async () => JSON.parse(await top.eval(`(() => {
       const a = document.activeElement;
       if (!a) return JSON.stringify({ tag: 'null', text: '', title: '', inTopbar: false, inMenu: false, focusVisible: false, outlineStyle: '', outlineWidth: '', ariaPressed: null, ariaExpanded: null });
@@ -1185,7 +1185,7 @@ async function main() {
     await waitFor(async () => { const m = await modeState(); return m.host === 'true' && m.shell === 'annotate'; }, 8000, 'Space 切换批注模式生效', 100);
     const spaceAnnotateMode = await modeState();
 
-    // 4) 键盘 Enter 打开「更多」菜单；Tab 能离开菜单（无焦点陷阱）；Escape 关闭
+    // 4) 键盘 Enter 打开「更多」菜单；R4-5a 起 Tab 在菜单项内环绕（防止焦点进入跨源成果 iframe 后 Escape 失效）；Escape 关闭并还焦点。
     await focusTopbarButton('更多');
     await pressKey(top, 'Enter');
     await waitFor(async () => { const m = await menuState(); return m.menu && m.expanded === 'true'; }, 5000, 'Enter 打开「更多」菜单', 100);
@@ -1196,12 +1196,12 @@ async function main() {
       const f = await focusInfo();
       trapSeq.push({ tag: f.tag, text: f.text, inMenu: f.inMenu, inTopbar: f.inTopbar });
     }
-    const leftMenu = trapSeq.some((x) => x.inMenu === false);
-    // 回到 Host 顶栏再按 Escape，确保 keydown 派发到 Host 顶层窗口
-    await focusTopbarButton('更多');
+    const stayedInMenu = trapSeq.length > 0 && trapSeq.every((x) => x.inMenu === true && x.inTopbar === true);
+    // 焦点留在菜单项时直接按 Escape：closeTopbarMenuAndRefocus 关闭菜单并把焦点还给「更多」触发器。
     await pressKey(top, 'Escape');
     await waitFor(async () => { const m = await menuState(); return !m.menu && m.expanded === 'false'; }, 5000, 'Escape 关闭「更多」菜单', 100);
     const menuClosed = await menuState();
+    const focusAfterClose = await focusInfo();
     // 收尾：回到浏览模式
     await focusTopbarButton('浏览');
     await pressKey(top, 'Enter');
@@ -1211,12 +1211,14 @@ async function main() {
       && annotateFocus.ok && enterAnnotateMode.host === 'true' && enterAnnotateMode.shell === 'annotate'
       && spaceBrowseMode.host === 'false' && spaceBrowseMode.shell === 'browse'
       && spaceAnnotateMode.host === 'true' && spaceAnnotateMode.shell === 'annotate'
-      && menuOpen.menu && menuOpen.expanded === 'true' && leftMenu && !menuClosed.menu && menuClosed.expanded === 'false';
+      && menuOpen.menu && menuOpen.expanded === 'true' && stayedInMenu
+      && !menuClosed.menu && menuClosed.expanded === 'false'
+      && focusAfterClose.inTopbar && focusAfterClose.text.startsWith('更多');
     return {
       detail: JSON.stringify({
         reached, tabSeq, focusStyleOk, browseFocus, annotateFocus,
         enterAnnotateMode, spaceBrowseMode, spaceAnnotateMode,
-        menuOpen, trapSeq, leftMenu, menuClosed,
+        menuOpen, trapSeq, stayedInMenu, menuClosed, focusAfterClose,
       }),
       pass,
     };

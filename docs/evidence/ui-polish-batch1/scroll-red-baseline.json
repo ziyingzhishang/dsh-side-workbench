@@ -1,0 +1,22 @@
+{
+  "note": "R45-B1b 修复前红色基线（元素选区）。该轮探针把滚动断言也命名为 R45-S1，与语义断言重名；归档时按阶段改名为 R45-B1b，原始 detail 未改写。文字选区滚动断言（R45-B1c）是修复后才加入的，不在此红测内。",
+  "runCommand": "R45A_LIVE_OUT=<临时目录>/out-scroll-red node docs/evidence/ui-polish-batch1/verify-live.mjs",
+  "startedAt": "2026-12-30T02:00:52.980Z",
+  "finishedAt": "2026-12-30T02:02:07.783Z",
+  "counts": {
+    "pass": 61,
+    "fail": 1,
+    "exploratory": 5,
+    "limitation": 2,
+    "info": 2
+  },
+  "check": {
+    "originalId": "R45-S1",
+    "currentId": "R45-B1b",
+    "label": "元素批注态滚动成果：选区框和原位气泡跟随元素移动，已输入草稿不丢失",
+    "status": "fail",
+    "gating": true,
+    "tier": null,
+    "detail": "{\"scrollStep\":100,\"before\":{\"box\":{\"x\":32,\"y\":382.40625,\"w\":144,\"h\":42,\"right\":176,\"bottom\":424.40625},\"composer\":{\"x\":32,\"y\":434,\"w\":360,\"h\":172,\"right\":392,\"bottom\":606},\"placement\":\"below\",\"draft\":\"滚动后仍应保留的草稿。\",\"artifact\":{\"rect\":{\"x\":32,\"y\":382.40625,\"w\":144,\"h\":42},\"scrollY\":0,\"maxScroll\":788,\"innerHeight\":868}},\"after\":{\"box\":{\"x\":32,\"y\":382.40625,\"w\":144,\"h\":42,\"right\":176,\"bottom\":424.40625},\"composer\":{\"x\":32,\"y\":434,\"w\":360,\"h\":172,\"right\":392,\"bottom\":606},\"placement\":\"below\",\"draft\":\"滚动后仍应保留的草稿。\",\"composerOpen\":true,\"artifact\":{\"rect\":{\"x\":32,\"y\":282.40625,\"w\":144,\"h\":42},\"scrollY\":100},\"anchor\":{\"x\":32,\"y\":282.40625,\"h\":42}},\"scrollMoved\":true,\"boxFollows\":false,\"composerFollows\":false,\"draftPreserved\":true}"
+  }
+}

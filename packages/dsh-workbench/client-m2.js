@@ -556,6 +556,7 @@ const WB_LOCALE_MESSAGES = {
     footerBusy: '正在处理，请稍候',
     footerTitleInserted: '把当前可编辑批注同步到主窗输入框（不会自动发送）',
     footerTitleAdd: '把全部可编辑批注加入主窗输入框（不会自动发送）',
+    footerHintBrowse: '浏览模式：切到「批注」后点选文字或元素。',
     footerHintEmptySide: '在左侧点选元素或文字，批注会常驻右侧。',
     footerHintEmptyStacked: '在成果上点选元素或文字，批注会常驻下方。',
     footerHintFrozen: '{n} 条批注已发送、冻结或待确认，不再支持编辑。',
@@ -684,6 +685,7 @@ const WB_LOCALE_MESSAGES = {
     footerBusy: 'Working, please wait',
     footerTitleInserted: 'Sync the editable annotations into the composer (does not send)',
     footerTitleAdd: 'Add all editable annotations to the composer (does not send)',
+    footerHintBrowse: 'Browse mode: switch to Annotate, then select text or an element.',
     footerHintEmptySide: 'Select an element or text on the left; annotations stay on the right.',
     footerHintEmptyStacked: 'Select an element or text on the artifact; annotations stay below.',
     footerHintFrozen: '{n} annotations were sent, frozen, or await confirmation and are read-only.',
@@ -2292,16 +2294,18 @@ function ReviewWorkbenchView(props) {
       ref: confirmBarRef, 'data-dsh-writeback-confirm': 'true', role: 'dialog', 'aria-modal': 'true',
       'aria-labelledby': confirmTitleId, 'aria-describedby': confirmSummaryText ? confirmSummaryId : undefined,
       tabIndex: -1, 'aria-live': 'polite',
-      style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', background: '#223044', borderBottom: '1px solid #2c3a50', color: '#dfe6ee', fontSize: '13px', lineHeight: 1.4 },
+      style: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '10px', flex: '0 0 auto', minWidth: 0, boxSizing: 'border-box', padding: '12px', background: '#223044', borderBottom: '1px solid #2c3a50', boxShadow: 'inset 3px 0 0 #7aaaff', color: '#dfe6ee', fontSize: '13px', lineHeight: 1.4 },
     },
-      h('div', { style: { flex: '1 1 auto', minWidth: 0 } },
-        h('div', { id: confirmTitleId, style: { fontWeight: 600 } }, writebackConfirm.operation === 'apply' ? tr('writebackConfirmApplyTitle', '确认写回改稿建议？') : tr('writebackConfirmUndoTitle', '确认撤销最近一次写回？')),
-        confirmSummaryText ? h('div', { id: confirmSummaryId, style: { color: '#9aa7b5', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, confirmSummaryText) : null),
-      h('button', { type: 'button', ref: focusConfirmPrimary, onClick: () => confirmCurrentWriteback(),
-        style: { padding: '6px 14px', borderRadius: '6px', border: 0, cursor: 'pointer', background: '#1d4ed8', color: '#fff', fontSize: '13px', fontWeight: 600 } },
-        writebackConfirm.operation === 'apply' ? tr('writebackConfirmApply', '确认应用') : tr('writebackConfirmUndo', '确认撤销')),
-      h('button', { type: 'button', ref: captureConfirmCancel, onClick: () => rejectCurrentWriteback(tr('writebackCancelled', '已取消写回')),
-        style: { padding: '6px 14px', borderRadius: '6px', border: '1px solid #3a4a5e', cursor: 'pointer', background: 'transparent', color: '#c6d0db', fontSize: '13px' } }, tr('writebackConfirmCancel', '取消')),
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 } },
+        h('div', { id: confirmTitleId, style: { fontWeight: 600, lineHeight: 1.4, overflowWrap: 'break-word' } }, writebackConfirm.operation === 'apply' ? tr('writebackConfirmApplyTitle', '确认写回改稿建议？') : tr('writebackConfirmUndoTitle', '确认撤销最近一次写回？')),
+        confirmSummaryText ? h('div', { id: confirmSummaryId, style: { color: '#aebdcd', fontSize: '12px', lineHeight: '18px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '72px', overflowY: 'auto', paddingRight: '2px' } }, confirmSummaryText) : null),
+      h('div', { style: { display: 'flex', alignItems: 'stretch', gap: '8px', minWidth: 0 } },
+        h('button', { type: 'button', ref: focusConfirmPrimary, onClick: () => confirmCurrentWriteback(),
+          style: { flex: '1 1 0', minWidth: 0, minHeight: '36px', padding: '8px 10px', boxSizing: 'border-box', borderRadius: '7px', border: 0, cursor: 'pointer', background: '#1d4ed8', color: '#fff', fontSize: '13px', fontWeight: 600, lineHeight: '18px', whiteSpace: 'nowrap' } },
+          writebackConfirm.operation === 'apply' ? tr('writebackConfirmApply', '确认应用') : tr('writebackConfirmUndo', '确认撤销')),
+        h('button', { type: 'button', ref: captureConfirmCancel, onClick: () => rejectCurrentWriteback(tr('writebackCancelled', '已取消写回')),
+          style: { flex: '1 1 0', minWidth: 0, minHeight: '36px', padding: '8px 10px', boxSizing: 'border-box', borderRadius: '7px', border: '1px solid #3a4a5e', cursor: 'pointer', background: 'transparent', color: '#c6d0db', fontSize: '13px', fontWeight: 500, lineHeight: '18px', whiteSpace: 'nowrap' } }, tr('writebackConfirmCancel', '取消')),
+      ),
     ) : null,
     reviewSrc && artifactId
       ? h('iframe', {
@@ -3373,7 +3377,9 @@ function ReviewWorkbenchView(props) {
       const footerLabel = editableCount === 0 ? (chromeNotes.length > 0 ? tr("frozen", "已冻结") : tr("addToChat", "添加到对话"))
         : insertedCount > 0 ? tr("updateChat", "更新到对话") : tr("addToChat", "添加到对话");
       const footerHint = chromeNotes.length === 0
-        ? (stacked ? tr("footerHintEmptyStacked", "在成果上点选元素或文字，批注会常驻下方。") : tr("footerHintEmptySide", "在左侧点选元素或文字，批注会常驻右侧。"))
+        ? (artifactTopbar.mode === "browse"
+            ? tr("footerHintBrowse", "浏览模式：切到「批注」后点选文字或元素。")
+            : (stacked ? tr("footerHintEmptyStacked", "在成果上点选元素或文字，批注会常驻下方。") : tr("footerHintEmptySide", "在左侧点选元素或文字，批注会常驻右侧。")))
         : editableCount === 0 ? tr("footerHintFrozen", "{n} 条批注已发送、冻结或待确认，不再支持编辑。", { n: readOnlyCount })
         : tr("footerHintEditable", "{n} 条可编辑{readonly} · 只加入输入框，不自动发送", {
             n: editableCount,

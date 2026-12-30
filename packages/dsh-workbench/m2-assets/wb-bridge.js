@@ -128,6 +128,7 @@
   var mode = 'browse';
   var annotations = [];
   var annotationsRevision = null;
+  var activeSelection = null;
 
   // 文本批注必须精确到字符范围：selector 锚点内 textStart/textEnd 之间的文字节点范围。
   function annotationTextRange(note) {
@@ -273,14 +274,19 @@
     // 锚点取选区公共祖先的最近可定位元素，偏移以它为准，与旧实现一致。
     var anchor = nearestLocatable(range.commonAncestorContainer);
     if (!anchor) return;
+    var selector = clamp(cssPath(anchor), LIMITS.selector);
     var textStart = textOffsetIn(anchor, range.startContainer, range.startOffset);
     var textEnd = textOffsetIn(anchor, range.endContainer, range.endOffset);
     if (textStart === null || textEnd === null || textEnd <= textStart) { textStart = null; textEnd = null; }
     var rects = rangeRects(range);
     if (rects.length === 0) return;
+    // 实时预览不是最终选区；只记录已发布（或键盘直接产生）的当前选区，供滚动后重算几何。
+    if (textPointerDown !== true) {
+      activeSelection = { kind: 'text', selector: selector, textStart: textStart, textEnd: textEnd, range: range };
+    }
     post('bridge-selection', {
       kind: 'text',
-      selector: clamp(cssPath(anchor), LIMITS.selector),
+      selector: selector,
       tag: clamp(anchor.localName || '', LIMITS.tag),
       text: clamp(text, LIMITS.text),
       textStart: textStart,
@@ -310,9 +316,11 @@
     var loc = nearestLocatable(event.target);
     if (!loc) return;
     var r = rectOf(loc);
+    var selector = clamp(cssPath(loc), LIMITS.selector);
+    activeSelection = { kind: 'element', selector: selector, node: loc };
     post('bridge-selection', {
       kind: 'element',
-      selector: clamp(cssPath(loc), LIMITS.selector),
+      selector: selector,
       tag: clamp(loc.localName || '', LIMITS.tag),
       label: clamp(elementText(loc), LIMITS.label),
       text: clamp(elementText(loc), LIMITS.text),
@@ -323,10 +331,53 @@
 
   function onScroll() {
     scheduleGeometry();
+    scheduleSelectionGeometry();
     post('bridge-scroll', { scrollY: scrollY() });
   }
   function onResize() {
     scheduleGeometry();
+    scheduleSelectionGeometry();
+  }
+
+  // 当前尚未保存的选区：滚动/缩放后由产物侧重新量一次几何。
+  // 只发几何更新，不重发 bridge-selection，避免壳重开气泡或重置已输入草稿。
+  function refreshActiveSelectionGeometry() {
+    if (mode !== 'annotate' || !activeSelection) return;
+    if (activeSelection.kind === 'element') {
+      var node = activeSelection.node;
+      if (!node || !node.isConnected) {
+        try { node = document.querySelector(activeSelection.selector); } catch (e) { node = null; }
+      }
+      if (!node) return;
+      var rect = rectOf(node);
+      if (!(rect.width > 0 && rect.height > 0)) return;
+      post('bridge-selection-geometry', {
+        kind: 'element', selector: activeSelection.selector, rect: rect, scrollY: scrollY(),
+      });
+      return;
+    }
+    if (activeSelection.kind === 'text') {
+      var range = activeSelection.range && activeSelection.range.startContainer
+        && activeSelection.range.startContainer.isConnected ? activeSelection.range : null;
+      if (!range && Number.isInteger(activeSelection.textStart) && Number.isInteger(activeSelection.textEnd)) {
+        range = annotationTextRange({ kind: 'text', selector: activeSelection.selector, textStart: activeSelection.textStart, textEnd: activeSelection.textEnd });
+      }
+      if (!range) return;
+      var rects = rangeRects(range);
+      if (!rects.length) return;
+      post('bridge-selection-geometry', {
+        kind: 'text', selector: activeSelection.selector, textStart: activeSelection.textStart,
+        textEnd: activeSelection.textEnd, rects: rects, scrollY: scrollY(),
+      });
+    }
+  }
+  var selectionGeometryRaf = 0;
+  function scheduleSelectionGeometry() {
+    if (selectionGeometryRaf) return;
+    selectionGeometryRaf = window.requestAnimationFrame(function () {
+      selectionGeometryRaf = 0;
+      refreshActiveSelectionGeometry();
+    });
   }
 
   // —— 壳下发指令（白名单）——
@@ -337,6 +388,7 @@
     if (!data || typeof data !== 'object' || data.channel !== CHANNEL) return;
     if (data.type === 'bridge-mode') {
       mode = data.mode === 'annotate' ? 'annotate' : 'browse';
+      if (mode !== 'annotate') activeSelection = null;
       return;
     }
     if (data.type === 'bridge-annotations') {
@@ -356,6 +408,7 @@
       return;
     }
     if (data.type === 'bridge-clear-selection') {
+      activeSelection = null;
       try { window.getSelection().removeAllRanges(); } catch (e) { /* 忽略 */ }
       return;
     }
