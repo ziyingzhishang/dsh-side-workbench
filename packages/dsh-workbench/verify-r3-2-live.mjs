@@ -126,13 +126,12 @@ function makeProfile(home) {
   const web = join(home, 'profiles', 'web');
   mkdirSync(join(web, 'node_modules', '@local'), { recursive: true });
   const wb = join(REPO, 'packages/dsh-workbench');
-  const rw = join(REPO, 'packages/dsh-review-workbench');
-  const names = { '@local/dsh-workbench': wb, '@local/dsh-review-workbench': rw, '@local/dsh-r3t2-driver': DRIVER };
+  const names = { '@local/dsh-workbench': wb, '@local/dsh-r3t2-driver': DRIVER };
   for (const [name, target] of Object.entries(names)) symlinkSync(target, join(web, 'node_modules', name), 'dir');
   writeFileSync(join(web, 'package.json'), JSON.stringify({
     name: 'dsh-profile-web', private: true,
     dependencies: Object.fromEntries(Object.entries(names).map(([name, target]) => [name, 'link:' + target])),
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-review-workbench', '@local/dsh-r3t2-driver'] } },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-r3t2-driver'] } },
   }, null, 2) + '\n');
   writeFileSync(join(web, 'cordis.patch.yml'), ['- id: llm-deepseek', '  config:', '    baseURL: ' + JSON.stringify('http://127.0.0.1:' + env.llmPort + '/anthropic'), ''].join('\n'));
 }
@@ -753,7 +752,7 @@ async function main() {
   env.fake = await startFakeLlm(env.llmPort);
   active.fake = env.fake;
   makeProfile(env.home);
-  evidence.environment = { node: process.version, platform: process.platform, arch: process.arch, dshApp: DSH_APP, chrome: CHROME, ports: { dsh: env.dshPort, debug: env.debugPort, workbench: env.wbPort, llm: env.llmPort }, isolatedHome: '(tmp)', workspace: '(tmp)', bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-review-workbench', '@local/dsh-r3t2-driver'] };
+  evidence.environment = { node: process.version, platform: process.platform, arch: process.arch, dshApp: DSH_APP, chrome: CHROME, ports: { dsh: env.dshPort, debug: env.debugPort, workbench: env.wbPort, llm: env.llmPort }, isolatedHome: '(tmp)', workspace: '(tmp)', bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-r3t2-driver'] };
   const started = await startDsh(env.home); active.dsh = started.child; env.dshUrl = started.url;
   evidence.dshStarted = true;
   const ch = await startChrome(join(env.runRoot, 'chrome')); active.chrome = ch.child; active.cdp = ch.cdp;

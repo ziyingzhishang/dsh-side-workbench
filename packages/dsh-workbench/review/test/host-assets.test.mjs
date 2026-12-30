@@ -5,23 +5,18 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { M2Server, EXTRA_SHELL_ASSETS_KEY } from '../../dsh-workbench/lib/m2-server.js';
-import { WorkbenchAssetRegistry } from '../../dsh-workbench/lib/asset-registry.js';
-import { apply, inject, name } from '../index.js';
+import { M2Server, EXTRA_SHELL_ASSETS_KEY, REVIEW_ASSET_NAMES } from '../../lib/m2-server.js';
+import { WorkbenchAssetRegistry } from '../../lib/asset-registry.js';
+import { registerReviewAssets } from '../../lib/review-assets.js';
+import { apply as applyPlugin, name as pluginName } from '../../index.js';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const assetsDir = resolve(root, 'review-assets');
+const reviewRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const packageRoot = resolve(reviewRoot, '..');
+const assetsDir = resolve(packageRoot, 'review-assets');
+const shellAssetsDir = resolve(packageRoot, 'm2-assets');
 const CAP = 'a'.repeat(48);
 const ID = 'wb-abcd';
-const REVIEW_NAMES = ['review-shell.js', 'review.css', 'review.html'];
-
-function fakeContext(registry) {
-  let dispose = null;
-  return {
-    ctx: { workbench: { assets: registry }, effect(factory) { dispose = factory(); } },
-    dispose() { if (dispose) dispose(); },
-  };
-}
+const REVIEW_NAMES = [...REVIEW_ASSET_NAMES].sort();
 
 function request(port, path, { method = 'GET', artifactId = ID } = {}) {
   return new Promise((resolvePromise, reject) => {
@@ -42,23 +37,20 @@ function request(port, path, { method = 'GET', artifactId = ID } = {}) {
   });
 }
 
-test('评审插件通过 inject 依赖 workbench，并只登记固定三个同源资源', () => {
-  assert.equal(name, 'dsh-review-workbench');
-  assert.deepEqual(inject, ['workbench']);
+test('registerReviewAssets 登记固定三个同源批注壳资源，owner 归主插件', () => {
   const registry = new WorkbenchAssetRegistry();
-  const { ctx, dispose } = fakeContext(registry);
   const original = globalThis[EXTRA_SHELL_ASSETS_KEY];
   try {
     delete globalThis[EXTRA_SHELL_ASSETS_KEY];
-    apply(ctx);
+    const dispose = registerReviewAssets(registry);
     assert.deepEqual(registry.list().map((item) => item.name).sort(), REVIEW_NAMES);
-    assert.ok(registry.list().every((item) => item.owner === name));
+    assert.ok(registry.list().every((item) => item.owner === 'dsh-workbench'));
     for (const assetName of REVIEW_NAMES) {
       const value = registry.get(assetName);
       assert.ok(value.startsWith(assetsDir));
       assert.ok(existsSync(value));
     }
-    assert.equal(globalThis[EXTRA_SHELL_ASSETS_KEY], undefined, '新插件不再写旧 globalThis 注册表');
+    assert.equal(globalThis[EXTRA_SHELL_ASSETS_KEY], undefined, '主插件不写旧 globalThis 注册表');
     dispose();
     assert.equal(registry.size, 0, '卸载后资源注册全部撤销');
     dispose();
@@ -69,40 +61,48 @@ test('评审插件通过 inject 依赖 workbench，并只登记固定三个同�
   }
 });
 
-test('无 effect 的旧上下文通过 dispose 事件清理登记', () => {
-  const registry = new WorkbenchAssetRegistry();
-  let listener = null;
-  apply({
-    workbench: { assets: registry },
-    on(event, fn) { if (event === 'dispose') listener = fn; },
-  });
-  assert.equal(registry.size, 3);
-  assert.equal(typeof listener, 'function');
-  listener();
-  assert.equal(registry.size, 0);
+test('主插件 apply 实际登记三份批注壳资源，并通过 ctx.effect 卸载', () => {
+  const effects = [];
+  let providedService = null;
+  const ctx = {
+    storageDomain: {},
+    tools: { register() {} },
+    systemPrompt: { context() {} },
+    connection: { fetch: { register() { return () => {}; } } },
+    effect(fn, label) { effects.push({ fn, label }); return () => {}; },
+    provide(key, value) { if (key === 'workbench') providedService = value; },
+  };
+  applyPlugin(ctx);
+  assert.ok(providedService && providedService.assets, 'apply 应提供 workbench.assets 服务');
+  assert.deepEqual(providedService.assets.list().map((item) => item.name).sort(), REVIEW_NAMES);
+  assert.ok(providedService.assets.list().every((item) => item.owner === pluginName));
+  const assetEffect = effects.find((item) => item.label === 'dsh-workbench: same-origin review assets');
+  assert.ok(assetEffect, 'apply 应通过 ctx.effect 注册批注壳卸载');
+  const dispose = assetEffect.fn();
+  assert.equal(typeof dispose, 'function');
+  dispose();
+  assert.equal(providedService.assets.size, 0, 'effect 卸载后批注壳资源应清空');
 });
 
 test('缺少 workbench.assets 服务时拒绝加载；重名时回滚本插件已登记条目', () => {
-  assert.throws(() => apply({}), /workbench\.assets/);
+  assert.throws(() => registerReviewAssets({}), /workbench\.assets/);
   const registry = new WorkbenchAssetRegistry();
   registry.register('review.css', resolve(assetsDir, 'review.html'), 'other-plugin');
-  const { ctx } = fakeContext(registry);
-  assert.throws(() => apply(ctx), /already registered: review\.css/);
+  assert.throws(() => registerReviewAssets(registry), /already registered: review\.css/);
   assert.deepEqual(registry.list(), [{ name: 'review.css', owner: 'other-plugin' }],
     '失败后只保留其它插件的既有登记');
 });
 
-test('M2Server 能从服务注册表提供评审壳并保留安全响应头', async () => {
+test('M2Server 能从服务注册表提供批注壳并保留安全响应头', async () => {
   const registry = new WorkbenchAssetRegistry();
-  const { ctx, dispose } = fakeContext(registry);
+  const dispose = registerReviewAssets(registry);
   let server = null;
   const original = globalThis[EXTRA_SHELL_ASSETS_KEY];
   try {
     delete globalThis[EXTRA_SHELL_ASSETS_KEY];
-    apply(ctx);
     server = new M2Server({
       manager: { resolveCap(cap) { return cap === CAP ? { artifactId: ID } : null; } },
-      shellAssetsDir: assetsDir,
+      shellAssetsDir,
       assets: registry,
       port: 0,
     });
@@ -149,11 +149,10 @@ test('M2Server 能从服务注册表提供评审壳并保留安全响应头', as
 
 test('登记资源（服务注册表）的 realpath 越出所在目录时拒绝读取', async () => {
   const registry = new WorkbenchAssetRegistry();
-  const { ctx, dispose } = fakeContext(registry);
+  const dispose = registerReviewAssets(registry);
   const tmp = mkdtempSync(join(tmpdir(), 'dsh-review-assets-'));
   let server = null;
   try {
-    apply(ctx);
     const trustedDir = join(tmp, 'assets');
     const outsideDir = join(tmp, 'outside');
     mkdirSync(trustedDir);
@@ -165,7 +164,7 @@ test('登记资源（服务注册表）的 realpath 越出所在目录时拒绝�
     registry.register('escape.js', link, 'test-owner');
     server = new M2Server({
       manager: { resolveCap(cap) { return cap === CAP ? { artifactId: ID } : null; } },
-      shellAssetsDir: assetsDir,
+      shellAssetsDir,
       assets: registry,
       port: 0,
     });
@@ -177,5 +176,27 @@ test('登记资源（服务注册表）的 realpath 越出所在目录时拒绝�
     if (server) await server.dispose();
     dispose();
     rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('主插件登记后 /health 批注资源就绪，卸载后恢复缺件', async () => {
+  const registry = new WorkbenchAssetRegistry();
+  const dispose = registerReviewAssets(registry);
+  const server = new M2Server({
+    manager: { resolveCap() { return null; } },
+    shellAssetsDir,
+    assets: registry,
+    port: 0,
+  });
+  try {
+    await server.listen();
+    const ready = await (await fetch(`http://127.0.0.1:${server.port}/health`)).json();
+    assert.equal(ready.reviewAssets.available, true);
+    dispose();
+    const missing = await (await fetch(`http://127.0.0.1:${server.port}/health`)).json();
+    assert.equal(missing.reviewAssets.available, false);
+  } finally {
+    await server.dispose();
+    dispose();
   }
 });

@@ -1,0 +1,36 @@
+{
+  "startedAt": "2026-12-30T02:54:08.086Z",
+  "suite": "dsh-workbench M6h 隔离真机验收（常驻批注栏 + 跨帧连线 + 页脚唯一主操作 + 索引聚焦）",
+  "ok": false,
+  "environment": {
+    "dshPort": 55660,
+    "wbPort": 55662,
+    "workspace": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6h-SnST3Y/workspace",
+    "fixture": "review-fixture.html",
+    "isolatedHome": "/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-m6h-SnST3Y/home",
+    "realCredentialsCopied": false
+  },
+  "origin": "http://127.0.0.1:55660",
+  "entry": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "presented": true,
+      "replaced": false,
+      "refocused": false,
+      "created": true,
+      "artifactId": "wb-ef6c0bed",
+      "title": "review-fixture.html",
+      "entry": "review-fixture.html",
+      "revision": "rv-b72867d38d0ad2252c85e43503f6bc69c7ef842f7929fae4e23d2bba9d9c4711",
+      "type": "html",
+      "adapterId": "html-direct",
+      "viewerId": "html-iframe",
+      "layout": "sidebar-right",
+      "revisionChanged": true
+    }
+  },
+  "error": "Error: timeout: real artifact rendered in shared canvas\n    at waitFor (file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m6h/verify-live.mjs:42:9)\n    at async main (file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/m6h/verify-live.mjs:1079:5)",
+  "checks": [],
+  "finishedAt": "2026-12-30T02:55:05.391Z"
+}

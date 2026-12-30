@@ -1,24 +1,24 @@
 # 兼容性与真机 smoke
 
-> 当前口径（2026-12-29，R4-5a 修复批次后更新）。此前基于 M0 `@local/html-live-preview` 与 39417 端口的说明已失效；相关历史见 [CHANGELOG](../CHANGELOG.md) 与 [m0-migration.md](m0-migration.md)，`html-live-preview` 已于 R1-2 下线。
+> 当前口径（2026-12-30，单插件合并后回归）。此前基于 M0 `@local/html-live-preview` 与 39417 端口的说明已失效；相关历史见 [CHANGELOG](../CHANGELOG.md) 与 [m0-migration.md](m0-migration.md)，`html-live-preview` 已于 R1-2 下线。原独立评审包已并入主包，见 [ADR-006](adr/ADR-006-single-workbench-plugin.md)。
 
 ## 当前已验证环境
 
 | 项 | 值 |
 | --- | --- |
-| 日期 | 2026-12-29（R4-5a 修复后 live + R3-2 最终门禁） |
+| 日期 | 2026-12-30（单插件合并后全链回归；R4-5a live 证据为 2026-12-29） |
 | 系统 | macOS arm64（本机） |
 | DSH | `0.4.0-rc.1`（`/Applications/DeepSeek Harness.app`，本机安装版本） |
 | Node | `v24.14.1` |
 | npm | `11.14.1` |
-| 交付 | 本地 `link:`：`@local/dsh-workbench@0.2.0` + `@local/dsh-review-workbench@0.1.0`；`@local/workbench-core@0.1.0` 以 `dsh-workbench` 的 `vendor/workbench-core/` 副本加载 |
+| 交付 | 本地 `link:`：`@local/dsh-workbench@0.2.0`（内含原评审包的批注壳资源）；`@local/workbench-core@0.1.0` 以 `dsh-workbench` 的 `vendor/workbench-core/` 副本加载 |
 | 浏览器 | 本机 headless Google Chrome（自动化 live / Chrome 套件） |
 
 包声明的 `engines.dsh = ">=0.4.0-rc.1 <0.5.0"` 覆盖上述实测 DSH 版本。包声明的 `engines.node = "^24.22.3 || >=26.13.1"` **高于**本轮实际验证的 Node `v24.14.1`；本机在 workspace 本地 link 下完成了 R2a/R2b 验证，但两者不一致的事实保留为待复核项（负责人：lead；建议在 R4-4 后续或下一迭代与 DSH 宿主 Node 基线统一），不据此宣称 Node 版本支持矩阵。
 
 ## 支持范围与已知限制
 
-- **唯一支持的交付方式**是 DSH desktop profile 的本地 `link:`。三个包均为 `private: true`；**不发布 npm，不支持 npm/tarball 对外分发**，也不以官方插件索引/registry 收录为目标。`npm pack`、`npm run verify:r2b:pack` 仅作为内部打包烟测。
+- **唯一支持的交付方式**是 DSH desktop profile 的本地 `link:`，且 profile 只需启用 `@local/dsh-workbench` 一个插件。workspace 包均为 `private: true`；**不发布 npm，不支持 npm/tarball 对外分发**，也不以官方插件索引/registry 收录为目标。`npm pack`、`npm run verify:r2b:pack` 仅作为内部打包烟测。
 - **已实测平台**只有 macOS 桌面 Chromium/Electron 主路径。Windows、Linux、其他 DSH 版本或其他 Node 版本未验证。
 - **R4-5a 已完成（桌面可访问性/兼容基线）**：隔离 DSH + 真实 Chrome/CDP 的修复后 live 为 **57 PASS / 0 FAIL** + 2 limitation + 5 探索 + 2 信息；覆盖写回确认栏焦点/ARIA/Escape、顶栏「更多」菜单键盘环绕与还焦点、WCAG AA 对比度（亮/暗）、容器宽度驱动的窄栏折叠、200% 等效 CSS 缩放与 560–1024 视口。详情、截图与限制见 [R4-5a 证据](evidence/r4-5a/README.md)。
 - **仍未验收/未覆盖**：Safari/Firefox、触屏、IME、读屏器（VoiceOver/NVDA）与真实 OS 缩放。K18/K19 的成果区内真实 `Cmd+A` 选区仍需真人键盘复核；R1-6 的键盘流程是 Chrome 夹具级回归，不构成无障碍认证。**R4-5a 不等于 R4-5 全量完成**。
@@ -34,7 +34,7 @@
 - peer `@deepseek-ai/dsh-storage-domain@0.4.0-rc.1`；
 - 开发依赖 `@deepseek-ai/dsh-storage-json@0.4.0-rc.1`。
 
-`@local/workbench-core` 与 `@local/dsh-review-workbench` 不声明第三方依赖。此前“没有第三方运行时依赖”的表述已过时。依赖与打包闭包以 [package-lock.json](../package-lock.json) 和包清单为准。
+`@local/workbench-core` 不声明第三方依赖。此前“没有第三方运行时依赖”的表述已过时。依赖与打包闭包以 [package-lock.json](../package-lock.json) 和包清单为准。
 
 ## 离线回归
 
@@ -43,9 +43,9 @@ npm install
 npm test              # 等同 npm run verify
 ```
 
-根 `npm test` 当前顺序为：`verify:core`（`dsh-workbench` 离线套件 + `dsh-review-workbench` 包级测试）→ `verify:m4b`（M4b 核心 + 真实 Chrome 的 M3/M4a/M4b）→ `verify:r1-security` → `verify:r2a` → `verify:r2b` → `verify:r3m1`。
+根 `npm test` 当前顺序为：`verify:core`（`dsh-workbench` 离线套件，含并入的批注壳 48 项）→ `verify:m4b`（M4b 核心 + 真实 Chrome 的 M3/M4a/M4b）→ `verify:r1-security` → `verify:r2a` → `verify:r2b` → `verify:r3m1`。
 
-2026-12-29 R3-2 最终门禁退出码 0。关键计数：M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h **600**、M6g **239**、R3-2 语言快照 **153**、R1-4/R3-2 资源回收 **109**、评审包 **47**；M4b 核心 237 + 真实 Chrome 124；R1 安全 20/20；R2a 1467；R2b 572；R3-M1 184；`verify:r2b:pack` 20。日志见 [R3-2 全量日志](evidence/r3-m2/lead-full-root-test.log)；R2b 历史日志见 [evidence/remediation-r2b/final/npm-test.log](evidence/remediation-r2b/final/npm-test.log)、[r2b-gate.log](evidence/remediation-r2b/final/r2b-gate.log)、[r2b-pack.log](evidence/remediation-r2b/final/r2b-pack.log)。
+2026-12-30 单插件合并后根 `npm test` 退出码 0。关键计数：M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h **639**、M6g **239**、R3-2 语言快照 **162**、R1-4/R3-2 资源回收 **109**、并入主包的批注壳 **48**；M4b 核心 237 + 真实 Chrome 124；R1 安全 20/20；R2a 1467；R2b 572；R3-M1 184；`verify:r2b:pack` 20。历史 R3-2 日志见 [R3-2 全量日志](evidence/r3-m2/lead-full-root-test.log)；R2b 历史日志见 [evidence/remediation-r2b/final/npm-test.log](evidence/remediation-r2b/final/npm-test.log)、[r2b-gate.log](evidence/remediation-r2b/final/r2b-gate.log)、[r2b-pack.log](evidence/remediation-r2b/final/r2b-pack.log)。
 
 R4-5a 修复后隔离 live：**57 PASS / 0 FAIL / 2 limitation / 5 探索 / 2 信息**；原始结果与逐条摘要见 [out-fix/result.json](evidence/r4-5a/out-fix/result.json) 与 [out-fix/run.log](evidence/r4-5a/out-fix/run.log)。该 live 使用隔离 DSH_HOME/workspace，不把结论冒充真实桌面 profile 的用户验收。
 
@@ -53,13 +53,13 @@ R4-5a 修复后隔离 live：**57 PASS / 0 FAIL / 2 limitation / 5 探索 / 2 �
 
 - `M6h` 离线门禁主要是有边界的**源码/产物内省**（文件头自述），不启动真实 DSH/Chrome；真实交互需单独跑 live。
 - 默认门禁包含探针/Chrome 套件与 M3/M4 真实 Chrome；探针 2/3 的 Chrome 默认查找 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` 等路径，其他位置用 `CHROME_PATH=/path/to/chrome npm test`。
-- 本文件为 R4-Prep 的文档更新，未在文档改动后重跑 `npm test`；上述结果来自 R2b 关闭时已归档的日志。历史里程碑行文中的 `448`/`26` 等数字是当时快照，不代表当前门禁。
+- 本文件在 2026-12-30 单插件合并后更新，并已重跑根 `npm test`；R4-5a live 结果仍来自 2026-12-29 的归档证据，未重新跑 R4-5a live。历史里程碑行文中的数字是当时快照，不代表当前门禁。
 
 ## 真机 smoke（本地 link 更新后，完整重启 DSH）
 
-前置：profile 的 `dependencies`、`bundles` 与 `node_modules` 链接同时包含 `@local/dsh-workbench` 与 `@local/dsh-review-workbench`；`workbench-core` 不需要单独 link；profile 的 `pnpm-workspace.yaml` 必须固定与 `node_modules/.modules.yaml` 一致的 `storeDir`。安装后先运行只读 `npm run check:profile`，再**完整退出并重开 DSH**（仅刷新页面不等于重新加载 Host 插件）。安装步骤见 [仓库根 README](../README.md)；规则见 [ADR-005](adr/ADR-005-profile-manifest-store-and-readiness.md)。
+前置：profile 的 `dependencies`、`bundles` 与 `node_modules` 链接只包含 `@local/dsh-workbench`；旧 `@local/dsh-review-workbench` 不得残留；`workbench-core` 不需要单独 link；profile 的 `pnpm-workspace.yaml` 必须固定与 `node_modules/.modules.yaml` 一致的 `storeDir`。安装后先运行只读 `npm run check:profile`（残留旧评审包会失败），再**完整退出并重开 DSH**（仅刷新页面不等于重新加载 Host 插件）。安装步骤见 [仓库根 README](../README.md)；规则见 [ADR-005](adr/ADR-005-profile-manifest-store-and-readiness.md) 与 [ADR-006](adr/ADR-006-single-workbench-plugin.md)。
 
-- [ ] DSH 启动日志无插件加载失败、无缺包；profile 中没有旧 `@local/html-live-preview` 依赖或 bundle。
+- [ ] DSH 启动日志无插件加载失败、无缺包；profile 中没有旧 `@local/html-live-preview` 或 `@local/dsh-review-workbench` 依赖/bundle。
 - [ ] `curl http://127.0.0.1:45831/health` 返回 `reviewAssets.available: true`；`npm run check:profile` 无硬性失败。
 - [ ] 在会话中呈报或点击一个工作区 `.html`/`.htm`：进入共享案台，不再出现独立 `html-live-preview` 页签/预览服务。
 - [ ] 共享案台右侧批注分栏正常加载（空态、批注列表或新批注入口），不显示 `Not found`；若显示缺件提示，按 [批注 Not found 事故](evidence/notfound-incident/README.md) 检查 profile 并完整重启。

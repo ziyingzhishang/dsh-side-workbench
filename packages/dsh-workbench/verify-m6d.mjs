@@ -18,16 +18,15 @@ function eq(actual, expected, label) {
 
 const client = readFileSync(new URL('./client-m2.js', import.meta.url), 'utf8');
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
-const reviewRoot = new URL('../dsh-review-workbench/', import.meta.url);
-const reviewPkg = JSON.parse(readFileSync(new URL('package.json', reviewRoot), 'utf8'));
-const reviewCore = readFileSync(new URL('src/review-shell-core.js', reviewRoot), 'utf8');
+const retiredReviewRoot = new URL('../dsh-review-workbench/', import.meta.url);
+const reviewCore = readFileSync(new URL('./review/src/review-shell-core.js', import.meta.url), 'utf8');
 
-// 1. 入口只属于共享案台；评审包不再发布 DSH 客户端。
+// 1. 入口只属于共享案台；原评审包已整体并入主包，不再存在独立插件。
 ok(pkg.exports['./client'] === './client-m2.js', '生产客户端入口仍是共享案台 client-m2.js');
-ok(!reviewPkg.exports['./client'], '评审包不再导出独立 DSH 客户端');
-ok(!reviewPkg.dsh || !reviewPkg.dsh.client, '评审包不再由 DSH 作为客户端插件加载');
-ok(!existsSync(new URL('client.js', reviewRoot)), '独立评审客户端构建产物已删除');
-ok(!existsSync(new URL('src/client-core.js', reviewRoot)), '独立评审客户端源码已移除');
+ok(!existsSync(retiredReviewRoot), '独立评审包目录已移除');
+ok(pkg.files.includes('review-assets'), '主包发布同源批注壳资源');
+ok(!existsSync(new URL('./review/client.js', import.meta.url)), '独立评审客户端构建产物已删除');
+ok(!existsSync(new URL('./review/src/client-core.js', import.meta.url)), '独立评审客户端源码已移除');
 
 // 2. 加载真实模块工厂，检查注册和单一状态归属。
 const sandbox = {
@@ -124,8 +123,8 @@ ok(!client.includes('ui.mode') && !client.includes('mode: "read"'), '共享案�
 ok(!api.requestMode && !api.getModeRequest, '诊断 API 不再暴露模式切换请求');
 const shellHtml = readFileSync(new URL('./m2-assets/shell.html', import.meta.url), 'utf8');
 const shellJs = readFileSync(new URL('./m2-assets/m3-shell.js', import.meta.url), 'utf8');
-const viewJs = readFileSync(new URL('../dsh-review-workbench/review-assets/review-shell.js', reviewRoot), 'utf8');
-const viewCss = readFileSync(new URL('../dsh-review-workbench/review-assets/review.css', reviewRoot), 'utf8');
+const viewJs = readFileSync(new URL('./review-assets/review-shell.js', import.meta.url), 'utf8');
+const viewCss = readFileSync(new URL('./review-assets/review.css', import.meta.url), 'utf8');
 ok(!client.includes('data-m2-topbar') && !client.includes('const modeBar') && !client.includes('data-m2-annotation-toggle') && !client.includes('shortRevision'),
   '删除自建顶部行：不再渲染「共享案台」标题、修订号与顶部「批注 N」按钮');
 ok(shellHtml.includes('id="selectionAnnotate"') && shellHtml.includes('id="annotationComposer"') && shellHtml.includes('id="annotationFlags"') && !shellHtml.includes('id="dockLauncher"'),
@@ -177,6 +176,6 @@ ok(contentUrl && contentUrl.includes('/token/index.html?wb-shell=1'), '批注内
 ok(!client.includes("title: () => '共享案台评审'"), '共享案台客户端不再出现「共享案台评审」产品页签标题');
 ok(!client.includes('id: REVIEW_TAB_ID'), '评审页签类型不再注册');
 ok(!client.includes('REVIEW_TAB_KIND'), '遗留评审页签 kind 不再参与入口');
-ok(client.includes(`id: '@local/dsh-review-workbench'` ) === false, '核心客户端不加载第二个评审客户端模块');
+ok(client.includes(`id: '@local/dsh-review-workbench'` ) === false, '核心客户端不加载已移除的独立评审插件');
 
 if (!process.exitCode) console.log(`✅ M6d 无顶栏、就地批注与按需批注层离线验证通过（${passed} 项）`);

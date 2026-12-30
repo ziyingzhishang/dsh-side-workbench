@@ -265,10 +265,10 @@ window.__ModuleLoader__.load({
 // @protocol-block:start (R3-5: generated from packages/workbench-core/protocol.js by `npm run sync:protocol`; do not edit)
 // R3-5：共享案台协议/上限/修订校验的唯一来源（纯状态，无 DSH/DOM/fs 依赖）。
 // 修改本文件后，请在仓库根运行 `npm run sync:protocol`，同步生成：
-//   - packages/dsh-review-workbench/src/protocol.mjs（逐字副本）
+//   - packages/dsh-workbench/review/src/protocol.mjs（逐字副本）
 //   - packages/dsh-workbench/client-m2.js 中的内嵌协议块（仅去掉 export）
 //   - packages/dsh-workbench/vendor/workbench-core/protocol.js 与 index.js（vendor 副本）
-//   - packages/dsh-review-workbench/review-assets/review-shell.js（经由评审包 build）
+//   - packages/dsh-workbench/review-assets/review-shell.js（经由主包 review/src/build.mjs）
 // 不要手动修改生成副本；`node packages/dsh-workbench/verify-r3m1-protocol.mjs` 检查漂移。
 
 // M6f 批次消息：用户看到的是目标、自己的批注与改动意图；回执协议放在会话的隐藏指令中。
@@ -567,7 +567,7 @@ const WB_LOCALE_MESSAGES = {
     reviewEmptyWaiting: '正在等待成果服务就绪…',
     reviewEmptyNone: '本会话还没有当前成果。请先用 workbench_present 呈报一份 HTML 成果。',
     reviewUnavailableTitle: '批注组件未加载',
-    reviewUnavailableBody: '成果仍可查看，但批注暂不可用。请确认 DSH profile 同时启用了 @local/dsh-workbench 与 @local/dsh-review-workbench，然后完全退出并重开 DSH。',
+    reviewUnavailableBody: '成果仍可查看，但批注暂不可用。请确认 DSH profile 已启用 @local/dsh-workbench 且安装完整，然后完全退出并重开 DSH。',
     loading: '正在连接成果…',
     emptyTitle: '本会话还没有呈报成果。',
     emptyDesc: '请 AI 用 workbench_present 呈报一份 HTML 成果，画面会在此自动出现。',
@@ -698,7 +698,7 @@ const WB_LOCALE_MESSAGES = {
     reviewEmptyWaiting: 'Waiting for the artifact service…',
     reviewEmptyNone: 'No artifact in this session yet. Report an HTML artifact with workbench_present first.',
     reviewUnavailableTitle: 'Annotation component not loaded',
-    reviewUnavailableBody: 'The artifact is still visible, but annotations are unavailable. Make sure the DSH profile enables both @local/dsh-workbench and @local/dsh-review-workbench, then fully quit and reopen DSH.',
+    reviewUnavailableBody: 'The artifact is still visible, but annotations are unavailable. Make sure the DSH profile enables @local/dsh-workbench and is fully installed, then fully quit and reopen DSH.',
     loading: 'Connecting to artifact…',
     emptyTitle: 'No artifact has been reported in this session yet.',
     emptyDesc: 'Ask the AI to report an HTML artifact with workbench_present; it will appear here automatically.',
@@ -2324,7 +2324,7 @@ function ReviewWorkbenchView(props) {
         },
           h('div', { style: { fontWeight: 600, color: hostTheme === 'light' ? '#1f2937' : '#dfe6ee', marginBottom: '6px' } },
             tr('reviewUnavailableTitle', '批注组件未加载')),
-          h('div', null, tr('reviewUnavailableBody', '成果仍可查看，但批注暂不可用。请确认 DSH profile 同时启用了 @local/dsh-workbench 与 @local/dsh-review-workbench，然后完全退出并重开 DSH。')))
+          h('div', null, tr('reviewUnavailableBody', '成果仍可查看，但批注暂不可用。请确认 DSH profile 已启用 @local/dsh-workbench 且安装完整，然后完全退出并重开 DSH。')))
       : reviewSrc && artifactId
         ? h('iframe', {
             ref: frameRef, key: reviewSrc + ':' + loadCount, src: reviewSrc, title: props.title || tr('reviewFrameTitle', '共享案台 · 批注'),

@@ -5,6 +5,8 @@
 **决策者：** 项目负责人
 **关联：** [事故记录](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/evidence/notfound-incident/README.md>)、[ADR-003 DSH 集成](</Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/adr/ADR-003-dsh-integration.md>)
 
+> **后续修订（2026-12-30，单插件收敛）：** 项目负责人随后裁定不再保留第二个插件，`@local/dsh-review-workbench` 已退役并整体并入 `@local/dsh-workbench`（见 [ADR-006](ADR-006-single-workbench-plugin.md)）。本文关于四层一致性、store 固定、失败对账与只读检查的决策继续适用；决策 5 中提示用户检查 `@local/dsh-review-workbench` 的文案已改为检查主包；备选方案里的“取消独立 bundle”已被采纳。事故经过、证据与历史恢复记录保留原样。
+
 ## 背景
 
 2026-12-29 22:51（CST），DSH 插件管理对 `@local/dsh-review-workbench` 执行 remove，操作以 `phase: settled / application: failed / changed: true` 结束。profile 的 `dsh.profile.bundles` 已移除评审包，但 `dependencies` 与 `node_modules` 链接仍在。下一次完整重启后，共享案台的批注壳资源没有登记，批注分栏的 `review.html` iframe 收到 404 并显示裸 `Not found`。
@@ -17,7 +19,7 @@
 2. **安装/升级前先固定 store。** 在 profile 的 `pnpm-workspace.yaml` 写入与现有 `node_modules/.modules.yaml` 相同的 `storeDir`，并使用 `.modules.yaml` 记录的 pnpm 版本执行安装。禁止为了修一次加载失败而切换 pnpm 版本、清空 `node_modules` 或改全局 store。
 3. **失败但已改动的操作必须对账。** 插件管理操作返回 `application: failed` 且 `changed: true` 时，按半完成操作处理：先备份，再核对上述四层，恢复后必须完整退出并重开 DSH；不得只刷新页面或继续重复安装。
 4. **Host 暴露只读就绪态。** `@local/dsh-workbench` 在 `/health` 与每个 `state` 响应的 `host.reviewAssets.available` 中报告“评审资源包登记的三份批注壳资源是否齐全”。它是只读诊断，不改变权限、不启动第二个服务、不读取任意路径。
-5. **客户端按就绪态降级。** 只有 Host 明确报告 `reviewAssets.available === false` 时，批注栏显示缺件提示并停止加载批注 iframe；旧 Host 或独立测试缺少该字段时保持原行为。提示明确告诉用户检查 `@local/dsh-review-workbench`、完整退出并重开 DSH。
+5. **客户端按就绪态降级。** 只有 Host 明确报告 `reviewAssets.available === false` 时，批注栏显示缺件提示并停止加载批注 iframe；旧 Host 或独立测试缺少该字段时保持原行为。提示明确告诉用户检查唯一的 `@local/dsh-workbench`（单插件收敛前为 `@local/dsh-review-workbench`）、完整退出并重开 DSH。
 6. **只读 profile 检查进入操作规则。** 仓库提供 `npm run check:profile`（`scripts/check-workbench-profile.mjs`）。它只读 profile 与操作日志、访问本机 `/health`，不写 profile、不启动服务；发现四层不一致、资源缺失或运行态未就绪时退出码 1。
 7. **安装与排障文档同步。** 根 README、兼容性 smoke 与评审包 README 的安装/404 排查路径都指向这套检查；事故证据与恢复记录归档到 `docs/evidence/notfound-incident/`。
 

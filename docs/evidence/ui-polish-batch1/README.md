@@ -32,14 +32,16 @@
 ## 复跑命令
 
 ```bash
-# 隔离 live（真实 DSH + 真实 workbench/review 包 + Chrome/CDP；默认写回本目录 out/）
+# 隔离 live（真实 DSH + 单插件 workbench 包 + Chrome/CDP；默认写回 ../single-workbench/ui-polish-batch1-live/，不覆盖本目录历史 out/）
 node docs/evidence/ui-polish-batch1/verify-live.mjs
 
 # 离线门禁与全链
 npm run verify --workspace=@local/dsh-workbench
-npm test --workspace=@local/dsh-review-workbench
+npm run verify:review --workspace=@local/dsh-workbench
 npm test
 ```
+
+> 单插件收敛（2026-12-30）后探针的隔离 profile 已改为只链接 `@local/dsh-workbench`；本目录 `out/` 的 63 PASS / 0 FAIL 是单插件前的历史结果，本轮未重跑。需要复查时可用 `R45A_LIVE_OUT` 指向新的输出目录。
 
 ## 证据索引
 

@@ -1,5 +1,5 @@
 // R3-5 跨端契约门禁：协议/上限/修订校验单一来源。
-// 覆盖：workbench-core、vendor、评审包 src、client 内嵌块内容一致；client 块在 vm 中执行后
+// 覆盖：workbench-core、vendor、主包 review/src、client 内嵌块内容一致；client 块在 vm 中执行后
 // 对同一组 fixtures 与权威协议结论一致；CHANGE_LIMITS 只有权威源定义、WRITEBACK_LIMITS 由其派生；
 // isValidBaseRevision 严格 64 位、isValidRevisionId 保持历史 8–64 位兼容、历史 m2 记录不被拒。
 // 不启动 DSH、不读写真实 profile、不联网。
@@ -60,13 +60,13 @@ const stripLeadingComments = (source) => source.replace(/^(?:\s*\/\/[^\n]*\n)+/,
 
 // ── 1. 四份副本与权威源一致 ──────────────────────────────────────────────
 const canonical = read('packages/workbench-core/protocol.js');
-const reviewProtocol = read('packages/dsh-review-workbench/src/protocol.mjs');
+const reviewProtocol = read('packages/dsh-workbench/review/src/protocol.mjs');
 const vendorProtocol = read('packages/dsh-workbench/vendor/workbench-core/protocol.js');
 const clientSource = read('packages/dsh-workbench/client-m2.js');
 const clientBlock = extractClientBlock(clientSource);
 const expectedClientBlock = stripExports(canonical).replace(/\n+$/, '');
 
-ok(reviewProtocol === canonical, '评审包 src/protocol.mjs 与权威 protocol.js 逐字一致');
+ok(reviewProtocol === canonical, '主包 review/src/protocol.mjs 与权威 protocol.js 逐字一致');
 ok(vendorProtocol.endsWith(canonical), 'vendor protocol.js 以权威 protocol.js 为正文');
 ok(stripLeadingComments(vendorProtocol) === stripLeadingComments(canonical),
   'vendor protocol.js 与权威源去掉首部说明后一致');
@@ -80,7 +80,7 @@ ok(JSON.parse(read('packages/workbench-core/package.json')).files.includes('prot
   'workbench-core package.json files 含 protocol.js');
 ok(JSON.stringify(vendorCore.CHANGE_LIMITS) === JSON.stringify(protocol.CHANGE_LIMITS),
   'vendor 导出的 CHANGE_LIMITS 与权威源一致');
-ok(read('packages/dsh-review-workbench/review-assets/review-shell.js').includes(stripExports(canonical)),
+ok(read('packages/dsh-workbench/review-assets/review-shell.js').includes(stripExports(canonical)),
   '已提交 review-shell.js 含当前权威协议内容');
 
 // 所有协议公开名在权威源与 client 块中都存在。
@@ -223,7 +223,7 @@ ok(wbSource.includes("from '../vendor/workbench-core/index.js'") && wbSource.inc
   'm6-writeback.js 从 vendor 导入并展开 CHANGE_LIMITS');
 ok(!/maxEdits\s*:\s*8\b/.test(wbSource) && !/\b64000\b/.test(wbSource) && !/\b192000\b/.test(wbSource),
   'm6-writeback.js 不再写死 8/64000/192000');
-const reviewCoreSource = read('packages/dsh-review-workbench/src/review-shell-core.js');
+const reviewCoreSource = read('packages/dsh-workbench/review/src/review-shell-core.js');
 ok(reviewCoreSource.includes('CHANGE_LIMITS.maxEdits') && reviewCoreSource.includes('CHANGE_LIMITS.maxOldChars')
   && reviewCoreSource.includes('CHANGE_LIMITS.maxNewChars') && !/\b64000\b/.test(reviewCoreSource),
   '评审壳 normalizeChangeField 的截断上限来自 CHANGE_LIMITS，不再写死 8/64000');
@@ -241,13 +241,13 @@ function walk(dir, out = []) {
   return out;
 }
 const generatedOrTest = new Set([
-  'packages/dsh-review-workbench/src/protocol.mjs',
+  'packages/dsh-workbench/review/src/protocol.mjs',
   'packages/dsh-workbench/vendor/workbench-core/protocol.js',
   'packages/dsh-workbench/client-m2.js',
   'packages/workbench-core/protocol.js',
 ]);
 const derivedCopies = new Set([
-  'packages/dsh-review-workbench/src/protocol.mjs',
+  'packages/dsh-workbench/review/src/protocol.mjs',
   'packages/dsh-workbench/vendor/workbench-core/protocol.js',
   'packages/dsh-workbench/client-m2.js',
 ]);

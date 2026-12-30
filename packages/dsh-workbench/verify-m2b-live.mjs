@@ -2,8 +2,8 @@
 // m2b 真机验收（R1-2 后）：临时复制当前插件并分配独立端口，启动真实 DSH 与 headless Chrome。
 // 用真实鼠标点击文件树中的 HTML：未安装共享案台时走内置 HTML 预览的 action 回退；安装后
 // 从内置预览进入共享案台。另验证反复点击、选区恢复、完整重启、稳定站点存储与失败请求
-// 不留隐藏登记。不调用模型，不需要模型凭据。结果写入 remediation-r2a/final，不覆盖
-// R1 的 m2b-live 历史证据与更早的 M2b 历史验收证据。
+// 不留隐藏登记。不调用模型，不需要模型凭据。结果写入 single-workbench/m2b-live，不覆盖
+// R1/R2a 的 m2b-live 历史证据与更早的 M2b 历史验收证据。
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ const DSH_APP = process.env.DSH_APP_BIN || '/Applications/DeepSeek Harness.app/C
 const DSH_BIN = process.env.DSH_BIN || '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js';
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const WORKSPACE = process.env.M2B_LIVE_WORKSPACE || '/Users/xudong/Documents/deepseek-harness/default-workspace';
-const OUT = process.env.M2B_LIVE_OUT || join(REPO, 'docs/evidence/remediation-r2a/final');
+const OUT = process.env.M2B_LIVE_OUT || join(REPO, 'docs/evidence/single-workbench/m2b-live');
 const KEEP = process.argv.includes('--keep');
 const R2B_ENABLED = process.env.DSH_WORKBENCH_R2B === '1';
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
@@ -239,11 +239,9 @@ function makeProfile(home) {
   const web = join(home, 'profiles', 'web');
   mkdirSync(join(web, 'node_modules', '@local'), { recursive: true });
   const wb = join(env.repo, 'packages/dsh-workbench');
-  const rw = join(env.repo, 'packages/dsh-review-workbench');
-  const dependencies = { '@local/dsh-workbench': 'link:' + wb, '@local/dsh-review-workbench': 'link:' + rw };
-  const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-review-workbench'];
+  const dependencies = { '@local/dsh-workbench': 'link:' + wb };
+  const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench'];
   symlinkSync(wb, join(web, 'node_modules', '@local', 'dsh-workbench'), 'dir');
-  symlinkSync(rw, join(web, 'node_modules', '@local', 'dsh-review-workbench'), 'dir');
   writeFileSync(join(web, 'package.json'), JSON.stringify({
     name: 'dsh-profile-web', private: true, dependencies, dsh: { profile: { bundles } },
   }, null, 2) + '\n');
@@ -606,8 +604,11 @@ async function builtinScenario() {
     log('1) 独立 DSH_HOME + Chrome 启动（html-live-preview 已下线，profile 不再包含该包）');
     const { sessionId } = await bootSession(cdp, env.home, '场景 B');
     result.sessionId = sessionId;
+    const healthResponse = await fetch(`http://127.0.0.1:${env.wbPort}/health`);
+    const health = healthResponse.ok ? await healthResponse.json() : null;
+    check('B0', '单插件 profile 下主插件在 /health 报告三份批注壳资源就绪', health && health.reviewAssets && health.reviewAssets.available === true, JSON.stringify(health));
     const profileSource = readFileSync(join(env.home, 'profiles', 'web', 'package.json'), 'utf8');
-    check('B1', '真实 profile 不再包含已下线的 html-live-preview', !profileSource.includes('html-live-preview'), sessionId);
+    check('B1', '真实 profile 不再包含已下线的 html-live-preview 与已退役的评审包', !profileSource.includes('html-live-preview') && !profileSource.includes('dsh-review-workbench'), sessionId);
     const empty = await stateOf(cdp, sessionId);
     check('B2', '内置路径点击前共享案台为空', empty.artifacts.length === 0, JSON.stringify(sanitizeState(empty)));
 

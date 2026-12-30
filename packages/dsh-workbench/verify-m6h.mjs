@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { renderReviewOutputs } from '../dsh-review-workbench/src/build.mjs';
-import { buildBatchMessage, chatUnits, wrapForConversation } from '../dsh-review-workbench/src/protocol.mjs';
+import { renderReviewOutputs } from './review/src/build.mjs';
+import { buildBatchMessage, chatUnits, wrapForConversation } from './review/src/protocol.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
@@ -38,17 +38,17 @@ function between(source, start, end, label) {
   return source.slice(a, b);
 }
 
-const core = read('packages/dsh-review-workbench/src/review-shell-core.js');
-const protocol = read('packages/dsh-review-workbench/src/protocol.mjs');
-const view = read('packages/dsh-review-workbench/src/view.js');
-const reviewCss = read('packages/dsh-review-workbench/src/view.css');
+const core = read('packages/dsh-workbench/review/src/review-shell-core.js');
+const protocol = read('packages/dsh-workbench/review/src/protocol.mjs');
+const view = read('packages/dsh-workbench/review/src/view.js');
+const reviewCss = read('packages/dsh-workbench/review/src/view.css');
 const client = read('packages/dsh-workbench/client-m2.js');
 const shellJs = read('packages/dsh-workbench/m2-assets/m3-shell.js');
 const bridgeJs = read('packages/dsh-workbench/m2-assets/wb-bridge.js');
 const shellHtml = read('packages/dsh-workbench/m2-assets/shell.html');
 const shellCss = read('packages/dsh-workbench/m2-assets/m3-shell.css');
-const built = read('packages/dsh-review-workbench/review-assets/review-shell.js');
-const builtCss = read('packages/dsh-review-workbench/review-assets/review.css');
+const built = read('packages/dsh-workbench/review-assets/review-shell.js');
+const builtCss = read('packages/dsh-workbench/review-assets/review.css');
 const hostIndex = read('packages/dsh-workbench/index.js');
 
 // ── 0. 构建产物与源一致 ────────────────────────────────────────────────

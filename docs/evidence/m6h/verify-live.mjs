@@ -3,7 +3,7 @@
 // 画布按精确文字范围高亮并显示编号+截断摘要的 callout。覆盖两条部分重叠文字选区、callout 避让、
 // 抽屉默认收起、callout 点击打开对应批注、用户手动发送、真实聊天回执对账，以及全程不写回成果。
 // 基座复用 M6d verify-live.mjs：隔离 DSH_HOME（mkdtempSync）+ 独立临时 DSH + headless Chrome/CDP，
-// 加载本仓 packages/dsh-workbench 与 packages/dsh-review-workbench 链接。不触碰真实 ~/.dsh。
+// 加载本仓 packages/dsh-workbench（含内置批注壳资源）链接。不触碰真实 ~/.dsh。
 import { spawn } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -13,11 +13,11 @@ import net from 'node:net';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../../..');
-const PLUGIN = join(REPO, 'packages/dsh-review-workbench');
+const PLUGIN = join(REPO, 'packages/dsh-workbench');
 const DSH_APP = process.env.DSH_APP_BIN || '/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness';
 const DSH_BIN = process.env.DSH_BIN || '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js';
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const OUT = process.env.M6H_OUT || join(HERE, 'out');
+const OUT = process.env.M6H_OUT || join(REPO, 'docs/evidence/single-workbench/m6h-live');
 const KEEP = process.argv.includes('--keep');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const checks = [];
@@ -143,13 +143,11 @@ function makeProfile(home) {
   const web = join(home, 'profiles', 'web');
   mkdirSync(join(web, 'node_modules', '@local'), { recursive: true });
   const wb = join(env.repo, 'packages/dsh-workbench');
-  const rw = join(env.repo, 'packages/dsh-review-workbench');
   symlinkSync(wb, join(web, 'node_modules', '@local', 'dsh-workbench'), 'dir');
-  symlinkSync(rw, join(web, 'node_modules', '@local', 'dsh-review-workbench'), 'dir');
   writeFileSync(join(web, 'package.json'), JSON.stringify({
     name: 'dsh-profile-web', private: true,
-    dependencies: { '@local/dsh-workbench': 'link:' + wb, '@local/dsh-review-workbench': 'link:' + rw },
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-review-workbench'] } },
+    dependencies: { '@local/dsh-workbench': 'link:' + wb },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench'] } },
   }, null, 2) + '\n');
 }
 function seedWorkspace(home, workspace) {
@@ -319,8 +317,16 @@ function applyEdits(base, edits) {
 }
 
 async function evalIn(cdp, originPrefix, pathPart, expression) {
-  const connection = env.shellCdp || cdp;
-  const id = await waitCtx(connection, originPrefix, pathPart);
+  let connection = env.shellCdp || cdp;
+  let origin = originPrefix;
+  if (pathPart === ARTIFACT_NAME) {
+    // 成果 iframe 可能是 out-of-process iframe，其执行上下文不在批注壳 target 内。
+    if (!env.artifactCdp) {
+      env.artifactCdp = await openFrameTarget(ARTIFACT_NAME).catch(() => null);
+    }
+    if (env.artifactCdp) { connection = env.artifactCdp; origin = ''; }
+  }
+  const id = await waitCtx(connection, origin, pathPart);
   return connection.evalContext(id, expression);
 }
 async function openShellTarget(expectSrc) {
@@ -342,9 +348,14 @@ async function openShellTarget(expectSrc) {
 async function findCtx(cdp, originPrefix, pathPart) {
   for (const context of [...cdp.contexts.values()]) {
     try {
-      if (!context.origin || !context.origin.startsWith(originPrefix)) continue;
+      if (originPrefix && (!context.origin || !context.origin.startsWith(originPrefix))) continue;
       const href = await cdp.evalContext(context.id, 'location.href');
-      if (typeof href === 'string' && href.includes(pathPart)) return context.id;
+      if (typeof href !== 'string') continue;
+      let pathname;
+      try { pathname = new URL(href).pathname; } catch { continue; }
+      const wanted = pathPart.startsWith('/') ? pathPart : `/${pathPart}`;
+      // 只匹配 URL 路径，避免壳地址的 ?entry=… 误命中 ARTIFACT_NAME。
+      if (pathname === wanted || pathname.endsWith(wanted)) return context.id;
     } catch { /* 上下文切换中 */ }
   }
   return null;
@@ -518,7 +529,14 @@ async function frameRect(cdp, selector) {
 }
 async function openFrameTarget(pathPart) {
   const list = await (await fetch(`http://127.0.0.1:${env.debugPort}/json/list`)).json();
-  const target = list.filter((item) => item.type === 'iframe' && item.url.includes(pathPart)).at(-1);
+  const wanted = pathPart.startsWith('/') ? pathPart : `/${pathPart}`;
+  const target = list.filter((item) => {
+    if (item.type !== 'iframe') return false;
+    try {
+      const pathname = new URL(item.url).pathname;
+      return pathname === wanted || pathname.endsWith(wanted);
+    } catch { return false; }
+  }).at(-1);
   if (!target) return null;
   const client = await CDP.open(target.webSocketDebuggerUrl);
   await client.send('Runtime.enable'); await client.send('Page.enable');
@@ -1036,6 +1054,8 @@ async function main() {
   env.workspace = join(env.runRoot, 'workspace'); mkdirSync(env.workspace, { recursive: true });
   env.home = join(env.runRoot, 'home'); mkdirSync(env.home, { recursive: true });
   env.repo = join(env.runRoot, 'repo'); cpSync(join(REPO, 'packages'), join(env.repo, 'packages'), { recursive: true });
+  // 临时 repo 补齐主包的运行时依赖（zod 与 storage-domain peer），否则 DSH 加载主插件会 ERR_MODULE_NOT_FOUND。
+  symlinkSync(join(REPO, 'node_modules'), join(env.repo, 'node_modules'), 'dir');
   env.dshPort = await freePort(); env.debugPort = await freePort(); env.wbPort = await freePort();
   const wbIndex = join(env.repo, 'packages/dsh-workbench/index.js');
   const wbSource = readFileSync(wbIndex, 'utf8');
@@ -1075,7 +1095,8 @@ async function main() {
     env.shellOrigin = new URL(mainInfo0.src).origin;
     env.shellCdp = await waitFor(async () => (env.shellCdp ? env.shellCdp : await openFrameTarget('/__wb_shell__/shell.html')), 30000, 250, 'M3 shared workbench frame target');
     await waitCtx(env.shellCdp, env.shellOrigin, '/__wb_shell__/shell.html', 30000);
-    await waitCtx(env.shellCdp, env.shellOrigin, ARTIFACT_NAME, 30000);
+    env.artifactCdp = await waitFor(async () => (env.artifactCdp ? env.artifactCdp : await openFrameTarget(ARTIFACT_NAME)), 30000, 250, 'artifact frame target');
+    await waitCtx(env.artifactCdp, '', ARTIFACT_NAME, 30000);
     await waitFor(async () => Boolean(await evalIn(cdp, env.shellOrigin, ARTIFACT_NAME, `document.readyState === 'complete' && !!document.querySelector('#headline') && document.querySelector('#headline').innerText.includes('季度增长复盘')`)), 20000, 200, 'real artifact rendered in shared canvas');
     env.reviewCdp = await waitFor(async () => (env.reviewCdp ? env.reviewCdp : await openFrameTarget('/__wb_shell__/review.html')), 30000, 250, 'permanent review rail target');
     await waitCtx(env.reviewCdp, env.shellOrigin, '/__wb_shell__/review.html', 30000);
@@ -1497,6 +1518,7 @@ async function main() {
     try { await screenshot(chrome.cdp, '99-failure-1440.png'); } catch { /* ignore */ }
     try { evidence.failure = { shell: await m3Ui(chrome.cdp), shellM6h: await m6hShellUi(chrome.cdp), host: await hostUi(chrome.cdp), debug: await shellDebug(chrome.cdp), layer: await layerInfo(chrome.cdp), review: await m6hReviewUi(chrome.cdp), parent: briefState(await parentState(chrome.cdp)) }; } catch { /* ignore */ }
     evidence.checks = checks; evidence.finishedAt = new Date().toISOString(); evidence.ok = false;
+    try { writeFileSync(join(OUT, 'dsh-failure.log'), env.dshLog); writeFileSync(join(OUT, 'chrome-failure.log'), env.chromeLog); } catch { /* ignore */ }
     try { writeFileSync(join(OUT, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n'); } catch { /* ignore */ }
     console.error('M6h live harness failed:', error);
     process.exitCode = 1;

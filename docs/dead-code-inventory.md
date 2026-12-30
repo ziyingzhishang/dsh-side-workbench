@@ -6,6 +6,8 @@
 >
 > **2026-12-28 复核更正：** 本清单 R4-Prep 提交时的“生产可达回退”表述过度；`index.js:24` 注入声明已把真实运行时的缺服路径挡在 `apply` 之前。M1 链当前的保留理由是默认测试/旧探针/兼容假 ctx 仍依赖，而不是真实 profile 会走到该回退。
 
+> **2026-12-30 单插件合并后注记：** 原 `@local/dsh-review-workbench` 已整体并入 `@local/dsh-workbench`（见 [ADR-006](adr/ADR-006-single-workbench-plugin.md)），workspace 包由三个变为两个；主包新增 `review/` 构建源/测试与 `review-assets/` 发布产物。本文的包清单、pack 文件数、`verify:m5e` 别名及评审包条目保留为 R4-Prep 当时快照，不再代表当前；当前门禁以根 README 与主包说明为准。
+
 ## 0. 方法与分类口径
 
 - **入口引用图**：检查包 `exports`、`dsh.bundle.patch`、`dsh.client`、`package.json` scripts、根 `workspace` 脚本、`index.js` / `index-m1.js` 的 import 与 `apply()` 分支、`server` 路由与静态白名单。

@@ -5,6 +5,8 @@
 **严重级别：** P1 — 共享案台批注分栏不可用，成果查看与已保存数据不受影响，无数据丢失
 **当前状态：** profile 清单与 pnpm store 配置已恢复；Host/客户端就绪态诊断、离线门禁与完整重启后的运行态检查均已完成。**事故关闭。**
 
+> **后续（2026-12-30，单插件收敛）：** 项目负责人随后裁定取消第二个插件，`@local/dsh-review-workbench` 已退役并整体并入 `@local/dsh-workbench`（[ADR-006](../../adr/ADR-006-single-workbench-plugin.md)）。本文第 4 节的“补回评审包 bundle”恢复步骤、6.2 的“双清单”检查结果与历史日志均为事故当时记录，保留不改；当前 profile 只应保留 `@local/dsh-workbench`，`npm run check:profile` 会拒绝旧评审包残留。安装与排障以根 README、ADR-006 与 `check:profile` 为准。
+
 ## 1. 现象
 
 DSH 重启后，共享案台画布仍显示成果，但右侧批注分栏显示 **Not found**。批注栏 iframe 请求 `review.html` 返回 404；评审包的三份同源资源 `review.html` / `review.css` / `review-shell.js` 都未登记，`shell.html` 仍可由共享案台服务提供。

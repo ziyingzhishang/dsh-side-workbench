@@ -1,11 +1,11 @@
 // R3-5：从权威源 packages/workbench-core/protocol.js 同步所有协议副本。
-// 生成目标：评审包 src/protocol.mjs、client-m2.js 内嵌协议块、vendor 副本与 index 导出，
-// 并调用评审包 build 重新生成 review-assets/review-shell.js。重复运行结果不变（幂等）。
+// 生成目标：主包 review/src/protocol.mjs、client-m2.js 内嵌协议块、vendor 副本与 index 导出，
+// 并调用主包批注壳 build 重新生成 review-assets/review-shell.js。重复运行结果不变（幂等）。
 // 用法：在仓库根执行 `npm run sync:protocol`。
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeReviewOutputs } from '../packages/dsh-review-workbench/src/build.mjs';
+import { writeReviewOutputs } from '../packages/dsh-workbench/review/src/build.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..');
@@ -13,7 +13,7 @@ const path = (rel) => resolve(repoRoot, rel);
 
 const CANONICAL = 'packages/workbench-core/protocol.js';
 const CANONICAL_INDEX = 'packages/workbench-core/index.js';
-const REVIEW_PROTOCOL = 'packages/dsh-review-workbench/src/protocol.mjs';
+const REVIEW_PROTOCOL = 'packages/dsh-workbench/review/src/protocol.mjs';
 const CLIENT = 'packages/dsh-workbench/client-m2.js';
 const VENDOR_PROTOCOL = 'packages/dsh-workbench/vendor/workbench-core/protocol.js';
 const VENDOR_INDEX = 'packages/dsh-workbench/vendor/workbench-core/index.js';
@@ -63,7 +63,7 @@ function main() {
   const clientBody = stripExports(canonical).replace(/\n+$/, '');
 
   console.log('R3-5 同步协议单一来源：');
-  // 1. 评审包 src/protocol.mjs：逐字副本（保留 export）。
+  // 1. 主包 review/src/protocol.mjs：逐字副本（保留 export）。
   writeIfChanged(REVIEW_PROTOCOL, canonical);
 
   // 2. client-m2.js 内嵌协议块：仅去掉 export，块内含全部协议函数/常量。
@@ -76,7 +76,7 @@ function main() {
 
   // 4. 评审壳构建产物（review-assets/review-shell.js 等）。
   writeReviewOutputs();
-  console.log('  ~ packages/dsh-review-workbench/review-assets/*（已由评审包 build 重新生成）');
+  console.log('  ~ packages/dsh-workbench/review-assets/*（已由主包批注壳 build 重新生成）');
 }
 
 try {

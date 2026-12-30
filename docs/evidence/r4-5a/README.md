@@ -1,5 +1,7 @@
 # R4-5a 桌面可访问性与兼容基线实测
 
+> **单插件收敛注记（2026-12-30）**：`verify-r4-5a-live.mjs` 等探针的隔离 profile 已改为只链接 `@local/dsh-workbench`，默认输出改到 `docs/evidence/single-workbench/` 下的专用子目录，避免覆盖本报告的历史产物。本文的 `out-fix/` 57 PASS / 0 FAIL 是 2026-12-29 两包时期的历史 live 结果，本轮未重新运行；复跑请使用 `R45A_LIVE_OUT=/tmp/r45a-recheck node docs/evidence/r4-5a/verify-r4-5a-live.mjs`。单插件迁移本身的门禁与证据见 [单插件回归证据](../single-workbench/README.md)。
+
 > **后续更新（UI 打磨第 1 批，WI-430；2026-12-30 滚动跟随补充）**：在 R4-5a 之上补了写回确认卡窄栏布局、浏览模式首次使用引导，并完成 M3/R1 旧断言对齐；另修复批注选区在成果滚动后不跟随的问题（滚动/尺寸变化时重算几何，不重开气泡、不清草稿）。本报告记录的 `verify:m6h` 612 项在该批及滚动跟随修复后增至 **639** 项；UI 第 1 批 live 最终为 **63 PASS / 0 FAIL**。证据与最新全链日志见 [UI 打磨第 1 批](../ui-polish-batch1/README.md)。本报告仍保留 R4-5a 当时的修复前后对照。
 
 ## 当前状态（R4-5a 修复批次之后，权威结果）

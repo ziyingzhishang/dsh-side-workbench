@@ -23,7 +23,7 @@ import { spawn } from 'node:child_process';
 import { M2Manager } from '../../packages/dsh-workbench/lib/m2-manager.js';
 import { M2Server } from '../../packages/dsh-workbench/lib/m2-server.js';
 import { WorkbenchAssetRegistry } from '../../packages/dsh-workbench/lib/asset-registry.js';
-import { apply as applyReviewAssets } from '../../packages/dsh-review-workbench/index.js';
+import { registerReviewAssets } from '../../packages/dsh-workbench/lib/review-assets.js';
 import { Cdp, sleep, waitFor, listTargets, withTarget, evalTarget } from './lib/cdp.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -135,8 +135,8 @@ async function startBackend() {
   const info = await server.listen();
   manager.setServerState({ ok: true, port: info.port });
   backend = { manager, server, port: info.port, facility, historyRoot, assets };
-  // 通过真实插件把三份评审壳资源登记到 workbench.assets 服务（与生产相同的登记入口）。
-  applyReviewAssets({ workbench: { assets }, effect(factory) { reviewDispose = factory(); return () => {}; } });
+  // 通过主插件的批注壳登记入口把三份同源资源写入注册表（与生产相同的登记路径）。
+  reviewDispose = registerReviewAssets(assets);
   const presented = await manager.present({ sessionId: SESSION, cwd: FIXTURE_ROOT, path: 'index.html', title: TITLE });
   artifactId = presented.artifactId;
   const st = manager.state(SESSION);
@@ -918,7 +918,7 @@ async function main() {
     const shellScriptServed = await fetchText(new URL('m3-shell.js', st.artifactUrl).toString());
     const reviewScriptServed = await fetchText(new URL('review-shell.js', reviewUrl).toString());
     const shellScriptDisk = readFileSync(join(REPO, 'packages/dsh-workbench/m2-assets/m3-shell.js'), 'utf8');
-    const reviewScriptDisk = readFileSync(join(REPO, 'packages/dsh-review-workbench/review-assets/review-shell.js'), 'utf8');
+    const reviewScriptDisk = readFileSync(join(REPO, 'packages/dsh-workbench/review-assets/review-shell.js'), 'utf8');
     const assets = {
       shell: sha(Buffer.from(shellScriptServed)) === sha(Buffer.from(shellScriptDisk)),
       review: sha(Buffer.from(reviewScriptServed)) === sha(Buffer.from(reviewScriptDisk)),
@@ -941,7 +941,7 @@ async function main() {
   await check('POLICY-01', '出站 postMessage 不再使用 "*"；壳/评审壳/Host 入口校验 event.origin + event.source', async () => {
     const files = {
       shell: readFileSync(join(REPO, 'packages/dsh-workbench/m2-assets/m3-shell.js'), 'utf8'),
-      review: readFileSync(join(REPO, 'packages/dsh-review-workbench/src/review-shell-core.js'), 'utf8'),
+      review: readFileSync(join(REPO, 'packages/dsh-workbench/review/src/review-shell-core.js'), 'utf8'),
       host: readFileSync(join(REPO, 'packages/dsh-workbench/client-m2.js'), 'utf8'),
     };
     const wildcardSends = {};

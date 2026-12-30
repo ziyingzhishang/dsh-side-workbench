@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { M2Manager, M2_DOMAIN_SPEC } from './lib/m2-manager.js';
 import { M2Server } from './lib/m2-server.js';
 import { WorkbenchAssetRegistry } from './lib/asset-registry.js';
-import { apply as applyReviewAssets } from '../dsh-review-workbench/index.js';
+import { registerReviewAssets } from './lib/review-assets.js';
 
 let passed = 0;
 const ok = (cond, label, detail) => {
@@ -182,7 +182,7 @@ function startBackend() {
   return (async () => {
     // M6h：宿主批注栏（ReviewWorkbenchView）是生产渲染的一部分，评审壳资源必须同源注册。
     const assets = new WorkbenchAssetRegistry();
-    applyReviewAssets({ workbench: { assets }, effect(factory) { reviewDispose = factory(); return () => {}; } });
+    reviewDispose = registerReviewAssets(assets);
     const facility = createMemoryFacility();
     const manager = new M2Manager({ storageFacility: facility, port: 0, historyRoot });
     ok(await manager.init(), 'M3：打开持久域');

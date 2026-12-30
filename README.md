@@ -2,15 +2,17 @@
 
 在 DSH 里，和 AI 对同一个看得见的成果持续协作：AI 带来成果并修改，改完自动可见，我能指出位置让下一句生效。源文件仍是唯一事实来源；工作台不是另一个编辑器、聊天框或通用浏览器。
 
+> **单插件收敛（2026-12-30）：** 项目负责人裁定将批注壳并入主包：原独立 `@local/dsh-review-workbench` 已退役，其构建源、测试与 `review-assets/` 并入 `@local/dsh-workbench`，由主插件在 `apply` 中自登记三份同源资源。profile 只需启用 `@local/dsh-workbench`；`npm run check:profile` 会拒绝仍残留旧评审包的 profile。实现与迁移记录见 [ADR-006](docs/adr/ADR-006-single-workbench-plugin.md)。下文历史里程碑和证据中出现的“评审包/两个包”均为当时状态。
+
 > **当前状态（2026-12-29）：R0、R1、R2a、R2b 已关闭**（G0/G1/G2a/G2b 已验收；整改记录与索引见 [R4-Prep 证据索引](docs/evidence/r4-prep/README.md)）；方案 A 的 R4-Prep（R4-1 死代码引用图 v1、R4-4 包级元数据/安装定位、R4-6 证据索引准备部分）已交付，**R3-M1（R3-5 协议/上限单一来源 + R3-4 资产注册 Cordis 服务）已实现并通过离线/浏览器/服务注入门禁**（见 [R3-M1 证据](docs/evidence/r3-m1/README.md)）。**R3-2（去宿主 DOM 业务依赖）实现、P1 收口与自动化验证完成，已提交 `8ce23e3`**：真实 DSH 隔离回归 22/22、根级 `npm test` 退出码 0；两项复核 P1（界面语言迁移、`verify-m6g` 接入门禁）已关闭，**待负责人验收**（见 [R3-2 证据](docs/evidence/r3-m2/README.md)）。**R4-5a 桌面可访问性与兼容基线修复批次已完成**：修复后隔离 live 57 PASS / 0 FAIL / 2 limitation（K18/K19 成果区内真实 `Cmd+A` 需真人键盘复核），证据见 [R4-5a 证据](docs/evidence/r4-5a/README.md)；读屏器、触屏、IME、真实 OS 缩放与 R4-5 全量矩阵仍未完成。**R3-1（CMP-02）、R3-6（CMP-05）与 R4 主体尚未完成、未关闭，不能宣称完全符合 DSH 规范或可发布。** 历史里程碑 M0、M1、M2a、M2b 已验收：M1 在真实 HTML 工作副本上完成连续 5 轮协作往返，用户于 2026-12-22 09:34 CST 确认通过（[M1 验收报告](docs/m1-acceptance-report.md)）；M2a 的稳定 origin、跨重启恢复与只读隔离经用户确认通过（[M2a 验收报告](docs/m2a-acceptance-report.md)）；用户于 2026-12-23 08:42 CST 明确确认 M2b 验收通过，入口、恢复提示与证据见 [M2b 验收报告](docs/m2b-acceptance-report.md)。
 
 > **后续交付（2026-12-26）：** 在已验收基线上继续实现了只读修订历史、语义版本线与评审工作台。自动化与当前桌面 GUI 的真实模型「发送 → 回执 → 确认 → 重开」闭环均已通过；这些后续里程碑尚无用户验收记录，不改变上方 M0–M2b 的验收结论。M6a 新增逐条确认的入口 HTML 精确写回与可撤销，并在隔离 DSH 中用当前真实模型 `foohoo/deepseek-v4-flash` 通过「真实回执 → 写回 → 冲突 → 撤销 → 重启」35/35 项复验（见 [M6a 验收记录](docs/m6a-acceptance-report.md)）。**M6c（历史交互）** 取消底部批注入口与 M6b 的「阅看 ↔ 批注」模式：共享案台始终是一张画布，选区条同时提供「带入下一句」与「批注」，批注在画布内编辑，列表以默认收起的右栏抽屉呈现并与画布编号联动；客户端与唯一评审状态仍归 `@local/dsh-workbench`，`@local/dsh-review-workbench` 只提供同源抽屉壳资源。见 [M6c 验收记录](docs/m6c-acceptance-report.md)；[M6b 验收记录](docs/m6b-acceptance-report.md) 保留为历史。**M6g（主题与批注生命周期基线）** 批注界面跟随宿主明暗主题，条目收进右侧预留栏，底部工具条统一总数/列表与「添加到对话」，入框未发送仍可编辑并显式「更新到对话」，手动改动后冻结。见 [M6g 验收报告](docs/m6g-acceptance-report.md)。**M6h（当前生产实现，WI-398 范围）** 常驻右栏升级为超过 4 条的联动双窗与索引聚焦，当前卡片/锚点/连线具有选中态与层级，1024/900/768 在右栏内上下堆叠，560 按宿主全屏边界处理；4 条以内锚点落位/避让/滚动补偿已由 WI-401 补齐（隔离真机 10/10），右栏新批注输入与写给 AI 的自然文本尚未开工。见 [M6h 验收记录](docs/m6h-acceptance-report.md) 与 [锚点栈真机验收](docs/evidence/m6h-anchor-stack/README.md)。M5e 生产接线与真机复验见 [M5e 生产接线报告](docs/m5e-production-wiring-report.md)、[M5e 真机复验](docs/m5e-real-gui-verification.md)，修订历史见 [M4a](docs/m4a-acceptance-report.md)、[M4b](docs/m4b-acceptance-report.md)。
 
 ## 交付定位与 R2b 开关（2026-12-28）
 
-- **当前仅本地 `link:` 交付**：DSH desktop profile 通过本地 `link:` 加载 `@local/dsh-workbench` 与 `@local/dsh-review-workbench`；三个 workspace 包均为 `private: true`。**不发布 npm，不支持 npm/tarball 对外分发**（已签 D3-1 即此定位）；`npm pack` / `npm run verify:r2b:pack` 仅作为内部打包烟测，不代表可对外安装或分发。
+- **当前仅本地 `link:` 交付**：DSH desktop profile 通过本地 `link:` 加载 `@local/dsh-workbench` 一个组合包；workspace 包均为 `private: true`。**不发布 npm，不支持 npm/tarball 对外分发**（已签 D3-1 即此定位）；`npm pack` / `npm run verify:r2b:pack` 仅作为内部打包烟测，不代表可对外安装或分发。
 - **R2b 默认关闭**：`packages/dsh-workbench/index.js:110` 只有设置 `DSH_WORKBENCH_R2B=1` 才启用 v2/CAS/租约/迁移；未启用时真实默认 profile 继续走 v1，不自动迁移。R2b 的隔离验收证明实现能力，不等于生产默认已切换；若要默认启用或迁移真实 profile，需另行批准备份、回滚与演练。
-- **R3-M1 与 R3-2 的实现状态**：`@local/dsh-review-workbench` 通过 `inject = ['workbench']` 取得 `ctx.workbench.assets` 并登记三份固定资源，不再写进程级 `globalThis`；`M2Server` 优先读服务注册表，旧符号仅作限期兼容（删除任务见 [R3-M1 证据](docs/evidence/r3-m1/README.md)）。协议/上限/revision 校验已收口到 `packages/workbench-core/protocol.js`。R3-2 已改用 `useTheme` / `useInput` / `ctx.locale` 与 `sessions.binding(...).eventSource`，删除宿主 DOM 业务依赖与逐列宽测量；写回确认栏、异常与选区/插入提示等界面文案随 `props.t`/locale 切换。R3-2 的独立复核两项 P1 已收口，真实 DSH 隔离回归 22/22 通过，已提交 `8ce23e3`，**待负责人验收**。R4-5a 修复批次已完成并归档（隔离 live 57 PASS / 0 FAIL，2 项 limitation），但读屏器、触屏、IME、真实 OS 缩放与 R4-5 全量矩阵仍未关闭。CMP-02（手写 Fetch 控制面）与 CMP-05（用户文件绕过 `ctx.fs`）、R4-2/R4-3/R4-7 与 CI 仍未完成，当前不能写成“全部整改完成/可发布”。
+- **R3-M1 与 R3-2 的实现状态**：主插件在 `apply` 中把三份固定批注壳资源登记到 `ctx.workbench.assets`，不再依赖第二个插件，也不再写进程级 `globalThis`；`M2Server` 优先读服务注册表，旧符号仅作限期兼容（删除任务见 [R3-M1 证据](docs/evidence/r3-m1/README.md)）。协议/上限/revision 校验已收口到 `packages/workbench-core/protocol.js`。R3-2 已改用 `useTheme` / `useInput` / `ctx.locale` 与 `sessions.binding(...).eventSource`，删除宿主 DOM 业务依赖与逐列宽测量；写回确认栏、异常与选区/插入提示等界面文案随 `props.t`/locale 切换。R3-2 的独立复核两项 P1 已收口，真实 DSH 隔离回归 22/22 通过，已提交 `8ce23e3`，**待负责人验收**。R4-5a 修复批次已完成并归档（隔离 live 57 PASS / 0 FAIL，2 项 limitation），但读屏器、触屏、IME、真实 OS 缩放与 R4-5 全量矩阵仍未关闭。CMP-02（手写 Fetch 控制面）与 CMP-05（用户文件绕过 `ctx.fs`）、R4-2/R4-3/R4-7 与 CI 仍未完成，当前不能写成“全部整改完成/可发布”。
 
 ## 里程碑范围（M0–M5e，历史背景）
 
@@ -41,12 +43,8 @@ dsh-side-workbench/
       verify-*.mjs          # 离线门禁、探针与历史验证脚本（未接入者见死代码清单）
       probe2/               # 探针 2 的外框 shell 与固定夹具（兼容路径/测试）
       probe3-harness/       # 探针 3 的离线测试夹具（不在打包白名单）
-    dsh-review-workbench/   # 同源批注壳资源包（Host 资源登记；客户端/状态归 dsh-workbench）
-      README.md             # 安装、审查资源契约、批注/回执流程、状态边界与包级测试
-      index.js              # Host：只登记三份固定同源批注壳资源
-      src/                  # 批注壳、协议与纯函数构建源
-      test/                 # 协议、构建一致性与 Host 资源边界测试
-      review-assets/        # 同源评审壳生成产物（review.html / css / js）
+      review/               # 原独立评审包并入的批注壳构建源、测试与模块说明
+      review-assets/        # 同源批注壳生成产物（review.html / css / js）
   docs/
     scope-m0-m1.md          # 已批准范围与停止条件
     m0-migration.md         # 迁移、证据、回滚与验收状态
@@ -81,33 +79,33 @@ dsh-side-workbench/
 
 ## 验证
 
-记录环境（R2b 最终门禁，2026-12-28）：macOS arm64、DSH `0.4.0-rc.1`、Node `v24.14.1`、npm `11.14.1`。包声明 `engines.dsh = ">=0.4.0-rc.1 <0.5.0"`、`engines.node = "^24.22.3 || >=26.13.1"`；声明的 Node 范围高于本轮实际验证版本，已列入 [兼容性说明](docs/compatibility.md) 的复核项。`@local/dsh-workbench` 是唯一带第三方运行时依赖的包：`zod@4.6.6`（运行时）、`@deepseek-ai/dsh-storage-domain@0.4.0-rc.1`（peer）与 `@deepseek-ai/dsh-storage-json@0.4.0-rc.1`（开发）；`workbench-core`、`dsh-review-workbench` 不声明第三方依赖。不再使用“无第三方运行时依赖”的旧口径。
+记录环境（R2b 最终门禁，2026-12-28）：macOS arm64、DSH `0.4.0-rc.1`、Node `v24.14.1`、npm `11.14.1`。包声明 `engines.dsh = ">=0.4.0-rc.1 <0.5.0"`、`engines.node = "^24.22.3 || >=26.13.1"`；声明的 Node 范围高于本轮实际验证版本，已列入 [兼容性说明](docs/compatibility.md) 的复核项。`@local/dsh-workbench` 是唯一带第三方运行时依赖的包：`zod@4.6.6`（运行时）、`@deepseek-ai/dsh-storage-domain@0.4.0-rc.1`（peer）与 `@deepseek-ai/dsh-storage-json@0.4.0-rc.1`（开发）；`workbench-core` 不声明第三方依赖。不再使用“无第三方运行时依赖”的旧口径。
 
 ```bash
 npm install
 npm test
 ```
 
-根 `npm test`（等同 `npm run verify`）当前依次运行：`verify:core`（`@local/dsh-workbench` 的探针 1–3、M1 核心/Host/UI、M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h 639、M6g 239、R3-2 语言快照 162、R1-4 资源回收 109 等，以及 `@local/dsh-review-workbench` 包级测试 47 项）→ `verify:m4b`（M4b 核心 237 项 + M3/M4a/M4b 真实 Chrome 124 项）→ `verify:r1-security`（20/20）→ `verify:r2a`（1467 项）→ `verify:r2b`（572 项）→ `verify:r3m1`（R3-5 134 + R3-4 56）。R1 已修复旧 M3 脚本并把 M4b/M3 纳入默认门禁；R3-2 把 `verify-m6g.mjs` 与英文快照门禁接入默认链。2026-12-29 R3-2 最终门禁退出码 0，原始日志见 [R3-2 全量日志](docs/evidence/r3-m2/full-root-test.log)；R2b 历史日志见 [docs/evidence/remediation-r2b/final/npm-test.log](docs/evidence/remediation-r2b/final/npm-test.log)。这些计数是当前实测结果；历史里程碑条目保留当时快照，不与应用当前口径混用。
+根 `npm test`（等同 `npm run verify`）当前依次运行：`verify:core`（`@local/dsh-workbench` 的探针 1–3、M1 核心/Host/UI、M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h 639、M6g 239、R3-2 语言快照 162、R1-4 资源回收 109 等，以及并入的批注壳 48 项）→ `verify:m4b`（M4b 核心 237 项 + M3/M4a/M4b 真实 Chrome 124 项）→ `verify:r1-security`（20/20）→ `verify:r2a`（1467 项）→ `verify:r2b`（572 项）→ `verify:r3m1`（R3-5 134 + R3-4 56）。R1 已修复旧 M3 脚本并把 M4b/M3 纳入默认门禁；R3-2 把 `verify-m6g.mjs` 与英文快照门禁接入默认链。2026-12-30 单插件合并后根 `npm test` 退出码 0（2026-12-29 R3-2 日志仍保留在 [R3-2 全量日志](docs/evidence/r3-m2/full-root-test.log)）；R2b 历史日志见 [docs/evidence/remediation-r2b/final/npm-test.log](docs/evidence/remediation-r2b/final/npm-test.log)。这些计数是当前实测结果；历史里程碑条目保留当时快照，不与应用当前口径混用。
 
-评审资源包的快速门禁是 `npm run verify:m5e`（等同 `npm test --workspace=@local/dsh-review-workbench`，入口名保留）；它不需要浏览器或模型，当前 47 项，核对协议、`review-assets` 与当前源文件一致、`client.js`/`src/client-core.js` 已移除且 manifest 不再导出客户端、Host 固定资源登记/卸载、同源 M2 服务的 MIME/HEAD/CSP、错误 Host、未登记名称、路径穿越与 realpath 逃逸拒绝。当前共享案台结构性门禁是 `npm run verify:m6h`（639 项）；`npm run verify:m6g` 现直接运行真实的 `verify-m6g.mjs`（239 项，已纳入 `npm test`）；`verify:m6e` / `verify:m6f` 仍指向 `verify-m6h.mjs`，`verify:m6b` 运行 `verify-m6d.mjs`，历史计数以各里程碑报告为准。包说明见 [`packages/dsh-review-workbench/README.md`](packages/dsh-review-workbench/README.md)。M5e 的真实浏览器接线验证（16 项）与当前桌面 GUI 真机复验是独立历史证据；当前 M6h 真机命令是 `npm run verify:m6h:live`（19 项，需本机可启动 headless Chrome，不需要模型凭据）；锚点栈真机命令是 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项，同一隔离环境）。
+并入主包的批注壳快速门禁是 `npm run verify:review --workspace=@local/dsh-workbench`（根 `npm run verify:m5e` 保留为历史别名）；它不需要浏览器或模型，当前 48 项，核对协议单一来源、`review-assets` 与 `review/src` 当前源文件一致、主包是唯一插件且独立评审包已移除、主包 `apply(ctx)` 固定资源登记/卸载/重名回滚、同源 M2 服务的 MIME/HEAD/CSP、错误 Host、未登记名称、路径穿越与 realpath 逃逸拒绝。当前共享案台结构性门禁是 `npm run verify:m6h`（639 项）；`npm run verify:m6g` 现直接运行真实的 `verify-m6g.mjs`（239 项，已纳入 `npm test`）；`verify:m6e` / `verify:m6f` 仍指向 `verify-m6h.mjs`，`verify:m6b` 运行 `verify-m6d.mjs`，历史计数以各里程碑报告为准。模块说明见 [`packages/dsh-workbench/review/README.md`](packages/dsh-workbench/review/README.md)。M5e 的真实浏览器接线验证（16 项）与当前桌面 GUI 真机复验是独立历史证据。单插件收敛后的当前真实 DSH 门禁是 `npm run verify:m2b-live`（7/7，隔离 profile，含 `/health.reviewAssets.available=true` 断言，证据见 [单插件回归证据](docs/evidence/single-workbench/README.md)）；`docs/evidence/m6h/verify-live.mjs`（19 项）是历史探针，当前仍会点击去顶栏后已移除的 `#dockLauncher`，与当前宿主形态不同步，需先更新选择器才能作为门禁；锚点栈真机命令 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项，同一隔离环境）同为历史证据。
 
 当前共享案台交互已迭代至 M6h（WI-398 批准范围 + WI-401 锚点栈补齐）：批注界面跟随宿主明暗主题；超过 4 条默认联动双窗并可切索引聚焦，右栏索引吸顶、全部卡片与连线常驻；4 条以内完整卡片按锚点落位、只向下避让并保留滚动与焦点；当前卡片/锚点/连线以全套选中态和层级表达；1024、900、768 在右栏内上下堆叠，560 按宿主全屏边界处理。右栏新批注输入与写给 AI 的自然文本仍未开工。实现、验证与边界见 [M6h 验收记录](docs/m6h-acceptance-report.md) 与 [锚点栈真机验收](docs/evidence/m6h-anchor-stack/README.md)；主题与批注生命周期基线见 [M6g 验收报告](docs/m6g-acceptance-report.md)；R3-2 去宿主 DOM 与语言迁移见 [R3-2 证据](docs/evidence/r3-m2/README.md)。
 
 - `npm run verify:m6h`：共享案台交互的**结构性/源码内省门禁**（639 项），不启动真实宿主；真实浏览器行为由独立 live 脚本覆盖。
 - `npm run verify:m6g`：`verify-m6g.mjs`（239 项），已纳入 `npm test`；`node packages/dsh-workbench/verify-r3m2-i18n.mjs` 为 R3-2 英文快照门禁（162 项，也已在默认链内）。
-- `npm run check:profile`：只读检查真实 DSH profile 的依赖/bundles/链接/三份批注资源/pnpm store 一致性与运行态 `/health`，不写 profile、不启动服务；详见 [事故记录](docs/evidence/notfound-incident/README.md)。
-- `npm run verify:m6h:live`（19 项）与 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项）：隔离 DSH + headless Chrome；不在默认 `npm test` 内，需要本机可启动 DSH 与 Chrome。
+- `npm run check:profile`：只读检查真实 DSH profile 的依赖/bundles/链接/主包自带的三份批注资源/pnpm store 一致性与运行态 `/health`，并拒绝仍残留旧评审包的 profile；不写 profile、不启动服务；详见 [事故记录](docs/evidence/notfound-incident/README.md)。
+- `npm run verify:m6h:live`（19 项，历史探针，当前与顶栏/夹具不同步，见上）与 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项）：隔离 DSH + headless Chrome；不在默认 `npm test` 内，需要本机可启动 DSH 与 Chrome。
 - `npm run verify:m2b-live`：隔离 `DSH_HOME` 的真实 DSH + Chrome 流程；R2b v2 路径为 `DSH_WORKBENCH_R2B=1 npm run verify:m2b-live`，不修改桌面 profile。证据见 [r2b-live.log](docs/evidence/remediation-r2b/final/r2b-live.log)。
 - `npm run verify:r2b:pack`：把 tarball 安装到临时目录并按包名导入的**内部烟测**（20 项），不是对外分发验证。
 - 探针 2/3 的 Chrome 验证默认查找 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` 等路径；其他位置用 `CHROME_PATH=/path/to/chrome npm test` 指定。
-- 旧里程碑别名仍可用：`verify:m6e` / `verify:m6f` 当前最终运行 `verify-m6h.mjs`，`verify:m6b` 运行 `verify-m6d.mjs`；`verify:m6g` 已指回真实的 `verify-m6g.mjs`。live 别名 `verify:m6e:live` / `verify:m6f:live` 指向 M6g live。`verify-m6f.mjs`、`verify-m2-live.mjs`、`verify-m1-integration.mjs` 未被当前脚本接入，见 [死代码清单](docs/dead-code-inventory.md)。本仓当前无 CI，以上门禁需在本机手动执行。
+- 旧里程碑别名仍可用：`verify:m6e` / `verify:m6f` 当前最终运行 `verify-m6h.mjs`，`verify:m6b` 运行 `verify-m6d.mjs`；`verify:m6g` 已指回真实的 `verify-m6g.mjs`；根 `verify:m5e` 现运行并入主包的批注壳测试。live 别名 `verify:m6e:live` / `verify:m6f:live` 指向 M6g live。`verify-m6f.mjs`、`verify-m2-live.mjs`、`verify-m1-integration.mjs` 未被当前脚本接入，见 [死代码清单](docs/dead-code-inventory.md)。本仓当前无 CI，以上门禁需在本机手动执行。
 
 方法、边界与手工 smoke 清单见 [docs/compatibility.md](docs/compatibility.md)。
 
 ## 作为 DSH desktop 插件链接
 
-desktop profile 通过本地 `link:` 依赖加载本仓的 `@local/dsh-workbench` 与 `@local/dsh-review-workbench` 两个组合包——这是当前唯一支持的安装/交付方式；**不发布 npm，不支持 npm/tarball 对外分发**。`workbench-core` 已作为 `dsh-workbench` 的内嵌 `vendor/workbench-core/` 副本打包（无跨包依赖），无需单独 link。把 `~/.dsh/profiles/desktop/package.json` 中这两个包的 `link:` 值改为本仓对应目录，再用与 profile 的 `.modules.yaml` 中 `packageManager` 一致的 pnpm 更新（基线记录的本机值是 `pnpm@11.28.5`；以你本机 profile 实际记录为准）：
+desktop profile 通过本地 `link:` 依赖加载本仓的 `@local/dsh-workbench` 一个组合包——这是当前唯一支持的安装/交付方式；**不发布 npm，不支持 npm/tarball 对外分发**。`workbench-core` 已作为 `dsh-workbench` 的内嵌 `vendor/workbench-core/` 副本打包（无跨包依赖），无需单独 link。profile 的 `dependencies`、`dsh.profile.bundles` 与 `node_modules` 链接中只应保留这个案台包；旧 `@local/dsh-review-workbench` 已退役，若仍在清单中，先移除再安装。把 `~/.dsh/profiles/desktop/package.json` 中 `@local/dsh-workbench` 的 `link:` 值改为本仓 `packages/dsh-workbench` 目录，再用与 profile 的 `.modules.yaml` 中 `packageManager` 一致的 pnpm 更新（基线记录的本机值是 `pnpm@11.28.5`；以你本机 profile 实际记录为准）：
 
 ```bash
 npx --yes pnpm@11.28.5 --dir "$HOME/.dsh/profiles/desktop" install --ignore-scripts --prefer-offline
@@ -116,7 +114,7 @@ npx --yes pnpm@11.28.5 --dir "$HOME/.dsh/profiles/desktop" install --ignore-scri
 
 **安装/升级前先固定 store。** 在 profile 的 `pnpm-workspace.yaml` 写入 `storeDir`，值与 `node_modules/.modules.yaml` 记录的 store 一致；否则 DSH 插件管理可能使用默认 store，在改动插件清单后失败（记录为 `failed` 但 `changed: true`），重启后出现“已安装但未加载”。不要用不匹配的 pnpm 版本，它可能要求清空整个 `node_modules`；若离线 store 有缺口，`--prefer-offline` 允许只补缺包。本机实际切换前后的值、备份与回滚命令在 [docs/m0-migration.md](docs/m0-migration.md)。
 
-安装、升级或插件管理操作失败后，先运行只读检查 `npm run check:profile`（可加 `--profile <目录>`、`--operations <日志>`、`--no-health`）。它会核对 `dependencies`、`bundles`、`node_modules` 链接、三份批注资源、pnpm store 一致性与运行态 `/health`；有硬性失败时退出码 1。**若最近一次操作是 `failed + changed` 或 `/health` 报告批注资源未就绪，必须完全退出并重开 DSH 后再检查**；仅刷新页面不够。事故与恢复记录见 [批注分栏 Not found 事故](docs/evidence/notfound-incident/README.md)，规则见 [ADR-005](docs/adr/ADR-005-profile-manifest-store-and-readiness.md)。重启后仍按 [docs/compatibility.md](docs/compatibility.md) 的 smoke 清单逐项确认。
+安装、升级或插件管理操作失败后，先运行只读检查 `npm run check:profile`（可加 `--profile <目录>`、`--operations <日志>`、`--no-health`）。它会核对 `dependencies`、`bundles`、`node_modules` 链接、主包自带的三份批注资源、pnpm store 一致性与运行态 `/health`；如果 profile 仍包含已退役的 `@local/dsh-review-workbench` 会直接失败；有硬性失败时退出码 1。**若最近一次操作是 `failed + changed` 或 `/health` 报告批注资源未就绪，必须完全退出并重开 DSH 后再检查**；仅刷新页面不够。事故与恢复记录见 [批注分栏 Not found 事故](docs/evidence/notfound-incident/README.md)，规则见 [ADR-005](docs/adr/ADR-005-profile-manifest-store-and-readiness.md) 与 [ADR-006](docs/adr/ADR-006-single-workbench-plugin.md)。重启后仍按 [docs/compatibility.md](docs/compatibility.md) 的 smoke 清单逐项确认。
 
 ## 已知边界
 
@@ -126,7 +124,7 @@ npx --yes pnpm@11.28.5 --dir "$HOME/.dsh/profiles/desktop" install --ignore-scri
 - **M1/探针兼容文件仍在包内**：`index-m1.js`、`client.js`、`server.js`、`lib/m1-server.js`、`m1-assets/`、`probe2/` 未删除，仍被回退路径或离线验证引用；`probe3-harness/` 为测试夹具且不在打包白名单。分类、证据与后续删除顺序见 [docs/dead-code-inventory.md](docs/dead-code-inventory.md)。本轮不执行删除，不改变默认 v1/R2b 开关行为。
 - M2a/M2b 只实现 HTML 成果：同一会话内可有多份，每份有各自稳定 origin 与站点存储（不同成果不共享 localStorage），不是通用浏览器、编辑器或跨用户隔离方案。M2b 的用户点击只登记被点的那份，不扫目录、不修改源文件；无会话、越界、非法扩展、隐藏文件、符号链接或不可读文件的入口被拒绝。
 - M2b 已由用户验收通过，NF-1 已完成并销账。M2b 交付时尚无版本回看与多条批注；这两项后由 M4 与 M5 实现。Markdown / 图片 / Office 等制品的统一适配仍未实施，见 [M2b 计划](docs/m2b-plan-proposal.md) 与 [制品模型约束](docs/artifact-model.md)。
-- M6a 起评审插件支持「逐条确认」的入口 HTML 精确写回与「撤销最近一次」：只改当前成果的入口 `.html`（按 `oldText→newText` 精确替换），不修改引用资源（CSS/JS）；写回不自动应用、不调用 AI，必须由用户对每条带改稿建议的批注点「应用」；撤销只针对最近一次成功写回，凭据跨完整重启持久化。评审草稿、批次与回执本身仍只保存在当前页面内存和父端缓存，完整退出 DSH 后不恢复。成果已变化时服务端拒绝写回，UI 显示冲突但不提供自动重试；同批未应用的旧修订建议仅显示「基于旧修订」提示，不改变状态、不自动重试，撤销后提示自动消失。写回边界、错误码与原子替换+失败回滚详见 [M6a 验收记录](docs/m6a-acceptance-report.md)。
+- M6a 起共享案台支持「逐条确认」的入口 HTML 精确写回与「撤销最近一次」：只改当前成果的入口 `.html`（按 `oldText→newText` 精确替换），不修改引用资源（CSS/JS）；写回不自动应用、不调用 AI，必须由用户对每条带改稿建议的批注点「应用」；撤销只针对最近一次成功写回，凭据跨完整重启持久化。评审草稿、批次与回执本身仍只保存在当前页面内存和父端缓存，完整退出 DSH 后不恢复。成果已变化时服务端拒绝写回，UI 显示冲突但不提供自动重试；同批未应用的旧修订建议仅显示「基于旧修订」提示，不改变状态、不自动重试，撤销后提示自动消失。写回边界、错误码与原子替换+失败回滚详见 [M6a 验收记录](docs/m6a-acceptance-report.md)。
 
 ## License
 

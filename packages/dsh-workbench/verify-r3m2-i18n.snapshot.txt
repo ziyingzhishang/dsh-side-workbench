@@ -14,7 +14,7 @@
     <div>
       text: "Annotation component not loaded"
     <div>
-      text: "The artifact is still visible, but annotations are unavailable. Make sure the DSH profile enables both @local/dsh-workbench and @local/dsh-review-workbench, then fully quit and reopen DSH."
+      text: "The artifact is still visible, but annotations are unavailable. Make sure the DSH profile enables @local/dsh-workbench and is fully installed, then fully quit and reopen DSH."
 
 ## ReviewWorkbenchView undo confirm (en)
 <div data-dsh-review-tab="true" data-dsh-review-tab-session="s1" data-dsh-review-tab-artifact="a1" lang="en">

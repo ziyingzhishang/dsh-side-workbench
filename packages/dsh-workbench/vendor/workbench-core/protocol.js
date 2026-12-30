@@ -4,10 +4,10 @@
 // packages/workbench-core 保持同步（该目录是权威来源）。
 // R3-5：共享案台协议/上限/修订校验的唯一来源（纯状态，无 DSH/DOM/fs 依赖）。
 // 修改本文件后，请在仓库根运行 `npm run sync:protocol`，同步生成：
-//   - packages/dsh-review-workbench/src/protocol.mjs（逐字副本）
+//   - packages/dsh-workbench/review/src/protocol.mjs（逐字副本）
 //   - packages/dsh-workbench/client-m2.js 中的内嵌协议块（仅去掉 export）
 //   - packages/dsh-workbench/vendor/workbench-core/protocol.js 与 index.js（vendor 副本）
-//   - packages/dsh-review-workbench/review-assets/review-shell.js（经由评审包 build）
+//   - packages/dsh-workbench/review-assets/review-shell.js（经由主包 review/src/build.mjs）
 // 不要手动修改生成副本；`node packages/dsh-workbench/verify-r3m1-protocol.mjs` 检查漂移。
 
 // M6f 批次消息：用户看到的是目标、自己的批注与改动意图；回执协议放在会话的隐藏指令中。

@@ -19,6 +19,7 @@
     "client.js",
     "client-m2.js",
     "m2-assets",
+    "review-assets",
     "m1-assets",
     "lib",
     "vendor",
@@ -38,7 +39,10 @@
     }
   },
   "scripts": {
-    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs && node verify-m6d.mjs && node verify-m6h.mjs && node verify-m6g.mjs && node verify-r1-resources.mjs && node verify-r3m2-i18n.mjs && node verify-r3m1-protocol.mjs && node verify-r3m1-assets.mjs",
+    "verify": "node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs && node verify-m6d.mjs && node verify-m6h.mjs && node verify-m6g.mjs && node verify-r1-resources.mjs && node verify-r3m2-i18n.mjs && node verify-r3m1-protocol.mjs && node verify-r3m1-assets.mjs && node --test review/test/*.test.mjs",
+    "build:review": "node review/src/build.mjs",
+    "verify:review": "node --test review/test/*.test.mjs",
+    "verify:m5e": "node --test review/test/*.test.mjs",
     "verify:m6b": "node verify-m6d.mjs",
     "verify:m6d": "node verify-m6d.mjs",
     "verify:m6e": "node verify-m6h.mjs",

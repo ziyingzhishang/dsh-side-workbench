@@ -3,7 +3,7 @@
 // 栏头单汇总与卡片 ⋯ 菜单、四条以内锚点落位/避让/重渲染滚动与焦点保持，以及超过四条的
 // 完全展开/只看当前（索引仅聚焦显示、点击索引切换当前卡片并定位正文）。
 // 基座复用 M6d verify-live.mjs：隔离 DSH_HOME（mkdtempSync）+ 独立临时 DSH + headless Chrome/CDP，
-// 加载本仓 packages/dsh-workbench 与 packages/dsh-review-workbench 链接。不触碰真实 ~/.dsh。
+// 加载本仓 packages/dsh-workbench（含内置批注壳资源）链接。不触碰真实 ~/.dsh。
 import { spawn } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -13,11 +13,11 @@ import net from 'node:net';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../../..');
-const PLUGIN = join(REPO, 'packages/dsh-review-workbench');
+const PLUGIN = join(REPO, 'packages/dsh-workbench');
 const DSH_APP = process.env.DSH_APP_BIN || '/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness';
 const DSH_BIN = process.env.DSH_BIN || '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js';
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const OUT = process.env.M6H_OUT || join(HERE, 'out');
+const OUT = process.env.M6H_OUT || join(REPO, 'docs/evidence/single-workbench/m6h-anchor-stack');
 const KEEP = process.argv.includes('--keep');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const checks = [];
@@ -143,13 +143,11 @@ function makeProfile(home) {
   const web = join(home, 'profiles', 'web');
   mkdirSync(join(web, 'node_modules', '@local'), { recursive: true });
   const wb = join(env.repo, 'packages/dsh-workbench');
-  const rw = join(env.repo, 'packages/dsh-review-workbench');
   symlinkSync(wb, join(web, 'node_modules', '@local', 'dsh-workbench'), 'dir');
-  symlinkSync(rw, join(web, 'node_modules', '@local', 'dsh-review-workbench'), 'dir');
   writeFileSync(join(web, 'package.json'), JSON.stringify({
     name: 'dsh-profile-web', private: true,
-    dependencies: { '@local/dsh-workbench': 'link:' + wb, '@local/dsh-review-workbench': 'link:' + rw },
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-review-workbench'] } },
+    dependencies: { '@local/dsh-workbench': 'link:' + wb },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench'] } },
   }, null, 2) + '\n');
 }
 function seedWorkspace(home, workspace) {
@@ -1335,6 +1333,8 @@ async function main() {
   env.workspace = join(env.runRoot, 'workspace'); mkdirSync(env.workspace, { recursive: true });
   env.home = join(env.runRoot, 'home'); mkdirSync(env.home, { recursive: true });
   env.repo = join(env.runRoot, 'repo'); cpSync(join(REPO, 'packages'), join(env.repo, 'packages'), { recursive: true });
+  // 临时 repo 补齐主包的运行时依赖（zod 与 storage-domain peer），否则 DSH 加载主插件会 ERR_MODULE_NOT_FOUND。
+  symlinkSync(join(REPO, 'node_modules'), join(env.repo, 'node_modules'), 'dir');
   env.dshPort = await freePort(); env.debugPort = await freePort(); env.wbPort = await freePort();
   const wbIndex = join(env.repo, 'packages/dsh-workbench/index.js');
   const wbSource = readFileSync(wbIndex, 'utf8');

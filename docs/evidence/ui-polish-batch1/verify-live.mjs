@@ -25,7 +25,7 @@ const DSH_BIN = process.env.DSH_BIN || '/Applications/DeepSeek Harness.app/Conte
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const DRIVER = join(HERE, 'driver-plugin');
 const PRELOAD = join(HERE, 'port-remap.mjs');
-const OUT = process.env.R45A_LIVE_OUT || join(HERE, 'out');
+const OUT = process.env.R45A_LIVE_OUT || join(HERE, '../single-workbench/ui-polish-batch1-live');
 const KEEP = process.argv.includes('--keep');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const checks = [];
@@ -135,13 +135,12 @@ function makeProfile(home) {
   const web = join(home, 'profiles', 'web');
   mkdirSync(join(web, 'node_modules', '@local'), { recursive: true });
   const wb = join(REPO, 'packages/dsh-workbench');
-  const rw = join(REPO, 'packages/dsh-review-workbench');
-  const names = { '@local/dsh-workbench': wb, '@local/dsh-review-workbench': rw, '@local/dsh-r45a-driver': DRIVER };
+  const names = { '@local/dsh-workbench': wb, '@local/dsh-r45a-driver': DRIVER };
   for (const [name, target] of Object.entries(names)) symlinkSync(target, join(web, 'node_modules', name), 'dir');
   writeFileSync(join(web, 'package.json'), JSON.stringify({
     name: 'dsh-profile-web', private: true,
     dependencies: Object.fromEntries(Object.entries(names).map(([name, target]) => [name, 'link:' + target])),
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-review-workbench', '@local/dsh-r45a-driver'] } },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-r45a-driver'] } },
   }, null, 2) + '\n');
   writeFileSync(join(web, 'cordis.patch.yml'), ['- id: llm-deepseek', '  config:', '    baseURL: ' + JSON.stringify('http://127.0.0.1:' + env.llmPort + '/anthropic'), ''].join('\n'));
 }
@@ -1759,7 +1758,7 @@ async function main() {
     return { type: 'text', text: JSON.stringify({ items }) };
   });
   makeProfile(env.home);
-  evidence.environment = { node: process.version, platform: process.platform, arch: process.arch, dshApp: DSH_APP, chrome: CHROME, chromeLaunch: 'headless=new; window size via Emulation.setDeviceMetricsOverride', ports: { dsh: env.dshPort, debug: env.debugPort, workbench: env.wbPort, llm: env.llmPort }, isolatedHome: '(tmp)', workspace: '(tmp)', viewportSimulationNote: '200% 缩放按有效 CSS 视口减半模拟（720×500 / 560×500，dpr=1）；未用 deviceScaleFactor=2，因为隔离复现确认 Chromium CDP 在 dsf=2 且跨源 OOPIF 带 viewport meta 时会把 iframe 文档视口错误减半（模拟器缺陷）。真实 DPI/OS 显示缩放未实测。560×900 及更窄、512/450/384 高度 384 仅作窄屏探索与记录', bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-review-workbench', '@local/dsh-r45a-driver'] };
+  evidence.environment = { node: process.version, platform: process.platform, arch: process.arch, dshApp: DSH_APP, chrome: CHROME, chromeLaunch: 'headless=new; window size via Emulation.setDeviceMetricsOverride', ports: { dsh: env.dshPort, debug: env.debugPort, workbench: env.wbPort, llm: env.llmPort }, isolatedHome: '(tmp)', workspace: '(tmp)', viewportSimulationNote: '200% 缩放按有效 CSS 视口减半模拟（720×500 / 560×500，dpr=1）；未用 deviceScaleFactor=2，因为隔离复现确认 Chromium CDP 在 dsf=2 且跨源 OOPIF 带 viewport meta 时会把 iframe 文档视口错误减半（模拟器缺陷）。真实 DPI/OS 显示缩放未实测。560×900 及更窄、512/450/384 高度 384 仅作窄屏探索与记录', bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@local/dsh-workbench', '@local/dsh-r45a-driver'] };
   log('启动隔离 DSH：' + redact(env.origin));
   const started = await startDsh(env.home); active.dsh = started.child; env.dshUrl = started.url;
   evidence.dshStarted = true;

@@ -1,11 +1,11 @@
-// M6b：评审包只发布 review-assets/* 三份同源批注壳资源。
-// DSH 客户端入口、dock 与状态由 @local/dsh-workbench 的 client-m2.js 独占。
+// M6b：批注壳只发布 review-assets/* 三份同源资源。
+// 原独立评审包已并入 @local/dsh-workbench；DSH 客户端入口、dock 与状态由 client-m2.js 独占。
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, '..');
+const root = resolve(here, '../..');
 const read = (name) => readFileSync(resolve(here, name), 'utf8');
 
 /** 只计算运行产物的文本，不写盘；包级测试用它核对源文件与已提交构建产物一致。 */
@@ -17,7 +17,7 @@ export function renderReviewOutputs() {
 
   const assets = {
     'review-shell.js': [
-      '/* @local/dsh-review-workbench · 同源评审壳脚本（由 src/build.mjs 生成） */',
+      '/* @local/dsh-workbench · 同源批注壳脚本（由 review/src/build.mjs 生成） */',
       protocol,
       view,
       shellCore,

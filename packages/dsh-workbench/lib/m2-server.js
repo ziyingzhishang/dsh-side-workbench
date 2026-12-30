@@ -23,18 +23,18 @@ import { Transform } from 'node:stream';
 const SHELL_ASSETS = new Set(['shell.html', 'm3-shell.js', 'm3-shell.css', 'm4-history.css']);
 const SHELL_EXTS = new Set(['.html', '.css', '.js']);
 // 批注抽屉所需的三份同源资源；只有全部登记时才视为可用。用于 /health 与
-// state 的只读诊断，避免把“评审插件未加载”表现成批注栏里的裸 404。
+// state 的只读诊断，避免把“批注壳资源未登记”表现成批注栏里的裸 404。
 export const REVIEW_ASSET_NAMES = Object.freeze(['review.html', 'review.css', 'review-shell.js']);
-// 可选插件（如 @local/dsh-review-workbench）需要与成果同源的外框页面，才能读取
-// 内层成果 DOM。R3-4 起，插件通过 Host 提供的 Cordis 服务
+// 批注壳需要与成果同源的外框页面，才能读取内层成果 DOM。当前由主插件在 apply
+// 中通过 Host 提供的 Cordis 服务
 // `ctx.workbench.assets` 登记“固定文件名 → 包内资源绝对路径”；M2Server 持有
 // 同一个 WorkbenchAssetRegistry。请求时仍只接受安全文件名、白名单扩展名，并
 // 在每次请求时对目标文件与所在目录重新做 realpath 边界校验，不暴露任意文件读取。
 // 注（R1-1）：跨源后 review shell 与产物不再同源，但它仍是受信壳资产、仍走壳 host。
 //
-// 兼容层（限期删除）：旧版评审包仍会写入 globalThis[EXTRA_SHELL_ASSETS_KEY]。
+// 兼容层（限期删除）：旧独立评审包时代写入的 globalThis[EXTRA_SHELL_ASSETS_KEY]。
 // 新 Host 先查服务注册表，再回退读取该旧 Map；删除任务已登记在
-// docs/evidence/r3-m1/README.md，计划在两侧包同版本安装一个发布周期后移除。
+// docs/evidence/r3-m1/README.md，计划在旧 profile 清零后移除。
 export const EXTRA_SHELL_ASSETS_KEY = Symbol.for('dsh-workbench.extraShellAssets.v1');
 function legacyShellAssetPath(name) {
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(name)) return null;

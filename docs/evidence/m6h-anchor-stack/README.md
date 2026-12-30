@@ -57,7 +57,7 @@
 ## 复现
 
 ```bash
-npm run build --workspace=@local/dsh-review-workbench
+npm run build:review --workspace=@local/dsh-workbench
 npm run verify:m6h
 npm test
 node docs/evidence/m6h-anchor-stack/verify-live.mjs

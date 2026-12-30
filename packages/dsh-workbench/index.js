@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { M2Manager, M2_HOST_CODES } from './lib/m2-manager.js';
 import { M2Server } from './lib/m2-server.js';
 import { WorkbenchAssetRegistry } from './lib/asset-registry.js';
+import { registerReviewAssets } from './lib/review-assets.js';
 import { defineTool, textContent } from './lib/define-tool.js';
 import { ERROR_CODES, WorkbenchError } from './vendor/workbench-core/index.js';
 import { WRITEBACK_CODES } from './lib/m6-writeback.js';
@@ -114,11 +115,19 @@ export function apply(ctx) {
   const manager = new M2Manager({ port: DEFAULT_PORT, storageFacility: ctx.storageDomain, historyRoot, dataRoot, storageRoot });
   const shellAssetsDir = fileURLToPath(new URL('./m2-assets/', import.meta.url));
   const assets = new WorkbenchAssetRegistry();
-  // R3-4：受信壳资产改为显式 Cordis 服务；评审包用 inject=['workbench'] 依赖它。
+  // 批注壳资源由主插件自带并自行登记；原独立评审包已整体并入本包。
+  const disposeReviewAssets = registerReviewAssets(assets, { owner: name });
+  try {
+    ctx.effect(() => disposeReviewAssets, 'dsh-workbench: same-origin review assets');
+  } catch (error) {
+    disposeReviewAssets();
+    throw error;
+  }
+  // R3-4：受信壳资产服务保留给同进程受信扩展；本插件的批注壳已经登记。
   // provider 服务随本插件 fiber 自动注销；旧离线假上下文没有 provide 时跳过（不写 globalThis）。
   if (typeof ctx.provide === 'function') ctx.provide('workbench', Object.freeze({ assets }));
   const server = new M2Server({ manager, shellAssetsDir, port: DEFAULT_PORT, assets });
-  // 批注壳资源由同进程的 dsh-review-workbench 登记。把“是否三份齐全”作为只读
+  // 批注壳资源由主插件自行登记。把“是否三份齐全”作为只读
   // 诊断随 state/host 返回，客户端据此给出明确缺件提示，不再加载 iframe 显示裸 404。
   const withReviewAssets = (state) => ({
     ...state,

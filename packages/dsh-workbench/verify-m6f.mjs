@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { renderReviewOutputs } from '../dsh-review-workbench/src/build.mjs';
+import { renderReviewOutputs } from './review/src/build.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
@@ -36,17 +36,17 @@ function between(source, start, end, label) {
   return source.slice(a, b);
 }
 
-const core = read('packages/dsh-review-workbench/src/review-shell-core.js');
-const view = read('packages/dsh-review-workbench/src/view.js');
-const reviewCss = read('packages/dsh-review-workbench/src/view.css');
+const core = read('packages/dsh-workbench/review/src/review-shell-core.js');
+const view = read('packages/dsh-workbench/review/src/view.js');
+const reviewCss = read('packages/dsh-workbench/review/src/view.css');
 const client = read('packages/dsh-workbench/client-m2.js');
 const shellJs = read('packages/dsh-workbench/m2-assets/m3-shell.js');
 const shellHtml = read('packages/dsh-workbench/m2-assets/shell.html');
 const shellCss = read('packages/dsh-workbench/m2-assets/m3-shell.css');
 const historyCss = read('packages/dsh-workbench/m2-assets/m4-history.css');
-const built = read('packages/dsh-review-workbench/review-assets/review-shell.js');
-const builtCss = read('packages/dsh-review-workbench/review-assets/review.css');
-const builtHtml = read('packages/dsh-review-workbench/review-assets/review.html');
+const built = read('packages/dsh-workbench/review-assets/review-shell.js');
+const builtCss = read('packages/dsh-workbench/review-assets/review.css');
+const builtHtml = read('packages/dsh-workbench/review-assets/review.html');
 const hostIndex = read('packages/dsh-workbench/index.js');
 
 // ── 1. 构建产物与源一致，避免门禁只验证了旧构建 ───────────────────────────

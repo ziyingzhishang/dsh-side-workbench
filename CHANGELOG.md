@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0-single-workbench — 2026-12-30 — 批注壳并入主包，收敛为单插件
+
+### 交付
+
+- **单插件收敛**：按负责人裁定删除 `@local/dsh-review-workbench`；批注壳构建源、48 项测试与三份产物迁入 `@local/dsh-workbench` 的 `review/` 与 `review-assets/`；根 `verify:core`、`verify:m5e` 与 lockfile 同步为单插件口径。实现见 [ADR-006](docs/adr/ADR-006-single-workbench-plugin.md)。
+- **主插件自登记**：主包 `apply` 调用 `registerReviewAssets` 经资产注册服务登记 `review.html` / `review.css` / `review-shell.js`，卸载按 owner 撤销；注册或 `ctx.effect` 注册失败均回滚本次条目。默认门禁直接调用 `apply(ctx)` 覆盖登记/卸载，客户端缺件提示与 i18n 快照改为检查唯一的 `@local/dsh-workbench`。
+- **门禁与检查**：`check:profile` 只要求主包、拒绝旧评审包残留并核对主包自带三份资源；R1 安全、R2/R3 门禁、各隔离 live 脚本与探针的 profile 形态改为单插件；真实 live 默认输出与历史 `out/` 隔离。
+- **文档**：根 README、主包/批注壳 README、ADR-005/006、兼容性、事故记录与 M6h/R4-5a 探针注记同步；历史验收报告保留当时两包事实。
+
+### 验证与边界
+
+- 根 `npm test` 退出码 **0**；批注壳测试 **48/48**（含 `apply(ctx)` 级登记/卸载断言）；单插件隔离真实 DSH + Chrome 的 `npm run verify:m2b-live` **7/7**，B0 实测 `/health.reviewAssets.available=true`。证据见 [单插件回归证据](docs/evidence/single-workbench/README.md)。
+- 用户完整重启后，真实桌面 profile 的 `check:profile` 退出码 **0**（仅 1 项警告：`node_modules` 仍残留旧评审包链接），运行中 Host 已登记三份批注资源；清理该残留链接仍需按根 README 重新安装依赖，本轮未代用户修改 profile。
+- `docs/evidence/m6h/verify-live.mjs` 历史探针在修正 iframe 目标后仍因去顶栏后已移除的 `#dockLauncher` 失败，不作为本次门禁；失败记录已归档。R4-5a 的 57 PASS / 0 FAIL 是单插件前的历史 live 结果，本轮未重跑。
+
 ## 0.1.0-ui-polish-batch1-scroll — 2026-12-30 — 批注选区随成果滚动跟随
 
 ### 交付
@@ -177,7 +192,7 @@
 
 - 生产包 `@local/dsh-review-workbench` 接入同仓 `@local/dsh-workbench`：右栏评审页与真实输入区 dock、按当前成果轮询、跨帧批次提交、按 `batchId` / `noteId` 映射真实助手回执、确认解决与重新打开。仅登记固定三个同源评审资源；不新增文件写工具、不修改成果源文件。详见 [M5e 生产接线报告](docs/m5e-production-wiring-report.md)。
 - 自动化：隔离 `DSH_HOME` 下真实 DSH + headless Chrome 的 16 项接线验收通过（其中模型回执用明确标记的 DOM 夹具，真实模型曾因隔离 home 的 QUOTA 失败并如实显示）；随后在当前已重开的生产桌面 GUI、当前模型下完成真实「发送 → 回执映射 → 确认 → 重新打开」，见 [M5e 真机复验](docs/m5e-real-gui-verification.md)。不将真机复验扩大为自动改稿或文件写回已验证。
-- 交付收尾：新增包 [`README.md`](packages/dsh-review-workbench/README.md)（安装、使用、同源资源契约、状态与排障边界）与 14 项包级测试，覆盖协议、构建产物一致性、Host 资源登记/卸载、M2 同源服务 MIME/HEAD/CSP、错误 Host、未登记名称、路径穿越与 realpath 逃逸拒绝。`src/build.mjs` 导出只读渲染供测试，提交产物与源文件完全一致。
+- 交付收尾：新增包 README（安装、使用、同源资源契约、状态与排障边界；2026-12-30 单插件收敛后已并入 [`review/README.md`](packages/dsh-workbench/review/README.md)）与 14 项包级测试，覆盖协议、构建产物一致性、Host 资源登记/卸载、M2 同源服务 MIME/HEAD/CSP、错误 Host、未登记名称、路径穿越与 realpath 逃逸拒绝。`src/build.mjs` 导出只读渲染供测试，提交产物与源文件完全一致。
 - 根 `package.json` 的 `test` / `verify` 已接入评审包并新增 `verify:m5e`；刷新根 `package-lock.json` 与四个 workspace 链接，消除 `npm ls` 未满足依赖。最终根 `npm test` 退出码 0，评审包 14 pass / 0 fail，日志见 [`closure-npm-test.log`](docs/evidence/m5e/closure-npm-test.log)。
 - **状态：实现、包级/全量门禁与当前桌面真机复验通过，仍待用户验收。** 评审草稿、批次与回执仅保存在页面内存和父端缓存；评审壳整帧重载可恢复，完整退出 DSH 后不恢复。自动改稿、成果写回、跨重启持久化及正式验收结论不在本次收尾范围，用户验收前不使用「验收通过」表述。
 

@@ -1,17 +1,15 @@
 #!/usr/bin/env node
 // 共享案台真实 profile 的只读检查。它只读文件并访问本机 /health，不写 profile、
-// 不加载插件、不启动服务。用于安装、升级、事故恢复后确认“双清单 + 链接 + 资源 +
+// 不加载插件、不启动服务。用于安装、升级、事故恢复后确认“清单 + 链接 + 资源 +
 // pnpm store + 运行态就绪”一致；退出码 1 表示有任一硬性不一致。
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PACKAGES = [
-  { key: 'workbench', name: '@local/dsh-workbench', path: join(repoRoot, 'packages/dsh-workbench') },
-  { key: 'review', name: '@local/dsh-review-workbench', path: join(repoRoot, 'packages/dsh-review-workbench') },
-];
+const WORKBENCH = { key: 'workbench', name: '@local/dsh-workbench', path: join(repoRoot, 'packages/dsh-workbench') };
+const LEGACY_REVIEW = '@local/dsh-review-workbench';
 const REVIEW_ASSETS = ['review.html', 'review.css', 'review-shell.js'];
 
 function argValue(name) {
@@ -53,38 +51,45 @@ function parseWorkspaceStoreDir(text) {
 console.log(`共享案台 profile 检查 — ${profileDir}`);
 const packagePath = join(profileDir, 'package.json');
 const packageJson = readJson(packagePath);
+let currentDependencies = {};
+let currentBundles = [];
 if (!packageJson) {
   fail(`无法读取 profile package.json：${packagePath}`);
 } else {
-  const dependencies = packageJson.dependencies && typeof packageJson.dependencies === 'object' ? packageJson.dependencies : {};
-  const bundles = packageJson.dsh && packageJson.dsh.profile && Array.isArray(packageJson.dsh.profile.bundles)
+  currentDependencies = packageJson.dependencies && typeof packageJson.dependencies === 'object' ? packageJson.dependencies : {};
+  currentBundles = packageJson.dsh && packageJson.dsh.profile && Array.isArray(packageJson.dsh.profile.bundles)
     ? packageJson.dsh.profile.bundles : [];
-  for (const pkg of PACKAGES) {
-    const linked = join(profileDir, 'node_modules', pkg.name);
-    const linkTarget = existsSync(linked) ? (() => { try { return realpathSync(linked); } catch { return null; } })() : null;
-    if (Object.prototype.hasOwnProperty.call(dependencies, pkg.name)) pass(`${pkg.name} 在 dependencies 中`);
-    else fail(`${pkg.name} 不在 dependencies 中`);
-    if (bundles.includes(pkg.name)) pass(`${pkg.name} 在 dsh.profile.bundles 中`);
-    else fail(`${pkg.name} 不在 dsh.profile.bundles 中`);
-    if (linkTarget) pass(`${pkg.name} 的 node_modules 链接可解析 → ${linkTarget}`);
-    else fail(`${pkg.name} 的 node_modules 链接缺失或不可解析：${linked}`);
-    const actualPackage = linkTarget ? readJson(join(linkTarget, 'package.json')) : null;
-    if (actualPackage && actualPackage.name === pkg.name) pass(`${pkg.name} 链接指向同名包`);
-    else if (actualPackage) fail(`${pkg.name} 链接指向了 ${actualPackage.name || '未知包'}，不是同名包`);
+  const linked = join(profileDir, 'node_modules', WORKBENCH.name);
+  const linkTarget = existsSync(linked) ? (() => { try { return realpathSync(linked); } catch { return null; } })() : null;
+  if (Object.prototype.hasOwnProperty.call(currentDependencies, WORKBENCH.name)) pass(`${WORKBENCH.name} 在 dependencies 中`);
+  else fail(`${WORKBENCH.name} 不在 dependencies 中`);
+  if (currentBundles.includes(WORKBENCH.name)) pass(`${WORKBENCH.name} 在 dsh.profile.bundles 中`);
+  else fail(`${WORKBENCH.name} 不在 dsh.profile.bundles 中`);
+  if (linkTarget) pass(`${WORKBENCH.name} 的 node_modules 链接可解析 → ${linkTarget}`);
+  else fail(`${WORKBENCH.name} 的 node_modules 链接缺失或不可解析：${linked}`);
+  const actualPackage = linkTarget ? readJson(join(linkTarget, 'package.json')) : null;
+  if (actualPackage && actualPackage.name === WORKBENCH.name) pass(`${WORKBENCH.name} 链接指向同名包`);
+  else if (actualPackage) fail(`${WORKBENCH.name} 链接指向了 ${actualPackage.name || '未知包'}，不是同名包`);
+
+  const legacyListed = Object.prototype.hasOwnProperty.call(currentDependencies, LEGACY_REVIEW)
+    || currentBundles.includes(LEGACY_REVIEW);
+  if (legacyListed) {
+    fail(`旧 ${LEGACY_REVIEW} 仍在 profile 的 dependencies/bundles 中；该包已整体并入 ${WORKBENCH.name}，请移除后完全退出并重开 DSH`);
+  } else {
+    pass(`profile 不再包含已退役的 ${LEGACY_REVIEW}`);
   }
-  const workbenchIndex = bundles.indexOf(PACKAGES[0].name);
-  const reviewIndex = bundles.indexOf(PACKAGES[1].name);
-  if (workbenchIndex >= 0 && reviewIndex >= 0) {
-    if (workbenchIndex < reviewIndex) pass('bundles 顺序：workbench 在 review 之前');
-    else warn('bundles 顺序：review 排在 workbench 之前；建议调整为 workbench 在前');
+  const legacyLink = join(profileDir, 'node_modules', '@local', 'dsh-review-workbench');
+  let legacyLinkPresent = false;
+  try { lstatSync(legacyLink); legacyLinkPresent = true; } catch { /* 残留链接由下一次依赖安装清理 */ }
+  if (legacyLinkPresent && !legacyListed) {
+    warn(`node_modules 仍残留 ${LEGACY_REVIEW} 链接；建议在 profile 重新安装依赖后清理`);
   }
 }
 
-const reviewPackageDir = PACKAGES[1].path;
 for (const asset of REVIEW_ASSETS) {
-  const path = join(reviewPackageDir, 'review-assets', asset);
-  if (existsSync(path)) pass(`评审资源存在：${asset}`);
-  else fail(`评审资源缺失：${path}`);
+  const path = join(WORKBENCH.path, 'review-assets', asset);
+  if (existsSync(path)) pass(`批注资源存在：${asset}`);
+  else fail(`批注资源缺失：${path}`);
 }
 
 const modulesYaml = readText(join(profileDir, 'node_modules', '.modules.yaml'));
@@ -109,23 +114,21 @@ if (operationsText) {
 if (!operationsText) {
   info(`未读到插件操作日志：${operationsPath}`);
 } else {
-  const last = [...operations].reverse().find((row) => row.operation && row.operation.target === PACKAGES[1].name);
+  const last = [...operations].reverse().find((row) => row.operation && row.operation.target === WORKBENCH.name);
   if (!last) {
-    info('插件操作日志中没有 @local/dsh-review-workbench 记录');
+    info(`插件操作日志中没有 ${WORKBENCH.name} 记录`);
   } else {
     const op = last.operation;
     const phase = op.phase || 'unknown';
     const application = op.application || '';
     const summary = `${op.reason || '?'} ${op.stage || '?'} → ${phase}${application ? ' / ' + application : ''}${op.changed ? ' / changed=true' : ''}`;
     if (application === 'failed' && op.changed === true) {
-      const bundles = packageJson && packageJson.dsh && packageJson.dsh.profile && Array.isArray(packageJson.dsh.profile.bundles)
-        ? packageJson.dsh.profile.bundles : [];
-      if (bundles.includes(PACKAGES[1].name)) warn(`最近一次评审插件操作是失败但已改动（${summary}）；当前双清单已恢复，需完整重启并确认 /health`);
-      else fail(`最近一次评审插件操作失败但仍改动了配置（${summary}），且当前 bundle 缺失`);
+      if (currentBundles.includes(WORKBENCH.name)) warn(`最近一次案台插件操作失败但已改动（${summary}）；当前清单已恢复，需完整重启并确认 /health`);
+      else fail(`最近一次案台插件操作失败但仍改动了配置（${summary}），且当前 bundle 缺失`);
     } else if (application === 'failed') {
-      warn(`最近一次评审插件操作失败（${summary}）；请确认双清单与运行态`);
+      warn(`最近一次案台插件操作失败（${summary}）；请确认清单与运行态`);
     } else {
-      pass(`最近一次评审插件操作：${summary}`);
+      pass(`最近一次案台插件操作：${summary}`);
     }
   }
 }
@@ -140,7 +143,7 @@ if (skipHealth) {
     } else {
       const health = await response.json();
       if (health && health.reviewAssets && health.reviewAssets.available === true) pass('当前运行中的 Host 已登记三份批注资源');
-      else if (health && health.reviewAssets && health.reviewAssets.available === false) fail('当前运行中的 Host 尚未登记批注资源；请完全退出并重开 DSH');
+      else if (health && health.reviewAssets && health.reviewAssets.available === false) fail(`当前运行中的 Host 尚未登记批注资源；请确认 profile 已启用 ${WORKBENCH.name} 并完整重启 DSH`);
       else warn('/health 未返回 reviewAssets 字段；当前 Host 版本可能早于本次诊断加固');
     }
   } catch {

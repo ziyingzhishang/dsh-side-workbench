@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../../../..');
-const ASSETS = join(REPO, 'packages/dsh-review-workbench/review-assets');
+const ASSETS = join(REPO, 'packages/dsh-workbench/review-assets');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PROBE = HERE;
 
