@@ -57,10 +57,12 @@ R4-5a 修复后隔离 live：**57 PASS / 0 FAIL / 2 limitation / 5 探索 / 2 �
 
 ## 真机 smoke（本地 link 更新后，完整重启 DSH）
 
-前置：profile 的 `dependencies` 与 `bundles` 同时包含 `@local/dsh-workbench` 与 `@local/dsh-review-workbench`；`workbench-core` 不需要单独 link。完整退出并重开 DSH（仅刷新页面不等于重新加载 Host 插件）。安装步骤见 [仓库根 README](../README.md)。
+前置：profile 的 `dependencies`、`bundles` 与 `node_modules` 链接同时包含 `@local/dsh-workbench` 与 `@local/dsh-review-workbench`；`workbench-core` 不需要单独 link；profile 的 `pnpm-workspace.yaml` 必须固定与 `node_modules/.modules.yaml` 一致的 `storeDir`。安装后先运行只读 `npm run check:profile`，再**完整退出并重开 DSH**（仅刷新页面不等于重新加载 Host 插件）。安装步骤见 [仓库根 README](../README.md)；规则见 [ADR-005](adr/ADR-005-profile-manifest-store-and-readiness.md)。
 
 - [ ] DSH 启动日志无插件加载失败、无缺包；profile 中没有旧 `@local/html-live-preview` 依赖或 bundle。
+- [ ] `curl http://127.0.0.1:45831/health` 返回 `reviewAssets.available: true`；`npm run check:profile` 无硬性失败。
 - [ ] 在会话中呈报或点击一个工作区 `.html`/`.htm`：进入共享案台，不再出现独立 `html-live-preview` 页签/预览服务。
+- [ ] 共享案台右侧批注分栏正常加载（空态、批注列表或新批注入口），不显示 `Not found`；若显示缺件提示，按 [批注 Not found 事故](evidence/notfound-incident/README.md) 检查 profile 并完整重启。
 - [ ] 共享案台右栏只有一个画布与批注栏/页脚；可选元素/文字、保存批注、查看批注常驻右栏与锚点连线。
 - [ ] 点击「添加到对话」只追加输入框、不自动发送；提交批次后可见回执能映射回批注，确认/重新打开可用。
 - [ ] 带改稿建议的批注经“确认应用”写回入口 HTML，资源文件不变；撤销最近一次写回可恢复。

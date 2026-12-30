@@ -22,6 +22,9 @@ import { Transform } from 'node:stream';
 // 壳只允许这些固定资源；不把产物目录当静态站点，也不读取调用方给的任意路径。
 const SHELL_ASSETS = new Set(['shell.html', 'm3-shell.js', 'm3-shell.css', 'm4-history.css']);
 const SHELL_EXTS = new Set(['.html', '.css', '.js']);
+// 批注抽屉所需的三份同源资源；只有全部登记时才视为可用。用于 /health 与
+// state 的只读诊断，避免把“评审插件未加载”表现成批注栏里的裸 404。
+export const REVIEW_ASSET_NAMES = Object.freeze(['review.html', 'review.css', 'review-shell.js']);
 // 可选插件（如 @local/dsh-review-workbench）需要与成果同源的外框页面，才能读取
 // 内层成果 DOM。R3-4 起，插件通过 Host 提供的 Cordis 服务
 // `ctx.workbench.assets` 登记“固定文件名 → 包内资源绝对路径”；M2Server 持有
@@ -186,6 +189,10 @@ export class M2Server {
     }
     if (typeof fromService === 'string' && fromService) return fromService;
     return legacyShellAssetPath(name);
+  }
+  /** 三份批注壳资源是否都由服务注册表（或旧兼容符号）提供。 */
+  reviewAssetsReady() {
+    return REVIEW_ASSET_NAMES.every((name) => Boolean(this._extraShellAssetPath(name)));
   }
   _shellOrigin(artifactId) { return `http://${artifactId}.localhost:${this.port}`; }
   _artifactOrigin(artifactId) { return `http://a-${artifactId}.localhost:${this.port}`; }
@@ -391,7 +398,11 @@ export class M2Server {
 
     if (pathPart === '/health') {
       if (!this._hostAllowed(hostHeader)) return this._send(res, 421, 'Misdirected Request', 'text/plain; charset=utf-8', {}, headOnly);
-      return this._send(res, 200, JSON.stringify({ ok: true, port: this.port }), 'application/json; charset=utf-8', {}, headOnly);
+      return this._send(res, 200, JSON.stringify({
+        ok: true,
+        port: this.port,
+        reviewAssets: { available: this.reviewAssetsReady() },
+      }), 'application/json; charset=utf-8', {}, headOnly);
     }
 
     const host = this._parseHost(hostHeader);

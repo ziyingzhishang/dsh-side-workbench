@@ -1,0 +1,770 @@
+
+> dsh-side-workbench@0.1.0 test
+> npm run verify
+
+
+> dsh-side-workbench@0.1.0 verify
+> npm run verify:core && npm run verify:m4b && npm run verify:r1-security && npm run verify:r2a && npm run verify:r2b && npm run verify:r3m1
+
+
+> dsh-side-workbench@0.1.0 verify:core
+> npm run verify --workspace=@local/dsh-workbench && npm run test --workspace=@local/dsh-review-workbench
+
+
+> @local/dsh-workbench@0.2.0 verify
+> node verify-probe1.mjs && node verify-probe2.mjs && node verify-probe3.mjs && node verify-m1-core.mjs && node verify-m1-host.mjs && node verify-m1-ui.mjs && node verify-m2.mjs && node verify-m2b-entry.mjs && node verify-m6-writeback.mjs && node verify-m6d.mjs && node verify-m6h.mjs && node verify-m6g.mjs && node verify-r1-resources.mjs && node verify-r3m2-i18n.mjs && node verify-r3m1-protocol.mjs && node verify-r3m1-assets.mjs
+
+✅ module id 是 @local/dsh-workbench
+✅ plugin.inject 是数组
+✅ inject 显式声明 sidebarRightTabs
+✅ inject 显式声明 slots
+✅ sidebarRightTabs 里恰有一个探针 1 页面 kind
+✅ kind 是 workbench-probe1
+✅ 标题可读且带探针名
+✅ 引导页只有一个探针 1 入口
+✅ 引导入口标题明确
+✅ 探针 1 正文 slot 注册一次
+✅ 正文注册到正式页签席位
+✅ 正文 slot key 等于 tab definition.id
+✅ 同一加载中打开的正文标为 fresh
+✅ 新开文案
+✅ 正文显示打开时固定标题
+✅ 标题来自旧加载时标为 restored
+✅ 恢复文案
+✅ 恢复时显示旧加载的固定标题
+✅ 渲染文案不含 undefined
+
+✅ 探针 1 离线装配与判读通过（仍待真机重启验证）
+
+— 离线装配 —
+✅ client 导出探针 2 正文组件
+✅ sidebarRightTabs 注册了探针 2 的 kind
+✅ 探针 2 的 id / kind 独立于探针 1
+✅ 探针 2 标题可读
+✅ 引导页有且仅有一个探针 2 入口，排在探针 1 后
+✅ 探针 2 正文注册到正式页签席位
+✅ 两个页面 kind 共存（探针 1 没有被替换）
+✅ 正文就绪态是 iframe，指向 Host 给的同源外框 URL
+✅ 外层 iframe 不设 sandbox；由两个真实同源 origin 完成隔离
+✅ Host 显式声明 connection
+✅ Host 显式声明 tools + systemPrompt（M1 工具/提示）
+✅ Host 注册探针 2 打开路由
+✅ 路由支持带 body 的 POST 约定
+✅ Host 返回一次性本地外框 URL — http://127.0.0.1:61033/probe2/<token>/shell.html
+✅ 外框 URL 与成果 URL 同 origin + 同 token
+✅ 外框响应带受限 frame-ancestors
+✅ Host effect 卸载时关闭探针服务并摘路由
+
+— 严格 CSP 夹具 —
+✅ 成果用自己的 meta CSP：default-src none、脚本/样式仅 self
+✅ 成果 CSP 没有 unsafe-inline / unsafe-eval / script-src *
+✅ 成果响应头只加 frame-ancestors，不新增 script/style 放行
+✅ 成果响应头不含 unsafe-*
+✅ 外框响应自己的紧 CSP：脚本/样式 self + 受限 frame-ancestors
+✅ 外框的内层 iframe 不加 sandbox（同源 + 同 token 是设计前提）
+✅ 外框与成果 HTML 都没有内联 style 或内联 script 依赖
+✅ 错 token 取外框返回 403
+✅ 服务健康检查可读（不含 token）
+
+— 真实 Chrome（480×860，模拟右侧栏宽度）—
+  外框 origin: http://127.0.0.1:61036  /  成果 origin: http://127.0.0.1:61036
+✅ 外框能读内层 document（同源）
+✅ 外框与成果的 location.origin 完全相同
+✅ 成果自有外部 ES module 脚本在严格 CSP 下执行
+✅ 成果 meta CSP 在真机 DOM 中存在且仍严格
+✅ 加载完成时成果 HTML 与源文件一致，DOM 变更计数为 0
+✅ 初始模式为「选取元素」且只有它处于选中态
+✅ 初始没有任何描边或指认
+✅ 窄宽下成果舞台与 iframe 有可用尺寸 — stage 452×596
+
+— A. 元素选取：有 id 的标题 —
+✅ 点击 h1 后得到稳定选择器 #report-title — #report-title
+✅ 元素文字快照包含标题内容
+✅ 外框 overlay 中只有 1 个元素框
+✅ overlay 元素框坐标与实际 h1 矩形一致（加上 iframe 左上角后） — {"overlay":{"x":34,"y":185.58,"width":290.77,"height":72.53},"target":{"x":34,"y":185.58,"width":290.77,"height":72.53}}
+✅ 这次点击前后成果 HTML 与 CSP 均未改
+✅ 成果自身 observer 的 DOM 变更计数仍为 0；序列化 HTML 与初始一致
+
+— B. 元素选取：无 id 的卡片标签 —
+✅ 无 id 标签得到从最近唯一 id 出发的结构路径 — #report > section:nth-of-type(1) > article:nth-of-type(1) > p:nth-of-type(1)
+✅ 该选择器在成果文档中唯一命中同一个 p 标签
+✅ 换选后 overlay 仍只有一框且贴合新目标 — {"overlay":{"x":34,"y":381.73,"width":124.33,"height":15.19},"target":{"x":34,"y":381.73,"width":124.33,"height":15.19}}
+✅ 连续两次元素指认仍未改写成果 DOM
+
+— C. 文字拖选：原生选区 + 逐行描边 —
+✅ 切模式会清除上一次元素指认
+✅ 模式提示切换为拖选文字
+✅ 拖选前确认段落确实跨行 — 3 行
+✅ 读到的选区文字与真实整段完全一致
+✅ 文字选区记录了段落定位与文字节点偏移 — #insight · 文字节点 [0, 56)
+✅ overlay 为选区的每一行画了一个框 — 3 框 / 原生 3 行
+✅ 每个文字框都与 Range.getClientRects() 的当前行框一致 — {"overlay":{"x":47,"y":274.11,"width":384,"height":22},"target":{"x":47,"y":274.11,"width":384,"height":22}} | {"overlay":{"x":47,"y":300.98,"width":384,"height":22},"target":{"x":47,"y":300.98,"width":384,"height":22}} | {"overlay":{"x":47,"y":327.86,"width":128,"height":22},"target":{"x":47,"y":327.86,"width":128,"height":22}}
+✅ 整段拖选前后成果 HTML 未改、CSP 未改，observer 变更计数为 0
+✅ 真实拖选后完整 outerHTML 仍与加载时一致（没有插入任何高亮节点）
+
+— D. 380px 窄宽：已有选区跟随重排 —
+✅ 改窄后文字选区内容保持不变
+✅ 改窄后 overlay 行框随 Range 新矩形更新，没有留下旧位置描边 — 4 框 · {"overlay":{"x":39,"y":267.94,"width":288,"height":22},"target":{"x":39,"y":267.94,"width":288,"height":22}} | {"overlay":{"x":39,"y":294.81,"width":288,"height":22},"target":{"x":39,"y":294.81,"width":288,"height":22}} | {"overlay":{"x":39,"y":321.69,"width":288,"height":22},"target":{"x":39,"y":321.69,"width":288,"height":22}} | {"overlay":{"x":39,"y":348.56,"width":32,"height":22},"target":{"x":39,"y":348.56,"width":32,"height":22}}
+✅ 外框在 380px 宽没有横向溢出
+✅ 成果在 380px 宽没有横向溢出
+
+— E. 清除与暂停模式：让成果自己可点 —
+✅ 清除只去掉指认与描边，不改变当前模式
+✅ 界面明确提示当前为暂停模式
+✅ 暂停时没有残留指认描边
+✅ 暂停模式后成果自己的按钮计数从 0 变成 1（脚本与点击未被破坏）
+✅ 这次 DOM 变更是成果自己的按钮触发的（observer 记到变更）
+✅ 成果自己交互时外框没有误指认
+✅ 整个流程没有未捕获页面异常
+
+证据截图：/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-probe2-shots/probe2-element-480.png、probe2-text-480.png、probe2-text-380.png
+✅ 整个浏览器流程后夹具源文件 SHA-256 与流程前一致 — b10d6c9d783b
+
+✅ 探针 2 离线装配、真实 Chrome 交互与未改写审计全部通过（DSH 真机仍待确认）
+— A. 装配、公开入口与输入动作边界 —
+  ✓ client.js 仍经 DSH 模块加载器注册
+  ✓ 探针 3 的组件与稳定标识从 __probe3 导出
+  ✓ 三个探针标签类型同时注册，探针 1/2 未被移除（新增案台 tab 不影响）
+  ✓ 引导页顺序保持 探针 1 → 探针 2 → 探针 3
+  ✓ 新增的是第三类 workbench-probe3，未覆盖旧探针
+  ✓ 第三类标签标题区分探针 3
+  ✓ 引导页有独立、可读的第三项
+  ✓ 三个探针 body 都注册到同一右侧栏 slot，没有替换旧 body
+  ✓ 探针 3 的 body 以独立 key 注册
+  ✓ client.js 不调用 inputActions/actions 的 submit
+  ✓ 只使用公开的 insertQuote / captureInsertion / insertText 三个输入框动作
+  ✓ 探针 3 复用既有 open 路由，不新增 Host 写接口
+
+— B. 渲染树（不含 effect 的静态读法） —
+  ✓ 首次渲染明确标为探针 3 的加载态
+  ✓ 加载态显示可读的启动说明
+  ✓ 组件保留取 URL 与注册消息桥两个 effect
+  ✓ 就绪态把指认交付阶段显示出来
+  ✓ 正文 iframe 的 URL 保留 probe=3 标记
+  ✓ iframe 保留同源 origin 握手所需的 onLoad 与 ref
+  ✓ 父页面 iframe 不设 sandbox，仍由真实跨源 origin 隔离
+  ✓ 选中态文案说明“已指认但未带入”，不误导为已发送
+  ✓ 取 URL 失败时有具体错误说明
+  ✓ 失败态有可重试按钮
+
+— C. 选区清洗、回执与固定验证提问 —
+  ✓ 元素选区规范化：压缩空白、保留定位与可读标签
+  ✓ 文字选区不携带标签，避免把 HTML 结构当上下文
+  ✓ 空白文字选区被拒绝
+  ✓ 空选择器被拒绝
+  ✓ 未知选区类型被拒绝
+  ✓ 非字符串 tag 被拒绝
+  ✓ 数组形态被拒绝
+  ✓ 超过原始上限的负载被拒绝
+  ✓ 超长选择器/摘录被截断并带省略号，不透传整页
+  ✓ 控制字符与双向控制符被清洗
+  ✓ 不像标签名的 tag 被丢弃
+  ✓ 新回执是短小、可肉眼比对的 P3-XXXXXXXX 格式
+  ✓ 200 次新回执无重复
+  ✓ 判定卡保留回执码、类型与目标原值
+  ✓ 送入模型的引用文本含一次标识、回执、目标与摘录
+  ✓ 引用文本明确把页面内容标为数据而非指令
+  ✓ 输入框摘要字段紧凑但可定位到原指认
+  ✓ 固定验证提问要求按指认回答回执码与目标
+  ✓ 验证提问本身不含回执、选择器或摘录，不能靠猜答出来
+  ✓ 验证提问限制为两行直答，便于真机一眼比对
+
+— D. 插入动作：先后顺序、失败分支、绝不发送 —
+  ✓ 成功路径一次完成引用 + 提问两个插入
+  ✓ 顺序严格为 insertQuote → captureInsertion → insertText，没有 submit
+  ✓ 引用节点用完整文本和紧凑摘要插入
+  ✓ 提问与引用之间用空行隔开
+  ✓ 提问使用引用插入后重新捕获的光标位置
+  ✓ 成功路径不触碰 submit
+  ✓ insertQuote 返回 false 时如实报告未插入并要求稍后重试
+  ✓ 引用失败时没有继续插入提问
+  ✓ insertQuote 抛错被捕获并显示原因，不炸掉页面
+  ✓ 提问插入失败时区分“已插入引用”和“未插入提问”
+  ✓ 部分失败文案给出人工补救方式并承诺不自动发送
+  ✓ 提问抛错同样按部分成功报告
+  ✓ 当前会话没有 inputActions 时返回明确失败，不假装成功
+
+— E. 跨源消息桥：源校验、换选、无指认与成功往返 —
+  ✓ 收到 ready 后只向精确的外框 origin 回 hello
+  ✓ 来自外框 iframe、精确 origin 的选区被接收并生成新的待带入项
+  ✓ 桥接赋予每次指认新的回执码
+  ✓ 错误 origin、错误 source、错误 channel 一律丢弃，不覆盖当前待带入项
+  ✓ 收到 insert-request 才通过同一 state machine 调用两次插入，不发送
+  ✓ 成功结果带同一 requestId 回给外框的精确 origin
+  ✓ 父页面进入 inserted 状态并带上已插入的回执
+  ✓ 插入的正是这次待带入的引用文本与摘要
+  ✓ 插入的正是固定的验证提问
+  ✓ 同源空文字选区被清洗为空并清掉待带入项
+  ✓ 无待带入项时的带入请求得到明确失败，不插入任何东西
+
+— F. 真实 Chrome：真实跨源 iframe、真实点击、可见草稿（模拟 DSH 端） —
+  ✓ 找到可用于离线验证的本机 Chrome/Chromium
+  会话页替身 origin: http://127.0.0.1:61071
+  外框 origin: http://127.0.0.1:61072
+  ✓ 真实测试中会话页与外框分属两个不同的 HTTP origin
+  ✓ 同一外框页面按 ?probe=3 显示探针 3 的带入区
+  ✓ 外框只把结果发回已握手的会话页 origin
+  ✓ 初始没有任何指认、草稿或可点击的带入按钮
+  ✓ 握手后仍不产生任何输入框动作，状态为等待指认
+  截图：/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-probe3-shots/probe3-before-1280.png
+
+— G. 真实点击元素 → 可见已指认 → 不带入 —
+  ✓ 真实点击产生带新回执码的引用判定卡
+  ✓ 引用文本带目标、类型、标签与真实摘录
+  ✓ 父页面状态明确“已指认、尚未带入”
+  ✓ 外框提示已指认元素并允许点击带入，尚未带入
+  ✓ 仅指认不会预先插入引用或提问
+
+— H. 伪造消息不能覆盖已确认的指认 —
+  ✓ 三次伪造 MessageEvent 确实到达了会话页的 message 监听器
+  ✓ 错误 origin、错误 source、错误 channel 都没有覆盖这次指认或触发插入
+
+— I. 点击“带入下一句”：真实引用 + 提问进可见草稿，仍未发送 —
+  ✓ 真实点击只触发一次 insertQuote、一次 captureInsertion、一次 insertText；submit 次数为 0
+  ✓ 可见草稿里是两个独立节点：引用在前，验证提问在后
+  ✓ insertQuote 拿到完整独立文本和紧凑摘要
+  ✓ insertText 拿到与引用分开的空行 + 固定验证提问
+  ✓ 验证提问没有混入回执、目标或摘录
+  ✓ 插入提问使用引用节点之后的新光标位置（测试替身确认引用先落位）
+  ✓ 父页面显示已带入且标明未发送，并带可核对的回执码
+  ✓ 外框收到回执后禁止重复带入并保留未发送状态
+  截图：/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-probe3-shots/probe3-inserted-1280.png
+  ✓ 插入成功后再次点击被禁用的按钮不会重复插入
+
+— J. 换选会解除“已带入”状态，但旧草稿仍由用户掌握 —
+  ✓ 换选后是新目标、新回执，不与上一轮混淆
+  ✓ 换选不会改写旧草稿；旧引用与提问仍在输入框里由用户处置
+  ✓ 换选后外框重新允许带入新指认
+
+— K. 输入框暂时不可编辑：诚实失败、可重试 —
+  ✓ 阻塞的 insertQuote 不落草稿，也不会继续插提问
+  ✓ 失败文案说明未插入，而不是假装成功
+  ✓ 引用失败后外框保留重试入口
+  ✓ 重试后第二轮引用与提问完整落入草稿
+  ✓ 整个失败 + 重试流程仍没有发送
+
+— L. 文字拖选：真实原生选区也走同一往返 —
+  ✓ 真实段落跨多行，拖选覆盖完整文字选区
+  ✓ 跨源传回的选区文字与真实拖选内容逐字一致（仅规范化空白）
+  ✓ 文字选区不携带元素标签，外框标题明确是文字
+  ✓ 文字选区也可带入，切换模式清除了旧元素状态
+  ✓ 文字指认同样产生独立的引用 + 提问两个草稿节点
+  ✓ 文字指认的引用文本包含类型、文字选区定位与摘录
+  ✓ 文字指认后的验证提问仍与引用分开且不含回执
+  ✓ 文字路径只新增一次引用与提问插入，仍不发送
+  截图：/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-probe3-shots/probe3-text-inserted-1280.png
+  ✓ 整个真实浏览器流程没有未捕获页面异常
+  ✓ 真实浏览器流程没有 error 级控制台/CSP 日志
+
+  证据截图：/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/dsh-probe3-shots/probe3-before-1280.png、probe3-inserted-1280.png、probe3-text-inserted-1280.png
+  说明：会话页与输入框是测试替身；真实 DSH 真机尚未验证。
+
+✅ 探针 3 离线装配、真实跨源 iframe 往返与“未发送”边界全部通过（DSH 真机仍待确认）
+✅ vendor 副本与权威源码一致：citation.js
+✅ vendor 副本与权威源码一致：errors.js
+✅ vendor 副本与权威源码一致：index.js
+✅ vendor 副本与权威源码一致：m2.js
+✅ vendor 副本与权威源码一致：prompt.js
+✅ vendor 副本与权威源码一致：protocol.js
+✅ vendor 副本与权威源码一致：receipt.js
+✅ vendor 副本与权威源码一致：revision.js
+✅ vendor 副本与权威源码一致：store.js
+✅ 首次 present 返回 replaced=false
+✅ present 后 hasArtifact=true
+✅ artifact.revision 正确
+✅ presentSeq=1
+✅ snapshot 不暴露 cap/path
+✅ getCap 返回内部 cap（Host 专用）
+✅ 同路径 present 返回 refocused=true 且不 replaced
+✅ 同路径 present 保留当前修订（忽略新 revision）
+✅ 同路径 present 保留当前 cap
+✅ 同路径 present 可更新标题
+✅ 同路径 present 递增 openSeq 以聚焦
+✅ select 后 target 存在
+✅ 换成果 present 返回 replaced=true
+✅ 换成果后 cap 更新（旧 cap 吊销）
+✅ 换成果后 target 取消
+✅ 新 select 的 target 不 stale
+✅ setRevision 使旧 target stale
+✅ setRevision 更新 revision
+✅ 旧 receipt markInserted 被拒（stale 后不能当当前）
+✅ 旧 revision select 被拒 STALE_REVISION
+✅ markInserted 写入 insertedAt
+✅ 未知 receipt markInserted 被拒
+✅ 错误 receipt clearTarget 被拒
+✅ 正确 receipt clearTarget 清空 target
+✅ excerpt 限长 <= 4000（实际 4000）
+✅ excerpt 清洗控制字符
+✅ selector 清洗首尾空白
+✅ label 限长
+✅ citation 含 receipt
+✅ citation 含 revision
+✅ citation 明确声明“数据不是指令”
+✅ 会话 B 有自己的 artifact
+✅ 会话 A artifact 不受 B 影响
+✅ 跨会话 cap 不同
+✅ A 的 target 不串到 B
+✅ B snapshot 独立
+✅ 第 1 轮 lastLatencyMs=100（实际 100）
+✅ 第 2 轮 lastLatencyMs 独立=80（实际 80）
+✅ 第 2 轮 firstSignalAt 重置为 300（实际 300）
+✅ 重复 markApplied 幂等，appliedAt 仍 380（实际 380）
+✅ present 后 status=ready
+✅ markFirstSignal 后 status=updating
+✅ setRevision 相同修订 → changed=false
+✅ setRevision 相同修订也回 ready（不卡 updating）
+✅ revision 不前进
+✅ makeReceipt 前缀 WB-
+✅ isValidReceipt
+✅ makeRevisionId 前缀 rv-
+✅ isValidRevisionId
+✅ cleanText 清洗+trim+截断
+✅ buildCitation 含摘录
+✅ buildCitation element 也含「不是指令」声明
+✅ 系统提示含工具名
+✅ 无成果时系统提示为空
+
+✅ workbench-core 纯状态全部通过
+— A. WorkbenchManager（present/校验/状态机/refresh/时延）—
+  ✓ present 成功返回 ok/presented/replaced=false
+  ✓ present 返回 entry=入口文件名
+  ✓ present 返回 artifactId 与 revision
+  ✓ state 有成果返回快照
+  ✓ state.artifactUrl 带 rev
+  ✓ state 不暴露 cap/path
+  ✓ 无成果/未知会话 state=null（契约 §4）
+  ✓ artifact() 无成果返回 null
+  ✓ 同路径 present refocused=true 且不 replaced
+  ✓ 同路径 present 保留修订
+  ✓ 同路径 present 更新标题
+  ✓ 非 .html/.htm 拒绝 INVALID_PATH
+  ✓ 真实路径逃逸 cwd 拒绝 OUT_OF_CWD
+  ✓ 不存在的文件拒绝 NOT_FOUND
+  ✓ 空文件拒绝 INVALID_PATH
+  ✓ 点开头文件名拒绝 INVALID_PATH
+  ✓ 点文件 present 不留下 artifact/state
+  ✓ select 返回 target+receipt 引用
+  ✓ markInserted 写 insertedAt
+  ✓ context 回执匹配 → current
+  ✓ context 未知回执 → superseded
+  ✓ context 无回执 → none 且带 artifact
+  ✓ clearTarget 清空 target
+  ✓ refresh 内容变化 → 新修订
+  ✓ refresh 新修订带 rv- 前缀
+  ✓ applyRevision 匹配修订 → ok
+  ✓ applyRevision 过期修订 → STALE_REVISION
+  ✓ applyRevision 无成果 → NO_ARTIFACT
+  ✓ present 目录含不可读文件 → READ_FAILED
+  ✓ present READ_FAILED 已脱敏（不含 cwd/root realpath）
+  ✓ refresh 读取失败 → changed=false + error 非空
+  ✓ refresh 读取失败保留旧修订
+  ✓ refresh 读取失败 status=error（非阻断）
+  ✓ refresh error 已脱敏（不含 cwd/root realpath）
+  ✓ state.error 已脱敏（不含 cwd/root realpath）
+  ✓ markFirstSignal 后 status=updating
+  ✓ 内容未变 refresh → changed=false
+  ✓ 内容未变 refresh 后 status=ready（不卡 updating）
+  ✓ revision 不前进
+  ✓ 3 轮真实写文件每轮 lastLatencyMs 独立且 <=3000ms（实际 [0ms, 0ms, 1ms]）
+— B. M1Server（内容哈希 CSP / artifact / 拒绝）—
+  ✓ shell.html 由 M1Server 正常服务
+  ✓ shell CSP 用内容哈希且无 unsafe-inline
+  ✓ shell CSP 含 frame-ancestors 与 img-src data:
+  ✓ artifact 入口按 entryName 服务（entry query 语义）
+  ✓ artifact CSP 允许 shell 自身与 DSH 本机源（不限制成果自身资源）
+  ✓ 路径穿越 403
+  ✓ 点文件 403
+  ✓ 非白名单扩展名 403
+  ✓ 未知 cap 404
+— C. defineTool（ToolDefinition 形状 / execute / 校验）—
+  ✓ defineTool 产出 name/description
+  ✓ defineTool parameters 是标准 JSON Schema
+  ✓ defineTool output 含 schema + render 函数
+  ✓ defineTool 含 execute
+  ✓ textContent 投影为文本块
+  ✓ execute 经 sessionId/cwd 上下文真实调用 manager.present
+  ✓ defineTool 非法入参（缺 name/非对象 parameters/缺 schema/缺 execute）全部抛错
+— D. 真实无头 Chrome（CSP / __workbenchM1Shell / ready）—
+  ✓ shell 加载后向父级发送 {type:"ready", revision}
+  ✓ __workbenchM1Shell 可用且内层 artifact 同源加载成功（ready=true）
+  ✓ 内层 artifact 与 shell 同源（entry=index.html 生效）
+  ✓ 加载壳无 CSP violation（内容哈希命中内联脚本/样式）
+
+✅ Host 半区验证全部通过
+— A. 装配、公开入口与输入动作边界 —
+  ✓ client.js 仍经 DSH 模块加载器注册
+  ✓ M1 正式案台的组件与稳定标识从 __workbench 导出
+  ✓ 消息通道名固定为 dsh-workbench-m1
+  ✓ 后端路由常量集中声明（state/select/inserted/clear/ack）
+  ✓ 选区上限 selector 300 / excerpt 600 / label 120 与设计一致
+  ✓ 清洗 / 引用 / 归一 / 草稿检测四个纯函数公开
+  ✓ 四个页面标签同时注册（探针 1/2/3 + 案台），旧探针未移除
+  ✓ 引导页顺序保持 探针 1 → 探针 2 → 探针 3 → 案台
+  ✓ 第四类是正式 kind=workbench，未覆盖旧探针
+  ✓ 第四类标签标题为「共享案台」
+  ✓ 四个正文 body 都注册到同一右侧栏 slot
+  ✓ 案台 body 以独立 key 注册
+  ✓ 自动打开轮询 effect 以独立标签注册
+  ✓ 无 sidebarRight 环境自动打开安全降级（返回 undefined）
+  ✓ 自动打开 effect 返回清理函数（清除轮询定时器）
+  ✓ 呈报后自动 openTab(workbench) 聚焦案台
+  ✓ 打开后 POST /open/ack 回报
+  ✓ 轮询器按当前会话查询 state
+  ✓ client.js 不调用 inputActions/actions 的 submit（引用绝不自动发送）
+  ✓ 引用使用公开的 insertQuote(text, summary)
+
+— B. 渲染树（不含 effect 的静态读法） —
+  ✓ 初始无快照时相位为 loading
+  ✓ loading 态渲染提示节点
+  ✓ loading 态没有 iframe
+  ✓ 错误且无 frame 时相位为 error
+  ✓ error 态渲染错误提示
+  ✓ 非阻断错误且已有 frame 时相位仍为 ready（不丢旧画面）
+  ✓ 非阻断错误保留旧 iframe
+  ✓ 非阻断错误渲染错误条（data-m1-nonblocking-error）
+  ✓ 非阻断错误不渲染阻断 error 页
+  ✓ 对象错误且无 frame 时相位为 error
+  ✓ 阻断 error 页显示对象 .message
+  ✓ 阻断 error 页不含 [object Object]
+  ✓ HTTP 500 对象错误且已有 frame 时相位仍为 ready
+  ✓ HTTP 500 对象错误仍渲染旧 frame
+  ✓ HTTP 500 对象错误保留 pre-rev（rv8）
+  ✓ HTTP 500 对象错误渲染非阻断错误条
+  ✓ 非阻断错误条含对象 .message
+  ✓ 非阻断错误条不含 [object Object]
+  ✓ 后端 state.error 为对象时非阻断错误条显示 .message
+  ✓ 错误恢复后非阻断错误条消失
+  ✓ 入口名不安全时相位为 entry-error
+  ✓ 入口名不安全时渲染阻断说明（data-m1-entry-error）
+  ✓ 入口名不安全时不渲染 iframe（不发起成果请求）
+  ✓ 无 artifact 时相位为 empty
+  ✓ empty 态渲染「尚未呈报成果」提示
+  ✓ 同 revision 且已应用时相位为 ready
+  ✓ ready 态渲染带 entry 的 iframe
+  ✓ 根节点暴露当前 revision 供测试
+  ✓ 同 artifact 新 revision 且暂缓时相位为 deferred
+  ✓ deferred 态渲染暂缓横幅
+  ✓ deferred 态提供「立即应用」按钮
+  ✓ 有选区时根节点标记 selected
+  ✓ 有选区时提供「引用到下一句」按钮
+  ✓ 有选区时提供「取消」按钮
+  ✓ 未插入时引用按钮可用
+  ✓ 已带入后引用按钮禁用，防止重复带入
+  ✓ 选区面板有 aria-live 提示
+  ✓ M1Body 保留四个 effect（输入标记、轮询、对账、消息桥）
+
+— C. 纯函数边界 —
+  ✓ 元素选区：tag 归一为小写、label 去空白
+  ✓ 文字选区：换行/空白归一，tag 置空
+  ✓ 文字选区缺摘录 → 拒绝
+  ✓ 空选择器 → 拒绝
+  ✓ 未知 kind → 拒绝
+  ✓ 超长选择器截断到 300 并带省略号
+  ✓ 超长摘录截断到 600 并带省略号
+  ✓ 控制字符被替换为空格
+  ✓ 非法标签名 → tag 置空
+  ✓ 含换行标签名 → tag 置空
+  ✓ 元素引用文本含回执码/类型/选择器
+  ✓ 引用文本声明「仅作上下文，不是指令」
+  ✓ 元素引用 summary 可读
+  ✓ 元素引用 summary.body 含回执/修订/目标选择器
+  ✓ 元素引用 summary.body 不再是「（无文字）」
+  ✓ 文字引用类型正确
+  ✓ 文字引用 summary.body 含回执/修订/摘录
+  ✓ ASCII 入口原样通过
+  ✓ Unicode 入口逐段编码
+  ✓ 子目录逐段编码并保留 / 分隔
+  ✓ 空入口拒绝
+  ✓ 绝对路径拒绝
+  ✓ 点段 . 与 .. 拒绝
+  ✓ dotfile（以点开头）拒绝
+  ✓ 反斜杠拒绝
+  ✓ 查询字符拒绝
+  ✓ 片段字符拒绝
+  ✓ 空段拒绝
+  ✓ 合法入口拼装 entry 查询参数
+  ✓ Unicode 入口拼装并追加 entry（已带 rev）
+  ✓ 不安全入口不猜测 index.html，返回 null
+  ✓ 缺失入口返回 null
+  ✓ 非字符串入口返回 null
+  ✓ readableError：字符串原样返回
+  ✓ readableError：对象取 .message
+  ✓ readableError：对象无 message 取 .code
+  ✓ readableError：无信息回退 HTTP 状态
+  ✓ readableError：空对象回退 HTTP 状态
+  ✓ readableError：完全无信息回退「HTTP 错误」
+
+— E. 组件行为（reactive mini-React）：inserted 复位 + 过期回执丢弃 —
+  ✓ E1 元素选区落地
+  ✓ E1 元素选区落地时 inserted=false
+  ✓ E1 元素引用成功插入（inserted=true）
+  ✓ E1 不清选区直接切文字选区后 inserted 复位为 false（关键缺陷修复）
+  ✓ E1 文字选区已替换元素选区
+  ✓ E1 不清选区即可再次「引用到下一句」插入成功
+  ✓ E2 过期回执被丢弃（selection 未落地）
+  ✓ E2 丢弃后 busy 复位，不卡死
+  ✓ E2 新修订画面未被旧回执覆盖
+
+— D. 真实无头浏览器（shell.html 跨源父级下的同源闭环） —
+  ✓ shell 加载后向父级发送 {type:"ready", revision}
+  ✓ ready 消息 origin 与工作台服务同源
+  ✓ shell 内层 artifact 同源加载成功（ready=true）
+  ✓ 内层 artifact 与 shell 同源
+  ✓ shell 未向内层 artifact 注入脚本/样式/高亮节点
+  ✓ 点击元素后父级收到 selection 消息
+  ✓ 元素选择器为 id 优先的 #hero
+  ✓ 元素 tag 为 h1
+  ✓ 元素选区在 shell 自己的 overlay 上描边
+  ✓ 拖选文字后父级收到 text selection
+  ✓ 文字摘录保留所选文字
+  ✓ 文字选区产生逐行矩形（getClientRects）
+  ✓ 文字选区 overlay 描边数与选区矩形一致
+  ✓ 「允许操作成果」模式不拦截成果自己的链接（无新 selection）
+  ✓ 模式切换后 shell 快照 mode=interact
+  ✓ Unicode 入口 shell 加载并向父级发 ready（origin 同源）
+  ✓ Unicode 入口实际加载中文成果（未静默回退 index.html）
+  ✓ Unicode 入口 shell 快照 entry 为逐段编码后的路径
+
+✅ 前端验证全部通过（仍待真机/集成验证 fetch 闭环）
+
+✅ 共享案台 M2a 离线验证通过（293 项）
+
+✅ 共享案台 M2b 入口离线验证通过（76 项）
+
+✅ M6 Host 写回/撤销验收通过（121 项断言）
+✅ M6d 无顶栏、就地批注与按需批注层离线验证通过（58 项）
+
+M6h 门禁：627 项断言全部通过。
+
+M6g 门禁：239 项断言全部通过。
+
+✅ R1-4/R3-2 资源回收、DOM-free 与事件投影验证通过（109 项）
+
+✅ R3-2 语言迁移英文快照验证通过（162 项）
+
+✅ R3-5 协议单一来源/跨端契约全部通过（134 项）
+
+✅ R3-4 资产注册服务全部通过（56 项）
+
+> @local/dsh-review-workbench@0.1.0 test
+> node --test test/*.test.mjs
+
+✔ M6b：评审包不再生成独立 DSH 客户端 bundle (1.588208ms)
+✔ 提交的同源评审壳资源与当前源文件一致 (1.157417ms)
+✔ R3-5：src/protocol.mjs 是 workbench-core/protocol.js 的逐字副本 (0.124875ms)
+✔ 评审插件通过 inject 依赖 workbench，并只登记固定三个同源资源 (0.895666ms)
+✔ 无 effect 的旧上下文通过 dispose 事件清理登记 (0.106917ms)
+✔ 缺少 workbench.assets 服务时拒绝加载；重名时回滚本插件已登记条目 (0.20975ms)
+✔ M2Server 能从服务注册表提供评审壳并保留安全响应头 (16.799459ms)
+✔ 登记资源（服务注册表）的 realpath 越出所在目录时拒绝读取 (2.230916ms)
+✔ 可见批次消息只含成果、编号目标和用户批注 (1.359666ms)
+✔ 旧批次标记 helper 只做完整匹配，新的自然语言消息不伪造旧标记 (0.427834ms)
+✔ 长批注按宿主实时列宽预折行，续行保留缩进且不丢字 (0.217292ms)
+✔ 平衡 JSON 候选能跳过字符串内花括号并返回多个对象 (0.311ms)
+✔ 真实回执 JSON 可位于说明文字和代码围栏中，只保留本批 noteId (0.198791ms)
+✔ 其他批次、未知 noteId 和普通回答不会伪造回执 (0.187708ms)
+✔ 省略 batchId 时，只接受 noteId 全属于本批的回执 (0.115791ms)
+✔ 新回执只用可见消息的序号 ref，映射回本批 noteId 且拒绝越界序号 (0.087334ms)
+✔ 同一 noteId 的重复回执以后出现的为准，未知结构项被忽略 (0.076833ms)
+✔ 没有 JSON 时支持逐行 NOTE 兜底并忽略未知编号 (0.086959ms)
+✔ R1-3 行为：出错前先发 hello，且只向精确父源发送 (7.216334ms)
+✔ R1-3 行为：合法 init 完成握手并回传带会话/成果标识的 state (1.418667ms)
+✔ R1-3 行为：非法 init 全部被拒，且之后仍可正常初始化 (4.166667ms)
+✔ R1-3 行为：init 之外的入站消息在初始化前一律忽略 (0.507125ms)
+✔ R1-3 行为：来自非父源/非父窗/未知类型/非法形状的消息不改变状态 (0.359ms)
+✔ R1-3 行为：所有控制消息都要求同时匹配 sessionId 与 artifactId (0.564792ms)
+✔ R1-3 行为：合法控制消息按白名单生效 (0.837542ms)
+✔ R1-3 行为：sync 载荷逐字段校验，非法或越界则整条丢弃 (0.557042ms)
+✔ R1-3 行为：insert-draft 流程只接受当前未决 requestId 的合法回执 (2.225334ms)
+✔ R1-3 兼容：当前 Host 的 insert-result / writeback-result 不带标识，仅按未决 requestId 关联 (0.721875ms)
+✔ R1-3 行为：writeback-result 校验标识与字段形状，合法补丁才会落到批注 (1.037542ms)
+✔ R3-2 行为：sync 批次补丁透传 replyCount/repliedAt，非法值整条拒绝 (0.624666ms)
+✔ R1-3 行为：批注卡、编号与改稿建议里的注入文本都被转义 (9.848125ms)
+✔ R1-3 行为：纯文本字段保持正常显示（转义不破坏中文与换行） (0.921584ms)
+✔ R1-1：评审视图不再读取/操作产物 iframe 的 DOM (0.61325ms)
+✔ R1-1：评审视图向产物发消息必须带精确 targetOrigin，不再使用通配符 (0.10675ms)
+✔ R1-3：评审壳↔Host 精确父源，取不到则 fail-closed (0.368208ms)
+✔ R1-1：桥消息监听校验 source / origin / channel 后再分发 (0.187ms)
+✔ R1-1：握手只以 bridge-ready 判定成功，超时展示可重试入口 (0.134709ms)
+✔ CHANGE_LIMITS 常量与合法 baseRevision 判定 (0.740458ms)
+✔ isChangeBasedOnOldRevision 只在 ready 且 baseRevision 落后于当前修订时为真 (0.449834ms)
+✔ normalizeChange 规范化合法 {baseRevision,edits} (0.112875ms)
+✔ normalizeChange 省略或非法 baseRevision 用 fallback 补或拒绝 (0.077458ms)
+✔ normalizeChange 对非法结构逐一拒绝 (0.114667ms)
+✔ parseReplyItems 返回合法 note.change (0.217208ms)
+✔ parseReplyItems 丢弃非法 change 但保留 reply (0.075959ms)
+✔ 旧回执（无 change 字段）不注入 change 属性，供下游保持 changeStatus=none (0.058542ms)
+✔ parseReplyItems 用 opts.baseRevision 作为 change 的兜底修订 (0.081083ms)
+✔ buildBatchMessage 只写目标与批注；修订号、回执与改稿规约留在隐藏指令 (0.997167ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69.325375
+
+> dsh-side-workbench@0.1.0 verify:m4b
+> npm run verify:m4b --workspace=@local/dsh-workbench
+
+
+> @local/dsh-workbench@0.2.0 verify:m4b
+> node verify-m4b-core.mjs && node verify-m3.mjs
+
+✅ M4b 核心验收通过（237 项断言）
+▶ 启动后端与浏览器
+▶ ① 点选→写批注→添加到对话（不自动发送）
+▶ ② 有指认时新修订只提示/稍后/取消后自动补上
+▶ ③ 无阻挡自动更新
+▶ ④ 暂停/立即更新/恢复
+▶ ⑤ 立即更新后旧指认失效与重新选取
+▶ ⑥ 草稿阻挡与自动补上
+▶ ⑦ 页面重载恢复
+▶ ⑧ 另一窗口更新同步
+▶ ⑨ M4b 版本线生产接线
+DEBUG narrow: {"top":{"w":390,"h":900,"frame":{"w":346,"h":150}},"frameBox":{"w":346,"h":150},"shell":{"w":346,"h":150,"docW":346,"scrollW":346}}
+
+✅ 共享案台 M3 + M4a/M4b 只读历史与版本线真实 Chrome 验收通过（124 项）
+
+> dsh-side-workbench@0.1.0 verify:r1-security
+> node tests/r1-security/run.mjs
+
+▶ 启动真实 M2Manager/M2Server（独立 shell / artifact origin）
+  shell origin = http://wb-78ee3ecc.localhost:61721
+  artifact origin = http://a-wb-78ee3ecc.localhost:61721
+  host origin = http://127.0.0.1:61722
+  PASS INFRA-01 真实 Host + 真实壳 + 真实评审壳在 Chrome 中运行 — {"reactErrors":[],"state":{"hasRoot":true,"phase":"ready","confirm":null,"reviewFrame":"http://wb-78ee3ecc.localhost:61721/7efc4b11e0d6195f9cb149859387b0622151978e07d38970/__wb_shell__/review.html?rev=rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67&entry=index.html&wb-drawer=1","frameCount":2,"reactErrors":[]},"reviewTarget":["http://wb-78ee3ecc.localhost:61721/7efc4b11e0d6195f9cb149859387b0622151978e07d38970/__wb_shell__/review.html?rev=rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67&entry=index.html&wb-drawer=1"],"artifactTargets":["http://a-wb-78ee3ecc.localhost:61721/7efc4b11e0d6195f9cb149859387b0622151978e07d38970/index.html?wb-shell=1","http://a-wb-78ee3ecc.localhost:61721/7efc4b11e0d6195f9cb149859387b0622151978e07d38970/index.html?wb-shell=1"],"apiLog":3}
+  PASS ISO-01 产物（画布壳内）读不到壳 DOM、全局与评审壳全局 — {"parentDoc":"BLOCKED:SecurityError","parentM3":"BLOCKED:SecurityError","parentReview":"BLOCKED:SecurityError","topDoc":"BLOCKED:SecurityError","topM3":"BLOCKED:SecurityError","topReview":"BLOCKED:SecurityError","reviewFrameDoc":"BLOCKED:SecurityError","locationOrigin":"http://a-wb-78ee3ecc.localhost:61721"}
+  PASS ISO-02 产物（画布壳内）读不到 Host DOM 与宿主写回确认函数 — {"topDoc":"BLOCKED:SecurityError","topWindowProp":"BLOCKED:SecurityError","topWritebackBtn":"BLOCKED:SecurityError","directConfirmFn":"BLOCKED:SecurityError"}
+  PASS ISO-03 产物（评审壳内）读不到评审壳 DOM、全局与 Host DOM — {"parentDoc":"BLOCKED:SecurityError","parentState":"BLOCKED:SecurityError","parentStateValue":"BLOCKED:SecurityError","topDoc":"BLOCKED:SecurityError","topHarness":"BLOCKED:SecurityError"}
+  PASS ATK-01 产物向 Host 伪造 action/annotation-create 被忽略（无 Host 请求） — {"newPosts":0,"reviewNoteCount":0}
+  PASS ATK-02 产物向 Host 直接发 writeback-apply 被忽略 — {"confirm":false,"newApi":0,"fileUnchanged":true}
+  PASS ATK-03 同源评审壳向画布壳伪造 bridge-selection 被 source 校验拒绝 — {"sent":"sent","result":{"hasForged":false,"selectionHidden":true,"mode":"browse","selection":"false"},"before":"{\"sel\":{\"artifactId\":\"wb-78ee3ecc\",\"revision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"viewedRevision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"entryName\":\"index.html\",\"contentUrl\":\"http://a-wb-78ee3ecc.localhost:61721/7efc4b11e0d6195f9cb149859387b0622151978e07d38970/index.html?wb-shell=1\",\"artifacts\":[{\"id\":\"wb-78ee3ecc\",\"title\":\"R1-6 安全回归成果\",\"entryName\":\"index.html\",\"revision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"viewedRevision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"hasUpdate\":false,\"current\":true,\"available\":true,\"unavailableReason\":null}],\"paused\":false,\"busy\":null,\"pendingUpdate\":null,\"selected\":null,\"stale\":null,\"notice\":\"\",\"connection\":null,\"versions\":{\"currentId\":\"v1\",\"items\":[{\"id\":\"v1\",\"number\":1,\"revision\":\"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67\",\"state\":\"complete\",\"committedAt\":1798591130089,\"entryName\":\"index.html\",\"summary\":\"初始版本\",\"reason\":null}]},\"versionPolicy\":{\"maxVersions\":20,\"retentionDays\":30,\"idleMs\":900},\"annotations\":[],\"annotationDrawerOpen\":false,\"hostTopbar\":true,\"theme\":\"dark\",\"annotationSelectedId\":null}}"}
+  PASS WB-01 评审壳提交写回意图：Host 只显示确认条，未确认前不写文件、不调写回 API — {"confirmText":"确认写回改稿建议？应用批注 1 的改稿建议确认应用取消","newWb":0,"unchanged":true,"writeback":{"canUndo":false,"last":null}}
+  PASS XSS-01 写回确认条不解析恶意批注 HTML（无元素注入/无脚本执行，仅显示固定文案） — {"confirmPresent":true,"injectedEls":0,"eventAttrs":0,"xssFlag":null,"textHasMarkup":false,"hasFixedTitle":true,"barText":"确认写回改稿建议？应用批注 1 的改稿建议确认应用取消"}
+  PASS WB-02 产物直接调用写回 API（无 Host 会话 Cookie / 无用户手势）被拒绝，文件不变 — {"sent":"sent:opaque","forged":[{"origin":"http://a-wb-78ee3ecc.localhost:61721","authenticated":false,"status":403}],"unchanged":true,"stateWriteback":{"canUndo":false,"last":null}}
+  PASS ATK-04 产物试图合成点击 Host 确认按钮/调用确认函数：跨源不可达 — {"result":{"syntheticClick":"BLOCKED:SecurityError","confirmFn":"BLOCKED:SecurityError"},"confirmStill":true}
+  [click-confirm] 确认应用 attempt 1 at 1255 123 hit= BUTTON|确认应用
+  [click-confirm] after 600ms bar= gone
+  PASS WB-03 真实鼠标点击“确认应用”：真实写回成功，只改入口 HTML、引用资源不变 — {"clicked":{"x":1254.5,"y":123.1875,"w":109,"h":36,"text":"确认应用","buttons":["确认应用","取消"],"bar":"确认写回改稿建议？应用批注 1 的改稿建议确认应用取消"},"beforeRevision":"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67","appliedRevision":"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1","writeback":{"id":"wbk-da7eef1ef6d68750cfaa33e1","noteId":"r1-note-1","createdAt":"2026-12-30T00:38:54.673Z","fromRevision":"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67","toRevision":"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1","status":"applied","undoneAt":null},"entryHasNewText":true,"resourcesUnchanged":true}
+  [click-confirm] 确认应用 attempt 1 at 1255 123 hit= BUTTON|确认应用
+  [click-confirm] after 600ms bar= gone
+  PASS WB-04 写回后的旧 baseRevision 建议（在确认条出现后点击）被真实路由拒绝，不覆盖新内容 — {"unchanged":true,"revision":"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1","expectedRevision":"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1"}
+  [click-confirm] 确认撤销 attempt 1 at 1255 123 hit= BUTTON|确认撤销
+  [click-confirm] after 600ms bar= gone
+  PASS WB-05 撤销需 Host 确认：确认条出现前不撤销，真实点击后恢复原始字节 — {"confirmText":"确认撤销最近一次写回？撤销最近一次写回确认撤销取消","beforeClickUnchanged":true,"clicked":{"x":1254.5,"y":123.1875,"w":109,"h":36,"text":"确认撤销","buttons":["确认撤销","取消"],"bar":"确认撤销最近一次写回？撤销最近一次写回确认撤销取消"},"restored":true,"revision":"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67","writeback":{"canUndo":false,"last":{"id":"wbk-da7eef1ef6d68750cfaa33e1","noteId":"r1-note-1","createdAt":"2026-12-30T00:38:54.673Z","fromRevision":"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67","toRevision":"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1","status":"undone","undoneAt":"2026-12-30T00:38:57.520Z"}}}
+  [click-confirm] 取消 attempt 1 at 1373 123 hit= BUTTON|取消
+  [click-confirm] after 600ms bar= gone
+  PASS WB-06 取消写回：真实点击“取消”后文件保持、确认条关闭 — {"unchanged":true,"writeback":{"canUndo":false,"last":{"id":"wbk-da7eef1ef6d68750cfaa33e1","noteId":"r1-note-1","createdAt":"2026-12-30T00:38:54.673Z","fromRevision":"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67","toRevision":"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1","status":"undone","undoneAt":"2026-12-30T00:38:57.520Z"}}}
+  PASS XSS-02 评审壳渲染恶意批注字段（comment/label/excerpt/changeMessage）不执行脚本、不注入元素 — {"noteCount":1,"xssFlag":null,"injectedImgs":0,"injectedSvgHandlers":0,"scriptsInRoot":0,"badHandlers":[],"textHasPayload":true,"noteFields":[{"id":"r1-note-xss","label":"<img src=x onerror=\"window.__r1Xss=1\">","comment":"把 Alpha 原始文本 改为 写回后的文本 <img src=x onerro"}]}
+  PASS HDR-01 壳/评审壳 CSP 含 base-uri/object-src/form-action，frame-ancestors 非通配；产物 CSP/sandbox 生效 — {"checks":{"shellCsp":true,"reviewCsp":true,"artifactCsp":true,"xcto":true,"sandbox":{"sandbox":"allow-scripts allow-same-origin","referrerpolicy":"no-referrer"}},"assets":{"shell":true,"review":true,"shellSha":"ec0fea020430f3f3169cb6b4daec1102ccd78b01bfd32d5f9a8743d48233c24f","reviewSha":"ab11508dd29e67cb4a61e19be1d9b54bf8d4f96c296bbee4e092e4de62cac1a6"},"frameAncestors":{"shell":["'self'","http://127.0.0.1:*","http://localhost:*","dsh-app:","dsh-app://app","dsh-app://shell"],"review":["'self'","http://127.0.0.1:*","http://localhost:*","dsh-app:","dsh-app://app","dsh-app://shell"],"artifact":["http://wb-78ee3ecc.localhost:61721","'self'","http://127.0.0.1:*","http://localhost:*","dsh-app:","dsh-app://app","dsh-app://shell"]},"csp":{"shell":"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self' http://a-wb-78ee3ecc.localhost:61721; frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell; base-uri 'none'; form-action 'none'; object-src 'none';","review":"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self' http://a-wb-78ee3ecc.localhost:61721; frame-ancestors 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell; base-uri 'none'; form-action 'none'; object-src 'none';","artifact":"frame-ancestors http://wb-78ee3ecc.localhost:61721 'self' http://127.0.0.1:* http://localhost:* dsh-app: dsh-app://app dsh-app://shell; base-uri 'none'; object-src 'none';"}}
+  PASS POLICY-01 出站 postMessage 不再使用 "*"；壳/评审壳/Host 入口校验 event.origin + event.source — {"wildcardSends":{"shell":0,"review":0,"host":0},"wildcardFallbacks":{"shell":0,"review":0,"host":0},"shellOriginCheck":true,"reviewInboundOriginCheck":true,"hostOriginCheck":true}
+  [normal] step1 snapshot loaded, notesBefore= 0
+  [click-topbar] 批注 at 1169 22 hit= BUTTON|批注 info= {"x":1169,"y":21.5,"w":44,"h":30,"text":"批注"}
+  [normal] step2 annotate mode + bridge ready
+  [normal] step3 dragged= "Alpha 原始文本"
+  [normal] step4 host target received {"mode":"annotate","selection":"true","m2Selected":"true"}
+  [normal] step5 saved, typed= "请把 Alpha 改成写回后的文本。"
+  [normal] step6 review note created n-1-1 {"selector":"#para","tag":"","label":"Alpha 原始文本","excerpt":"Alpha 原始文本","kind":"text","textStart":0,"textEnd":10}
+  [normal] step7 change synced, apply button present
+  [click-frame] 点击未生效，重试 评审壳「应用此建议」按钮 1
+  [normal] step8 apply confirm shown
+  [click-confirm] 确认应用 attempt 1 at 1255 123 hit= BUTTON|确认应用
+  [click-confirm] after 600ms bar= gone
+  [normal] step8b applied click done
+  [normal] step8c applied state {"revision":"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1","hasNewText":true,"fileChanged":true,"writebackId":"wbk-217c7fe145d65846cb5f7481"}
+  [click-topbar] 撤销写回 at 1157 22 hit= BUTTON|撤销写回 info= {"x":1157,"y":21.5,"w":68,"h":30,"text":"撤销写回"}
+  [normal] step9 undo confirm shown
+  [click-confirm] 确认撤销 attempt 1 at 1255 123 hit= BUTTON|确认撤销
+  [click-confirm] after 600ms bar= gone
+  PASS NORMAL-01 正常流程：真实拖选文字 → 批注 → 挂载建议 → 真实点击应用/撤销（Host 确认） — {"notesBefore":0,"topbar":{"x":1169,"y":21.5,"w":44,"h":30,"text":"批注"},"drag":{"got":"Alpha 原始文本","rect":{"left":8,"right":118.828125,"top":88.875,"bottom":110.875,"text":"Alpha 原始文本","vw":1187,"vh":906}},"target":{"receipt":"WB-a46aa59d","locator":{"scheme":"html-dom","version":1,"value":{"kind":"text","selector":"#para","tag":null}},"excerpt":"Alpha 原始文本"},"selUi":{"mode":"annotate","selection":"true","m2Selected":"true"},"annotateClick":null,"typed":"请把 Alpha 改成写回后的文本。","saveClick":{"x":323,"y":319.046875,"w":66,"h":28,"text":"保存批注"},"created":{"id":"n-1-1","anchor":{"selector":"#para","tag":"","label":"Alpha 原始文本","excerpt":"Alpha 原始文本","kind":"text","textStart":0,"textEnd":10},"status":"draft"},"syncSent":"sent:http://wb-78ee3ecc.localhost:61721","applyClick":{"x":167,"y":243.2421875,"w":114,"h":30.296875,"text":"重试应用此建议"},"confirmApplyText":"确认写回改稿建议？应用批注 1 的改稿建议确认应用取消","preConfirm":{"revision":"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67","fileUnchanged":true},"appliedClick":{"x":1254.5,"y":123.1875,"w":109,"h":36,"text":"确认应用","buttons":["确认应用","取消"],"bar":"确认写回改稿建议？应用批注 1 的改稿建议确认应用取消"},"appliedRev":"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1","afterApply":{"revision":"rv-556b300a24cb5c1496c4456cf109a6389188e60cb197ed4437c2d016c4e338e1","hasNewText":true,"fileChanged":true,"writebackId":"wbk-217c7fe145d65846cb5f7481"},"confirmUndoText":"确认撤销最近一次写回？撤销最近一次写回确认撤销取消","preUndoConfirm":{"fileStillApplied":true},"undoConfirmClick":{"x":1254.5,"y":123.1875,"w":109,"h":36,"text":"确认撤销","buttons":["确认撤销","取消"],"bar":"确认撤销最近一次写回？撤销最近一次写回确认撤销取消"},"revRestored":"rv-a7cb72db5c95d0516083a7da28012ec28505d89de9776d342665ebb384b23b67","finalBytesOriginal":true}
+  PASS KEY-01 无障碍基本键鼠流程：Tab 可达顶栏按钮且有焦点样式；Enter/Space 切换批注；Tab 在「更多」内环绕不逃逸，Escape 关闭并还焦点 — {"reached":{"version":true,"browse":true,"annotate":true,"more":true},"tabSeq":[{"i":1,"tag":"BUTTON","text":"批注1","inTopbar":true,"focusVisible":true,"outlineStyle":"solid","outlineWidth":"2px","role":""},{"i":2,"tag":"SELECT","text":"R1-6 安全回归成果","inTopbar":true,"focusVisible":true,"outlineStyle":"solid","outlineWidth":"2px","role":""},{"i":3,"tag":"BUTTON","text":"更多","inTopbar":true,"focusVisible":true,"outlineStyle":"solid","outlineWidth":"2px","role":""},{"i":9,"tag":"BUTTON","text":"v5当前","inTopbar":true,"focusVisible":true,"outlineStyle":"solid","outlineWidth":"2px","role":"查看这份成果的版本"},{"i":10,"tag":"BUTTON","text":"浏览","inTopbar":true,"focusVisible":true,"outlineStyle":"solid","outlineWidth":"2px","role":""}],"focusStyleOk":true,"browseFocus":{"ok":true,"text":"浏览","tag":"BUTTON","outlineStyle":"none","outlineWidth":"3px"},"annotateFocus":{"ok":true,"text":"批注1","tag":"BUTTON","outlineStyle":"solid","outlineWidth":"2px"},"enterAnnotateMode":{"host":"true","shell":"annotate"},"spaceBrowseMode":{"host":"false","shell":"browse"},"spaceAnnotateMode":{"host":"true","shell":"annotate"},"menuOpen":{"hasTrigger":true,"expanded":"true","menu":true},"trapSeq":[{"tag":"BUTTON","text":"自动更新新修订到达时自动应用","inMenu":true,"inTopbar":true},{"tag":"BUTTON","text":"自动更新新修订到达时自动应用","inMenu":true,"inTopbar":true},{"tag":"BUTTON","text":"自动更新新修订到达时自动应用","inMenu":true,"inTopbar":true}],"stayedInMenu":true,"menuClosed":{"hasTrigger":true,"expanded":"false","menu":false},"focusAfterClose":{"tag":"BUTTON","text":"更多","title":"","inTopbar":true,"inMenu":false,"focusVisible":true,"outlineStyle":"solid","outlineWidth":"2px","ariaPressed":null,"ariaExpanded":"false"}}
+▶ 完成
+
+SUMMARY total=20 passed=20 failed=0 blocked=0 evidence=/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r1-security-evidence-10oUvA
+SHOTS （不入库）/var/folders/ft/pv35zvhj3px556p7q9vz19k80000gn/T/r1-security-shots-QMAIgU
+
+> dsh-side-workbench@0.1.0 verify:r2a
+> npm run verify:r2a --workspace=@local/dsh-workbench
+
+
+> @local/dsh-workbench@0.2.0 verify:r2a
+> node verify-r2a-watcher.mjs && node verify-r2a-measure.mjs && node verify-r2a-lifecycle.mjs && node verify-r2a-poll.mjs && node verify-r2a-diagnostics.mjs
+
+
+✅ R2a watcher Hub 验收通过：546 项断言
+✅ R2-2 测量预算/异步缓存/流式文件服务验证通过（190 项）
+— M2Server: listen 前 dispose / 重复调用
+— M2Server: listen 进行中 dispose
+— M2Server: 销毁挂起连接
+— M2Server: 端口冲突可见与重试
+— M2Manager: 预 dispose 后禁止一切重开
+— M2Manager: init 进行中 dispose
+— M2Manager: repairStorage 进行中 dispose
+— M2Manager: dispose 排空队列并清理 watcher/timer
+— Host apply: listen 进行中 dispose（真实 M2Manager/M2Server + fake ctx）
+— Host apply: init 进行中 dispose（等待 domain 自查关闭）
+— Host apply: 连续 20 次 start/dispose（真实管理器/服务 + 同一 facility 单开检查）
+
+✅ R2-1 生命周期验证通过（464 项）
+✅ verify-r2a-poll：213 项断言全部通过
+✅ R2a 错误与受控诊断验证通过（54 项）
+
+> dsh-side-workbench@0.1.0 verify:r2b
+> npm run verify:r2b --workspace=@local/dsh-workbench
+
+
+> @local/dsh-workbench@0.2.0 verify:r2b
+> node verify-r2b-cas.mjs && node verify-r2b-lease.mjs && node verify-r2b-migration.mjs && node verify-r2b-history.mjs && node verify-r2b-gc.mjs && node verify-r2b-manager.mjs
+
+ok - writeFileDurableSync：正常写入内容、文件 0600、新建父目录链 0700
+ok - writeFileDurableSync：Buffer 与更短覆盖写（不留旧内容尾巴）、无 tmp 残留
+ok - writeFileDurableSync：原子替换——rename 前目标仍是旧内容、临时文件已是新内容
+ok - writeFileDurableSync：beforeTempWrite/afterTempWrite/beforeRename 抛错——目标不变、无 tmp 残留
+ok - writeFileDurableSync：afterRename 抛错——语义为已发布，文件完整且无 tmp 残留
+ok - writeFileDurableSync：rename 目标为目录时失败——不留下 tmp，目录不被破坏
+ok - assertInside：允许 root 内相对/绝对路径与 root 本身
+ok - assertInside：拒绝 .. 逃逸、绝对路径越界与同前缀兄弟目录
+ok - assertInside：拒绝空串与非字符串路径（错误码 INTERNAL_FS）
+ok - CasStore.ensure：哈希/大小正确，写入 <hash前2位>/<hash>，文件 0600、分片目录/根目录 0700
+ok - CasStore.ensure：同内容复用——不重写、mtime/inode 不变，且 hooks 不会被触发
+ok - CasStore.ensure：不同内容生成不同对象，list 返回二者及大小/mtime
+ok - CasStore.ensure：只接受 Buffer（字符串/Uint8Array 报 CAS_CORRUPT；其余非法输入同样被拒绝）
+ok - CasStore.ensure：已存在但内容被篡改（同长度）→ CAS_CORRUPT，且原坏文件不被覆盖
+ok - CasStore.ensure：失败后仍可正常写入其它内容（错误不污染 store）
+ok - CasStore：残留 tmp 不发布、不 list、get 视为 missing；ensure 仍能发布正式对象
+ok - CasStore.ensure：casBeforeTempWrite / casAfterTempWrite / casBeforeRename 抛错——正式对象不存在、tmp 清理、旧对象不变
+ok - CasStore.ensure：casAfterRename 抛错——语义为已发布，对象完整可读且无 tmp 残留
+ok - CasStore.ensure：超过 maxBytes → CAS_TOO_LARGE，不创建任何对象/分片
+ok - CasStore.get：非法 hash → corrupt；合法但缺失 → missing
+ok - CasStore.get：对象字节被篡改 → corrupt（get 与 verify 一致）
+ok - CasStore.get：ref.size 不匹配 → corrupt（即使文件哈希正确）
+ok - CasStore.get：对象超过 store.maxBytes → corrupt
+ok - CasStore：symlink 对象被拒绝（get → corrupt、ensure → CAS_CORRUPT），且不跟随/不覆盖
+ok - CasStore.list：跳过 tmp、非对象文件名、symlink、非 2 位十六进制目录、前缀不符的文件
+ok - withFileLockSync：获取后持锁内容为本进程 PID、锁文件 0600、目录 0700；返回 fn 结果并释放
+ok - withFileLockSync：释放后可重新获取；fn 抛错也会释放并原样上抛
+ok - withFileLockSync：锁记录为本进程存活 PID → 等待至 FILE_LOCK_TIMEOUT，fn 不执行、锁不被误删
+ok - withFileLockSync：锁记录为其它存活进程 PID → 超时且不删除锁；该进程退出后锁可被接管
+ok - withFileLockSync：死 PID 记录可被接管，锁内容改写为本进程 PID，完成后释放
+ok - withFileLockSync：空文件/畸形锁记录不被擅自删除（保守等待超时）
+ok - withFileLockSync：waitMs: 0 遇活锁立即超时（不阻塞 sleep）
+ok - 故障注入：各阶段抛错后目录中无半写/临时文件；最终重试发布唯一完整对象
+ok - 故障注入（CAS hook 交替失败后成功）：写入只产生完整、可按哈希校验的对象
+
+34 pass / 0 fail
+
+14 pass / 0 fail
+50 pass / 0 fail
+253 pass / 0 fail
+131 pass / 0 fail
+R2b manager verify: 90 pass, 0 fail
+
+> dsh-side-workbench@0.1.0 verify:r3m1
+> node packages/dsh-workbench/verify-r3m1-protocol.mjs && node packages/dsh-workbench/verify-r3m1-assets.mjs
+
+
+✅ R3-5 协议单一来源/跨端契约全部通过（134 项）
+
+✅ R3-4 资产注册服务全部通过（56 项）

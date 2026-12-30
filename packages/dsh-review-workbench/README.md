@@ -42,13 +42,13 @@ M6c 起，批注完全并入 `@local/dsh-workbench` 的唯一共享案台画布�
 }
 ```
 
-保留 `bundles` 中已有的其他条目。用与 profile 的 `.modules.yaml` 中 `packageManager` **一致**的 pnpm 版本更新依赖：
+保留 `bundles` 中已有的其他条目。**先在 profile 的 `pnpm-workspace.yaml` 固定 `storeDir`，值与 `node_modules/.modules.yaml` 记录的 store 一致**，再用与 `.modules.yaml` 中 `packageManager` **一致**的 pnpm 版本更新依赖：
 
 ```bash
 pnpm --dir "$HOME/.dsh/profiles/desktop" install --ignore-scripts --prefer-offline
 ```
 
-若在离线 store 有缺口时还需更窄的版本管理，按本仓根 README 的 pnpm 约束操作。安装后必须完全退出并重开 DSH，插件才会重新加载；只刷新页面不能验证新的 Host 资源登记。开发前请按本仓回滚记录备份 profile。若宿主进程没有加载 `dsh-workbench` 或其版本不提供 `workbench` 服务，本包因 `inject = ['workbench']` 不会加载，批注壳资源会返回 404，不会回退成任意文件读取。旧版评审包 + 新 Host 的过渡期由 Host 的限期旧符号回退保证可用；两侧包应同版本安装并一起升级。
+若在离线 store 有缺口时还需更窄的版本管理，按本仓根 README 的 pnpm 约束操作。安装前可运行只读检查 `npm run check:profile` 核对依赖/bundles/链接/store 与批注资源；它不写 profile。安装后必须完全退出并重开 DSH，插件才会重新加载；只刷新页面不能验证新的 Host 资源登记。开发前请按本仓回滚记录备份 profile。若宿主进程没有加载 `dsh-workbench` 或其版本不提供 `workbench` 服务，本包因 `inject = ['workbench']` 不会加载，批注壳资源会返回 404，不会回退成任意文件读取。旧版评审包 + 新 Host 的过渡期由 Host 的限期旧符号回退保证可用；两侧包应同版本安装并一起升级。
 
 ## 使用
 
@@ -75,7 +75,7 @@ npm run verify:m6h                               # 仓库根：运行当前共�
 npm test                                         # 根门禁：共享案台全部离线门禁 + 本包
 ```
 
-包级测试不依赖 DSH、浏览器或模型，当前为 **47 项**，覆盖协议、Host 固定资源登记/卸载/重名回滚、同源 M2 服务的 MIME/HEAD/CSP 与路径逃逸拒绝，`replyCount`/`repliedAt` 同步白名单，以及 `review-assets/` 构建一致性。`packages/dsh-workbench/verify-m6h.mjs` 是**结构性/源码内省门禁**：它检查唯一画布、两态批注、常驻右栏、联动双窗/索引聚焦、选中态与连线层级、1024/900/768 堆叠、入框更新/手动冻结、单一状态归属与成果/修订上下文的相关源码/产物契约，不启动真实浏览器；真实 DSH + headless Chrome 的交互验证由 `npm run verify:m6h:live`（19 项）与 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项）提供，均不在默认 `npm test` 内。`verify:m6g` 现已指向真实的 `verify-m6g.mjs`（239 项，已纳入默认门禁）；`verify:m6f` / `verify:m6e` 仍指向 `verify-m6h.mjs`，`verify:m6b` 运行 `verify-m6d.mjs`。R3-2 的英文快照门禁为 `verify-r3m2-i18n.mjs`（153 项）。
+包级测试不依赖 DSH、浏览器或模型，当前为 **47 项**，覆盖协议、Host 固定资源登记/卸载/重名回滚、同源 M2 服务的 MIME/HEAD/CSP 与路径逃逸拒绝，`replyCount`/`repliedAt` 同步白名单，以及 `review-assets/` 构建一致性。`packages/dsh-workbench/verify-m6h.mjs` 是**结构性/源码内省门禁**：它检查唯一画布、两态批注、常驻右栏、联动双窗/索引聚焦、选中态与连线层级、1024/900/768 堆叠、入框更新/手动冻结、单一状态归属与成果/修订上下文的相关源码/产物契约，不启动真实浏览器；真实 DSH + headless Chrome 的交互验证由 `npm run verify:m6h:live`（19 项）与 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项）提供，均不在默认 `npm test` 内。`verify:m6g` 现已指向真实的 `verify-m6g.mjs`（239 项，已纳入默认门禁）；`verify:m6f` / `verify:m6e` 仍指向 `verify-m6h.mjs`，`verify:m6b` 运行 `verify-m6d.mjs`。R3-2 的英文快照门禁为 `verify-r3m2-i18n.mjs`（162 项）。
 
 M6h（WI-398 范围）的实现、隔离真机 19/19 与回归证据见 [M6h 验收记录](../../docs/m6h-acceptance-report.md)；4 条以内锚点落位/避让/滚动补偿已由 WI-401 补齐（隔离真机 10/10，见 [锚点栈真机验收](../../docs/evidence/m6h-anchor-stack/README.md)），右栏新批注输入与写给 AI 的自然文本未开工。M6g 的主题与批注生命周期基线、隔离真机 13/13 见 [M6g 验收报告](../../docs/m6g-acceptance-report.md)；M6c 的隔离真机 12/12 与当前桌面重启观察作为历史记录保留在 [M6c 验收记录](../../docs/m6c-acceptance-report.md)，M6b 亦保留为历史。历史 M5e 生产接线与 M6a 写回记录保留在仓库 `docs/` 中作为背景，不再代表当前客户端入口。
 
@@ -83,7 +83,7 @@ M6h（WI-398 范围）的实现、隔离真机 19/19 与回归证据见 [M6h 验
 
 - **右栏出现“评审工作台”、底部旧批注 dock 或两个页签**：这是旧客户端进程产物仍在运行的迹象。确认 profile 中的本包与 `@local/dsh-workbench` 已指向当前版本（无旧 `client.js` / `dsh.client`），然后**完整退出并重开 DSH**；仅刷新页面不能替换 Host 进程内旧客户端。不要通过重新创建旧评审页签来“修复”。
 - **右栏没有「共享案台」或没有常驻批注栏/页脚，或选区条没有「批注」**：确认 profile 的 `dependencies` 与 `bundles` 都包含 `@local/dsh-workbench`；只加载资源包不足以提供客户端。新版不再有旧 dock「打开批注」或旧的收起式批注抽屉。
-- **批注页 404**：确认同进程的 `dsh-workbench` 已加载且提供 `ctx.workbench.assets` 服务（新版评审包用 `inject = ['workbench']` 依赖它），再确认包内 `review-assets/` 的三个文件存在。若是旧版评审包 + 新 Host，确认 Host 仍保留限期旧符号回退；不要放宽静态目录权限。
+- **批注栏显示 Not found / 批注页 404**：先完整退出并重开 DSH（仅刷新不会重新登记 Host 资源），然后运行 `npm run check:profile`。它会核对 profile 的 `dependencies`、`dsh.profile.bundles`、`node_modules` 链接、三份 `review-assets/` 与 pnpm store；若最近一次插件操作是 `failed + changed`，或 `/health` 的 `reviewAssets.available` 为 `false`，按 [批注分栏 Not found 事故](../../docs/evidence/notfound-incident/README.md) 恢复 profile 后再次完整重启。同时确认同进程的 `dsh-workbench` 提供 `ctx.workbench.assets`（新版评审包用 `inject = ['workbench']` 依赖它），且包内三个 `review-assets/` 文件存在。若是旧版评审包 + 新 Host，确认 Host 仍保留限期旧符号回退；不要放宽静态目录权限。
 - **提交后没有回执**：看主窗批次消息之后的助手回合；模型报错、普通回答或 JSON 中 `noteId` 不匹配时不会标记已回复。
 - **整页重载/完整重启后草稿丢失**：同一页面内收起/展开抽屉与壳重载由共享案台客户端缓存恢复；完整退出 DSH 不保留评审草稿、批次或回执，见上方状态边界。
 

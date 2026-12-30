@@ -1,0 +1,24 @@
+
+> dsh-side-workbench@0.1.0 check:profile
+> node scripts/check-workbench-profile.mjs
+
+共享案台 profile 检查 — /Users/xudong/.dsh/profiles/desktop
+✅ @local/dsh-workbench 在 dependencies 中
+✅ @local/dsh-workbench 在 dsh.profile.bundles 中
+✅ @local/dsh-workbench 的 node_modules 链接可解析 → /Users/xudong/Documents/deepseek-harness/dsh-side-workbench/packages/dsh-workbench
+✅ @local/dsh-workbench 链接指向同名包
+✅ @local/dsh-review-workbench 在 dependencies 中
+✅ @local/dsh-review-workbench 在 dsh.profile.bundles 中
+✅ @local/dsh-review-workbench 的 node_modules 链接可解析 → /Users/xudong/Documents/deepseek-harness/dsh-side-workbench/packages/dsh-review-workbench
+✅ @local/dsh-review-workbench 链接指向同名包
+✅ bundles 顺序：workbench 在 review 之前
+✅ 评审资源存在：review.html
+✅ 评审资源存在：review.css
+✅ 评审资源存在：review-shell.js
+ℹ️  node_modules 当前链接的 pnpm store：/Users/xudong/.dsh/profiles/desktop/.pnpm-store/v11
+ℹ️  pnpm-workspace.yaml 固定的 storeDir：/Users/xudong/.dsh/profiles/desktop/.pnpm-store/v11
+✅ pnpm store 与 profile 配置一致
+⚠️  最近一次评审插件操作是失败但已改动（remove remove → settled / failed / changed=true）；当前双清单已恢复，需完整重启并确认 /health
+✅ 当前运行中的 Host 已登记三份批注资源
+
+✅ profile 检查通过（1 项警告）

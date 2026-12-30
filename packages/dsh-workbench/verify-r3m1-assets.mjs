@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WorkbenchAssetRegistry } from './lib/asset-registry.js';
-import { M2Server, EXTRA_SHELL_ASSETS_KEY } from './lib/m2-server.js';
+import { M2Server, EXTRA_SHELL_ASSETS_KEY, REVIEW_ASSET_NAMES } from './lib/m2-server.js';
 
 let passed = 0;
 const failures = [];
@@ -116,6 +116,27 @@ try {
     const legacyOnly = new M2Server({ manager, shellAssetsDir: dir, port: 0 });
     ok(legacyOnly._extraShellAssetPath('legacy.html') === html, '未注入服务注册表的旧 Host 仍回退旧符号');
     delete globalThis[EXTRA_SHELL_ASSETS_KEY];
+
+    // ── 批注资源就绪态：三份齐全才 ready，/health 只读暴露 ──────────────────
+    ok(REVIEW_ASSET_NAMES.join(',') === 'review.html,review.css,review-shell.js', '批注就绪态检查固定三份资源');
+    const readyRegistry = new WorkbenchAssetRegistry();
+    const readyServer = new M2Server({ manager, shellAssetsDir: dir, assets: readyRegistry, port: 0 });
+    ok(readyServer.reviewAssetsReady() === false, '批注资源未登记时就绪态为 false');
+    readyRegistry.register('review.html', html, 'review-plugin');
+    readyRegistry.register('review.css', css, 'review-plugin');
+    ok(readyServer.reviewAssetsReady() === false, '批注资源缺一份时仍未就绪');
+    readyRegistry.register('review-shell.js', js, 'review-plugin');
+    ok(readyServer.reviewAssetsReady() === true, '三份批注资源登记后就绪');
+    const { port: readyPort } = await readyServer.listen();
+    try {
+      const health1 = await (await fetch(`http://127.0.0.1:${readyPort}/health`)).json();
+      ok(health1.ok === true && health1.reviewAssets && health1.reviewAssets.available === true, '/health 返回批注资源就绪态 true');
+      readyRegistry.unregister('review-shell.js', 'review-plugin');
+      const health2 = await (await fetch(`http://127.0.0.1:${readyPort}/health`)).json();
+      ok(health2.reviewAssets && health2.reviewAssets.available === false, '/health 在缺件时返回就绪态 false');
+    } finally {
+      await readyServer.dispose();
+    }
 
     throws(() => new M2Server({ manager, shellAssetsDir: dir, assets: {}, port: 0 }), /provide get\(name\)/, '无效 assets 服务对象被拒绝');
     throws(() => new M2Server({ manager, shellAssetsDir: dir, assets: [], port: 0 }), /provide get\(name\)/, '数组不是有效 assets 注册表');

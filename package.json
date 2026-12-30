@@ -31,6 +31,7 @@
     "verify:r2b": "npm run verify:r2b --workspace=@local/dsh-workbench",
     "verify:r2b:pack": "npm run verify:r2b:pack --workspace=@local/dsh-workbench",
     "verify:r3m1": "node packages/dsh-workbench/verify-r3m1-protocol.mjs && node packages/dsh-workbench/verify-r3m1-assets.mjs",
+    "check:profile": "node scripts/check-workbench-profile.mjs",
     "sync:protocol": "node scripts/sync-protocol.mjs"
   }
 }

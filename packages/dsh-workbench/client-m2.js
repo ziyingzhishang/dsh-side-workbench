@@ -566,6 +566,8 @@ const WB_LOCALE_MESSAGES = {
     hasUpdate: '有更新',
     reviewEmptyWaiting: '正在等待成果服务就绪…',
     reviewEmptyNone: '本会话还没有当前成果。请先用 workbench_present 呈报一份 HTML 成果。',
+    reviewUnavailableTitle: '批注组件未加载',
+    reviewUnavailableBody: '成果仍可查看，但批注暂不可用。请确认 DSH profile 同时启用了 @local/dsh-workbench 与 @local/dsh-review-workbench，然后完全退出并重开 DSH。',
     loading: '正在连接成果…',
     emptyTitle: '本会话还没有呈报成果。',
     emptyDesc: '请 AI 用 workbench_present 呈报一份 HTML 成果，画面会在此自动出现。',
@@ -695,6 +697,8 @@ const WB_LOCALE_MESSAGES = {
     hasUpdate: 'update available',
     reviewEmptyWaiting: 'Waiting for the artifact service…',
     reviewEmptyNone: 'No artifact in this session yet. Report an HTML artifact with workbench_present first.',
+    reviewUnavailableTitle: 'Annotation component not loaded',
+    reviewUnavailableBody: 'The artifact is still visible, but annotations are unavailable. Make sure the DSH profile enables both @local/dsh-workbench and @local/dsh-review-workbench, then fully quit and reopen DSH.',
     loading: 'Connecting to artifact…',
     emptyTitle: 'No artifact has been reported in this session yet.',
     emptyDesc: 'Ask the AI to report an HTML artifact with workbench_present; it will appear here automatically.',
@@ -1860,6 +1864,8 @@ function ReviewWorkbenchView(props) {
   const tr = (key, fallback, vars) => localeText(props.t, key, contextText(pluginContext, key, fallback), vars);
   rememberReviewActions(sessionId, props.inputActions);
   const m2 = props.m2 || null;
+  // 旧 Host / 独立测试没有 reviewReady 字段时按可用处理；只有 Host 明确报告缺件才降级。
+  const reviewReady = !m2 || m2.reviewReady !== false;
   const artifact = (m2 && m2.artifact) || props.artifact || null;
   const artifactUrl = (m2 && m2.artifactUrl) || (typeof props.artifactUrl === 'string' ? props.artifactUrl : null);
   const contentUrl = (m2 && m2.contentUrl) || null;
@@ -2307,15 +2313,27 @@ function ReviewWorkbenchView(props) {
           style: { flex: '1 1 0', minWidth: 0, minHeight: '36px', padding: '8px 10px', boxSizing: 'border-box', borderRadius: '7px', border: '1px solid #3a4a5e', cursor: 'pointer', background: 'transparent', color: '#c6d0db', fontSize: '13px', fontWeight: 500, lineHeight: '18px', whiteSpace: 'nowrap' } }, tr('writebackConfirmCancel', '取消')),
       ),
     ) : null,
-    reviewSrc && artifactId
-      ? h('iframe', {
-          ref: frameRef, key: reviewSrc + ':' + loadCount, src: reviewSrc, title: props.title || tr('reviewFrameTitle', '共享案台 · 批注'),
-          'data-dsh-review-frame': 'true', 'data-dsh-review-artifact-id': artifactId,
-          onLoad: () => { if (sendReviewInit()) reportReviewApplied(); },
-          style: frameStyle,
-        })
-      : h('div', { 'data-dsh-review-empty': 'true', style: { display: 'flex', flex: '1 1 0%', alignItems: 'center', justifyContent: 'center', width: '100%', height: 'auto', minHeight: 0, padding: '20px', color: '#a8b1be', fontSize: '12px', textAlign: 'center' } },
-          artifact ? tr('reviewEmptyWaiting', '正在等待成果服务就绪…') : tr('reviewEmptyNone', '本会话还没有当前成果。请先用 workbench_present 呈报一份 HTML 成果。'))
+    !reviewReady
+      ? h('div', {
+          'data-dsh-review-unavailable': 'true', role: 'status', 'aria-live': 'polite',
+          style: {
+            display: 'flex', flex: '1 1 0%', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            width: '100%', height: 'auto', minHeight: 0, padding: '20px', boxSizing: 'border-box',
+            color: hostTheme === 'light' ? '#4b5563' : '#a8b1be', fontSize: '12px', lineHeight: '1.6', textAlign: 'center',
+          },
+        },
+          h('div', { style: { fontWeight: 600, color: hostTheme === 'light' ? '#1f2937' : '#dfe6ee', marginBottom: '6px' } },
+            tr('reviewUnavailableTitle', '批注组件未加载')),
+          h('div', null, tr('reviewUnavailableBody', '成果仍可查看，但批注暂不可用。请确认 DSH profile 同时启用了 @local/dsh-workbench 与 @local/dsh-review-workbench，然后完全退出并重开 DSH。')))
+      : reviewSrc && artifactId
+        ? h('iframe', {
+            ref: frameRef, key: reviewSrc + ':' + loadCount, src: reviewSrc, title: props.title || tr('reviewFrameTitle', '共享案台 · 批注'),
+            'data-dsh-review-frame': 'true', 'data-dsh-review-artifact-id': artifactId,
+            onLoad: () => { if (sendReviewInit()) reportReviewApplied(); },
+            style: frameStyle,
+          })
+        : h('div', { 'data-dsh-review-empty': 'true', style: { display: 'flex', flex: '1 1 0%', alignItems: 'center', justifyContent: 'center', width: '100%', height: 'auto', minHeight: 0, padding: '20px', color: '#a8b1be', fontSize: '12px', textAlign: 'center' } },
+            artifact ? tr('reviewEmptyWaiting', '正在等待成果服务就绪…') : tr('reviewEmptyNone', '本会话还没有当前成果。请先用 workbench_present 呈报一份 HTML 成果。'))
   );
 }
 
@@ -3305,6 +3323,8 @@ function ReviewWorkbenchView(props) {
       const artifact = st ? st.artifact : null;
       const artifactUrl = st && typeof st.artifactUrl === "string" ? st.artifactUrl : null;
       const host = st && st.host ? st.host : null;
+      const reviewAssets = host && host.reviewAssets ? host.reviewAssets : null;
+      const reviewReady = !reviewAssets || reviewAssets.available !== false;
       const hostError = (host && host.server && host.server.ok === false && host.server.error)
         || (host && host.storage && host.storage.ok === false && host.storage.error) || null;
       const nonblockingError = ui.frame
@@ -3553,7 +3573,7 @@ function ReviewWorkbenchView(props) {
                 postToCanvasFrame({ type: "clear-selection" });
                 cancelSelection();
               },
-              m2: { artifact: displayedArtifact, artifactUrl: ui.frame.src, writeback: st && st.writeback ? st.writeback : null },
+              m2: { artifact: displayedArtifact, artifactUrl: ui.frame.src, writeback: st && st.writeback ? st.writeback : null, reviewReady },
             })),
           ),
         ),

@@ -13,6 +13,20 @@
 - 滚动跟随只覆盖文档级滚动的元素与文字选区；红测只覆盖元素选区；嵌套滚动容器、真实 OS 缩放与读屏器仍未实测，不改变 R4-5a 的边界结论。
 - 本补充与 UI 第 1 批按路线 A 一起本地固化（不推送）；Not found 修复随后单独提交，其 627 项 M6h 日志与 ADR 记录为该事故收口时的历史快照，当前门禁口径为 639。
 
+## 0.1.0-notfound-diagnostics — 2026-12-30 — 批注分栏 Not found：profile 恢复与就绪态诊断
+
+### 交付
+
+- **事故修复**：DSH 插件管理对 `@local/dsh-review-workbench` 的 remove 以 `failed + changed=true` 结束，profile 的 `dsh.profile.bundles` 丢失评审包，重启后批注分栏加载 `review.html` 得到 404。已备份 profile、补回 bundle，并在 profile 的 `pnpm-workspace.yaml` 固定与 `node_modules/.modules.yaml` 一致的 `storeDir`；未改依赖链接与 `.modules.yaml`。
+- **资源就绪诊断**：`M2Server` 新增 `reviewAssetsReady()`（三份评审壳资源齐全才为 true）；`/health` 与每个 `state` 响应返回 `reviewAssets.available`。批注栏在 Host 明确报告缺件时显示中英文恢复提示，不再加载 iframe 显示裸 `Not found`；旧 Host 缺字段时保持原行为。
+- **只读 profile 检查**：新增 `scripts/check-workbench-profile.mjs` 与 `npm run check:profile`，核对 dependencies、bundles、node_modules 链接、三份评审资源、pnpm store 一致性、最近插件操作与 `/health`；不写 profile、不启动服务，硬性失败退出码 1。
+- **规则与文档**：新增 [ADR-005](docs/adr/ADR-005-profile-manifest-store-and-readiness.md) 与 [事故记录](docs/evidence/notfound-incident/README.md)；根 README、兼容性 smoke、评审包 README 补安装前 store 固定、`check:profile` 与 Not found 排障路径。
+
+### 验证与边界
+
+- 离线回归：`npm test` 全链退出码 0；其中 `verify-r3m1-assets` 56 项、`verify-r3m2-i18n` 162 项、`verify-m6h` 627 项、`verify-m6g` 239 项、评审包 47 项、M4b/M3 真实 Chrome 124 项、R1 安全 20 项通过（完整日志见 [证据](docs/evidence/notfound-incident/root-npm-test.log)）。
+- 真实 profile：`check:profile` 四层一致、三份资源存在、store 一致；保留历史警告（最近一次评审操作 `failed + changed`）。**完整重启 DSH 前的运行态尚未验证**，重启后以 `/health.reviewAssets.available=true` 与批注分栏实际显示为准。
+
 ## 0.1.0-ui-polish-batch1 — 2026-12-29 — UI 打磨第 1 批：写回确认窄栏布局与首次使用引导
 
 ### 交付

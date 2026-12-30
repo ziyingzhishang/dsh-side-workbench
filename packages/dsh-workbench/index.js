@@ -118,6 +118,15 @@ export function apply(ctx) {
   // provider 服务随本插件 fiber 自动注销；旧离线假上下文没有 provide 时跳过（不写 globalThis）。
   if (typeof ctx.provide === 'function') ctx.provide('workbench', Object.freeze({ assets }));
   const server = new M2Server({ manager, shellAssetsDir, port: DEFAULT_PORT, assets });
+  // 批注壳资源由同进程的 dsh-review-workbench 登记。把“是否三份齐全”作为只读
+  // 诊断随 state/host 返回，客户端据此给出明确缺件提示，不再加载 iframe 显示裸 404。
+  const withReviewAssets = (state) => ({
+    ...state,
+    host: {
+      ...(state && state.host && typeof state.host === 'object' ? state.host : {}),
+      reviewAssets: { available: server.reviewAssetsReady() },
+    },
+  });
 
   const json = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
@@ -138,7 +147,7 @@ export function apply(ctx) {
     const url = new URL(request.url, 'http://127.0.0.1');
     const sessionId = url.searchParams.get('session') || '';
     if (!sessionId) return json({ ok: false, error: { code: ERROR_CODES.INVALID_ARGUMENT, message: '缺少 session' } }, 400);
-    return json({ ok: true, state: manager.state(sessionId) }, 200);
+    return json({ ok: true, state: withReviewAssets(manager.state(sessionId)) }, 200);
   };
 
   const post = (handler, limit = BODY_LIMIT) => async (request) => {
@@ -176,7 +185,7 @@ export function apply(ctx) {
   const activateHandler = post(async (b) => {
     if (typeof b.artifactId !== 'string' || !b.artifactId) return json({ ok: false, error: { code: ERROR_CODES.INVALID_ARGUMENT, message: '缺少 artifactId' } }, 400);
     await manager.activate(b.sessionId, b.artifactId);
-    return json({ ok: true, state: manager.state(b.sessionId) }, 200);
+    return json({ ok: true, state: withReviewAssets(manager.state(b.sessionId)) }, 200);
   });
   const entryHandler = post(async (b) => {
     const result = await resolveM2Entry({ manager, sessions: ctx.sessions, sessionId: b.sessionId, path: b.path });
@@ -185,7 +194,7 @@ export function apply(ctx) {
   const removeHandler = post(async (b) => {
     if (typeof b.artifactId !== 'string' || !b.artifactId) return json({ ok: false, error: { code: ERROR_CODES.INVALID_ARGUMENT, message: '缺少 artifactId' } }, 400);
     const r = await manager.remove(b.sessionId, b.artifactId);
-    return json({ ok: true, removed: r.removed, title: r.title, currentId: r.currentId, siteDataNote: r.siteDataNote, state: manager.state(b.sessionId) }, 200);
+    return json({ ok: true, removed: r.removed, title: r.title, currentId: r.currentId, siteDataNote: r.siteDataNote, state: withReviewAssets(manager.state(b.sessionId)) }, 200);
   });
   const retryHandler = post(async (b) => {
     try {
@@ -199,11 +208,11 @@ export function apply(ctx) {
       }
       if (!manager._domain) await manager.retryStorage();
     } catch { /* 失败状态仍由 state 返回 */ }
-    return json({ ok: true, state: manager.state(b.sessionId) }, 200);
+    return json({ ok: true, state: withReviewAssets(manager.state(b.sessionId)) }, 200);
   });
   const repairHandler = post(async (b) => {
     await manager.repairStorage();
-    return json({ ok: true, state: manager.state(b.sessionId) }, 200);
+    return json({ ok: true, state: withReviewAssets(manager.state(b.sessionId)) }, 200);
   });
   const applyWritebackHandler = post(async (b) => {
     if (typeof b.artifactId !== 'string' || !b.artifactId) return json({ ok: false, error: { code: ERROR_CODES.INVALID_ARGUMENT, message: '缺少 artifactId' } }, 400);

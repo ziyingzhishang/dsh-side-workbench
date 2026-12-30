@@ -41,6 +41,8 @@ npm run verify:r3m1             # R3-M1：R3-5 协议单一来源 134 项 + R3-4
 npm run verify:m2b-live         # 隔离 DSH_HOME 的真实浏览器流程；R2b v2 路径加 DSH_WORKBENCH_R2B=1
 ```
 
+只读 profile 检查在仓库根运行：`npm run check:profile`。它不属于 `npm test`，因为需要真实 profile 与运行中的 DSH；有硬性不一致时退出码 1，不写 profile、不启动服务。规则与事故背景见 [ADR-005](../../docs/adr/ADR-005-profile-manifest-store-and-readiness.md) 与 [批注分栏 Not found 事故](../../docs/evidence/notfound-incident/README.md)。
+
 `verify` 中的离线套件包含探针 1–3、M1 核心/Host/UI、M2a/M2b、M6 写回、M6d、M6h、M6g、R3-2 语言快照、R1 资源回收与 R3-M1（R3-5 协议 134 项、R3-4 资产注册 56 项）。M6h 离线门禁以源码/产物内省为主（见 `verify-m6h.mjs` 文件头），不能替代真实浏览器行为验证；真机脚本与 R2b 验收日志见 [兼容性说明](../../docs/compatibility.md)。默认门禁不会加载真实 DSH profile，也不会调用模型凭据（live 脚本按需使用本机 DSH 与 headless Chrome）。
 
 ## 兼容与历史路径（本轮未删除）

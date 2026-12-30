@@ -255,6 +255,7 @@ const P1_KEYS = [
   'noticeSelectFailed', 'noticeCancelFailed', 'noticeRemoveFailed',
   'connectionHostTitle', 'connectionUpdateTitle', 'loading', 'emptyTitle', 'emptyDesc',
   'reviewEmptyNone', 'reviewEmptyWaiting', 'brand', 'currentArtifact',
+  'reviewUnavailableTitle', 'reviewUnavailableBody',
 ];
 
 const snapParts = [];
@@ -330,6 +331,18 @@ try {
     let visible = text(tree);
     has(visible, 'No artifact in this session yet.', 'ReviewWorkbenchView 英文空态');
     ok(!hasCjk(visible), 'ReviewWorkbenchView 英文空态无中文文案', visible);
+
+    // 批注壳资源未登记：明确提示缺件，不再加载 iframe 显示服务端 404 文本。
+    tree = renderer.__render(api.ReviewWorkbenchView, {
+      ...props,
+      artifact: { id: 'a1', title: 'Proposal', entryName: 'proposal.html' },
+      m2: { artifact: { id: 'a1', title: 'Proposal', entryName: 'proposal.html' }, reviewReady: false },
+    });
+    snapshot('ReviewWorkbenchView unavailable (en)', tree);
+    visible = text(tree);
+    has(visible, 'Annotation component not loaded', 'ReviewWorkbenchView 英文缺件提示');
+    ok(!hasCjk(visible), 'ReviewWorkbenchView 英文缺件提示无中文文案', visible);
+    ok(!JSON.stringify(tree).includes('data-dsh-review-frame'), '批注资源未就绪时不加载批注 iframe');
 
     // 撤销确认栏
     api.review.acceptSnapshot('s1', 'a1', { notes: [], batches: [], writeback: { canUndo: true, last: { id: 'w1', noteId: 'n1' } } });

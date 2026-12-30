@@ -8,6 +8,14 @@
   <div data-dsh-review-empty="true">
     text: "No artifact in this session yet. Report an HTML artifact with workbench_present first."
 
+## ReviewWorkbenchView unavailable (en)
+<div data-dsh-review-tab="true" data-dsh-review-tab-session="s1" data-dsh-review-tab-artifact="a1" lang="en">
+  <div data-dsh-review-unavailable="true" role="status">
+    <div>
+      text: "Annotation component not loaded"
+    <div>
+      text: "The artifact is still visible, but annotations are unavailable. Make sure the DSH profile enables both @local/dsh-workbench and @local/dsh-review-workbench, then fully quit and reopen DSH."
+
 ## ReviewWorkbenchView undo confirm (en)
 <div data-dsh-review-tab="true" data-dsh-review-tab-session="s1" data-dsh-review-tab-artifact="a1" lang="en">
   <div data-dsh-writeback-confirm="true" role="dialog">

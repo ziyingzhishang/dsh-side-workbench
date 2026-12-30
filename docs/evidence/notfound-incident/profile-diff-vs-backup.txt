@@ -1,0 +1,23 @@
+=== package.json (profile) ===
+--- /Users/xudong/.dsh/profiles/desktop/package.json	2026-12-30 08:35:05
++++ /Users/xudong/.dsh/backups/20261230-review-notfound/package.json.bak	2026-12-30 08:35:00
+@@ -24,7 +24,6 @@
+         "@deepseek-ai/dsh-desktop-host",
+         "@resido/dsh",
+         "@local/dsh-workbench",
+-        "@local/dsh-review-workbench",
+         "huashu-design",
+         "@ziyingzhishang/dsh-super-mode",
+         "@deepseek-ai/dsh-experimental-inspector-profile",
+=== pnpm-workspace.yaml (profile) ===
+--- /Users/xudong/.dsh/profiles/desktop/pnpm-workspace.yaml	2026-12-30 08:35:05
++++ /Users/xudong/.dsh/backups/20261230-review-notfound/pnpm-workspace.yaml.bak	2026-12-30 08:35:00
+@@ -2,7 +2,6 @@
+   - .
+
+ nodeLinker: hoisted
+-storeDir: /Users/xudong/.dsh/profiles/desktop/.pnpm-store/v11
+ autoInstallPeers: false
+ minimumReleaseAgeExclude:
+   - dsh-context@0.82.0 || 0.82.2 || 0.83.1 || 0.84.0 || 0.86.0 || 0.87.1 || 0.87.2 || 0.90.0 || 0.90.1 || 0.91.1 || 0.97.0
+=== .modules.yaml (profile) ===

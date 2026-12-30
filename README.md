@@ -96,6 +96,7 @@ npm test
 
 - `npm run verify:m6h`：共享案台交互的**结构性/源码内省门禁**（639 项），不启动真实宿主；真实浏览器行为由独立 live 脚本覆盖。
 - `npm run verify:m6g`：`verify-m6g.mjs`（239 项），已纳入 `npm test`；`node packages/dsh-workbench/verify-r3m2-i18n.mjs` 为 R3-2 英文快照门禁（162 项，也已在默认链内）。
+- `npm run check:profile`：只读检查真实 DSH profile 的依赖/bundles/链接/三份批注资源/pnpm store 一致性与运行态 `/health`，不写 profile、不启动服务；详见 [事故记录](docs/evidence/notfound-incident/README.md)。
 - `npm run verify:m6h:live`（19 项）与 `node docs/evidence/m6h-anchor-stack/verify-live.mjs`（10 项）：隔离 DSH + headless Chrome；不在默认 `npm test` 内，需要本机可启动 DSH 与 Chrome。
 - `npm run verify:m2b-live`：隔离 `DSH_HOME` 的真实 DSH + Chrome 流程；R2b v2 路径为 `DSH_WORKBENCH_R2B=1 npm run verify:m2b-live`，不修改桌面 profile。证据见 [r2b-live.log](docs/evidence/remediation-r2b/final/r2b-live.log)。
 - `npm run verify:r2b:pack`：把 tarball 安装到临时目录并按包名导入的**内部烟测**（20 项），不是对外分发验证。
@@ -113,7 +114,9 @@ npx --yes pnpm@11.28.5 --dir "$HOME/.dsh/profiles/desktop" install --ignore-scri
 # 重启 DSH，使它重新加载插件
 ```
 
-不要用不匹配的 pnpm 版本，它可能要求清空整个 `node_modules`；若离线 store 有缺口，`--prefer-offline` 允许只补缺包。本机实际切换前后的值、备份与回滚命令在 [docs/m0-migration.md](docs/m0-migration.md)。重启后按 [docs/compatibility.md](docs/compatibility.md) 的 smoke 清单逐项确认。
+**安装/升级前先固定 store。** 在 profile 的 `pnpm-workspace.yaml` 写入 `storeDir`，值与 `node_modules/.modules.yaml` 记录的 store 一致；否则 DSH 插件管理可能使用默认 store，在改动插件清单后失败（记录为 `failed` 但 `changed: true`），重启后出现“已安装但未加载”。不要用不匹配的 pnpm 版本，它可能要求清空整个 `node_modules`；若离线 store 有缺口，`--prefer-offline` 允许只补缺包。本机实际切换前后的值、备份与回滚命令在 [docs/m0-migration.md](docs/m0-migration.md)。
+
+安装、升级或插件管理操作失败后，先运行只读检查 `npm run check:profile`（可加 `--profile <目录>`、`--operations <日志>`、`--no-health`）。它会核对 `dependencies`、`bundles`、`node_modules` 链接、三份批注资源、pnpm store 一致性与运行态 `/health`；有硬性失败时退出码 1。**若最近一次操作是 `failed + changed` 或 `/health` 报告批注资源未就绪，必须完全退出并重开 DSH 后再检查**；仅刷新页面不够。事故与恢复记录见 [批注分栏 Not found 事故](docs/evidence/notfound-incident/README.md)，规则见 [ADR-005](docs/adr/ADR-005-profile-manifest-store-and-readiness.md)。重启后仍按 [docs/compatibility.md](docs/compatibility.md) 的 smoke 清单逐项确认。
 
 ## 已知边界
 
