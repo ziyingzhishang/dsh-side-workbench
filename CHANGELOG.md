@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.1.0-reply-channel-step1-review-fixes — 2026-12-30 — 评审修复（4 项阻塞/重要问题）
+
+### 交付
+
+- **更新批次后宿主同步新 `noteIds`**：`client-m2.js` 新增 `syncReviewHostBatchAfterReplace`（导出为 `review.hostBatch.syncAfterReplace`），以本次替换后的 `data.noteIds` 为准（过滤空值、去重）；空选择按 `batchId` 条件清除，否则同步新批次；仅替换成功路径调用，失败不发请求。
+- **离开评审窗不再清宿主活跃批次**：`activeFrames` effect cleanup 删除 `clearReviewHostBatch`，只保留退订/删帧；活跃批次保留到“全部回应回填后按 `batchId` 条件清除 / 新批次替换 / 更新时清空选择 / 宿主卸载”，修复带入输入框后切走评审窗无法再走 `workbench_reply` 的问题。
+- **活跃批次提示保留评审质量约束**：`buildM2Prompt` 活跃分支补回“围绕真正问题、只给必要具体建议、不顺手全篇审查/重写、意图不明确先问、不直接改文件、只给可应用改稿、改稿仅限入口 HTML 文字、不支持 CSS/JS/资源”；未恢复 JSON 模板或“输出一个 JSON 对象”。
+- **同步失败不再让签名去重永久化**：`postReviewHostBatch` 仅在 `response.ok !== false` 时回调成功（网络拒绝/异常/非 2xx 均静默视为失败）；`sendReviewHostBatch` 以会话单调序号防止迟到结果覆盖，新意图发出即作废旧签名，**成功后才记录签名**，后续同签名调用（如提交检测）可重试；`clear` 失败同样可重试；重复的在途请求可接受（接口幂等），不新增宿主 TTL/会话白名单。
+- **TDD 与测试**：先补 RED（前 3 项 4 个失败；第 4 项临时恢复旧同步语义后 3 个重试测试失败）再最小修复；批注壳 70 → **79**（client 19、host 9，共新增 9 项），`verify-m6h` 660、`verify-m2b-entry` 76 通过。证据见 [评审修复证据](docs/evidence/reply-channel-step1-review-fixes/README.md)。
+- **文档**：更正第 1 步证据/本文件中“离开批注窗时也清除”的旧表述。
+
+### 验证与边界
+
+- 定向 client+host **28/28**、批注壳全套 **79/79**、M6h 660、M2b 入口 76；根 `npm test` **exit 0** 全链通过。
+- 仍未做真实模型/真实 DSH 往返；评审 Minor #5（TTL/会话白名单）按 lead 决定暂不做，保留为限制。全部改动已提交并推送到 origin/main；UI 第 3 批与第 1 步其他改动保持原样，待负责人验收。
+
+## 0.1.0-reply-channel-step1 — 2026-12-30 — 批注回应走 workbench_reply 工具卡通道（第 1 步）
+
+### 交付
+
+- **协议与宿主**：`protocol.js` 新增 `REPLY_TOOL_NAME = 'workbench_reply'` 并同步生成副本；新增 `lib/reply-channel.js` 提供会话级内存批次仓库、`POST /api/dsh-workbench/m2/review/batch` 路由与 `workbench_reply` 工具；`index.js` 注册第 3 个工具与该路由。`buildM2Prompt(artifact, activeBatch)` 在活跃批次时给出 `batchId` 与条数 N，要求逐条覆盖 `1..N`，无活跃批次时保留旧 JSON 回执说明作兼容回落。
+- **客户端**：从事件流投影 `workbench_reply` 的 `tool/call` 与 `tool/result`；`arguments` 为对象或字符串都规范成字符串再解析；只认本批成功配对（失败、无结果、错 `batchId` 不填），用户插话不打断配对；工具成功优先于旧版正文 JSON 且不混用；批次入框、原地更新与首次检测到提交时同步宿主，全批回填后按 `batchId` 条件清除。**（评审修复更正：离开批注窗时不清除；原地更新以本次替换后的 `noteIds` 为准，空选择按 `batchId` 清除。）**
+- **测试与门禁**：新增 `reply-channel-client` 11 项、`reply-channel-host` 8 项；批注壳 70/70。`verify-m6h` 只把隐藏提示内省锚点改为新 `buildM2Prompt(artifact, activeBatch)` 签名（660 项）；`verify-m2b-entry` 把宿主工具总数断言由 2 改为 3，并注明第三个工具是批注回应、入口仍不新增 AI 工具（76 项）。
+- **文档与证据**：新增 [批注回应工具卡通道（第 1 步）证据](docs/evidence/reply-channel-step1/README.md)；包 README、review README、根 README 与兼容性说明同步当前批注壳计数与工具清单。
+
+### 验证与边界
+
+- 根 `npm test` 退出码 **0**：M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h **660**、M6g 239、R3-2 语言快照 162、R1-4 资源回收 109、批注壳 **70**、M4b 核心 237 + 真实 Chrome 132、R1 安全 20/20、R2a 1467、R2b 572、R3-M1 134+56。日志与结果见 [证据](docs/evidence/reply-channel-step1/README.md)。
+- **未做真实模型/真实 DSH 往返**：本批未在桌面 profile 让模型实际产出 `workbench_reply` 工具卡并回填，需负责人完整退出并重新打开 DSH 后核验。
+- 批次活跃状态只保存在插件 `apply` 内存与当前页面内存，页面刷新、完整重启或插件卸载后不恢复；不做自动重试；批注回应通道本身不改消息格式、不写用户成果文件；UI 第 3 批的自然文本头/目标行改动已另行保留（待验收）；本批与 UI 第 3 批改动已一并提交并推送到 origin/main，待负责人验收。
+
+## 0.1.0-ui-batch3-natural-text — 2026-12-30 — 写给 AI 的自然文本：消息头与目标行去噪
+
+### 交付
+
+- **消息头与目标行**：按负责人批准的第 3 批原型，批次消息头部由 `关于《…》，我想调整这一处/这几处：` 改为 `《…》要调整这 N 处：`；目标行移除“标题 / 按钮 / 段落 / 元素”等类型标签，只留编号与目标原文；无可见文字仍写 `（无可见文字）`。单条也写 `这 1 处`，严格沿用原型。
+- **隐藏提示**：主插件 `buildM2Prompt` 改为识别新开头，并说明“每个编号后是目标原文，紧随其后的缩进文字是他的批注”；序号 `ref` 回执、改稿 JSON 与写回边界不变。
+- **协议源与生成副本**：修改唯一来源 `packages/workbench-core/protocol.js` 后运行 `npm run sync:protocol`，同步 `review/src/protocol.mjs`、`client-m2.js` 内嵌协议块、`vendor/workbench-core/protocol.js` 与 `review-assets/review-shell.js`；删除不再使用的 `targetKindLabel`。
+- **门禁**：批注壳协议单测新增单条 `这 1 处` 与空目标断言，49 → **50**；M6h 654 → **660**；M3 真实 Chrome 入框断言改为新头部/目标原文，并确认旧类型标签不再出现；`verify-m6d.mjs` 不改。历史 standalone `verify-m6f.mjs` 仍保留旧格式断言，未纳入默认门禁，本批未改。
+- **文档与证据**：新增 [UI 第 3 批生产证据](docs/evidence/ui-batch3-production/README.md)、更新 [批注交互基线](docs/ui-interaction-baseline.md)、根/包 README、兼容性、M6h 验收与设计记录、原型/原型证据状态。选区就地输入、不自动发送、待更新原位替换、手动编辑后冻结、逐条确认写回均保持不变。
+
+### 验证与边界
+
+- 根 `npm test` 退出码 **0**：M6h **660**、批注壳 **50**、M3/M4a/M4b 真实 Chrome **132**、M6d 58、M6g 239、R3-2 语言快照 162、R1-4 资源回收 109、R3-M1 134+56、R1 安全 20/20、R2a/R2b 全链通过。日志与结果见 [生产证据](docs/evidence/ui-batch3-production/README.md)。
+- 源码已落盘，但本批验证时运行中的 DSH 仍持有旧系统提示；需**完整退出并重新打开 DSH** 后新提示、客户端与批注壳一起生效。本轮验证未重启用户当前桌面，未在真实 profile 重跑完整往返，未调用真实模型，未重跑 `verify:m2b-live`。
+- 当前改动已提交并推送到 origin/main，待负责人验收。
+
+## 0.1.0-ui-batch2-correction — 2026-12-30 — 撤回右栏新批注主流程，恢复选区就地输入
+
+### 交付
+
+- **交互恢复**：按负责人裁定撤回 UI 第 2 批以常驻右栏替代新批注输入的主流程；恢复成果壳 `#annotationComposer` 选区就地输入、定位、`⌘/Ctrl+Enter`/空错/取消/Escape 与选区/草稿清理，恢复评审壳非 `wb-drawer` 模式的内联输入分支。撤回“选区确认 → 右栏输入”接线，移除 `new-comment` 临时锚点/虚线与仅为该流程新增的 `set-composer-hidden`/`composerHidden`；`wb-drawer` 右栏兼容路径保持原样。
+- **保留独立改进**：批注卡次级菜单 Tab/Shift+Tab 首尾环绕、不逃逸成果 iframe、重绘/重排保焦与 Escape 还焦点；主插件 `apply(ctx)` 的 `ctx.effect` 登记失败回滚测试。
+- **测试与证据**：M6d 58、M6h 654、M3/M4a/M4b 真实 Chrome 132、批注壳 49、R1 安全 20/20；根 `npm test` 退出码 0。新增 [UI 第 2 批撤回证据](docs/evidence/ui-batch2-correction/README.md)，更新 [批注交互基线](docs/ui-interaction-baseline.md)、[20 号检讨](docs/audit-20261227/20-ui-batch2-composer-regression-review.md)、根/包 README 与 M6h 验收记录；旧 [UI 第 2 批尝试存档](docs/evidence/ui-polish-batch2/README.md) 标注为已撤回。
+- **防再发**：仓库 `AGENTS.md` 与交互基线固定“已确认交互变更先停下、单列决策、禁止把正向验收断言反向改写、收口核对测试变更”的规则；第 2 批尝试的右栏输入不作为当前交互。
+
+### 验证与边界
+
+- 本次只回退批注输入主流程并保留菜单键盘与回滚测试；未改动写回协议、权限、R2a/R2b 存储。
+- `verify:m2b-live` 未重跑；真实 DSH 隔离 live 与明/暗多视口、读屏器、触屏、IME、Safari/Firefox 矩阵仍按原边界未覆盖。
+- 当前改动已提交并推送到 origin/main，待负责人验收。
+
 ## 0.1.0-single-workbench — 2026-12-30 — 批注壳并入主包，收敛为单插件
 
 ### 交付

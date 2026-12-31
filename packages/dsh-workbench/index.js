@@ -20,6 +20,12 @@ import { registerReviewAssets } from './lib/review-assets.js';
 import { defineTool, textContent } from './lib/define-tool.js';
 import { ERROR_CODES, WorkbenchError } from './vendor/workbench-core/index.js';
 import { WRITEBACK_CODES } from './lib/m6-writeback.js';
+import {
+  createReplyBatchRoute,
+  createReplyBatchStore,
+  createReplyTool,
+  REPLY_BATCH_ROUTE,
+} from './lib/reply-channel.js';
 import * as m1 from './index-m1.js';
 
 export const name = 'dsh-workbench';
@@ -89,18 +95,37 @@ export async function resolveM2Entry({ manager, sessions, sessionId, path }) {
   return manager.present({ sessionId, cwd, path });
 }
 
-/** 动态提示只含已登记成果与使用约定；不发 capability、不展开本机路径。 */
-export function buildM2Prompt(artifact) {
+/**
+ * 动态提示只含已登记成果与使用约定；不发 capability、不展开本机路径。
+ * activeBatch 可选：有活跃批次时要求走 workbench_reply 工具；无批次时保留旧 JSON 兜底。
+ */
+export function buildM2Prompt(artifact, activeBatch) {
   if (!artifact) return '';
   const title = artifact.title ? `《${artifact.title}》` : artifact.entryName;
-  return [
+  const lines = [
     '【共享案台 · 当前成果】',
     `用户已呈报成果 ${title}（${artifact.entryName}），当前修订 ${artifact.revision}，成果 ID ${artifact.id}。成果可能随时间更新；用户在输入框引用的 WB-… 回执仅在对应修订仍有效时代表真实指认。`,
     '当用户引用回执、指认元素/文字，或要确认当前成果与选区是否过期时，调用 workbench_context。只有 targetStatus=current 的 target 才可作为当前指认；stale（文件已改/不可用）或 superseded（已被替换/未知）必须诚实说明，不得当作当前。用户可在侧栏切换成果；以工具返回的当前成果为准。',
     '【共享案台 · 批注请求】',
-    '当用户消息包含以“关于《…》，我想调整这一处/这几处：”开头的小节时，那就是用户从案台带入的本意；每个编号前写明了他指认的目标，紧随其后是他的批注。请按序号逐条回应，先理解并围绕用户真正想解决的问题；只给必要、具体的修改建议，不顺手做全篇审查或重写。目标或意图不明确时先问清楚，不要猜着改。',
+  ];
+  const batchId = activeBatch && typeof activeBatch.id === 'string' ? activeBatch.id : '';
+  const batchCount = activeBatch && Array.isArray(activeBatch.noteIds) ? activeBatch.noteIds.length : 0;
+  if (batchId && batchCount > 0) {
+    lines.push(
+      `当前有待回应的批注批次：batchId = ${batchId}，共 ${batchCount} 条批注。`,
+      `只有当本轮用户消息就是“《…》要调整这 ${batchCount} 处：”那批批注请求（或用户明确要求重试/继续回应）时，才调用 workbench_reply：batchId 用 ${batchId}，items 必须覆盖 1..${batchCount} 全部批注且不重复、不遗漏；ref 是用户消息里的序号，reply 写具体回应，只有确有改稿时才给 change.edits。`,
+      '即使改走工具卡，评审口径不变：先理解并围绕用户真正想解决的问题；只给必要、具体的修改建议，不顺手做全篇审查或重写。目标或意图不明确时先问清楚，不要猜着改。',
+      '用户没有要求直接改文件；你只能给出可应用的改稿建议，由用户在案台里逐条确认。改稿仅限入口 HTML 的文字，不支持 CSS、JS 或资源。工具卡只替代回应参数的承载位置，不改变这些约束。',
+      '调用成功后不要输出 JSON 代码围栏，不要重复整批内容，也不要再调用工具；如果本轮是无关消息，不要回填旧批次，也不要调用 workbench_reply。',
+      '逐条回应与改稿参数由宿主工具卡默认折叠展示，不要在正文里重复打印参数。',
+    );
+    return lines.join('\n');
+  }
+  lines.push(
+    '当用户消息包含以“《…》要调整这 N 处：”开头的小节时，那就是用户从案台带入的本意；每个编号后是目标原文，紧随其后的缩进文字是他的批注。请按序号逐条回应，先理解并围绕用户真正想解决的问题；只给必要、具体的修改建议，不顺手做全篇审查或重写。目标或意图不明确时先问清楚，不要猜着改。',
     '用户没有要求直接改文件；你只能给出可应用的改稿建议，由用户在案台里逐条确认。回应时输出一个 JSON 对象（可放进代码围栏）：{"items":[{"ref":1,"reply":"给用户的具体回应或修改说明","change":{"edits":[{"oldText":"入口 HTML 中需精确且唯一匹配的原文","newText":"改写后的文字"}]}}]}。ref 是用户消息里的序号，不得遗漏；没有可应用改动时省略 change；不需要填 batchId、noteId、baseRevision 或 needsConfirmation。改稿仅限入口 HTML 的文字，不支持 CSS、JS 或资源。',
-  ].join('\n');
+  );
+  return lines.join('\n');
 }
 
 export function apply(ctx) {
@@ -151,6 +176,16 @@ export function apply(ctx) {
     try { return { body: JSON.parse(text) }; } catch { return { error: { code: 'INVALID_JSON', message: '请求体必须是 JSON' } }; }
   };
   const needSession = (b) => typeof b.sessionId === 'string' && b.sessionId.length > 0;
+  // 批注回应工具卡通道：会话级活跃批次只保存在本 apply 内，不跨会话共享。
+  const replyBatches = createReplyBatchStore();
+  const replyBatchHandler = createReplyBatchRoute({
+    store: replyBatches,
+    json,
+    parseBody,
+    needSession,
+    statusFor: (code) => HTTP_BY_CODE[code] || 400,
+    bodyLimit: BODY_LIMIT,
+  });
 
   const stateHandler = async (request) => {
     const url = new URL(request.url, 'http://127.0.0.1');
@@ -288,13 +323,16 @@ export function apply(ctx) {
     },
   }));
 
+  // 批注回应的工具通道：由隐藏提示给出 batchId，模型用工具逐条回填；不写文件、不自动重试。
+  ctx.tools.register(createReplyTool({ store: replyBatches, sessionInfo }));
+
   ctx.systemPrompt.context({
     name: 'dsh-workbench.m2', order: 3, required: true, interpolate: false,
     text: (assembleContext) => {
       const session = assembleContext && assembleContext.session;
       const sessionId = session && (typeof session === 'string' ? session : session.id);
       if (!sessionId) return '';
-      return buildM2Prompt(manager.currentArtifact(sessionId));
+      return buildM2Prompt(manager.currentArtifact(sessionId), replyBatches.get(sessionId));
     },
   });
 
@@ -318,6 +356,7 @@ export function apply(ctx) {
     reg('repair', ['POST'], repairHandler);
     reg('writeback/apply', ['POST'], applyWritebackHandler);
     reg('writeback/undo', ['POST'], undoWritebackHandler);
+    reg(REPLY_BATCH_ROUTE, ['POST'], replyBatchHandler);
 
     // 启动只此一处：listen → 上报端口 → init。与 disposer 的 stopped 标志配合，
     // 卸载开始后不再上报成功、不再进入 init；listen 在途由 server.dispose 等待并关闭。

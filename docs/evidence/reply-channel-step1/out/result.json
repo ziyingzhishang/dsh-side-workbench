@@ -1,0 +1,114 @@
+{
+  "batch": "reply-channel-step1",
+  "workitem": "WI-435",
+  "date": "2026-12-30",
+  "status": "implemented-committed",
+  "approval": {
+    "by": "负责人",
+    "quote": "批准按建议实施",
+    "basis": "explicit"
+  },
+  "summary": "按批准原型实施第 1 步：批注回应改走 workbench_reply 工具卡通道；宿主按会话维护活跃批次并在隐藏提示给出 batchId；客户端从事件流投影工具调用/结果并按 batchId 成功回填，容忍用户插话；保留旧 JSON 回落；不做自动重试、不写用户成果文件。批注回应通道本身不改消息格式；同批另保留待验收的 UI 第 3 批自然文本头/目标行改动。",
+  "followUp": {
+    "evidence": "../reply-channel-step1-review-fixes/README.md",
+    "status": "独立评审返回的 4 项阻塞/重要问题已修复；修复后批注壳 79/79，仍待负责人验收与真实 DSH 往返核验。"
+  },
+  "rootTest": {
+    "command": "npm test",
+    "exitCode": 0,
+    "log": "out/root-npm-test.log",
+    "keyResults": {
+      "m2a": 293,
+      "m2bEntry": 76,
+      "m6HostWriteback": 121,
+      "m6d": 58,
+      "m6h": 660,
+      "m6g": 239,
+      "r3m2I18nSnapshot": 162,
+      "r1Resources": 109,
+      "reviewTests": 70,
+      "m4bCore": 237,
+      "m3M4aM4bRealChrome": 132,
+      "r1Security": "20/20",
+      "r2a": 1467,
+      "r2b": 572,
+      "r3m1Protocol": 134,
+      "r3m1Assets": 56
+    }
+  },
+  "checks": [
+    {
+      "command": "npm run verify:core",
+      "exitCode": 0,
+      "log": "out/verify-core.log",
+      "result": "M6h 660、M6g 239、批注壳 70/70 及包内全部门禁通过"
+    },
+    {
+      "command": "node --test packages/dsh-workbench/review/test/*.test.mjs",
+      "exitCode": 0,
+      "log": "out/review-tests.log",
+      "result": "70 tests / 70 pass / 0 fail"
+    },
+    {
+      "command": "node --test packages/dsh-workbench/review/test/reply-channel-client.test.mjs",
+      "exitCode": 0,
+      "result": "11 tests / 11 pass / 0 fail"
+    },
+    {
+      "command": "node --test packages/dsh-workbench/review/test/reply-channel-host.test.mjs",
+      "exitCode": 0,
+      "result": "8 tests / 8 pass / 0 fail"
+    },
+    {
+      "command": "node packages/dsh-workbench/verify-m6h.mjs",
+      "exitCode": 0,
+      "log": "out/m6h.log",
+      "result": "660 项断言全部通过"
+    },
+    {
+      "command": "node packages/dsh-workbench/verify-m2b-entry.mjs",
+      "exitCode": 0,
+      "log": "out/m2b-entry.log",
+      "result": "76 项通过；工具总数断言 2 → 3，注明第三项为批注回应工具且入口不新增工具"
+    },
+    {
+      "command": "node packages/dsh-workbench/verify-r3m1-protocol.mjs",
+      "exitCode": 0,
+      "result": "134 项通过，协议源与生成副本逐字一致"
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0,
+      "result": "无空白错误"
+    }
+  ],
+  "newTests": {
+    "reply-channel-client": 11,
+    "reply-channel-host": 8,
+    "reviewSuiteTotal": 70
+  },
+  "gatesChanged": [
+    {
+      "file": "packages/dsh-workbench/verify-m2b-entry.mjs",
+      "change": "宿主工具总数断言 2 → 3（新增 workbench_reply），入口仍不新增 AI 工具"
+    },
+    {
+      "file": "packages/dsh-workbench/verify-m6h.mjs",
+      "change": "隐藏提示函数签名锚点改为 buildM2Prompt(artifact, activeBatch)"
+    }
+  ],
+  "limitations": [
+    "未在真实桌面 profile 用真实模型完成「入框 → workbench_reply 工具卡 → 回填」往返；需负责人重启后核验。",
+    "工具卡参数默认折叠由宿主渲染负责；本批只提供工具 schema/描述/严格参数。",
+    "宿主活跃批次只在内存，不跨页面刷新/完整重启/插件卸载恢复；页面刷新残留的旧活跃批次需等新批次替换，隐藏提示已限定只在对应请求或明确重试时调用。",
+    "不做自动重试；失败保留批次，由用户再次请求/重试。",
+    "UI 第 3 批及其他改动保持原样并一并提交；全部已推送到 origin/main。"
+  ],
+  "references": [
+    "at-285",
+    "docs/prototypes/review-reply-channel/README.md",
+    "docs/evidence/review-reply-channel/README.md",
+    "packages/dsh-workbench/lib/reply-channel.js",
+    "packages/dsh-workbench/client-m2.js"
+  ]
+}

@@ -52,5 +52,5 @@
 
 - 源码迁移：`packages/dsh-workbench/review/`、`packages/dsh-workbench/review-assets/`、`packages/dsh-workbench/lib/review-assets.js`、`packages/dsh-workbench/index.js`。
 - 包与锁：`packages/dsh-workbench/package.json`、根 `package-lock.json`、已移除的 `packages/dsh-review-workbench/`。
-- 检查与门禁：`scripts/check-workbench-profile.mjs`、`packages/dsh-workbench/review/test/*.test.mjs`；2026-12-30 根 `npm test` 退出码 0，批注壳 48 项通过（含 `apply(ctx)` 级登记/卸载断言）。
+- 检查与门禁：`scripts/check-workbench-profile.mjs`、`packages/dsh-workbench/review/test/*.test.mjs`；2026-12-30 根 `npm test` 退出码 0，批注壳 49 项通过（含 `apply(ctx)` 级登记/卸载与 `ctx.effect` 登记失败回滚断言）。
 - 隔离真机：2026-12-30 `npm run verify:m2b-live` 在只链接主包的隔离 profile 上 7/7 通过，B0 实测 `/health.reviewAssets.available=true`，证据见 [单插件回归证据](../evidence/single-workbench/README.md)；历史两包 live 证据保留原处。`docs/evidence/m6h/verify-live.mjs` 仍是未同步去顶栏形态的历史探针，不作为本次门禁。

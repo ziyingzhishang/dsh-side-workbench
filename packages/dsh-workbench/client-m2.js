@@ -278,6 +278,9 @@ const BATCH_OPEN_PREFIX = '[[M5D_BATCH ';
 const BATCH_CLOSE = '[[/M5D_BATCH]]';
 const REPLY_SCHEMA_HINT = '{"items":[{"ref":1,"reply":"对这条批注的回应或改动说明","change":{"edits":[{"oldText":"入口 HTML 中需改写的原文（必须精确唯一匹配）","newText":"改写后的文字"}]}}]}';
 
+// 批注回应的工具通道名：第 1 步把逐条回应交给工具卡，主窗不再出现 JSON 正文。
+const REPLY_TOOL_NAME = 'workbench_reply';
+
 /** 改稿建议的硬上限：防止单条回执携带超大或多到失控的改写。 */
 const CHANGE_LIMITS = { maxEdits: 8, maxOldChars: 64000, maxNewChars: 64000, maxTotalChars: 192000 };
 
@@ -328,20 +331,6 @@ function normalizeChange(raw, fallbackBaseRevision) {
 
 function batchOpen(batchId) {
   return BATCH_OPEN_PREFIX + batchId + ']]';
-}
-
-function targetKindLabel(note) {
-  const anchor = note && note.anchor && typeof note.anchor === 'object' ? note.anchor : {};
-  const kind = note.kind || anchor.kind || '';
-  if (kind === 'text') return '文字';
-  const tag = String(anchor.tag || '').toLowerCase();
-  if (/^h[1-6]$/.test(tag)) return '标题';
-  if (tag === 'p') return '段落';
-  if (tag === 'button') return '按钮';
-  if (tag === 'a') return '链接';
-  if (tag === 'img') return '图片';
-  if (tag === 'li') return '列表项';
-  return '元素';
 }
 
 function targetText(note) {
@@ -406,12 +395,12 @@ function buildBatchMessage(batchId, notes, options = {}) {
   const budget = Number.isFinite(options.chatLineUnits)
     ? Math.max(16, Math.floor(options.chatLineUnits)) : 34;
   const lines = [];
-  lines.push(`关于《${title}》，我想调整${notes.length > 1 ? '这几处' : '这一处'}：`);
+  lines.push(`《${title}》要调整这 ${notes.length} 处：`);
   lines.push('');
   for (let index = 0; index < notes.length; index += 1) {
     const note = notes[index];
     const text = targetText(note);
-    const target = targetKindLabel(note) + (text ? `「${text}」` : '（无可见文字）');
+    const target = text ? `「${text}」` : '（无可见文字）';
     lines.push(`${index + 1}. ${target}`);
     const commentLines = wrapForConversation(note.comment || '', budget - 3.2);
     for (const commentLine of commentLines) lines.push(`   ${commentLine}`);
@@ -1249,11 +1238,26 @@ function eventContentText(content) {
     return block && block.type === 'text' && typeof block.text === 'string' ? block.text : '';
   }).filter(Boolean).join('\n');
 }
+// 工具事件的 arguments 可能是对象或已序列化字符串；统一规范成字符串，供后续 JSON.parse。
+function reviewToolArgsRaw(value) {
+  if (typeof value === 'string') return value;
+  if (value === undefined || value === null) return '';
+  try { return JSON.stringify(value); } catch { return ''; }
+}
 // R3-2：从 eventSource 的持久事件窗口投影出用户消息、助手消息与本轮错误。
 // 只读 entry.type === 'event'；transient 流式片段不作为历史事实，避免 settle 后重复。
 function projectReviewEvents(windowSnapshot) {
   let entries = [];
   try { entries = windowSnapshot && windowSnapshot.entries ? Array.from(windowSnapshot.entries) : []; } catch { entries = []; }
+  // 先收集本批 workbench_reply 的 callId，tool/result 只认这些调用，其他工具结果忽略。
+  const replyCallIds = new Set();
+  for (const entry of entries) {
+    if (!entry || entry.type !== 'event' || !entry.event) continue;
+    const event = entry.event;
+    if (event.type !== 'tool/call') continue;
+    const data = event.data && typeof event.data === 'object' ? event.data : {};
+    if (data.name === REPLY_TOOL_NAME && typeof data.callId === 'string' && data.callId) replyCallIds.add(data.callId);
+  }
   const projected = [];
   let currentTurn = null;
   for (const entry of entries) {
@@ -1277,6 +1281,26 @@ function projectReviewEvents(windowSnapshot) {
       const turn = Number.isInteger(data.turn) ? data.turn : currentTurn;
       const text = eventContentText(data.message && data.message.content);
       if (text) projected.push({ kind: 'assistant', text, turn, time: typeof event.time === 'number' ? event.time : null });
+      continue;
+    }
+    if (event.type === 'tool/call') {
+      if (data.name !== REPLY_TOOL_NAME || typeof data.callId !== 'string' || !data.callId) continue;
+      projected.push({
+        kind: 'tool-call', callId: data.callId, name: REPLY_TOOL_NAME,
+        argsRaw: reviewToolArgsRaw(data.arguments),
+        turn: Number.isInteger(data.turn) ? data.turn : currentTurn,
+        time: typeof event.time === 'number' ? event.time : null,
+      });
+      continue;
+    }
+    if (event.type === 'tool/result') {
+      const message = data.message && typeof data.message === 'object' ? data.message : {};
+      const source = message.source && typeof message.source === 'object' ? message.source : {};
+      const callId = typeof message.toolCallId === 'string' && message.toolCallId
+        ? message.toolCallId
+        : (typeof source.callId === 'string' ? source.callId : '');
+      if (!callId || !replyCallIds.has(callId)) continue;
+      projected.push({ kind: 'tool-result', callId, isError: message.isError === true || Boolean(data.error) });
       continue;
     }
     if (event.type === 'turn/end' && data.reason && data.reason.kind === 'error') {
@@ -1341,12 +1365,120 @@ function reviewAssistantReply(events, userIndex, batch) {
   }
   return found;
 }
+/**
+ * 工具卡通道：只认本批成功的 workbench_reply 调用（call + 非错误 result 配对）；
+ * 用户插话不关闭配对，失败的调用不填；同批多个成功调用按 noteId 以最后一次为准。
+ */
+function reviewToolReply(events, userIndex, batch) {
+  const found = new Map();
+  if (!batch || typeof batch.id !== 'string') return found;
+  const results = new Map();
+  for (let i = userIndex + 1; i < events.length; i += 1) {
+    const event = events[i];
+    if (!event || event.kind !== 'tool-result') continue;
+    if (typeof event.callId === 'string' && event.callId) results.set(event.callId, event.isError === true);
+  }
+  for (let i = userIndex + 1; i < events.length; i += 1) {
+    const event = events[i];
+    if (!event || event.kind !== 'tool-call') continue;
+    if (event.name !== REPLY_TOOL_NAME) continue;
+    if (typeof event.callId !== 'string' || !event.callId) continue;
+    if (!results.has(event.callId) || results.get(event.callId) !== false) continue;
+    let args = null;
+    try { args = JSON.parse(event.argsRaw && typeof event.argsRaw === 'string' ? event.argsRaw : ''); } catch { args = null; }
+    if (!args || typeof args !== 'object' || Array.isArray(args)) continue;
+    if (typeof args.batchId !== 'string' || args.batchId !== batch.id) continue;
+    for (const item of parseReplyItems(JSON.stringify(args), batch.id, batch.noteIds, {
+      baseRevision: batch.baseRevision,
+    })) found.set(item.noteId, item);
+  }
+  return found;
+}
+// 回填优先级：本批成功的工具卡 > 旧版正文 JSON；工具成功但覆盖不全时不与 JSON 混用。
+function reviewReplyForBatch(events, userIndex, batch) {
+  const toolFound = reviewToolReply(events, userIndex, batch);
+  if (toolFound.size > 0) return toolFound;
+  return reviewAssistantReply(events, userIndex, batch);
+}
 function reviewEventSourceFor(sessionId) {
   try {
     const ctx = pluginContext;
     const binding = ctx && ctx.sessions && typeof ctx.sessions.binding === 'function' ? ctx.sessions.binding(sessionId) : null;
     return binding && binding.eventSource ? binding.eventSource : null;
   } catch { return null; }
+}
+// ── 批注回应工具卡通道：向宿主同步「当前活跃批次」 ─────────────────────────
+// 批次只存在本页内存；宿主据此决定隐藏提示是否要求调用 workbench_reply。
+// 同一会话同一状态成功同步后只发一次；清除必须带 batchId，迟到的旧批次不会清掉新批次。
+// 请求失败（网络拒绝或 response.ok === false）不记录签名，后续同签名调用可重试；
+// 新的意图发出即作废旧签名，且用单调序号忽略迟到结果，避免旧结果覆盖新签名/新清除。
+const REVIEW_BATCH_URL = '/api/dsh-workbench/m2/review/batch';
+const reviewHostBatchSignatures = new Map();
+const reviewHostBatchSeqs = new Map();
+function resetReviewHostBatchSync() {
+  reviewHostBatchSignatures.clear();
+  reviewHostBatchSeqs.clear();
+}
+function postReviewHostBatch(body, onSettled) {
+  const settle = (ok) => {
+    try {
+      if (typeof onSettled === 'function') onSettled(ok === true);
+    } catch { /* 静默：本地回调异常不阻断评审 */ }
+  };
+  try {
+    const pending = fetch(REVIEW_BATCH_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    Promise.resolve(pending).then(
+      (response) => settle(!(response && response.ok === false)),
+      () => settle(false),
+    );
+  } catch { settle(false); /* 静默：网络或环境失败不阻断评审 */ }
+}
+function sendReviewHostBatch(sessionId, signature, body) {
+  const seq = (reviewHostBatchSeqs.get(sessionId) || 0) + 1;
+  reviewHostBatchSeqs.set(sessionId, seq);
+  // 新意图发出时旧成功签名不再代表宿主状态；只有本次成功后才重新记录。
+  reviewHostBatchSignatures.delete(sessionId);
+  postReviewHostBatch(body, (ok) => {
+    if (reviewHostBatchSeqs.get(sessionId) !== seq) return; // 迟到结果不覆盖新意图
+    if (ok) reviewHostBatchSignatures.set(sessionId, signature);
+  });
+}
+function syncReviewHostBatch(sessionId, artifactId, batch) {
+  if (!sessionId || !artifactId || !batch || typeof batch.id !== 'string' || !batch.id) return;
+  if (!Array.isArray(batch.noteIds) || batch.noteIds.length === 0) return;
+  const payload = { id: batch.id, noteIds: Array.from(batch.noteIds), artifactId };
+  if (typeof batch.baseRevision === 'string' && batch.baseRevision) payload.baseRevision = batch.baseRevision;
+  const signature = JSON.stringify(['set', sessionId, payload]);
+  if (reviewHostBatchSignatures.get(sessionId) === signature) return;
+  sendReviewHostBatch(sessionId, signature, { sessionId, batch: payload });
+}
+function clearReviewHostBatch(sessionId, batchId) {
+  if (!sessionId || typeof batchId !== 'string' || !batchId) return;
+  const signature = JSON.stringify(['clear', sessionId, batchId]);
+  if (reviewHostBatchSignatures.get(sessionId) === signature) return;
+  sendReviewHostBatch(sessionId, signature, { sessionId, batch: null, batchId });
+}
+// 「更新到对话」成功替换后，宿主活跃批次必须跟随本次 data.noteIds（过滤空值并去重），
+// 不能沿用更新前的旧快照；用户把选择清空时按 batchId 条件清除。替换失败不会走到这里。
+function syncReviewHostBatchAfterReplace(sessionId, artifactId, batch, noteIds) {
+  const nextNoteIds = [];
+  const seen = new Set();
+  if (Array.isArray(noteIds)) {
+    for (const noteId of noteIds) {
+      if (typeof noteId !== 'string' || !noteId || seen.has(noteId)) continue;
+      seen.add(noteId);
+      nextNoteIds.push(noteId);
+    }
+  }
+  if (!nextNoteIds.length) {
+    clearReviewHostBatch(sessionId, batch && batch.id);
+    return;
+  }
+  syncReviewHostBatch(sessionId, artifactId, { ...batch, noteIds: nextNoteIds });
 }
 function syncReviewFrameFromEvents(entry) {
   const sessionId = entry.sessionId;
@@ -1376,6 +1508,7 @@ function syncReviewFrameFromEvents(entry) {
         patches.push({ noteId: note.id, status: 'sent' });
       }
     }
+    syncReviewHostBatch(sessionId, artifactId, latest);
     reviewNotify();
     postReviewSync(sessionId, artifactId, {
       batch: { id: latest.id, status: 'submitted', submittedAt: latest.submittedAt },
@@ -1384,7 +1517,7 @@ function syncReviewFrameFromEvents(entry) {
     return;
   }
   if (latest.status === 'inserting' || latest.status === 'inserted' || latest.status === 'sending' || userIndex === -1) return;
-  const found = reviewAssistantReply(events, userIndex, latest);
+  const found = reviewReplyForBatch(events, userIndex, latest);
   if (found.size) {
     const patches = [];
     for (const item of found.values()) {
@@ -1423,6 +1556,8 @@ function syncReviewFrameFromEvents(entry) {
       latest.status = 'replied';
       latest.repliedAt = new Date().toISOString();
       latest.error = '';
+      // 全部回应已回填：清掉宿主活跃批次，避免之后的无关消息再被旧批次牵引。
+      clearReviewHostBatch(sessionId, latest.id);
     }
     reviewNotify();
     postReviewSync(sessionId, artifactId, {
@@ -1500,6 +1635,7 @@ function resetReviewModuleState() {
   latestInputSnapshots.clear();
   insertedBatchBoundaries.clear();
   WB_LOCAL_RECEIPTS.clear();
+  resetReviewHostBatchSync();
   reviewVersion = 0;
 }
 function disposeReviewResources(owner) {
@@ -2057,7 +2193,13 @@ function ReviewWorkbenchView(props) {
       disposed = true;
       clearInterval(eventSourceTimer);
       if (unsubscribe) { try { unsubscribe(); } catch { /* 已退订 */ } }
-      if (activeFrames.get(sessionId) === entry) { activeFrames.delete(sessionId); reviewNotify(); }
+      if (activeFrames.get(sessionId) === entry) {
+        // 不在这里清宿主活跃批次：批次带入输入框后用户可能切走或关闭评审窗，
+        // 之后在主窗发送时仍应走 workbench_reply；活跃批次保留到「全部回应回填后按
+        // batchId 条件清除」，或被「新批次替换 / 空选择清除 / 宿主卸载」为止。
+        activeFrames.delete(sessionId);
+        reviewNotify();
+      }
     };
   }, [sessionId, artifactId, reviewSrc]);
 
@@ -2214,6 +2356,8 @@ function ReviewWorkbenchView(props) {
             });
           }
         }
+        // 批次已进入输入框：让宿主知道这批待回应，隐藏提示据此要求调用 workbench_reply。
+        syncReviewHostBatch(current.sessionId, current.artifactId, batch);
         reply(true);
       } catch (error) {
         const reason = String(error && error.message || error || contextLocaleText('insertNotAccepted', '主窗输入区未接受'));
@@ -2274,6 +2418,9 @@ function ReviewWorkbenchView(props) {
         if (updated && typeof updated.then === 'function') updated = await updated;
         if (updated !== true) throw new Error(contextLocaleText('replaceContentChanged', '输入框内容刚刚发生变化，未更新；请再点一次「更新到对话」'));
         insertedBatchBoundaries.set(insertedBatchKey(current.sessionId, current.artifactId, batchId), { ...boundary, message });
+        // 更新后的批次内容与条数可能变化：以本次替换后的 noteIds 同步宿主（空选择则清除），
+        // 不能沿用更新前快照里的旧 noteIds。
+        syncReviewHostBatchAfterReplace(current.sessionId, current.artifactId, batch, data.noteIds);
         reply(true);
       } catch (error) {
         reply(false, String(error && error.message || error || contextLocaleText('replaceNotAccepted', '主窗输入区未接受更新')), error && error.code ? { code: error.code } : undefined);
@@ -3727,6 +3874,15 @@ function ReviewWorkbenchView(props) {
           reviewUrlFor, artifactContentUrlFor,
           tabKind: WB_KIND,
           Channel: REVIEW_CHANNEL,
+          // 批注回应工具卡通道（离线门禁可测；不新增 window 全局）。
+          reviewToolReply,
+          reviewReplyForBatch,
+          hostBatch: {
+            syncActive: syncReviewHostBatch,
+            syncAfterReplace: syncReviewHostBatchAfterReplace,
+            clear: clearReviewHostBatch,
+            reset: resetReviewHostBatchSync,
+          },
         },
       },
     };

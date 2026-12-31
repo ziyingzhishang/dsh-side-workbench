@@ -1,0 +1,392 @@
+{
+  "generatedAt": "2026-12-30T14:05:55.079Z",
+  "presentation": "/Users/xudong/Documents/04_AI_Space/AI 统一/批注回应通道_交互原型.html",
+  "source": "/Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/prototypes/review-reply-channel/index.html",
+  "pageUrl": "file:///Users/xudong/Documents/04_AI_Space/AI%20%E7%BB%9F%E4%B8%80/%E6%89%B9%E6%B3%A8%E5%9B%9E%E5%BA%94%E9%80%9A%E9%81%93_%E4%BA%A4%E4%BA%92%E5%8E%9F%E5%9E%8B.html",
+  "screenshots": [
+    "00-proposal-full-normal-1440.png",
+    "01-proposal-tool-params-open-1440.png",
+    "02-current-full-normal-1440.png",
+    "05-current-full-interrupt-1440.png",
+    "04-proposal-full-interrupt-1440.png",
+    "03-endgame-full-normal-1440.png",
+    "06-proposal-short-normal-1440.png",
+    "07-proposal-short-interrupt-1440.png",
+    "08-proposal-full-normal-1024.png",
+    "09-dark-proposal-full-normal-1440.png",
+    "10-dark-current-full-interrupt-1440.png"
+  ],
+  "checks": [
+    {
+      "name": "根目录呈报文件与仓库 index.html 字节一致",
+      "pass": true
+    },
+    {
+      "name": "原型为单文件自包含（无外部 CSS/JS/字体/图片引用）",
+      "pass": true
+    },
+    {
+      "name": "原型使用内联经典脚本与内联样式，可直接 file:// 打开",
+      "pass": true
+    },
+    {
+      "name": "初始状态为建议 / 完整批次 / 正常回合 / 浅色",
+      "pass": true
+    },
+    {
+      "name": "初始分段控件选中建议 / 完整批次 / 正常 / 浅色，aria-pressed 同步",
+      "pass": true
+    },
+    {
+      "name": "顶部品牌、标题与演示边界文字正确",
+      "pass": true
+    },
+    {
+      "name": "页脚写全“演示数据，不连接真实会话、不发送消息、不修改成果”",
+      "pass": true
+    },
+    {
+      "name": "页面不出现“已确认”“已批准”“已上线”“已通过”等暗示机制已经通过的字样",
+      "pass": true
+    },
+    {
+      "name": "成果页有四个带编号的批注目标，目标文字与数据源一致",
+      "pass": true
+    },
+    {
+      "name": "初始批注栏标题为“4 条 · 批次 R-7”，配对状态为已回填 4/4",
+      "pass": true
+    },
+    {
+      "name": "建议正常：四张批注卡的目标、用户批注、AI 回应、来源与改稿建议均来自数据源",
+      "pass": true
+    },
+    {
+      "name": "建议正常：reply 工具卡可见，标题 / 副标 / 状态正确",
+      "pass": true
+    },
+    {
+      "name": "建议正常：主对话不出现 JSON 代码围栏与 read 工具卡",
+      "pass": true
+    },
+    {
+      "name": "建议正常：reply 工具参数默认折叠在“查看参数”的 details 中",
+      "pass": true
+    },
+    {
+      "name": "建议正常：收起时正文可见文本不含工具参数 JSON",
+      "pass": true
+    },
+    {
+      "name": "建议正常：工具参数与正文 JSON 同源（items 完全一致，batchId=R-7）",
+      "pass": true
+    },
+    {
+      "name": "建议正常：主对话有两条“原型标注”小条，带①②编号，指向工具卡与折叠参数",
+      "pass": true
+    },
+    {
+      "name": "审校说明标题随通道与状态动态变化（建议 / 正常回合 / 完整批次）",
+      "pass": true
+    },
+    {
+      "name": "审校说明含 3 条“请看这里”和 1 句“边界/代价”",
+      "pass": true
+    },
+    {
+      "name": "审校说明边界诚实指出工具卡仍会出现、不是完全无痕",
+      "pass": true
+    },
+    {
+      "name": "四条待拍板问题 A–D 齐全，每项标记“需要你拍板”",
+      "pass": true
+    },
+    {
+      "name": "审校问题覆盖：工具卡取舍 / 参数折叠 / 短句+读取 / 重试语义",
+      "pass": true
+    },
+    {
+      "name": "审校说明给出建议：近期先做工具卡通道，终态作为宿主能力单独立项",
+      "pass": true
+    },
+    {
+      "name": "对比表列出现状 / 建议 / 终态三列，行覆盖五项必需内容",
+      "pass": true
+    },
+    {
+      "name": "对比表重试语义包含用户点击带入、不自动发送、补发一句请求、按 batchId 回填",
+      "pass": true
+    },
+    {
+      "name": "关键差异横条一眼说明：建议通道主对话可见工具卡、按 batchId 配对、插话后仍可回填",
+      "pass": true
+    },
+    {
+      "name": "1440 首屏无横向溢出，所有可见按钮都有可读名称",
+      "pass": true
+    },
+    {
+      "name": "1440 首屏同时可见主对话 / 共享案台 / 审校说明",
+      "pass": true
+    },
+    {
+      "name": "浅色主题关键文字对比度全部 ≥ 4.5",
+      "pass": true
+    },
+    {
+      "name": "初始目标与批注卡联动：第 1 条为 active",
+      "pass": true
+    },
+    {
+      "name": "点击“查看参数”后工具详情展开，结构化参数可见且可解析",
+      "pass": true
+    },
+    {
+      "name": "工具详情展开后主对话仍无 JSON 代码围栏，批注栏仍 4/4",
+      "pass": true
+    },
+    {
+      "name": "再次点击“查看参数”可收起，参数内容不再算正文可见",
+      "pass": true
+    },
+    {
+      "name": "现状正常：主对话出现 JSON 代码围栏，无工具卡",
+      "pass": true
+    },
+    {
+      "name": "现状正常：正文 JSON 由 JSON.stringify(replies, null, 2) 生成，内容与数据源一致",
+      "pass": true
+    },
+    {
+      "name": "现状正常：JSON 代码围栏可内部滚动、不可折叠",
+      "pass": true
+    },
+    {
+      "name": "现状正常：批注栏 4/4，来源标签写明“从正文 JSON 解析”",
+      "pass": true
+    },
+    {
+      "name": "现状正常：4 张卡均显示 AI 回应，改稿建议仅出现在有 change 的三条",
+      "pass": true
+    },
+    {
+      "name": "现状正常：批次呈现控件禁用并固定为完整批次",
+      "pass": true
+    },
+    {
+      "name": "现状正常：用户消息为完整自然语言批次（标题 + 4 条目标 + 缩进批注）",
+      "pass": true
+    },
+    {
+      "name": "现状正常：原型标注指出 JSON 占据正文、配对依赖消息窗口",
+      "pass": true
+    },
+    {
+      "name": "现状正常：审校标题切换到“现状：JSON 在对话”",
+      "pass": true
+    },
+    {
+      "name": "现状正常：关键差异横条强调 JSON 在正文、插话会关闭窗口",
+      "pass": true
+    },
+    {
+      "name": "浅色现状正常：关键文字对比度全部 ≥ 4.5",
+      "pass": true
+    },
+    {
+      "name": "现状：点击禁用的短句按钮不会改变批次（仍为完整批次）",
+      "pass": true
+    },
+    {
+      "name": "现状插话：主对话仍有可见 JSON，无工具卡",
+      "pass": true
+    },
+    {
+      "name": "现状插话：批注栏“未配对 · 等待回执”，四条都显示“尚无回应”",
+      "pass": true
+    },
+    {
+      "name": "现状插话：四条批注仍保留目标与用户批注，只是没有 AI 回应",
+      "pass": true
+    },
+    {
+      "name": "现状插话：批注栏显示简短 notice，说明 JSON 不会被认领",
+      "pass": true
+    },
+    {
+      "name": "现状插话：用户批次后紧跟插话，AI 回应在其后（含 JSON）",
+      "pass": true
+    },
+    {
+      "name": "现状插话：原型标注说明新用户消息关闭匹配窗口",
+      "pass": true
+    },
+    {
+      "name": "现状插话：审校标题与说明切到中途插话，边界指出需要重新带入整批",
+      "pass": true
+    },
+    {
+      "name": "建议插话：AI 回合仍带 reply 工具卡，主对话无 JSON 代码围栏",
+      "pass": true
+    },
+    {
+      "name": "建议插话：批注栏仍已回填 4/4，来源强调按批次 ID 回填",
+      "pass": true
+    },
+    {
+      "name": "建议插话：四条回应与改稿建议全部回填（含第 2 条按钮建议）",
+      "pass": true
+    },
+    {
+      "name": "建议插话：原型标注指出 batchId 配对、插话仍回填",
+      "pass": true
+    },
+    {
+      "name": "建议插话：关键差异横条给出“能 · 按 batchId 回填”",
+      "pass": true
+    },
+    {
+      "name": "建议插话：审校说明对比现状 0/4，指出工具卡仍会出现",
+      "pass": true
+    },
+    {
+      "name": "终态正常：主对话没有任何工具卡、JSON 代码围栏或读取卡",
+      "pass": true
+    },
+    {
+      "name": "终态正常：批注栏仍已回填 4/4，来源标签为“宿主侧通道”",
+      "pass": true
+    },
+    {
+      "name": "终态正常：AI 只保留自然语言摘要，用户批次仍在",
+      "pass": true
+    },
+    {
+      "name": "终态正常：原型标注明确指出“没有工具卡、没有 JSON、没有读取卡”与宿主依赖",
+      "pass": true
+    },
+    {
+      "name": "终态正常：审校说明明确这是理想终态、普通插件不能隐藏工具卡、需 DSH 支持",
+      "pass": true
+    },
+    {
+      "name": "终态正常：关键差异横条给出“看不到 · 主对话无痕”，插话后仍回填",
+      "pass": true
+    },
+    {
+      "name": "终态短句：主对话仍无工具卡 / 读取卡 / JSON，用户消息为短句",
+      "pass": true
+    },
+    {
+      "name": "终态短句：完整四条详情仍在批注栏，审校说明解释“没有读取卡”",
+      "pass": true
+    },
+    {
+      "name": "终态短句 + 插话：用户短句后插话，仍无工具卡 / JSON，批注栏仍 4/4",
+      "pass": true
+    },
+    {
+      "name": "终态短句 + 插话：原型标注与审校说明点出宿主侧通道独立于正文窗口",
+      "pass": true
+    },
+    {
+      "name": "终态完整 + 插话：用户批次后插话仍回填 4/4，主对话没有任何协议载体",
+      "pass": true
+    },
+    {
+      "name": "终态完整 + 插话：审校标题与说明切到中途插话，并承认这是相对现状的改善",
+      "pass": true
+    },
+    {
+      "name": "建议短句：依次出现 read 与 reply 两张工具卡，标题 / 副标 / 状态正确",
+      "pass": true
+    },
+    {
+      "name": "建议短句：主对话无 JSON 代码围栏；两张卡参数同源且默认折叠",
+      "pass": true
+    },
+    {
+      "name": "建议短句：用户消息只有短句，不含完整四条全文；详情只在批注栏",
+      "pass": true
+    },
+    {
+      "name": "建议短句：批注栏仍完整显示四条（目标、用户批注、AI 回应、改稿建议）",
+      "pass": true
+    },
+    {
+      "name": "建议短句：原型标注说明 read 取详情、四条不再进入对话",
+      "pass": true
+    },
+    {
+      "name": "建议短句：审校标题切到短句 + 读取，关键差异横条给出两张工具卡",
+      "pass": true
+    },
+    {
+      "name": "建议短句 + 插话：用户短句后插话，AI 回合仍带 read + reply 两张卡",
+      "pass": true
+    },
+    {
+      "name": "建议短句 + 插话：仍需回填 4/4，来源强调按批次 ID、不依赖正文窗口",
+      "pass": true
+    },
+    {
+      "name": "建议短句 + 插话：审校说明对比现状 0/4，原型标注说明插话后仍回填",
+      "pass": true
+    },
+    {
+      "name": "点击成果目标 2：目标与第 2 张批注卡同时 active，其他目标/卡片取消 active",
+      "pass": true
+    },
+    {
+      "name": "点击第 4 张批注卡：目标 4 与第 4 张卡同时 active（双向联动）",
+      "pass": true
+    },
+    {
+      "name": "1024 宽页面无横向溢出，所有可见按钮仍有可读名称",
+      "pass": true
+    },
+    {
+      "name": "1024 宽：审校说明移到下方，仍完整显示在页面内",
+      "pass": true
+    },
+    {
+      "name": "1024 宽：主对话与共享案台并排两栏，案台内部纵向堆叠",
+      "pass": true
+    },
+    {
+      "name": "1024 宽：无横向溢出且关键文字对比度仍 ≥ 4.5",
+      "pass": true
+    },
+    {
+      "name": "深色主题应用到 shell，成果纸张仍保持浅底深字",
+      "pass": true
+    },
+    {
+      "name": "深色主题关键文字对比度全部 ≥ 4.5，active 目标文字仍可读",
+      "pass": true
+    },
+    {
+      "name": "深色主题下工具卡、批注、审校说明与关键差异横条仍正常渲染",
+      "pass": true
+    },
+    {
+      "name": "深色主题下现状 + 插话仍清晰：JSON 可见、批注栏未配对、无工具卡",
+      "pass": true
+    },
+    {
+      "name": "全部流程无 JS 异常、console 错误或警告",
+      "pass": true
+    },
+    {
+      "name": "截图至少 8 张，且覆盖建议/现状/终态、插话、短句、1024、深色",
+      "pass": true
+    }
+  ],
+  "runtimeErrors": [],
+  "summary": {
+    "total": 91,
+    "pass": 91,
+    "fail": 0,
+    "screenshots": 11
+  }
+}

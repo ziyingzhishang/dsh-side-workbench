@@ -1611,6 +1611,19 @@ function createReviewApp(root, bridge) {
       closeNoteMenu({ focusTrigger: true });
       return;
     }
+    if (event.key === 'Tab') {
+      const items = $$('#noteMenu [role^="menuitem"]');
+      if (!items.length) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const current = items.indexOf(doc.activeElement);
+      const step = event.shiftKey ? -1 : 1;
+      const next = current < 0
+        ? (event.shiftKey ? items.length - 1 : 0)
+        : (current + step + items.length) % items.length;
+      items[next].focus({ preventScroll: true });
+      return;
+    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
     const items = $$('#noteMenu [role^="menuitem"]');
     if (!items.length) return;

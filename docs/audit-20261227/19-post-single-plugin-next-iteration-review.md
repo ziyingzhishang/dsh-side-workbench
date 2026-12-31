@@ -5,6 +5,8 @@
 > **基线：** `main` = `16aeaef`（已推送 `origin/main`，工作树干净）；单插件收敛与独立复核已完成，`*.log` 继续按 `.gitignore` 忽略。  
 > **上游：** [18 号路线检讨](18-post-r4-5a-next-iteration-route-review.md)、[M6h 设计评审](../m6h-design-review.md)、[M6h 验收记录](../m6h-acceptance-report.md)、[17 号路线检讨](17-r3-2-post-route-review.md)。
 
+> **2026-12-30 事后注记：** 本报告把“右栏新批注输入”列为 UI 第 2 批建议，但该方案与 M6d 已交付的选区就地输入冲突。负责人已裁定撤回右栏输入主流程，恢复选区就地输入，仅保留次级菜单键盘/重绘保焦改进。后续不得按本报告的右栏输入建议直接实施；见 [20 号检讨](20-ui-batch2-composer-regression-review.md) 与 [批注交互基线](../ui-interaction-baseline.md)。
+
 ## 1. 结论摘要
 
 1. **18 号报告的前提已更新并收口。** 当时待提交的 UI 第 1 批、Not found 修复已固化；随后按负责人裁定完成的“单插件收敛”也已提交并推送（`16aeaef`），当前只有一个 DSH 插件包 `@local/dsh-workbench`。默认门禁没有回归：根级 `npm test` 退出码 0，批注壳 48/48，隔离真机 7/7，真实 profile `check:profile` 退出码 0（仅残留旧链接警告）。

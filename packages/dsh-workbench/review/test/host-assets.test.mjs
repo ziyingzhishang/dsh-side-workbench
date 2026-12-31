@@ -84,6 +84,37 @@ test('主插件 apply 实际登记三份批注壳资源，并通过 ctx.effect �
   assert.equal(providedService.assets.size, 0, 'effect 卸载后批注壳资源应清空');
 });
 
+test('主插件 apply 在 ctx.effect 登记失败时回滚已登记的批注壳资源', () => {
+  const originalRegister = WorkbenchAssetRegistry.prototype.register;
+  let created = 0;
+  let released = 0;
+  let registry = null;
+  WorkbenchAssetRegistry.prototype.register = function wrappedRegister(...args) {
+    const dispose = originalRegister.apply(this, args);
+    created += 1;
+    registry = this;
+    return () => {
+      released += 1;
+      return dispose();
+    };
+  };
+  try {
+    const ctx = {
+      storageDomain: {},
+      tools: { register() {} },
+      systemPrompt: { context() {} },
+      connection: { fetch: { register() { return () => {}; } } },
+      effect() { throw new Error('effect registration failed'); },
+    };
+    assert.throws(() => applyPlugin(ctx), /effect registration failed/);
+    assert.equal(created, 3, '失败前确实登记了三份批注壳资源');
+    assert.equal(released, 3, 'ctx.effect 抛错后应撤销本次已登记的三份资源');
+    assert.equal(registry.size, 0, '回滚后注册表不残留本次登记');
+  } finally {
+    WorkbenchAssetRegistry.prototype.register = originalRegister;
+  }
+});
+
 test('缺少 workbench.assets 服务时拒绝加载；重名时回滚本插件已登记条目', () => {
   assert.throws(() => registerReviewAssets({}), /workbench\.assets/);
   const registry = new WorkbenchAssetRegistry();

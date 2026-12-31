@@ -198,9 +198,9 @@ try {
   );
   eq(JSON.stringify({ a: manager.state('s-a'), b: manager.state('s-b') }), snapshotBefore, '入口拒绝不改变会话/成果/openSeq，不留下隐藏登记');
 
-  // —— 不新增 AI 工具：宿主仍只注册两个工具，入口是新 HTTP 路由且要求权威 sessions ——
+  // —— 入口不新增 AI 工具：三个工具分别是 present / context / 批注回应（后者不用于入口） ——
   const hostSource = readFileSync(new URL('./index.js', import.meta.url), 'utf8');
-  eq((hostSource.match(/ctx\.tools\.register\(/g) || []).length, 2, '宿主没有为入口新增 AI 工具');
+  eq((hostSource.match(/ctx\.tools\.register\(/g) || []).length, 3, '入口没有新增 AI 工具；工具总数 3（present / context / 批注回应）');
   ok(/export const inject\s*=\s*\[[^\]]*'sessions'/.test(hostSource), 'Host 插件显式注入权威 sessions 服务');
   ok(hostSource.includes("reg('entry', ['POST'], entryHandler)"), '入口只以专用 HTTP POST 路由接入');
   ok(hostSource.includes("throw new WorkbenchError(M2_ENTRY_SESSION_UNAVAILABLE"), '无会话时抛出可见的专用错误');

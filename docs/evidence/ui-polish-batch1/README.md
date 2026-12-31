@@ -51,9 +51,9 @@ npm test
 | `out/run.log` | live 逐条摘要 |
 | `out/*.png` | 亮/暗主题、写回确认、键盘、滚动跟随、多视口与缩放截图（23 张） |
 | `scroll-red-baseline.json` | 修复前元素选区滚动红测（61 PASS / 1 FAIL）与失败明细；原探针 ID 与语义断言重名，归档时改为 `R45-B1b` |
-| `root-npm-test.log` | 根级全链最新日志（M3 124 / R1 20 / M6h 639 等） |
-| `workbench-verify.log` | `@local/dsh-workbench` 全量 verify 最新日志 |
-| `review-tests.log` | `@local/dsh-review-workbench` 单测最新日志（47/47） |
+| `root-npm-test.log` | 本批当时的根级全链日志（M3 124 / R1 20 / M6h 639 等；历史快照） |
+| `workbench-verify.log` | 本批当时的 `@local/dsh-workbench` 全量 verify 日志 |
+| `review-tests.log` | 本批当时的 `@local/dsh-review-workbench` 单测日志（47/47） |
 | `baseline-m3-repro.log` | ResizeObserver 告警过滤前的 M3 复现（历史对照，不代表当前失败） |
 | `verify-live.mjs`、`verify-r4-5a-probes.mjs` | 本批 live 探针与共享探针表达式 |
 | `driver-plugin/`、`port-remap.mjs` | 隔离 live 的测试驱动插件与端口映射 |

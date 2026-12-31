@@ -381,6 +381,31 @@ const shellDo = (expression, timeoutMs = 8000, label = 'M3 shell 动作') => {
   return shellEval(`(() => { ${expression}; return true; })()`, timeoutMs, label);
 };
 const shellJson = async (expression, timeoutMs = 8000, label = 'M3 shell JSON') => JSON.parse(await shellEval(expression, timeoutMs, label));
+const reviewDo = (expression, timeoutMs = 8000, label = 'M3 review 动作') =>
+  reviewEval(`(() => { ${expression}; return true; })()`, timeoutMs, label);
+const noteMenuState = async () => JSON.parse(await reviewEval(`JSON.stringify((() => {
+  const menu = document.getElementById('noteMenu');
+  const active = document.activeElement;
+  return {
+    open: Boolean(menu && !menu.hidden),
+    items: menu ? [...menu.querySelectorAll('[role^="menuitem"]')].map((el) => el.getAttribute('data-action')) : [],
+    activeAction: active && active.getAttribute ? active.getAttribute('data-action') : null,
+    activeRole: active && active.getAttribute ? active.getAttribute('role') : null,
+    activeInside: Boolean(menu && active && menu.contains(active)),
+  };
+})())`, 4000, 'M3 次级菜单状态'));
+const sendReviewKey = async (key, code, vk, modifiers = 0) => {
+  await pageCdp.send('Page.bringToFront');
+  const list = await (await fetch(`http://127.0.0.1:${chrome.debugPort}/json/list`)).json();
+  const currentRev = stateNow().artifact.revision;
+  const targets = list.filter((t) => t.type === 'iframe' && t.url.includes('__wb_shell__/review.html'));
+  const target = targets.find((t) => t.url.includes('rev=' + currentRev)) || targets[0];
+  if (!target) throw new Error('M3：review iframe target 尚未出现');
+  const targetClient = await ensureIfClient(target, '__wb_shell__/review.html');
+  for (const type of ['rawKeyDown', 'keyUp']) {
+    await targetClient.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
+  }
+};
 
 // —— 产物 OOPIF CDP 读取（R1-1 三域隔离后产物位于 a-<id>.localhost，与壳跨源）——
 const artifactPrefix = () => `http://a-${artifactId}.localhost:${backend.port}`;
@@ -661,13 +686,69 @@ try {
   }, 15000, 'M3：宿主批注栏收到 1 条批注');
   ok(reviewNote.notes[0].status === 'draft' && reviewNote.notes[0].comment === COMMENT && reviewNote.notes[0].anchor && reviewNote.notes[0].anchor.selector === '#subject',
     'M3：就地批注保存为批注栏待添加草稿，锚点 #subject 与批注文字一致', JSON.stringify(reviewNote.notes[0]));
+  // 次级菜单键盘：打开后焦点入首项，Tab/Shift+Tab 在菜单内首尾环绕，重绘保焦，Escape 还焦点。
+  await reviewDo("document.querySelector('.note-menu__trigger').click()");
+  let nm = await waitFor(async () => {
+    const x = await noteMenuState();
+    return x.open && x.activeInside && x.activeRole && x.activeRole.startsWith('menuitem') ? x : null;
+  }, 10000, 'M3：次级菜单打开且焦点进入菜单项');
+  ok(nm.items.length >= 2 && nm.activeAction === nm.items[0],
+    'M3：批注次级菜单打开后焦点进入首项', JSON.stringify(nm));
+  await sendReviewKey('Tab', 'Tab', 9);
+  nm = await waitFor(async () => {
+    const x = await noteMenuState();
+    return x.activeAction === nm.items[1] ? x : null;
+  }, 4000, 'M3：Tab 移到下一个菜单项');
+  ok(nm.open && nm.activeInside && nm.activeAction === nm.items[1],
+    'M3：次级菜单内 Tab 移到下一项且不逃逸到成果 iframe', JSON.stringify(nm));
+  await sendReviewKey('Tab', 'Tab', 9, 8);
+  nm = await waitFor(async () => {
+    const x = await noteMenuState();
+    return x.activeAction === nm.items[0] ? x : null;
+  }, 4000, 'M3：Shift+Tab 回到上一个菜单项');
+  ok(nm.open && nm.activeInside && nm.activeAction === nm.items[0],
+    'M3：次级菜单内 Shift+Tab 回到上一项', JSON.stringify(nm));
+  await sendReviewKey('Tab', 'Tab', 9, 8);
+  nm = await waitFor(async () => {
+    const x = await noteMenuState();
+    return x.activeAction === nm.items[nm.items.length - 1] ? x : null;
+  }, 4000, 'M3：Shift+Tab 从首项环绕到末项');
+  ok(nm.open && nm.activeInside && nm.activeAction === nm.items[nm.items.length - 1],
+    'M3：Shift+Tab 在首项环绕到末项，菜单保持打开', JSON.stringify(nm));
+  await sendReviewKey('Tab', 'Tab', 9);
+  nm = await waitFor(async () => {
+    const x = await noteMenuState();
+    return x.activeAction === nm.items[0] ? x : null;
+  }, 4000, 'M3：Tab 从末项环绕回首项');
+  ok(nm.open && nm.activeInside && nm.activeAction === nm.items[0],
+    'M3：Tab 在末项环绕回首项，菜单保持打开', JSON.stringify(nm));
+  await reviewDo("document.querySelectorAll('#noteMenu [role^=\"menuitem\"]')[1].focus()");
+  nm = await noteMenuState();
+  const menuActionBeforeResize = nm.activeAction;
+  ok(Boolean(menuActionBeforeResize) && nm.activeInside,
+    'M3：重排测试前焦点位于第二个菜单项', JSON.stringify(nm));
+  await reviewDo("window.dispatchEvent(new Event('resize'))");
+  nm = await waitFor(async () => {
+    const x = await noteMenuState();
+    return x.open && x.activeInside && x.activeAction === menuActionBeforeResize ? x : null;
+  }, 5000, 'M3：右栏尺寸变化重绘菜单后焦点留在同一动作');
+  ok(nm.activeAction === menuActionBeforeResize,
+    'M3：次级菜单重绘/重排后焦点回到同一动作项', JSON.stringify(nm));
+  await sendReviewKey('Escape', 'Escape', 27);
+  nm = await waitFor(async () => {
+    const x = await noteMenuState();
+    return !x.open && x.activeAction === 'toggle-note-menu' ? x : null;
+  }, 5000, 'M3：Escape 关闭次级菜单并归还焦点');
+  ok(!nm.open && nm.activeAction === 'toggle-note-menu',
+    'M3：Escape 关闭次级菜单并把焦点还给触发按钮', JSON.stringify(nm));
   t = await waitFor(async () => { const x = await topState(); return x.footerLabel === '添加到对话' && x.footerDisabled === false ? x : null; }, 12000, 'M3：宿主底栏出现可用的“添加到对话”');
   ok(t.insertedCount === 0, 'M3：保存批注只创建草稿，不自动写入后续对话输入框');
   await topDo("document.querySelector('[data-m6h-add-batch]').click()");
   t = await waitFor(async () => { const x = await topState(); return x.insertedCount === 1 ? x : null; }, 15000, 'M3：宿主底栏添加后命中真实 insertText');
-  ok(t.lastInserted.kind === 'insertText' && t.lastInserted.text.includes('关于《' + title + '》')
-      && t.lastInserted.text.includes('我想调整这一处') && t.lastInserted.text.includes('标题「第一修订标题」') && t.lastInserted.text.includes(COMMENT),
-    'M3：批注以 insertText 文本（标题/元素/批注说明）加入主窗输入框，不自动发送', JSON.stringify(t.lastInserted));
+  ok(t.lastInserted.kind === 'insertText' && t.lastInserted.text.includes('《' + title + '》要调整这 1 处：')
+      && t.lastInserted.text.includes('「第一修订标题」') && !t.lastInserted.text.includes('标题「第一修订标题」')
+      && t.lastInserted.text.includes(COMMENT),
+    'M3：批注以 insertText 文本（成果标题、编号目标原文与批注说明）加入主窗输入框，不自动发送', JSON.stringify(t.lastInserted));
   const reviewAfter = await waitFor(async () => {
     try {
       const r = JSON.parse(await reviewEval("JSON.stringify(window.__dshReviewShell ? window.__dshReviewShell.getState() : null)", 4000));

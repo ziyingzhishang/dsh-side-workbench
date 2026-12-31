@@ -377,14 +377,19 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '协议层按实时列宽折行、保留缩进；长批注不再靠原生软换行回顶');
   const builder = between(protocol, 'export function buildBatchMessage', 'function normalizeItems', '协议消息生成器');
   has(builder, [
-    '关于《${title}》，我想调整${notes.length > 1 ? \'这几处\' : \'这一处\'}：',
+    'lines.push(`《${title}》要调整这 ${notes.length} 处：`);',
+    'const target = text ? `「${text}」` : \'（无可见文字）\';',
     'lines.push(`${index + 1}. ${target}`);',
     'const commentLines = wrapForConversation(note.comment || \'\', budget - 3.2);',
   ], '可见消息只保留成果标题、编号目标与用户批注');
-  hasNot(builder, ['我的批注：', '请先理解我的意图', 'batchOpen(batchId)', 'noteId=', 'anchor=', '当前修订：', '```json', 'REPLY_SCHEMA_HINT'],
+  hasNot(builder, ['targetKindLabel', '我的批注：', '请先理解我的意图', 'batchOpen(batchId)', 'noteId=', 'anchor=', '当前修订：', '```json', 'REPLY_SCHEMA_HINT'],
     '可见消息去掉重复标签与固定收尾，且不含任何内部字段');
+  hasNot(protocol, ['function targetKindLabel('], '目标行不再按元素类型加标签，已删除未使用的类型标签函数');
   const clientBuilder = between(client, "const CHAT_SEGMENTER = typeof Intl !== 'undefined'", 'function normalizeItems', '客户端同步生成器');
-  has(clientBuilder, ['function chatUnits(text)', 'function wrapForConversation(text, maxUnits = 34)', 'lines.push(`${index + 1}. ${target}`);',
+  has(clientBuilder, ['function chatUnits(text)', 'function wrapForConversation(text, maxUnits = 34)',
+    'lines.push(`《${title}》要调整这 ${notes.length} 处：`);',
+    'const target = text ? `「${text}」` : \'（无可见文字）\';',
+    'lines.push(`${index + 1}. ${target}`);',
     'const commentLines = wrapForConversation(note.comment || \'\', budget - 3.2);'],
   '宿主侧同步的可见消息生成器与协议层一致');
   has(client, [
@@ -412,7 +417,7 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   const wideLines = wide.split('\n').filter((line) => line.startsWith('   '));
   ok(narrowLines.length > wideLines.length, '宿主列宽较窄时批注折成更多行');
   ok(narrowLines.map((line) => line.slice(3)).join('') === long, '带缩进的批注折行同样不丢字');
-  ok(narrow.startsWith('关于《提案.html》，我想调整这一处：\n\n1. 元素「结论段」\n'), '单条消息保留规定的开头与编号目标');
+  ok(narrow.startsWith('《提案.html》要调整这 1 处：\n\n1. 「结论段」\n'), '单条消息保留规定的开头与编号目标');
   ok(!narrow.includes('我的批注：') && !narrow.includes('请先理解我的意图'), '可见消息不再包含旧标签和固定收尾');
 }
 
@@ -644,10 +649,11 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   hasNot(client, ['reviewChatFlowNodes', 'isBatchUserNode', "querySelectorAll('[data-chat-flow-kind]')"], '宿主不再读取聊天 DOM 节点');
   has(client, ["if (!noteId && ref !== null && ref >= 1 && ref <= allowedNoteIds.length) {",
     'noteId = allowedNoteIds[ref - 1];'], '隐藏回执的 ref 序号映射回本批 noteId');
-  const prompt = between(hostIndex, 'export function buildM2Prompt(artifact) {', 'export function apply(ctx) {', '隐藏的案台提示');
+  const prompt = between(hostIndex, 'export function buildM2Prompt(artifact, activeBatch) {', 'export function apply(ctx) {', '隐藏的案台提示');
   has(prompt, [
     '【共享案台 · 批注请求】',
-    '当用户消息包含以“关于《…》，我想调整这一处/这几处：”开头的小节时，那就是用户从案台带入的本意',
+    '当用户消息包含以“《…》要调整这 N 处：”开头的小节时，那就是用户从案台带入的本意',
+    '每个编号后是目标原文，紧随其后的缩进文字是他的批注',
     '请按序号逐条回应，先理解并围绕用户真正想解决的问题；只给必要、具体的修改建议',
     '"items":[{"ref":1,"reply":"给用户的具体回应或修改说明"',
   ], '隐藏系统提示保留序号回执与改稿规约，并优先理解真实改动意图');
@@ -853,6 +859,27 @@ const hostIndex = read('packages/dsh-workbench/index.js');
   ], '打开更多菜单只更新触发器与菜单，不重建批注列表');
   hasNot(menuOpen, ['renderAll();'],
     '菜单开合不再触发整表重渲染，避免重建时 scrollTop 复位触发的滚动监听把菜单立刻关闭');
+  const menuKeys = between(view, 'const onMenuKeydown = (event) => {', "win.addEventListener('keydown', onMenuKeydown, true);", '次级菜单键盘');
+  has(menuKeys, [
+    "if (event.key === 'Tab') {",
+    'const step = event.shiftKey ? -1 : 1;',
+    'event.preventDefault();',
+    'event.stopPropagation();',
+    "const next = current < 0\n        ? (event.shiftKey ? items.length - 1 : 0)\n        : (current + step + items.length) % items.length;",
+    'items[next].focus({ preventScroll: true });',
+  ], '次级菜单 Tab/Shift+Tab 在菜单内首尾环绕，焦点不逃逸到成果 iframe');
+  has(menuKeys, [
+    "if (event.key === 'Escape') {",
+    'closeNoteMenu({ focusTrigger: true });',
+  ], '次级菜单 Escape 关闭并归还焦点');
+  const menuRender = between(view, 'function renderNoteMenu() {', 'function focusNoteMenu() {', '次级菜单重绘保焦');
+  has(menuRender, [
+    'const focusWasInMenu = Boolean(activeBefore && activeBefore !== menu && menu.contains(activeBefore));',
+    "const focusedAction = focusWasInMenu ? activeBefore.getAttribute('data-action') : '';",
+    'if (focusWasInMenu) {',
+    "const target = (focusedAction && items.find((item) => item.getAttribute('data-action') === focusedAction))",
+    'if (target) target.focus({ preventScroll: true });',
+  ], '次级菜单重绘/重排后焦点回到同一动作项，缺失时回落到首项');
   has(view, [
     '<div class="note-card__head">',
     "${editing || note.status === 'frozen' ? '' : actionsHtml(note)}",

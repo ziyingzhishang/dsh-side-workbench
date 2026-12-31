@@ -14,7 +14,7 @@
 | `check:profile` 行为冒烟 | 隔离单插件 profile 与含旧评审包的负例（`--no-health`） | 单插件配置 exit 0；残留 `@local/dsh-review-workbench` exit 1 | 本地日志 `check-profile-smoke.log`（不入库） |
 | 真实桌面 profile 重启前检查 | `npm run check:profile` | 清单/资源/store 通过；`node_modules` 残留旧链接警告；运行中 Host 未登记批注资源，exit 1 | 本地日志 `profile-check-before-restart.log`（不入库） |
 
-上表保留首轮收敛的跑批记录；根日志中的门禁计数以该次运行输出为准。重启后与独立评审后的最新计数见下文两节（当前批注壳测试为 48 项）；完整来源清单见根 [README 的验证段](../../../README.md#验证)。
+上表保留首轮收敛的跑批记录；根日志中的门禁计数以该次运行输出为准。重启后与独立评审后的最新计数见下文两节（当前批注壳测试为 49 项）；完整来源清单见根 [README 的验证段](../../../README.md#验证)。
 
 ## 重启后复核（2026-12-30）
 
@@ -32,12 +32,13 @@
 
 - 在 [`review/test/host-assets.test.mjs`](../../../packages/dsh-workbench/review/test/host-assets.test.mjs) 新增 `apply(ctx)` 级断言：三份资源登记、owner 为 `dsh-workbench`、`ctx.effect` 返回的卸载函数可清空注册表；原 helper 级测试改名，避免被误读为已验证 `apply`。
 - 主插件 [`index.js`](../../../packages/dsh-workbench/index.js) 的批注壳 `ctx.effect` 注册增加失败回滚：注册抛错时先撤销本次已登记资源再抛出，恢复旧评审包的回滚语义。
+- 补一条默认门禁测试：`ctx.effect` 登记失败时，`apply(ctx)` 抛出错误并撤销本次已登记的三份批注壳资源，注册表不残留条目；批注壳测试由 48 项增至 49 项。
 - 低风险项按边界记录：profile 检查的正负例仍为手工冒烟；日志前缀与跨帧事件名仍保留旧 `dsh-review-workbench` 标识（不依赖旧包）；历史验收报告中的旧包路径按 [ADR-006](../../adr/ADR-006-single-workbench-plugin.md) 作为历史快照保留。
 
 | 验证 | 命令 | 结果 | 证据 |
 | --- | --- | --- | --- |
-| 批注壳包级测试 | `node --test packages/dsh-workbench/review/test/*.test.mjs` | 48 tests / 48 pass / 0 fail | 本地日志 `review-tests-after-review-fix.log`（不入库） |
-| 根全链回归 | `npm test` | exit 0；`verify:core`（含 48 项批注壳测试）、`verify:m4b`、`verify:r1-security`、`verify:r2a`、`verify:r2b`、`verify:r3m1` 全部通过 | 本地日志 `root-npm-test-after-review-fix.log`（不入库） |
+| 批注壳包级测试 | `node --test packages/dsh-workbench/review/test/*.test.mjs` | 49 tests / 49 pass / 0 fail | 本地日志 `docs/evidence/ui-batch2-correction/root-npm-test.log`（不入库） |
+| 根全链回归 | `npm test` | exit 0；`verify:core`（含 49 项批注壳测试）、`verify:m4b`、`verify:r1-security`、`verify:r2a`、`verify:r2b`、`verify:r3m1` 全部通过 | 本地日志 `docs/evidence/ui-batch2-correction/root-npm-test.log`（不入库） |
 | 隔离单插件真实 DSH + Chrome | `npm run verify:m2b-live` | 7/7 PASS；B0 为 `reviewAssets.available=true`；浏览器异常记录为空 | [`m2b-live-after-review-fix/result.json`](m2b-live-after-review-fix/result.json)、[`08-builtin-html-entry.png`](m2b-live-after-review-fix/08-builtin-html-entry.png)；本地 `run.log`（不入库） |
 | 真实桌面 profile | `npm run check:profile` | exit 0；仅 1 项警告（残留旧评审包链接）；运行中 Host 已登记三份批注资源 | 本地日志 `profile-check-after-review-fix.log`（不入库） |
 

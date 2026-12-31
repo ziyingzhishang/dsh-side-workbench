@@ -1,0 +1,551 @@
+{
+  "generatedAt": "2026-12-30T08:55:29.518Z",
+  "url": "file:///Users/xudong/Documents/deepseek-harness/dsh-side-workbench/docs/prototypes/ui-batch3-natural-text/index.html",
+  "checks": [
+    {
+      "name": "初始场景为待添加，2 条批注，输入框只保留已有草稿",
+      "pass": true,
+      "detail": {
+        "theme": "light",
+        "mode": "annotate",
+        "phase": "draft",
+        "railState": "待添加",
+        "railCount": "2 条",
+        "footerText": "2 条批注 · 只加入输入框，不自动发送",
+        "primary": {
+          "text": "添加到对话",
+          "disabled": false
+        },
+        "chat": {
+          "value": "已有草稿：这部分是用户自己写的，请保留。\n\n",
+          "box": {
+            "left": 923.8,
+            "top": 170.2,
+            "right": 1404,
+            "bottom": 444.4,
+            "width": 480.3,
+            "height": 274.3
+          },
+          "scrollWidth": 480,
+          "clientWidth": 480
+        },
+        "current": "关于《季度增长复盘》，我想调整这几处：\n\n1. 标题「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 按钮「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "proposed": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "currentCount": "141 字",
+        "proposedCount": "133 字",
+        "delta": "减少 8 字（约 6%）",
+        "noteCount": 2,
+        "noteTexts": [
+          "1 目标「季度增长复盘：把有效的方法留下来」 标题先给出本季度的增长结论，再落到“把有效的方法留下来”，不要让读者读到最后才明白重点。 编辑",
+          "2 目标「查看下季度行动」 按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，比如“查看下季度行动清单”。 编辑"
+        ],
+        "noteComposerInside": false,
+        "railComposer": false,
+        "composer": {
+          "hidden": true,
+          "box": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "label": true,
+          "error": "",
+          "errorHidden": true,
+          "invalid": null,
+          "focused": false
+        },
+        "targetBody": {
+          "noteNumber": "",
+          "selected": false
+        },
+        "chatFreeze": {
+          "hidden": true,
+          "text": "输入框已被手动改动，这一批冻结为只读；之后不会再被批注覆盖。"
+        },
+        "editDisabled": [
+          false,
+          false
+        ],
+        "overflowX": 0,
+        "bodyScrollWidth": 1440,
+        "innerWidth": 1440,
+        "visibleButtonCount": 17,
+        "unnamedButtons": 0,
+        "artifact": {
+          "box": {
+            "left": 19,
+            "top": 122,
+            "right": 648.8,
+            "bottom": 662,
+            "width": 629.8,
+            "height": 540
+          },
+          "bg": "rgb(247, 243, 236)",
+          "color": "rgb(43, 48, 41)",
+          "luminance": 243.3,
+          "colorLuminance": 46.4
+        },
+        "selectedTarget": {
+          "text": "季度增长复盘：把有效的方法留下来",
+          "bg": "rgb(255, 241, 184)",
+          "color": "rgb(43, 48, 41)",
+          "contrast": 11.89
+        },
+        "workbenchBg": "rgb(255, 255, 255)",
+        "noteColor": "rgb(29, 36, 48)",
+        "noteColorLuminance": 35.4,
+        "noteCardBg": "rgb(255, 255, 255)",
+        "noteCardBgLuminance": 255,
+        "currentBox": {
+          "scrollWidth": 480,
+          "clientWidth": 480
+        },
+        "proposedBox": {
+          "scrollWidth": 480,
+          "clientWidth": 480
+        },
+        "hostPanel": {
+          "left": 905.8,
+          "top": 74,
+          "right": 1422,
+          "bottom": 1072.2,
+          "width": 516.3,
+          "height": 998.2
+        },
+        "workbench": {
+          "left": 18,
+          "top": 74,
+          "right": 887.8,
+          "bottom": 753,
+          "width": 869.8,
+          "height": 679
+        }
+      }
+    },
+    {
+      "name": "原型开头为《季度增长复盘》要调整这 2 处：，且不含“关于”“我想”",
+      "pass": true,
+      "detail": {
+        "proposed": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。"
+      }
+    },
+    {
+      "name": "原型目标行只保留编号与目标原文，不再带类型标签",
+      "pass": true,
+      "detail": {
+        "proposed": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。"
+      }
+    },
+    {
+      "name": "当前实现仍带旧开头与类型标签，便于对照",
+      "pass": true,
+      "detail": {
+        "current": "关于《季度增长复盘》，我想调整这几处：\n\n1. 标题「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 按钮「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。"
+      }
+    },
+    {
+      "name": "两边都不含“我的批注：”与“请先理解我的意图”",
+      "pass": true,
+      "detail": {
+        "current": "关于《季度增长复盘》，我想调整这几处：\n\n1. 标题「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 按钮「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "proposed": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。"
+      }
+    },
+    {
+      "name": "批注按 34 列预算预折行，续行保留三位缩进",
+      "pass": true,
+      "detail": {
+        "proposed": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。"
+      }
+    },
+    {
+      "name": "原型可见字符少于当前实现，并显示减少量",
+      "pass": true,
+      "detail": {
+        "currentCount": "141 字",
+        "proposedCount": "133 字",
+        "delta": "减少 8 字（约 6%）"
+      }
+    },
+    {
+      "name": "原型没有把新批注输入放进右栏",
+      "pass": true,
+      "detail": {
+        "railComposer": false,
+        "noteComposerInside": false
+      }
+    },
+    {
+      "name": "1440 页面无横向溢出，所有可见按钮都有名称",
+      "pass": true,
+      "detail": {
+        "overflowX": 0,
+        "unnamedButtons": 0
+      }
+    },
+    {
+      "name": "点击“添加到对话”后，输入框保留已有草稿并追加一份原型消息",
+      "pass": true,
+      "detail": {
+        "chat": "已有草稿：这部分是用户自己写的，请保留。\n\n《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "phase": "inserted"
+      }
+    },
+    {
+      "name": "入框后按钮变为“已添加到对话”并禁用，状态为未发送",
+      "pass": true,
+      "detail": {
+        "primary": {
+          "text": "已添加到对话",
+          "disabled": true
+        },
+        "railState": "已入框 · 未发送",
+        "footerText": "2 条批注已放入输入框 · 尚未发送"
+      }
+    },
+    {
+      "name": "入框 500ms 后输入框仍保留批注消息，没有被原型自动发送或清空",
+      "pass": true,
+      "detail": {
+        "chat": "已有草稿：这部分是用户自己写的，请保留。\n\n《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。"
+      }
+    },
+    {
+      "name": "点击“编辑”在右栏原位出现编辑框",
+      "pass": true,
+      "detail": {}
+    },
+    {
+      "name": "保存批注修改后，右栏标记已修改、按钮变为“更新到对话”，输入框仍是旧版本",
+      "pass": true,
+      "detail": {
+        "phase": "dirty",
+        "railState": "已修改 · 待更新",
+        "primary": {
+          "text": "更新到对话",
+          "disabled": false
+        },
+        "chat": "已有草稿：这部分是用户自己写的，请保留。\n\n《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。"
+      }
+    },
+    {
+      "name": "对照面板的“本批原型”已反映新批注，但输入框没有自动同步",
+      "pass": true,
+      "detail": {
+        "proposed": "《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给结论，再落到“把有效的方法留下来”，不要让读者读到\n   最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "chat": "已有草稿：这部分是用户自己写的，请保留。\n\n《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。"
+      }
+    },
+    {
+      "name": "点击“更新到对话”后，输入框原位替换为最新一批，保留前后文且只有一份批次",
+      "pass": true,
+      "detail": {
+        "chat": "已有草稿：这部分是用户自己写的，请保留。\n\n《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给结论，再落到“把有效的方法留下来”，不要让读者读到\n   最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "phase": "inserted"
+      }
+    },
+    {
+      "name": "更新后没有重复开头，按钮恢复“已添加到对话”并禁用",
+      "pass": true,
+      "detail": {
+        "chat": "已有草稿：这部分是用户自己写的，请保留。\n\n《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给结论，再落到“把有效的方法留下来”，不要让读者读到\n   最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。",
+        "primary": {
+          "text": "已添加到对话",
+          "disabled": true
+        }
+      }
+    },
+    {
+      "name": "输入框被手动改动后，状态变为已冻结、按钮禁用、编辑按钮禁用",
+      "pass": true,
+      "detail": {
+        "phase": "frozen",
+        "primary": {
+          "text": "已冻结",
+          "disabled": true
+        },
+        "editDisabled": [
+          true,
+          true
+        ],
+        "chatFreeze": {
+          "hidden": false,
+          "text": "输入框已被手动改动，这一批冻结为只读；之后不会再被批注覆盖。"
+        }
+      }
+    },
+    {
+      "name": "冻结后输入框保留用户手写内容和原批次",
+      "pass": true,
+      "detail": {
+        "chat": "已有草稿：这部分是用户自己写的，请保留。\n\n《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。\n\n用户补充：请优先处理标题。"
+      }
+    },
+    {
+      "name": "冻结后点选正文不再打开新批注输入，输入仍不自动发送",
+      "pass": true,
+      "detail": {
+        "composer": {
+          "hidden": true,
+          "box": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "label": true,
+          "error": "",
+          "errorHidden": true,
+          "invalid": null,
+          "focused": false
+        },
+        "chat": "已有草稿：这部分是用户自己写的，请保留。\n\n《季度增长复盘》要调整这 2 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。\n\n用户补充：请优先处理标题。"
+      }
+    },
+    {
+      "name": "批注模式下点选正文，在选区旁打开就地输入，输入不在右栏",
+      "pass": true,
+      "detail": {
+        "composer": {
+          "hidden": false,
+          "box": {
+            "left": 49,
+            "top": 335.3,
+            "right": 341,
+            "bottom": 553.9,
+            "width": 292,
+            "height": 218.6
+          },
+          "label": true,
+          "error": "",
+          "errorHidden": true,
+          "invalid": "false",
+          "focused": true
+        },
+        "artifact": {
+          "box": {
+            "left": 19,
+            "top": 66,
+            "right": 648.8,
+            "bottom": 606,
+            "width": 629.8,
+            "height": 540
+          },
+          "bg": "rgb(247, 243, 236)",
+          "color": "rgb(43, 48, 41)",
+          "luminance": 243.3,
+          "colorLuminance": 46.4
+        }
+      }
+    },
+    {
+      "name": "就地输入打开后焦点在文本框，且带可读标签",
+      "pass": true,
+      "detail": {
+        "composer": {
+          "hidden": false,
+          "box": {
+            "left": 49,
+            "top": 335.3,
+            "right": 341,
+            "bottom": 553.9,
+            "width": 292,
+            "height": 218.6
+          },
+          "label": true,
+          "error": "",
+          "errorHidden": true,
+          "invalid": "false",
+          "focused": true
+        }
+      }
+    },
+    {
+      "name": "空批注保存时在就地输入内报错，批注数量不变",
+      "pass": true,
+      "detail": {
+        "composer": {
+          "hidden": false,
+          "box": {
+            "left": 49,
+            "top": 335.3,
+            "right": 341,
+            "bottom": 579.1,
+            "width": 292,
+            "height": 243.8
+          },
+          "label": true,
+          "error": "请先写下批注，再保存。",
+          "errorHidden": false,
+          "invalid": "true",
+          "focused": true
+        },
+        "noteCount": 2
+      }
+    },
+    {
+      "name": "保存新批注后右栏多一条，选区旁输入关闭，正文目标出现第 3 条编号",
+      "pass": true,
+      "detail": {
+        "noteCount": 3,
+        "composer": {
+          "hidden": true,
+          "box": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "label": true,
+          "error": "请先写下批注，再保存。",
+          "errorHidden": true,
+          "invalid": "false",
+          "focused": false
+        },
+        "targetBody": {
+          "noteNumber": "3",
+          "selected": true
+        }
+      }
+    },
+    {
+      "name": "新批注只保存到右栏，尚未写入主窗输入框",
+      "pass": true,
+      "detail": {
+        "chat": "已有草稿：这部分是用户自己写的，请保留。\n\n",
+        "phase": "draft",
+        "primary": {
+          "text": "添加到对话",
+          "disabled": false
+        }
+      }
+    },
+    {
+      "name": "对照面板未带类型标签，并显示 3 处与第 3 条目标原文",
+      "pass": true,
+      "detail": {
+        "proposed": "《季度增长复盘》要调整这 3 处：\n\n1. 「季度增长复盘：把有效的方法留下来」\n   标题先给出本季度的增长结论，再落到“把有效的方法留下来”，\n   不要让读者读到最后才明白重点。\n2. 「查看下季度行动」\n   按钮没说清下一步会发生什么。改成直接表达动作和结果的短语，\n   比如“查看下季度行动清单”。\n3. 「先把复购守住，再谈新增渠道。」\n   先把复购守住，再谈新增渠道。这句话可以更直接地说出下一步动作。"
+      }
+    },
+    {
+      "name": "1024 视口：主窗输入框示意堆叠到工作台下方，页面无横向溢出",
+      "pass": true,
+      "detail": {
+        "overflowX": 0,
+        "hostPanel": {
+          "left": 18,
+          "top": 715,
+          "right": 1006,
+          "bottom": 1676.5,
+          "width": 988,
+          "height": 961.4
+        },
+        "workbench": {
+          "left": 18,
+          "top": 18,
+          "right": 1006,
+          "bottom": 697,
+          "width": 988,
+          "height": 679
+        }
+      }
+    },
+    {
+      "name": "1024 视口：对照文案框没有横向溢出，按钮仍可读",
+      "pass": true,
+      "detail": {
+        "currentBox": {
+          "scrollWidth": 952,
+          "clientWidth": 952
+        },
+        "proposedBox": {
+          "scrollWidth": 952,
+          "clientWidth": 952
+        },
+        "unnamedButtons": 0
+      }
+    },
+    {
+      "name": "1024 视口：选区旁输入仍位于成果正文内，且不超出页面左右边界",
+      "pass": true,
+      "detail": {
+        "composer": {
+          "hidden": false,
+          "box": {
+            "left": 49,
+            "top": 335.3,
+            "right": 341,
+            "bottom": 553.9,
+            "width": 292,
+            "height": 218.6
+          },
+          "label": true,
+          "error": "",
+          "errorHidden": true,
+          "invalid": "false",
+          "focused": true
+        },
+        "innerWidth": 1024,
+        "overflowX": 0
+      }
+    },
+    {
+      "name": "深色主题应用到宿主与工作台，但成果纸张保持浅底深字，批注文字与卡片仍有对比",
+      "pass": true,
+      "detail": {
+        "theme": "dark",
+        "workbenchBg": "rgb(21, 25, 32)",
+        "artifact": {
+          "box": {
+            "left": 19,
+            "top": 66,
+            "right": 648.8,
+            "bottom": 606,
+            "width": 629.8,
+            "height": 540
+          },
+          "bg": "rgb(244, 239, 229)",
+          "color": "rgb(40, 45, 38)",
+          "luminance": 239.3,
+          "colorLuminance": 43.4
+        },
+        "noteColor": "rgb(233, 237, 244)",
+        "noteColorLuminance": 236.7,
+        "noteCardBg": "rgb(28, 34, 44)",
+        "noteCardBgLuminance": 33.4
+      }
+    },
+    {
+      "name": "深色主题下成果纸张上的选中文字仍有足够对比度",
+      "pass": true,
+      "detail": {
+        "selectedTarget": {
+          "text": "季度增长复盘：把有效的方法留下来",
+          "bg": "rgb(255, 241, 184)",
+          "color": "rgb(40, 45, 38)",
+          "contrast": 12.4
+        }
+      }
+    },
+    {
+      "name": "全部流程无 JS 异常或警告",
+      "pass": true,
+      "detail": {
+        "runtimeErrors": []
+      }
+    }
+  ],
+  "runtimeErrors": [],
+  "summary": {
+    "total": 32,
+    "pass": 32,
+    "fail": 0
+  }
+}

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共享案台 · 写给 AI 的自然文本（UI 第 3 批原型）</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-theme="light">
+  <a class="skip-link" href="#artifact">跳到成果正文</a>
+
+  <!-- 原型控制条：不属于产品界面。 -->
+  <header class="proto-bar" aria-label="原型演示控制">
+    <div class="proto-brand">
+      <span class="proto-tag">UI 第 3 批 · 只读原型</span>
+      <strong>写给 AI 的自然文本</strong>
+      <span class="proto-note">演示数据，不属于产品界面</span>
+    </div>
+    <div class="proto-controls">
+      <div class="control-group" role="group" aria-label="演示场景">
+        <span>场景</span>
+        <button type="button" data-scene="draft" aria-pressed="true">待添加</button>
+        <button type="button" data-scene="inserted" aria-pressed="false">已入框</button>
+        <button type="button" data-scene="dirty" aria-pressed="false">已修改</button>
+        <button type="button" data-scene="frozen" aria-pressed="false">已冻结</button>
+      </div>
+      <div class="control-group" role="group" aria-label="主题">
+        <span>主题</span>
+        <button type="button" data-theme-btn="light" aria-pressed="true">浅色</button>
+        <button type="button" data-theme-btn="dark" aria-pressed="false">深色</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 左：共享案台工作区。沿用当前生产的主要结构；本原型不复制全部多批注形态。 -->
+    <section class="workbench" id="workbench" data-mode="annotate" aria-label="共享案台">
+      <header class="wb-bar">
+        <div class="wb-title">
+          <strong>季度增长复盘</strong>
+          <span class="wb-version">第 1 版</span>
+        </div>
+        <div class="mode-switch" role="group" aria-label="操作方式">
+          <button type="button" data-mode="browse" aria-pressed="false">浏览</button>
+          <button type="button" data-mode="annotate" aria-pressed="true">批注</button>
+        </div>
+      </header>
+
+      <div class="wb-body">
+        <article class="artifact" id="artifact" aria-label="成果正文">
+          <p class="eyebrow">QUARTERLY REVIEW · 2026 Q4</p>
+          <h1>
+            <button type="button" class="target target--title" id="target-headline" data-target="headline" data-note-number="1">季度增长复盘：把有效的方法留下来</button>
+          </h1>
+          <p class="lede">这不是一份只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。</p>
+          <button type="button" class="target target--cta" id="target-cta" data-target="cta" data-note-number="2">查看下季度行动</button>
+          <p class="body-copy"><button type="button" class="target target--body" id="target-body" data-target="body">先把复购守住，再谈新增渠道。</button>把方法写成下一季度可以逐周检查的动作，团队才知道先做什么。</p>
+          <p class="body-copy">每周只复盘一个瓶颈，不改整张表。</p>
+          <p class="artifact-note">为下一季度，先确定一件值得重复做的事。</p>
+
+          <!-- 选区旁就地输入：延续当前 M6d 已确认交互，不把新批注输入搬到右栏。 -->
+          <div class="inline-composer" id="inlineComposer" role="group" aria-label="选区旁就地批注" hidden>
+            <label for="inlineText">写下批注</label>
+            <textarea id="inlineText" rows="3" spellcheck="false" placeholder="例如：标题先给结论，再落到方法。"></textarea>
+            <p class="inline-error" id="inlineError" role="alert" hidden></p>
+            <div class="inline-actions">
+              <button type="button" class="btn btn--quiet" id="inlineCancel">取消</button>
+              <button type="button" class="btn btn--primary" id="inlineSave">保存批注</button>
+            </div>
+            <p class="inline-hint">只保存到批注栏，不会自动送入对话，也不会自动发送。</p>
+          </div>
+        </article>
+
+        <aside class="rail" aria-label="这版上的批注">
+          <header class="rail-head">
+            <h2>这版上的批注</h2>
+            <span class="rail-count" id="railCount">2 条</span>
+          </header>
+          <div class="rail-state" id="railState" data-phase="draft">待添加</div>
+          <ol class="rail-list" id="railList"></ol>
+          <p class="rail-foot">编辑、保存与冻结都由当前生产实现保护；本原型只演示第 3 批的可见文案变化。</p>
+        </aside>
+      </div>
+
+      <footer class="wb-footer">
+        <span class="footer-status" id="footerStatus">2 条批注 · 只加入输入框，不自动发送</span>
+        <button type="button" class="btn btn--primary" id="primaryBtn">添加到对话</button>
+      </footer>
+      <p class="wb-caption">当前交付交互：选区旁就地输入、常驻右栏；本批只改写给 AI 的可见文案，不改变输入位置。</p>
+    </section>
+
+    <!-- 右：主窗输入框示意 + 文案对照。 -->
+    <section class="host-panel" aria-label="主窗输入框示意与文案对照">
+      <header class="host-panel__head">
+        <div>
+          <h2>主窗输入框 <span>示意</span></h2>
+          <p>真实位置在宿主主窗；这里展示批注文字写入后的样子，可直接改字模拟手动改动。</p>
+        </div>
+        <span class="draft-badge" id="draftBadge">草稿保留</span>
+      </header>
+
+      <div class="chat-box">
+        <label class="sr-only" for="chatInput">主窗输入框</label>
+        <textarea id="chatInput" rows="11" spellcheck="false" placeholder="批注写入后会出现在这里；可直接改字模拟手动改动。"></textarea>
+        <div class="chat-tools">
+          <span class="chat-hint" id="chatHint">只写入输入框，不自动发送</span>
+          <button type="button" class="send-btn" id="sendBtn" title="原型不会发送">发送</button>
+        </div>
+        <p class="chat-freeze" id="chatFreeze" hidden>输入框已被手动改动，这一批冻结为只读；之后不会再被批注覆盖。</p>
+      </div>
+
+      <div class="compare" aria-label="文案对照">
+        <div class="compare-head">
+          <h2>文案对照</h2>
+          <span id="compareDelta">—</span>
+        </div>
+        <div class="compare-grid">
+          <section>
+            <h3>当前实现 <span id="currentCount">-</span></h3>
+            <pre id="currentText" class="message"></pre>
+          </section>
+          <section class="compare-proposed">
+            <h3>本批原型 <span id="proposedCount">-</span></h3>
+            <pre id="proposedText" class="message"></pre>
+          </section>
+        </div>
+        <p class="compare-note">“我的批注：”和固定尾注已在更早批次移除；本批只处理开头和目标类型标签。折行沿用当前固定 34 列预算。</p>
+      </div>
+
+      <details class="checklist">
+        <summary>这次原型要确认什么</summary>
+        <ul>
+          <li>开头改为 <code>《成果名》要调整这 N 处：</code>，去掉“关于”和“我想”。</li>
+          <li>编号后只写目标原文，不再加“标题 / 按钮 / 文字 / 元素”。</li>
+          <li>批注仍按当前规则预折行；不改选区旁就地输入、不自动发送、手动改动冻结。</li>
+          <li>生产实现会同步隐藏提示里的批注请求识别文案，避免 AI 不识别新开头。</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="./app.js"></script>
+</body>
+</html>

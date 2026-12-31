@@ -1,0 +1,142 @@
+{
+  "workitem": "WI-436",
+  "batch": "reply-channel-step1-review-fixes",
+  "generatedAt": "2026-12-30T22:44:07+08:00",
+  "status": "implemented-committed",
+  "leadVerification": {
+    "by": "lead",
+    "date": "2026-12-30",
+    "targetedClientHost": { "tests": 28, "pass": 28, "fail": 0 },
+    "reviewSuite": { "tests": 79, "pass": 79, "fail": 0 },
+    "verifyM6h": 660,
+    "verifyM2bEntry": 76,
+    "rootNpmTest": { "exitCode": 0 },
+    "gitDiffCheck": 0,
+    "note": "与执行器结果一致；改动已提交并推送，待负责人验收；UI 第 3 批改动未回退并一并提交。"
+  },
+  "issues": [
+    {
+      "id": "I1",
+      "severity": "Critical",
+      "title": "replace-draft 后宿主活跃批次仍使用更新前 noteIds",
+      "fix": "新增 syncReviewHostBatchAfterReplace：以本次 data.noteIds 过滤/去重为准；空选择按 batchId 条件清除；仅替换成功路径调用。",
+      "tests": [
+        "更新批次后宿主同步：发送新 noteIds（过滤空值、去重），清空选择按 batchId 清除",
+        "更新到对话接线：仅在替换成功后调用新的宿主同步 helper，不再发送旧快照"
+      ]
+    },
+    {
+      "id": "I2",
+      "severity": "Important",
+      "title": "离开/关闭评审窗时误清宿主活跃批次",
+      "fix": "activeFrames effect cleanup 不再调用 clearReviewHostBatch；全批回应回填后的按 batchId 清除保留。",
+      "tests": [
+        "离开/卸载批注窗不清宿主活跃批次（真实组件 effect cleanup）",
+        "全批回应回填后仍按 batchId 条件清除宿主活跃批次（源码锚点）"
+      ]
+    },
+    {
+      "id": "I3",
+      "severity": "Important",
+      "title": "活跃批次提示丢失评审质量与改稿范围约束",
+      "fix": "buildM2Prompt 活跃分支补回评审口径、不直接改文件、只给可应用改稿且仅限入口 HTML 文字；不恢复 JSON 模板。",
+      "tests": [
+        "buildM2Prompt：活跃批次走工具卡时仍保留评审质量、不直接改文件与改稿范围约束"
+      ]
+    },
+    {
+      "id": "I4",
+      "severity": "Important",
+      "title": "宿主批次同步失败后签名去重使瞬时失败永久化",
+      "fix": "签名仅在请求成功（response.ok !== false、无网络拒绝/异常）后记录；新意图发出即清除旧签名；每会话单调序号忽略迟到结果；失败静默且同签名可重试；clear 失败可重试。",
+      "tests": [
+        "宿主批次同步：网络失败不记录签名、同签名可重试，成功后仍去重",
+        "宿主批次同步：response.ok===false 视为失败，同签名可重试",
+        "宿主批次清除：失败后可重试，成功后仍去重",
+        "宿主批次同步：旧请求迟到成功不覆盖新签名"
+      ]
+    }
+  ],
+  "tdd": {
+    "red": {
+      "firstThree": [
+        {
+          "test": "更新批次后宿主同步：发送新 noteIds…",
+          "failure": "TypeError: review.hostBatch.syncAfterReplace is not a function"
+        },
+        {
+          "test": "更新到对话接线…",
+          "failure": "AssertionError: 更新 handler 不得再用旧 batch 快照直接同步"
+        },
+        {
+          "test": "离开/卸载批注窗不清宿主活跃批次…",
+          "failure": "AssertionError: 离开评审窗不得清除宿主活跃批次… 1 !== 0"
+        },
+        {
+          "test": "buildM2Prompt：活跃批次走工具卡时仍保留评审质量…",
+          "failure": "AssertionError: 活跃批次提示应保留原约束：先理解并围绕用户真正想解决的问题"
+        }
+      ],
+      "signatureFix": {
+        "method": "将修复版 client-m2.js 复制到临时目录并恢复修复前同步语义后，运行当前测试",
+        "failures": [
+          "网络失败后同签名应重试 1 !== 2",
+          "response.ok === false 同样视为失败并允许重试 1 !== 2",
+          "清除失败后同签名应重试 1 !== 2"
+        ],
+        "log": "out/sync-red.log"
+      }
+    },
+    "green": {
+      "targetedClientHost": { "tests": 28, "pass": 28, "fail": 0, "log": "out/client-host.log" },
+      "reviewSuite": { "tests": 79, "pass": 79, "fail": 0, "log": "out/review-suite.log" },
+      "verifyM6h": { "assertions": 660, "pass": true, "log": "out/verify-m6h.log" },
+      "verifyM2bEntry": { "assertions": 76, "pass": true, "log": "out/verify-m2b-entry.log" }
+    }
+  },
+  "checks": [
+    {
+      "command": "node --test packages/dsh-workbench/review/test/reply-channel-client.test.mjs packages/dsh-workbench/review/test/reply-channel-host.test.mjs",
+      "exitCode": 0,
+      "tests": 28,
+      "pass": 28
+    },
+    {
+      "command": "node --test packages/dsh-workbench/review/test/*.test.mjs",
+      "exitCode": 0,
+      "tests": 79,
+      "pass": 79
+    },
+    {
+      "command": "node packages/dsh-workbench/verify-m6h.mjs",
+      "exitCode": 0,
+      "assertions": 660
+    },
+    {
+      "command": "node packages/dsh-workbench/verify-m2b-entry.mjs",
+      "exitCode": 0,
+      "assertions": 76
+    },
+    {
+      "command": "node --check packages/dsh-workbench/client-m2.js && node --check packages/dsh-workbench/index.js",
+      "exitCode": 0
+    },
+    {
+      "command": "npm test",
+      "exitCode": 0,
+      "status": "passed",
+      "log": "out/root-npm-test.log"
+    }
+  ],
+  "documents": [
+    "CHANGELOG.md",
+    "docs/evidence/reply-channel-step1-review-fixes/README.md",
+    "docs/evidence/reply-channel-step1/README.md"
+  ],
+  "limitations": [
+    "未在真实桌面 profile / 真实模型上完成入框→更新批次→工具卡→回填往返；本批为离线行为测试与门禁。",
+    "评审 Minor #5（宿主 TTL / 会话白名单）按 lead 决定暂不做；页面刷新或 DSH 重启后宿主内存中的旧活跃批次可能残留，直到新批次同步/清除、TTL 或宿主卸载。",
+    "客户端允许重复在途请求且不串行化网络到达顺序，宿主侧 set/clear 语义未改；极端乱序仍由宿主服务端裁决。",
+    "所有改动已提交并推送到 origin/main；UI 第 3 批与第 1 步其他改动保持原样。"
+  ]
+}

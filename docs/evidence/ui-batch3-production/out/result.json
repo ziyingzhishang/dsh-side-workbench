@@ -1,0 +1,73 @@
+{
+  "batch": "ui-batch3-natural-text",
+  "date": "2026-12-30",
+  "status": "implemented-committed",
+  "approval": {
+    "by": "负责人",
+    "quote": "批准生产开工",
+    "basis": "explicit"
+  },
+  "summary": "批次消息头部改为《成果》要调整这 N 处：，目标行去掉类型标签只留编号与目标原文；隐藏提示、协议源、生成副本与门禁同步更新。",
+  "rootTest": {
+    "command": "npm test",
+    "exitCode": 0,
+    "log": "out/root-npm-test.log",
+    "keyResults": {
+      "m6h": 660,
+      "reviewTests": 50,
+      "m3M4aM4bRealChrome": 132,
+      "m6d": 58,
+      "m6g": 239,
+      "r3m2I18nSnapshot": 162,
+      "r1Resources": 109,
+      "r3m1Protocol": 134,
+      "r3m1Assets": 56,
+      "r1Security": "20/20",
+      "r2a": "full pass",
+      "r2b": "full pass"
+    }
+  },
+  "checks": [
+    {
+      "command": "node --test packages/dsh-workbench/review/test/*.test.mjs",
+      "exitCode": 0,
+      "result": "50 tests / 50 pass / 0 fail"
+    },
+    {
+      "command": "node packages/dsh-workbench/verify-m6h.mjs",
+      "exitCode": 0,
+      "result": "660 项断言全部通过"
+    },
+    {
+      "command": "node packages/dsh-workbench/verify-r3m1-protocol.mjs",
+      "exitCode": 0,
+      "result": "134 项通过"
+    },
+    {
+      "command": "node packages/dsh-workbench/verify-m3.mjs",
+      "exitCode": 0,
+      "result": "132 项真实 Chrome 通过（执行器单独运行一次；Lead 根链再次运行，结果一致）"
+    }
+  ],
+  "changedProduction": [
+    "packages/workbench-core/protocol.js",
+    "packages/dsh-workbench/review/src/protocol.mjs",
+    "packages/dsh-workbench/client-m2.js",
+    "packages/dsh-workbench/vendor/workbench-core/protocol.js",
+    "packages/dsh-workbench/review-assets/review-shell.js",
+    "packages/dsh-workbench/index.js"
+  ],
+  "changedGates": [
+    "packages/dsh-workbench/review/test/protocol.test.mjs",
+    "packages/dsh-workbench/review/test/writeback-protocol.test.mjs",
+    "packages/dsh-workbench/verify-m6h.mjs",
+    "packages/dsh-workbench/verify-m3.mjs"
+  ],
+  "limits": [
+    "改动已提交并推送到 origin/main，待负责人验收。",
+    "当前运行中的 DSH 持有旧系统提示；需完整退出并重开 DSH 后新提示、客户端与批注壳一起生效。",
+    "未在真实桌面 profile 上重跑“新增批注 → 添加到对话”的完整往返；未调用真实模型；未重跑 verify:m2b-live。",
+    "历史 standalone verify-m6f.mjs 仍保留旧格式断言，未纳入默认门禁，本批未改。",
+    "未改选区就地输入、生命周期、写回协议、版本线、R2a/R2b 存储与 verify-m6d.mjs。"
+  ]
+}

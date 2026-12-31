@@ -13,6 +13,9 @@ export const BATCH_OPEN_PREFIX = '[[M5D_BATCH ';
 export const BATCH_CLOSE = '[[/M5D_BATCH]]';
 export const REPLY_SCHEMA_HINT = '{"items":[{"ref":1,"reply":"对这条批注的回应或改动说明","change":{"edits":[{"oldText":"入口 HTML 中需改写的原文（必须精确唯一匹配）","newText":"改写后的文字"}]}}]}';
 
+// 批注回应的工具通道名：第 1 步把逐条回应交给工具卡，主窗不再出现 JSON 正文。
+export const REPLY_TOOL_NAME = 'workbench_reply';
+
 /** 改稿建议的硬上限：防止单条回执携带超大或多到失控的改写。 */
 export const CHANGE_LIMITS = { maxEdits: 8, maxOldChars: 64000, maxNewChars: 64000, maxTotalChars: 192000 };
 
@@ -63,20 +66,6 @@ export function normalizeChange(raw, fallbackBaseRevision) {
 
 export function batchOpen(batchId) {
   return BATCH_OPEN_PREFIX + batchId + ']]';
-}
-
-function targetKindLabel(note) {
-  const anchor = note && note.anchor && typeof note.anchor === 'object' ? note.anchor : {};
-  const kind = note.kind || anchor.kind || '';
-  if (kind === 'text') return '文字';
-  const tag = String(anchor.tag || '').toLowerCase();
-  if (/^h[1-6]$/.test(tag)) return '标题';
-  if (tag === 'p') return '段落';
-  if (tag === 'button') return '按钮';
-  if (tag === 'a') return '链接';
-  if (tag === 'img') return '图片';
-  if (tag === 'li') return '列表项';
-  return '元素';
 }
 
 function targetText(note) {
@@ -141,12 +130,12 @@ export function buildBatchMessage(batchId, notes, options = {}) {
   const budget = Number.isFinite(options.chatLineUnits)
     ? Math.max(16, Math.floor(options.chatLineUnits)) : 34;
   const lines = [];
-  lines.push(`关于《${title}》，我想调整${notes.length > 1 ? '这几处' : '这一处'}：`);
+  lines.push(`《${title}》要调整这 ${notes.length} 处：`);
   lines.push('');
   for (let index = 0; index < notes.length; index += 1) {
     const note = notes[index];
     const text = targetText(note);
-    const target = targetKindLabel(note) + (text ? `「${text}」` : '（无可见文字）');
+    const target = text ? `「${text}」` : '（无可见文字）';
     lines.push(`${index + 1}. ${target}`);
     const commentLines = wrapForConversation(note.comment || '', budget - 3.2);
     for (const commentLine of commentLines) lines.push(`   ${commentLine}`);

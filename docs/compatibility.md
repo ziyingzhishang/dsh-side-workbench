@@ -43,9 +43,9 @@ npm install
 npm test              # 等同 npm run verify
 ```
 
-根 `npm test` 当前顺序为：`verify:core`（`dsh-workbench` 离线套件，含并入的批注壳 48 项）→ `verify:m4b`（M4b 核心 + 真实 Chrome 的 M3/M4a/M4b）→ `verify:r1-security` → `verify:r2a` → `verify:r2b` → `verify:r3m1`。
+根 `npm test` 当前顺序为：`verify:core`（`dsh-workbench` 离线套件，含并入的批注壳 79 项）→ `verify:m4b`（M4b 核心 + 真实 Chrome 的 M3/M4a/M4b）→ `verify:r1-security` → `verify:r2a` → `verify:r2b` → `verify:r3m1`。
 
-2026-12-30 单插件合并后根 `npm test` 退出码 0。关键计数：M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h **639**、M6g **239**、R3-2 语言快照 **162**、R1-4/R3-2 资源回收 **109**、并入主包的批注壳 **48**；M4b 核心 237 + 真实 Chrome 124；R1 安全 20/20；R2a 1467；R2b 572；R3-M1 184；`verify:r2b:pack` 20。历史 R3-2 日志见 [R3-2 全量日志](evidence/r3-m2/lead-full-root-test.log)；R2b 历史日志见 [evidence/remediation-r2b/final/npm-test.log](evidence/remediation-r2b/final/npm-test.log)、[r2b-gate.log](evidence/remediation-r2b/final/r2b-gate.log)、[r2b-pack.log](evidence/remediation-r2b/final/r2b-pack.log)。
+2026-12-30 单插件合并后根 `npm test` 退出码 0；UI 第 2 批撤回并恢复选区就地输入后再次退出码 0；UI 第 3 批自然文本实施后再次退出码 0；批注回应工具卡通道第 1 步接入后再次退出码 0；独立评审批注修复后再次退出码 0。当前关键计数：M2a 293、M2b 入口 76、M6 Host 写回 121、M6d 58、M6h **660**、M6g **239**、R3-2 语言快照 **162**、R1-4/R3-2 资源回收 **109**、并入主包的批注壳 **79**（含批注回应通道及评审修复 28 项）；M4b 核心 237 + 真实 Chrome **132**；R1 安全 20/20；R2a 1467；R2b 572；R3-M1 184；`verify:r2b:pack` 20。当前交互基线以选区就地批注为准，UI 第 2 批尝试的右栏新批注输入已撤回；UI 第 3 批只改可见文案与隐藏提示，不改变输入位置与生命周期；批注回应工具卡通道在活跃批次时改用 `workbench_reply` 工具卡回填、保留旧正文 JSON 兼容回落，批注回应通道本身不改消息格式（可见批次头由 UI 第 3 批调整）；见 [批注交互基线](ui-interaction-baseline.md)、[UI 第 2 批撤回证据](evidence/ui-batch2-correction/README.md)、[UI 第 3 批生产证据](evidence/ui-batch3-production/README.md) 与 [批注回应工具卡通道证据](evidence/reply-channel-step1/README.md)（评审修复见 [reply-channel-step1-review-fixes](evidence/reply-channel-step1-review-fixes/README.md)）。历史 R3-2 日志见 [R3-2 全量日志](evidence/r3-m2/lead-full-root-test.log)；R2b 历史日志见 [evidence/remediation-r2b/final/npm-test.log](evidence/remediation-r2b/final/npm-test.log)、[r2b-gate.log](evidence/remediation-r2b/final/r2b-gate.log)、[r2b-pack.log](evidence/remediation-r2b/final/r2b-pack.log)。
 
 R4-5a 修复后隔离 live：**57 PASS / 0 FAIL / 2 limitation / 5 探索 / 2 信息**；原始结果与逐条摘要见 [out-fix/result.json](evidence/r4-5a/out-fix/result.json) 与 [out-fix/run.log](evidence/r4-5a/out-fix/run.log)。该 live 使用隔离 DSH_HOME/workspace，不把结论冒充真实桌面 profile 的用户验收。
 

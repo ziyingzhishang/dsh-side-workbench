@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  REPLY_TOOL_NAME,
   balancedJsonCandidates,
   batchOpen,
   buildBatchMessage,
@@ -9,6 +10,10 @@ import {
   parseReplyItems,
   wrapForConversation,
 } from '../src/protocol.mjs';
+
+test('批注回应工具名由协议源单一导出', () => {
+  assert.equal(REPLY_TOOL_NAME, 'workbench_reply');
+});
 
 const notes = [
   { id: 'n-1-1', kind: 'element', anchor: { selector: 'body > header > h1', tag: 'h1', label: 'h1 · 标题', excerpt: '季度增长复盘' }, comment: '层级不够清楚。' },
@@ -23,14 +28,24 @@ test('可见批次消息只含成果、编号目标和用户批注', () => {
     baseRevision: 'rv-' + 'a'.repeat(64),
   });
   assert.equal(batchOpen('b-7'), '[[M5D_BATCH b-7]]');
-  assert.ok(message.startsWith('关于《落地提案.html》，我想调整这几处：\n\n'));
-  assert.ok(message.includes('1. 标题「季度增长复盘」\n   层级不够清楚。'));
-  assert.ok(message.includes('2. 按钮「查看方案」\n   不够醒目。\n   请提高对比。'));
+  assert.ok(message.startsWith('《落地提案.html》要调整这 2 处：\n\n'));
+  assert.ok(message.includes('1. 「季度增长复盘」\n   层级不够清楚。'));
+  assert.ok(message.includes('2. 「查看方案」\n   不够醒目。\n   请提高对比。'));
+  assert.ok(!message.includes('标题「') && !message.includes('按钮「'));
   assert.ok(!message.includes('我的批注：'));
   assert.ok(!message.includes('请先理解我的意图'));
   for (const internal of ['[[M5D_BATCH', 'noteId', 'batchId', 'selector', 'anchor=', 'baseRevision', 'rv-', '```json', 'needsConfirmation', 'oldText', 'newText', '第 3 批成果评审', '批注清单']) {
     assert.ok(!message.includes(internal), `可见消息不得包含内部字段 ${internal}`);
   }
+});
+
+test('单条批注也写“这 1 处”，目标行不带类型标签', () => {
+  const message = buildBatchMessage('b-1', [notes[0]], { title: '落地提案.html' });
+  assert.ok(message.startsWith('《落地提案.html》要调整这 1 处：\n\n1. 「季度增长复盘」\n'));
+  assert.ok(!message.includes('这一处'));
+  assert.ok(!message.includes('标题「'));
+  const blank = buildBatchMessage('b-1', [{ kind: 'element', anchor: { selector: '#x' }, comment: '缺文字' }], { title: '落地提案.html' });
+  assert.ok(blank.includes('1. （无可见文字）\n   缺文字'));
 });
 
 test('旧批次标记 helper 只做完整匹配，新的自然语言消息不伪造旧标记', () => {

@@ -1,0 +1,2456 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>批注回应：从对话正文移到工具通道 · 交互原型（待审校）</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+      --bg: #edf0f5;
+      --surface: #ffffff;
+      --surface-2: #f7f8fb;
+      --surface-3: #eef1f6;
+      --line: #e1e6ee;
+      --line-strong: #cad2de;
+      --ink: #1b2430;
+      --ink-2: #445065;
+      --muted: #5e6a7c;
+      --accent: #2f5fc4;
+      --accent-strong: #21479b;
+      --accent-soft: #eaf1ff;
+      --accent-line: #c3d4fb;
+      --ok: #146b41;
+      --ok-soft: #e6f5ec;
+      --warn: #8a4d00;
+      --warn-soft: #fff3dc;
+      --warn-line: #f0d9ae;
+      --danger: #a8261b;
+      --danger-soft: #fdeeec;
+      --annot: #5b3a9e;
+      --annot-soft: #f2eeff;
+      --annot-line: #cdbff0;
+      --paper: #fbf8f1;
+      --paper-2: #f4eee2;
+      --paper-line: #e4dac8;
+      --paper-ink: #29302a;
+      --paper-muted: #6f6653;
+      --paper-accent: #2f5fc4;
+      --paper-accent-soft: #e7eeff;
+      --paper-mark: #b45309;
+      --shadow: 0 12px 34px rgba(21, 33, 54, .09);
+      --shadow-soft: 0 2px 9px rgba(21, 33, 54, .05);
+      --radius: 14px;
+    }
+
+    body[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f1319;
+      --surface: #171d26;
+      --surface-2: #121821;
+      --surface-3: #212a36;
+      --line: #2b3442;
+      --line-strong: #414d60;
+      --ink: #e9eef6;
+      --ink-2: #c3ccda;
+      --muted: #9eabbe;
+      --accent: #8db4ff;
+      --accent-strong: #b6d0ff;
+      --accent-soft: #1e2d4a;
+      --accent-line: #34507d;
+      --ok: #7fdaab;
+      --ok-soft: #143327;
+      --warn: #f0c272;
+      --warn-soft: #3a2c12;
+      --warn-line: #5d4a22;
+      --danger: #ff9c8f;
+      --danger-soft: #3c1f1b;
+      --annot: #c9b6ff;
+      --annot-soft: #27213d;
+      --annot-line: #4f4177;
+      --paper: #f6f1e7;
+      --paper-2: #efe8db;
+      --paper-line: #dfd5c4;
+      --paper-ink: #282d27;
+      --paper-muted: #6f6654;
+      --paper-accent: #2f5fc4;
+      --paper-accent-soft: #e7eeff;
+      --paper-mark: #b45309;
+      --shadow: 0 16px 42px rgba(0, 0, 0, .42);
+      --shadow-soft: 0 2px 10px rgba(0, 0, 0, .28);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button { font: inherit; color: inherit; }
+
+    [hidden] { display: none !important; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: -60px;
+      z-index: 20;
+      padding: 8px 12px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      box-shadow: var(--shadow-soft);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .skip-link:focus { top: 10px; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .paper :focus-visible { outline-color: var(--paper-accent); }
+
+    /* ── 原型控制条（明确不属于产品界面） ─────────────────── */
+    .proto-bar {
+      border-top: 3px solid var(--annot);
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      padding: 13px 24px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .proto-bar__lead {
+      display: flex;
+      align-items: center;
+      gap: 10px 12px;
+      flex-wrap: wrap;
+    }
+
+    .proto-tag {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--annot);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      line-height: 1.45;
+    }
+
+    body[data-theme="dark"] .proto-tag { color: #1a1428; }
+
+    .proto-bar__heading {
+      display: flex;
+      align-items: baseline;
+      gap: 4px 14px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .proto-bar__heading h1 {
+      margin: 0;
+      font-size: 16.5px;
+      line-height: 1.4;
+      letter-spacing: .01em;
+    }
+
+    .proto-bar__heading p {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .proto-disclaimer {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 1px 7px;
+      border: 1px dashed var(--annot-line);
+      border-radius: 6px;
+      color: var(--annot);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .proto-bar__controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 20px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .control-label {
+      flex: none;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .control-hint {
+      margin-left: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--warn);
+    }
+
+    .seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-3);
+    }
+
+    .seg button {
+      border: 0;
+      border-radius: 8px;
+      padding: 5px 9px;
+      background: transparent;
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .seg button:not(:disabled):hover {
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 2px rgba(20, 30, 50, .08);
+    }
+
+    body[data-channel="proposal"] .seg button[data-channel-btn][aria-pressed="true"] {
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent-line);
+    }
+
+    body[data-channel="current"] .seg button[data-channel-btn][aria-pressed="true"] {
+      color: var(--warn);
+      background: var(--warn-soft);
+      box-shadow: inset 0 0 0 1px var(--warn-line);
+    }
+
+    body[data-channel="endgame"] .seg button[data-channel-btn][aria-pressed="true"] {
+      color: var(--ok);
+      background: var(--ok-soft);
+      box-shadow: inset 0 0 0 1px var(--ok-soft);
+    }
+
+    .seg button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    /* ── 页面骨架 ─────────────────────────────────────────── */
+    .page {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 24px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ── 关键差异横条 ─────────────────────────────────────── */
+    .signal {
+      --signal-color: var(--accent);
+      --signal-soft: var(--accent-soft);
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(250px, .9fr) minmax(0, 2fr);
+      gap: 12px 22px;
+      align-items: center;
+      padding: 13px 16px 13px 19px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(90deg, var(--signal-soft) 0, var(--surface) 44%);
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+    }
+
+    .signal::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: var(--signal-color);
+    }
+
+    .signal[data-tone="current"] { --signal-color: var(--warn); --signal-soft: var(--warn-soft); }
+    .signal[data-tone="proposal"] { --signal-color: var(--accent); --signal-soft: var(--accent-soft); }
+    .signal[data-tone="endgame"] { --signal-color: var(--ok); --signal-soft: var(--ok-soft); }
+
+    .signal__lead { min-width: 0; }
+
+    .signal__kicker {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      color: var(--signal-color);
+    }
+
+    .signal__title {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      margin-top: 2px;
+    }
+
+    .signal__title strong {
+      font-size: 15.5px;
+      line-height: 1.4;
+      color: var(--signal-color);
+    }
+
+    .signal__title span {
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 1px 8px;
+      background: var(--surface);
+      white-space: nowrap;
+    }
+
+    .signal__lead p {
+      margin: 3px 0 0;
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .signal__grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .signal__cell {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    .signal__cell span {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .signal__cell strong {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .signal__cell.is-warn { border-color: var(--warn-line); background: var(--warn-soft); }
+    .signal__cell.is-warn strong { color: var(--warn); }
+    .signal__cell.is-ok { border-color: transparent; background: var(--surface); }
+    .signal__cell.is-ok strong { color: var(--ok); }
+
+    /* ── 三栏工作区 ───────────────────────────────────────── */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(350px, 392px) minmax(0, 1fr) minmax(280px, 312px);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .panel {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      flex: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 15px 10px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .panel-head__main { min-width: 0; }
+
+    .eyebrow {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .panel-head h2 {
+      margin: 1px 0 0;
+      font-size: 14px;
+      line-height: 1.4;
+      letter-spacing: .01em;
+      overflow-wrap: anywhere;
+    }
+
+    .panel-head__sub {
+      margin-left: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .panel-badge {
+      flex: none;
+      padding: 2px 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.6;
+      white-space: nowrap;
+    }
+
+    .panel-badge--live { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+    .panel-badge--review { color: var(--annot); background: var(--annot-soft); border-color: var(--annot-line); }
+
+    .panel-foot {
+      flex: none;
+      padding: 8px 15px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1.5;
+    }
+
+    /* ── 主对话 ───────────────────────────────────────────── */
+    .panel--chat { min-height: 640px; }
+
+    .chat-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      padding: 13px 14px 16px;
+      background: var(--surface-2);
+    }
+
+    .msg {
+      display: flex;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .msg--user { justify-content: flex-end; }
+
+    .msg__body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-width: 100%;
+    }
+
+    .msg--user .msg__body {
+      align-items: flex-end;
+      max-width: 94%;
+    }
+
+    .msg__meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .msg__meta strong {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+
+    .msg__bubble {
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px 12px 12px 5px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      line-height: 1.65;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .msg--user .msg__bubble {
+      border-color: var(--accent-line);
+      border-radius: 12px 12px 5px 12px;
+      background: var(--accent-soft);
+    }
+
+    .msg__summary { margin: 0; }
+    .msg__text { margin: 0; }
+
+    .batch-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .batch-head__label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: var(--accent-strong);
+    }
+
+    .batch-head__hint {
+      font-size: 9.5px;
+      color: var(--muted);
+    }
+
+    .batch-text {
+      max-height: 190px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding-right: 4px;
+      font-size: 11.5px;
+      line-height: 1.72;
+      color: var(--ink);
+      tab-size: 2;
+    }
+
+    .batch-text:focus-visible,
+    .code-fence__body:focus-visible,
+    .tool-params pre:focus-visible {
+      outline-offset: -1px;
+    }
+
+    /* JSON 代码围栏：仅现状出现；始终可见、可内部滚动、不可折叠 */
+    .code-fence {
+      margin: 9px 0 0;
+      border: 1px solid var(--warn-line);
+      border-radius: 10px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .code-fence__bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 9px;
+      border-bottom: 1px solid var(--warn-line);
+      background: var(--warn-soft);
+      color: var(--muted);
+      font-size: 9.5px;
+      line-height: 1.5;
+    }
+
+    .code-fence__bar .lang {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--warn);
+      letter-spacing: .03em;
+    }
+
+    .code-fence__body {
+      margin: 0;
+      padding: 8px 9px;
+      max-height: 198px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      font-family: var(--mono);
+      font-size: 10.8px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--ink);
+      tab-size: 2;
+    }
+
+    /* 工具卡 */
+    .tool-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .tool-card {
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .tool-card__head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+    }
+
+    .tool-icon {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 27px;
+      height: 27px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .tool-icon svg { width: 15px; height: 15px; }
+
+    .tool-card__text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .tool-card__title {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .tool-card__meta {
+      font-size: 10px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .tool-state {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    .tool-state svg { width: 10px; height: 10px; }
+
+    .tool-params {
+      border-top: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+
+    .tool-params > summary {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      color: var(--accent-strong);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.5;
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+
+    .tool-params > summary::-webkit-details-marker { display: none; }
+
+    .tool-params > summary::before {
+      content: "▸";
+      font-size: 9px;
+      line-height: 1;
+      transition: transform .15s ease;
+    }
+
+    .tool-params[open] > summary::before { transform: rotate(90deg); }
+    .tool-params > summary:hover { background: var(--accent-soft); }
+
+    .tool-params pre {
+      margin: 0;
+      padding: 0 10px 9px;
+      max-height: 210px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 10.6px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--ink);
+      background: var(--surface-2);
+      tab-size: 2;
+    }
+
+    /* 原型标注：与真实聊天消息明显区分 */
+    .proto-annot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 5px 7px;
+      padding: 7px 9px;
+      border: 1px dashed var(--annot-line);
+      border-radius: 9px;
+      background: var(--annot-soft);
+      font-size: 11px;
+      line-height: 1.55;
+    }
+
+    .proto-annot__tag {
+      flex: none;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--annot);
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      line-height: 1.6;
+    }
+
+    body[data-theme="dark"] .proto-annot__tag { color: #1a1428; }
+
+    .proto-annot__num {
+      flex: none;
+      color: var(--annot);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .proto-annot__text {
+      flex: 1 1 160px;
+      min-width: 0;
+      color: var(--ink-2);
+    }
+
+    /* ── 共享案台 ─────────────────────────────────────────── */
+    .wb-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(248px, .9fr) minmax(0, 1.1fr);
+    }
+
+    .preview {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 11px 11px 13px;
+      background: var(--surface-2);
+      border-right: 1px solid var(--line);
+    }
+
+    .preview__label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .paper {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 15px 15px 12px;
+      border: 1px solid var(--paper-line);
+      border-radius: 12px;
+      background: var(--paper);
+      color: var(--paper-ink);
+      box-shadow: 0 10px 26px rgba(72, 55, 28, .14);
+    }
+
+    .paper__top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: var(--paper-muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .11em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    .paper__title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.38;
+      letter-spacing: -.01em;
+      color: var(--paper-ink);
+    }
+
+    .paper__lede {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.7;
+      color: var(--paper-muted);
+    }
+
+    .paper__cta-row { display: flex; }
+
+    .paper__copy {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.8;
+      color: var(--paper-ink);
+    }
+
+    .paper__note {
+      margin: auto 0 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--paper-line);
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--paper-muted);
+    }
+
+    .paper__foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 9.5px;
+      line-height: 1.5;
+      color: var(--paper-muted);
+    }
+
+    .target {
+      position: relative;
+      display: inline;
+      margin: -1px -3px;
+      padding: 1px 3px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      line-height: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background .15s ease, box-shadow .15s ease, border-color .15s ease;
+    }
+
+    .target:hover {
+      background: rgba(47, 95, 196, .08);
+      border-color: rgba(47, 95, 196, .26);
+    }
+
+    .target.is-active {
+      background: var(--paper-accent-soft);
+      border-color: var(--paper-accent);
+      box-shadow: 0 0 0 3px rgba(47, 95, 196, .14);
+    }
+
+    .target--cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border: 1px solid #d8cbb4;
+      border-radius: 8px;
+      background: #eee7d9;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .target--cta:hover { background: #e8dfcd; }
+
+    .target__mark {
+      display: inline-grid;
+      place-items: center;
+      width: 16px;
+      height: 16px;
+      margin-left: 5px;
+      border-radius: 50%;
+      background: var(--paper-mark);
+      color: #ffffff;
+      font-family: var(--font);
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1;
+      vertical-align: 1px;
+    }
+
+    .target--cta .target__mark { margin-left: 1px; vertical-align: 0; }
+    .target.is-active .target__mark { background: var(--paper-accent); }
+
+    /* 批注栏 */
+    .rail {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 11px 11px 13px;
+      background: var(--surface);
+    }
+
+    .rail-head {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rail-head__top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .rail-head h3 {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+
+    .rail-count {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .pair-badge {
+      margin-left: auto;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.55;
+      white-space: nowrap;
+    }
+
+    .pair-badge.is-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .rail-source {
+      margin: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .rail-notice {
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 10.5px;
+      line-height: 1.55;
+    }
+
+    .rail-notice.is-warn {
+      border-color: var(--warn-line);
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .rail-notice.is-info {
+      border-color: var(--accent-line);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .rail-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .note-card {
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 9px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+
+    .note-card:hover { border-color: var(--line-strong); }
+
+    .note-card.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .note-card__head {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .note-index {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--surface);
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .note-card.is-active .note-index { background: var(--accent); }
+
+    .note-target {
+      flex: 1;
+      min-width: 0;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.5;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .note-pair {
+      flex: none;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.6;
+      white-space: nowrap;
+    }
+
+    .note-pair.is-wait {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .note-block {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .note-block__label {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .note-block__text {
+      display: block;
+      font-size: 11px;
+      line-height: 1.55;
+      color: var(--ink-2);
+      overflow-wrap: anywhere;
+    }
+
+    .note-block--reply .note-block__text { color: var(--ink); }
+
+    .note-noreply { color: var(--warn) !important; font-weight: 700; }
+
+    .note-waitchip {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 0 5px;
+      border-radius: 5px;
+      background: var(--warn-soft);
+      color: var(--warn);
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.6;
+      white-space: nowrap;
+    }
+
+    .note-diff {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 5px 7px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface-2);
+    }
+
+    .note-card.is-active .note-diff { background: var(--surface); }
+
+    .note-diff__label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .diff-row {
+      display: flex;
+      gap: 4px;
+      font-size: 10.5px;
+      line-height: 1.5;
+    }
+
+    .diff-sign {
+      flex: none;
+      font-family: var(--mono);
+      font-weight: 700;
+    }
+
+    .diff-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .diff-row--old { color: var(--danger); }
+    .diff-row--old .diff-text { text-decoration: line-through; text-decoration-thickness: 1px; }
+    .diff-row--new { color: var(--ok); }
+
+    .note-source {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      font-size: 9.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .note-source--wait { color: var(--warn); font-weight: 600; }
+
+    /* ── 审校说明 ─────────────────────────────────────────── */
+    .panel--review .panel-head { padding: 12px 13px 10px; }
+    .panel--review .panel-head h2 { font-size: 12px; line-height: 1.45; }
+
+    .review-body {
+      padding: 11px 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-wrap: anywhere;
+    }
+
+    .review-explain {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.75;
+      color: var(--ink-2);
+    }
+
+    .review-sec h3 {
+      margin: 0 0 5px;
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      line-height: 1.5;
+      letter-spacing: .02em;
+      color: var(--ink);
+    }
+
+    .review-sec h3 span {
+      font-size: 9.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .review-bullets {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .review-bullets li {
+      position: relative;
+      padding-left: 12px;
+      font-size: 11px;
+      line-height: 1.65;
+      color: var(--ink-2);
+    }
+
+    .review-bullets li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: .64em;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .review-boundary {
+      margin: 0;
+      padding: 7px 9px;
+      border-left: 3px solid var(--warn);
+      border-radius: 0 8px 8px 0;
+      background: var(--warn-soft);
+      color: var(--ink-2);
+      font-size: 11px;
+      line-height: 1.65;
+    }
+
+    .review-boundary strong { color: var(--warn); }
+
+    .asks {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .asks li {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .ask-key {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      border-radius: 6px;
+      background: var(--annot-soft);
+      color: var(--annot);
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .ask-body { min-width: 0; }
+
+    .ask-q {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+
+    .ask-tag {
+      display: inline-block;
+      margin-left: 3px;
+      padding: 0 5px;
+      border: 1px solid var(--annot-line);
+      border-radius: 999px;
+      background: var(--annot-soft);
+      color: var(--annot);
+      font-size: 8.5px;
+      font-weight: 700;
+      line-height: 1.6;
+      vertical-align: 1px;
+      white-space: nowrap;
+    }
+
+    .ask-hint {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.55;
+    }
+
+    .review-reco {
+      margin: 0;
+      padding: 8px 9px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-size: 11px;
+      line-height: 1.65;
+    }
+
+    .review-reco strong {
+      margin-right: 4px;
+      color: var(--accent-strong);
+    }
+
+    /* ── 静态对比表 ───────────────────────────────────────── */
+    .compare-body {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      padding: 12px 14px 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 780px;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      line-height: 1.65;
+    }
+
+    th, td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    thead th {
+      border-top: 3px solid transparent;
+      border-bottom-color: var(--line-strong);
+      background: var(--surface-2);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    thead th.col-current { border-top-color: var(--warn); color: var(--warn); }
+    thead th.col-proposal { border-top-color: var(--accent); color: var(--accent-strong); }
+    thead th.col-endgame { border-top-color: var(--ok); color: var(--ok); }
+
+    tbody th {
+      width: 128px;
+      background: var(--surface-2);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child th,
+    tbody tr:last-child td { border-bottom: 0; }
+
+    tbody td { color: var(--ink-2); }
+
+    .retry-note {
+      margin: 0;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .retry-note strong { color: var(--ink); }
+
+    .page-foot {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 0 2px;
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1.6;
+    }
+
+    .page-foot p { margin: 0; }
+
+    /* ── 响应式：1240 以下两栏（审校说明到下方），900 以下单栏 ── */
+    @media (max-width: 1240px) {
+      .page { padding: 14px 16px 30px; gap: 14px; }
+      .proto-bar { padding: 12px 16px 11px; }
+      .signal { grid-template-columns: 1fr; }
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+      }
+      .panel--chat { grid-column: 1; grid-row: 1; height: 700px; }
+      .panel--workbench { grid-column: 2; grid-row: 1; }
+      .panel--review { grid-column: 1 / -1; grid-row: 2; }
+      .wb-body { grid-template-columns: 1fr; }
+      .preview { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+
+    @media (max-width: 900px) {
+      .page { padding: 12px 12px 26px; }
+      .proto-bar { padding: 11px 12px 10px; }
+      .workspace { grid-template-columns: 1fr; }
+      .panel--chat { grid-column: auto; grid-row: auto; height: 640px; }
+      .panel--workbench { grid-column: auto; grid-row: auto; }
+      .panel--review { grid-column: auto; grid-row: auto; }
+      .signal__grid { grid-template-columns: 1fr; }
+      .proto-bar__controls { gap: 8px 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+      .tool-params > summary::before { transition: none; }
+    }
+  </style>
+</head>
+<body data-theme="light" data-channel="proposal" data-batch="full" data-scene="normal">
+  <a class="skip-link" href="#workbench">跳到共享案台</a>
+
+  <!-- 原型控制条：演示控制，不属于产品界面。 -->
+  <header class="proto-bar" aria-label="原型演示控制">
+    <div class="proto-bar__lead">
+      <span class="proto-tag">交互原型 · 待审校</span>
+      <div class="proto-bar__heading">
+        <h1>批注回应：从对话正文移到工具通道</h1>
+        <p>演示数据，不连接真实会话、不发送消息。<span class="proto-disclaimer">演示控制，不属于产品界面</span></p>
+      </div>
+    </div>
+    <div class="proto-bar__controls">
+      <div class="control-group" role="group" aria-label="回应通道">
+        <span class="control-label">通道</span>
+        <div class="seg">
+          <button type="button" data-channel-btn="proposal" aria-pressed="true">建议：工具卡</button>
+          <button type="button" data-channel-btn="current" aria-pressed="false">现状：JSON 在对话</button>
+          <button type="button" data-channel-btn="endgame" aria-pressed="false">终态：宿主侧通道（需 DSH 支持）</button>
+        </div>
+      </div>
+      <div class="control-group" role="group" aria-label="批次呈现">
+        <span class="control-label">批次呈现 <span class="control-hint" id="batchLockHint" hidden>现状固定完整批次</span></span>
+        <div class="seg">
+          <button type="button" data-batch-btn="full" aria-pressed="true">完整自然语言批次（第 1 步）</button>
+          <button type="button" data-batch-btn="short" aria-pressed="false">短句 + 读取工具（第 2 步）</button>
+        </div>
+      </div>
+      <div class="control-group" role="group" aria-label="演示剧本">
+        <span class="control-label">剧本</span>
+        <div class="seg">
+          <button type="button" data-scene-btn="normal" aria-pressed="true">正常回合</button>
+          <button type="button" data-scene-btn="interrupt" aria-pressed="false">中途插话</button>
+        </div>
+      </div>
+      <div class="control-group" role="group" aria-label="主题">
+        <span class="control-label">主题</span>
+        <div class="seg">
+          <button type="button" data-theme-btn="light" aria-pressed="true">浅色</button>
+          <button type="button" data-theme-btn="dark" aria-pressed="false">深色</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="signal" id="signal" data-tone="proposal" aria-label="当前通道的关键差异" aria-live="polite">
+      <div class="signal__lead">
+        <span class="signal__kicker">关键差异 · 当前演示</span>
+        <div class="signal__title">
+          <strong id="signalTitle">建议：工具卡通道</strong>
+          <span id="signalScene">正常回合 · 完整批次</span>
+        </div>
+        <p id="signalSub">协议数据离开正文，由 reply 工具调用带回案台；配对使用工具参数中的 batchId。</p>
+      </div>
+      <div class="signal__grid">
+        <div class="signal__cell" id="signalVisibleCell">
+          <span>主对话里看得到协议吗？</span>
+          <strong id="signalVisible">看得到 · 一张 reply 工具卡（参数折叠）</strong>
+        </div>
+        <div class="signal__cell">
+          <span>配对依据</span>
+          <strong id="signalPair">工具参数 batchId</strong>
+        </div>
+        <div class="signal__cell" id="signalInterruptCell">
+          <span>中途插话后</span>
+          <strong id="signalInterrupt">能 · 插话后仍按 batchId 回填（4/4）</strong>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <!-- 左：主对话（演示 DSH 主窗，只读） -->
+      <section class="panel panel--chat" aria-label="主对话演示">
+        <header class="panel-head">
+          <div class="panel-head__main">
+            <span class="eyebrow">主对话</span>
+            <h2>演示 DSH 主窗</h2>
+          </div>
+          <span class="panel-badge panel-badge--live">只读演示</span>
+        </header>
+        <div class="chat-scroll" id="chatScroll" aria-label="对话消息（演示，只读）"></div>
+        <footer class="panel-foot">只读展示 · 不连接真实会话 · 不发送消息</footer>
+      </section>
+
+      <!-- 中：共享案台（成果预览 + 批注栏） -->
+      <section class="panel panel--workbench" id="workbench" aria-label="共享案台">
+        <header class="panel-head">
+          <div class="panel-head__main">
+            <span class="eyebrow">共享案台</span>
+            <h2>季度增长复盘 <span class="panel-head__sub">成果预览与批注</span></h2>
+          </div>
+          <span class="panel-badge">第 1 版 · 只读</span>
+        </header>
+        <div class="wb-body">
+          <div class="preview">
+            <div class="preview__label"><span>成果预览</span><span>点目标查看对应批注</span></div>
+            <article class="paper" id="artifact" aria-label="成果预览：季度增长复盘（只读）">
+              <div class="paper__top"><span>QUARTERLY REVIEW · 2026 Q4</span><span>只读预览</span></div>
+              <h1 class="paper__title">
+                <button type="button" class="target target--title" data-ref="1" aria-label="批注目标 1：季度增长复盘：把有效的方法留下来">
+                  <span class="target__text">季度增长复盘：把有效的方法留下来</span><span class="target__mark" aria-hidden="true">1</span>
+                </button>
+              </h1>
+              <p class="paper__lede">不是只汇报数字的材料，而是一份决定下一季度如何投入的行动底稿。</p>
+              <div class="paper__cta-row">
+                <button type="button" class="target target--cta" data-ref="2" aria-label="批注目标 2：查看下季度行动">
+                  <span class="target__text">查看下季度行动</span><span class="target__mark" aria-hidden="true">2</span>
+                </button>
+              </div>
+              <p class="paper__copy">这一季度真正验证过的，是<button type="button" class="target target--inline" data-ref="3" aria-label="批注目标 3：先把复购守住，再谈新增渠道。"><span class="target__text">先把复购守住，再谈新增渠道。</span><span class="target__mark" aria-hidden="true">3</span></button>把方法写成下一季度可以逐周检查的动作，团队才知道先做什么。</p>
+              <p class="paper__copy">
+                <button type="button" class="target target--block" data-ref="4" aria-label="批注目标 4：每周只复盘一个瓶颈，不改整张表。"><span class="target__text">每周只复盘一个瓶颈，不改整张表。</span><span class="target__mark" aria-hidden="true">4</span></button>
+              </p>
+              <p class="paper__note">为下一季度，先确定一件值得重复做的事。</p>
+              <div class="paper__foot"><span>第 1 版</span><span>共享案台 · 演示成果</span></div>
+            </article>
+          </div>
+
+          <aside class="rail" aria-label="批注栏">
+            <header class="rail-head">
+              <div class="rail-head__top">
+                <h3>批注</h3>
+                <span class="rail-count" id="railCount">4 条 · 批次 R-7</span>
+                <span class="pair-badge" id="railState">已回填 4/4</span>
+              </div>
+              <p class="rail-source" id="railSource">来源：工具调用 / R-7</p>
+            </header>
+            <div class="rail-notice" id="railNotice" hidden></div>
+            <ol class="rail-list" id="railList"></ol>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 右：审校说明 -->
+      <aside class="panel panel--review" aria-label="审校说明">
+        <header class="panel-head">
+          <div class="panel-head__main">
+            <span class="eyebrow">审校说明</span>
+            <h2 id="reviewTitle"></h2>
+          </div>
+          <span class="panel-badge panel-badge--review">待审校</span>
+        </header>
+        <div class="review-body">
+          <p class="review-explain" id="reviewExplain"></p>
+          <section class="review-sec">
+            <h3>请看这里</h3>
+            <ul class="review-bullets" id="reviewBullets"></ul>
+          </section>
+          <p class="review-boundary" id="reviewBoundary"></p>
+          <section class="review-sec review-sec--asks">
+            <h3>请审校 <span>4 项 · 需要你拍板</span></h3>
+            <ol class="asks">
+              <li>
+                <span class="ask-key" aria-hidden="true">A</span>
+                <div class="ask-body">
+                  <p class="ask-q">主对话保留一张工具卡能否接受，还是必须做到主对话完全无痕？<span class="ask-tag">需要你拍板</span></p>
+                  <p class="ask-hint">近期方案只能把参数折叠；完全无痕需要宿主侧通道（终态）。</p>
+                </div>
+              </li>
+              <li>
+                <span class="ask-key" aria-hidden="true">B</span>
+                <div class="ask-body">
+                  <p class="ask-q">工具参数默认折叠是否合适？<span class="ask-tag">需要你拍板</span></p>
+                  <p class="ask-hint">收起时 JSON 不算正文可见内容；展开“查看参数”后可逐项核对。</p>
+                </div>
+              </li>
+              <li>
+                <span class="ask-key" aria-hidden="true">C</span>
+                <div class="ask-body">
+                  <p class="ask-q">是否把批次也缩短为短句、由 AI 用读取工具取详情（第 2 步），还是先保留完整自然语言批次（第 1 步）？<span class="ask-tag">需要你拍板</span></p>
+                  <p class="ask-hint">短句更轻，但多一次 read 工具调用；完整批次更直观。</p>
+                </div>
+              </li>
+              <li>
+                <span class="ask-key" aria-hidden="true">D</span>
+                <div class="ask-body">
+                  <p class="ask-q">重试是否保持“由用户点击带入、不自动向 AI 发请求”，只补发一句请求并按 batchId 回填？<span class="ask-tag">需要你拍板</span></p>
+                  <p class="ask-hint">原型不演示自动发送；现状常需重新带入整批并重新生成用户消息。</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+          <p class="review-reco"><strong>建议</strong>近期先做工具卡通道；终态作为宿主能力单独立项。</p>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 整宽静态对比表 -->
+    <section class="panel compare" aria-label="三种通道对比（静态）">
+      <header class="panel-head">
+        <div class="panel-head__main">
+          <span class="eyebrow">静态对照</span>
+          <h2>三种通道的差异</h2>
+        </div>
+        <span class="panel-badge">不随演示切换</span>
+      </header>
+      <div class="compare-body">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">对比维度</th>
+                <th scope="col" class="col-current">现状：JSON 在对话</th>
+                <th scope="col" class="col-proposal">建议：工具卡</th>
+                <th scope="col" class="col-endgame">终态：宿主侧通道</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">协议放在哪里</th>
+                <td>AI 正文里的 JSON 代码围栏</td>
+                <td>工具调用参数（reply 工具卡，默认折叠）</td>
+                <td>宿主侧隐藏协议消息 / 侧通道</td>
+              </tr>
+              <tr>
+                <th scope="row">主对话可见内容</th>
+                <td>自然语言摘要 + 整段 JSON 代码围栏</td>
+                <td>自然语言摘要 + 工具卡（参数默认折叠）</td>
+                <td>只有自然语言；无工具卡、无 JSON</td>
+              </tr>
+              <tr>
+                <th scope="row">回应配对依据</th>
+                <td>正文消息窗口：当前用户消息之后、下一条用户消息之前的助手消息</td>
+                <td>工具参数中的 batchId（R-7）</td>
+                <td>宿主侧协议消息携带的批次 ID</td>
+              </tr>
+              <tr>
+                <th scope="row">用户插话后</th>
+                <td>窗口关闭；后续 JSON 可见但不会被认领（0/4）</td>
+                <td>仍按 batchId 回填（4/4）</td>
+                <td>仍回填（4/4）</td>
+              </tr>
+              <tr>
+                <th scope="row">重试</th>
+                <td>常需重新带入整批并重新生成用户消息</td>
+                <td>补发一句请求，AI 再次调用 reply 工具，按 batchId 回填</td>
+                <td>补发一句请求，宿主侧协议再次写入，按 batchId 回填</td>
+              </tr>
+              <tr>
+                <th scope="row">需要的改动</th>
+                <td>无（当前实现）</td>
+                <td>案台增加 reply / read 工具与按 batchId 回填；普通案台插件即可做</td>
+                <td>DSH 宿主新增隐藏协议消息 / 侧通道；普通插件当前做不到</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="retry-note"><strong>重试语义（沿用当前约定）</strong>：由用户点击带入，原型不自动向 AI 发送请求。现状常需重新带入整批并重新生成用户消息；工具通道与终态只需补发一句请求，让 AI 再次调用 reply 工具（或宿主侧协议再次写入），按 batchId 回填。</p>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      <p>演示数据，不连接真实会话、不发送消息、不修改成果。</p>
+      <p>本原型只用于机制审校，不代表已获批准或已实施；工具卡仍会出现在对话中，终态需 DSH 宿主支持，原型不具备自动发送与写回能力。</p>
+    </footer>
+  </main>
+
+  <script>
+    /* 演示数据：批注、回应与改稿建议只保留一份来源，JSON / 工具参数 / 批注卡都由它渲染。 */
+    const BATCH_ID = 'R-7';
+    const TITLE = '季度增长复盘';
+    const NOTES = [
+      {
+        ref: 1,
+        target: '季度增长复盘：把有效的方法留下来',
+        note: '标题先给结论，现在像文章标题。',
+        reply: '建议改为「季度增长复盘：先守住复购」；标题更短，结论更靠前。',
+        change: {
+          edits: [
+            { oldText: '季度增长复盘：把有效的方法留下来', newText: '季度增长复盘：先守住复购' }
+          ]
+        }
+      },
+      {
+        ref: 2,
+        target: '查看下季度行动',
+        note: '按钮不像行动入口，读起来更像跳转链接。',
+        reply: '建议改为「查看下季度行动清单」；把『清单』这个交付物说清楚。',
+        change: {
+          edits: [
+            { oldText: '查看下季度行动', newText: '查看下季度行动清单' }
+          ]
+        }
+      },
+      {
+        ref: 3,
+        target: '先把复购守住，再谈新增渠道。',
+        note: '这是全篇最重要的判断，应该单独成段。',
+        reply: '同意。建议把这句话单独成段，保持原句，不改写。'
+      },
+      {
+        ref: 4,
+        target: '每周只复盘一个瓶颈，不改整张表。',
+        note: '少了时间范围，读起来像永远不改。',
+        reply: '建议改为「每周只复盘一个瓶颈，季度内不改整张表。」补上时间范围。',
+        change: {
+          edits: [
+            { oldText: '每周只复盘一个瓶颈，不改整张表。', newText: '每周只复盘一个瓶颈，季度内不改整张表。' }
+          ]
+        }
+      }
+    ];
+    const SHORT_REQUEST = '请处理共享案台里的这 4 条批注（批次 R-7）。';
+    const INTERRUPTION = '补充一句：第 2 条按钮就按你的建议改。';
+
+    const REPLIES = NOTES.map((note) => {
+      const item = { ref: note.ref, reply: note.reply };
+      if (note.change) item.change = { edits: note.change.edits.map((edit) => ({ oldText: edit.oldText, newText: edit.newText })) };
+      return item;
+    });
+    const BODY_JSON = JSON.stringify(REPLIES, null, 2);
+    const REPLY_PARAMS = { batchId: BATCH_ID, items: REPLIES };
+    const READ_PARAMS = { batchId: BATCH_ID };
+
+    function buildBatchMessage() {
+      const lines = [`《${TITLE}》要调整这 ${NOTES.length} 处：`, ''];
+      NOTES.forEach((note, index) => {
+        lines.push(`${index + 1}. 「${note.target}」`);
+        lines.push(`   ${note.note}`);
+      });
+      return lines.join('\n');
+    }
+    const FULL_BATCH = buildBatchMessage();
+
+    const state = { channel: 'proposal', batch: 'full', scene: 'normal', theme: 'light', activeRef: 1 };
+
+    const all = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const byId = (id) => document.getElementById(id);
+    const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+
+    function effectiveBatch() {
+      return state.channel === 'current' ? 'full' : state.batch;
+    }
+
+    function userMessageHtml(kind, inner) {
+      const meta = {
+        batch: '批次消息（演示）',
+        short: '短句请求（演示）',
+        interrupt: '插话（演示）'
+      }[kind];
+      return `<article class="msg msg--user" data-role="user" data-message-kind="${kind}">
+        <div class="msg__body">
+          <div class="msg__meta"><strong>你</strong><span>${meta}</span></div>
+          <div class="msg__bubble">${inner}</div>
+        </div>
+      </article>`;
+    }
+
+    function batchInner() {
+      return `<div class="batch-head"><span class="batch-head__label">自然语言批次</span><span class="batch-head__hint">只读 · 可滚动</span></div>
+        <div class="batch-text" tabindex="0" role="group" aria-label="自然语言批次消息（只读，可滚动）" data-user-message>${esc(FULL_BATCH)}</div>`;
+    }
+
+    function shortInner() {
+      return `<div class="batch-head"><span class="batch-head__label">短句请求</span><span class="batch-head__hint">第 2 步 · 只指向批次 R-7</span></div>
+        <p class="msg__text" data-user-message>${esc(SHORT_REQUEST)}</p>`;
+    }
+
+    function interruptInner() {
+      return `<p class="msg__text" data-user-message>${esc(INTERRUPTION)}</p>`;
+    }
+
+    function summaryFor() {
+      const { channel, scene } = state;
+      const short = effectiveBatch() === 'short';
+      if (channel === 'current') {
+        if (scene === 'interrupt') return '插话收到，第 2 条按钮按“查看下季度行动清单”处理。4 条批注的回应如下。';
+        return '4 条批注都看过了：标题、按钮、分段和时间范围都有具体建议。';
+      }
+      if (channel === 'proposal') {
+        if (scene === 'interrupt') return '插话收到，第 2 条按钮按建议改；4 条回应已按批次 R-7 回填到案台。';
+        if (short) return '已读取批次 R-7，并把 4 条回应回填到案台；详细改法在批注栏。';
+        return '4 条回应已回填到案台；标题和按钮按建议改，第 3 条保留原句单独成段，第 4 条补上时间范围。';
+      }
+      if (scene === 'interrupt') return '插话收到，第 2 条按钮按建议改；4 条回应已写入案台。';
+      if (short) return '已按批次 R-7 把 4 条回应写入案台，详细改法在批注栏。';
+      return '已写入案台：4 条批注都有回应，详细改法在批注栏。';
+    }
+
+    const ICONS = {
+      read: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h7.2l3.3 3.3v7.7H4.5z"/><path d="M11.5 4.5v3.3h3.3M7 10.4h6M7 12.9h4"/></svg>',
+      reply: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 6.6h8.2a3.4 3.4 0 0 1 0 6.8H8"/><path d="m6.6 4.2-2.4 2.4 2.4 2.4"/></svg>',
+      check: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 6.2 4.9 8.6 9.6 3.6"/></svg>'
+    };
+
+    function toolCardHtml(tool, params) {
+      const read = tool === 'read';
+      const title = read ? '读取批注批次' : '回填批注回应';
+      return `<div class="tool-card" data-tool="${tool}">
+        <div class="tool-card__head">
+          <span class="tool-icon" aria-hidden="true">${ICONS[tool]}</span>
+          <span class="tool-card__text">
+            <span class="tool-card__title">${title}</span>
+            <span class="tool-card__meta">${NOTES.length} 条 · 批次 ${BATCH_ID}</span>
+          </span>
+          <span class="tool-state">${ICONS.check}已完成</span>
+        </div>
+        <details class="tool-params">
+          <summary>查看参数</summary>
+          <pre data-tool-params="${tool}">${esc(JSON.stringify(params, null, 2))}</pre>
+        </details>
+      </div>`;
+    }
+
+    function codeFenceHtml() {
+      return `<div class="code-fence" data-code-fence>
+        <div class="code-fence__bar"><span class="lang">json</span><span>正文内协议 · 可滚动，不可折叠</span></div>
+        <pre class="code-fence__body" tabindex="0" data-body-json>${esc(BODY_JSON)}</pre>
+      </div>`;
+    }
+
+    function assistantPayload() {
+      if (state.channel === 'current') return codeFenceHtml();
+      if (state.channel === 'proposal') {
+        const cards = [];
+        if (effectiveBatch() === 'short') cards.push(toolCardHtml('read', READ_PARAMS));
+        cards.push(toolCardHtml('reply', REPLY_PARAMS));
+        return `<div class="tool-stack">${cards.join('')}</div>`;
+      }
+      return '';
+    }
+
+    function assistantMessageHtml() {
+      return `<article class="msg msg--assistant" data-role="assistant">
+        <div class="msg__body">
+          <div class="msg__meta"><strong>AI 助手</strong><span>演示回复</span></div>
+          <div class="msg__bubble">
+            <p class="msg__summary">${esc(summaryFor())}</p>
+            ${assistantPayload()}
+          </div>
+        </div>
+      </article>`;
+    }
+
+    function annotationHtml(num, text) {
+      return `<div class="proto-annot" role="note">
+        <span class="proto-annot__tag">原型标注</span>
+        <span class="proto-annot__num" aria-hidden="true">${num}</span>
+        <span class="proto-annot__text">${esc(text)}</span>
+      </div>`;
+    }
+
+    function annotationsFor(channel, scene, batch) {
+      if (channel === 'current') {
+        if (scene === 'interrupt') {
+          return {
+            afterInterrupt: '新的用户消息关闭了本批次的匹配窗口：后面的 JSON 即使可见，也不会被认领。',
+            afterAssistant: 'JSON 仍在正文里，但批注栏停在“未配对 · 等待回执”，四条都显示“尚无回应”。'
+          };
+        }
+        return {
+          afterUser: '当前实现把批次和回应都放在同一条对话正文里；配对依赖“当前用户消息之后、下一条用户消息之前”的助手消息窗口。',
+          afterAssistant: 'JSON 代码围栏整段占据正文（不能折叠隐藏）；这 4 条回应落在窗口内，批注栏已回填 4/4。'
+        };
+      }
+      if (channel === 'proposal') {
+        if (scene === 'interrupt') {
+          return {
+            afterInterrupt: '新的用户消息不再关闭配对：工具通道按 batchId=R-7 回填，不依赖正文窗口。',
+            afterAssistant: batch === 'short'
+              ? '插话后的 AI 回合仍依次带 read 与 reply 工具卡；批注栏仍是 4/4。'
+              : '插话后的 AI 回合仍带 reply 工具卡；批注栏仍是 4/4。'
+          };
+        }
+        return {
+          afterUser: batch === 'short'
+            ? '用户消息缩短为一句请求；批次详情由 AI 用 read 工具按 R-7 读取。'
+            : '主对话正文只保留自然语言摘要；回应不再以 JSON 形式写进对话。',
+          afterAssistant: batch === 'short'
+            ? 'read + reply 两张工具卡；完整四条批注不再进入对话，只在批注栏完整保留。'
+            : 'reply 工具卡承载协议；结构化参数默认折叠在“查看参数”里。'
+        };
+      }
+      if (scene === 'interrupt') {
+        return {
+          afterInterrupt: '插话不会关闭宿主侧通道：协议消息独立于正文窗口。',
+          afterAssistant: '终态下主对话无工具卡、无 JSON；批注栏仍回填 4/4。'
+        };
+      }
+      return {
+        afterUser: batch === 'short'
+          ? '短句请求后没有读取卡；宿主侧通道直接按批次 ID 获取详情。'
+          : '用户消息仍是普通自然语言；协议不再走对话正文。',
+        afterAssistant: batch === 'short'
+          ? '主对话只有“已写入案台”的自然语言回复；协议完全不可见。'
+          : '主对话只有自然语言：没有工具卡、没有 JSON、没有读取卡。这是需要 DSH 支持的终态。'
+      };
+    }
+
+    function renderChat() {
+      const channel = state.channel;
+      const scene = state.scene;
+      const batch = effectiveBatch();
+      const short = batch === 'short';
+      const annotations = annotationsFor(channel, scene, batch);
+      const parts = [];
+
+      parts.push(short ? userMessageHtml('short', shortInner()) : userMessageHtml('batch', batchInner()));
+      if (annotations.afterUser) parts.push(annotationHtml('①', annotations.afterUser));
+
+      if (scene === 'interrupt') {
+        parts.push(userMessageHtml('interrupt', interruptInner()));
+        if (annotations.afterInterrupt) parts.push(annotationHtml('①', annotations.afterInterrupt));
+        parts.push(assistantMessageHtml());
+      } else {
+        parts.push(assistantMessageHtml());
+      }
+      if (annotations.afterAssistant) parts.push(annotationHtml('②', annotations.afterAssistant));
+
+      const scroll = byId('chatScroll');
+      scroll.innerHTML = parts.join('');
+      scroll.scrollTop = 0;
+    }
+
+    function pairingFor() {
+      const { channel, scene } = state;
+      const batch = effectiveBatch();
+      if (channel === 'current' && scene === 'interrupt') {
+        return {
+          paired: false,
+          state: '未配对 · 等待回执',
+          stateTone: 'warn',
+          headerSource: '来源：正文 JSON 解析窗口已关闭',
+          cardSource: '状态：等待回执 · 未配对',
+          notice: '配对窗口已关闭：插话后的 JSON 虽然可见，但不会被认领。',
+          noticeTone: 'warn'
+        };
+      }
+      if (channel === 'current') {
+        return {
+          paired: true,
+          state: '已回填 4/4',
+          stateTone: 'ok',
+          headerSource: '来源：从正文 JSON 解析',
+          cardSource: '来源：从正文 JSON 解析',
+          notice: null,
+          noticeTone: ''
+        };
+      }
+      if (channel === 'proposal') {
+        if (scene === 'interrupt') {
+          return {
+            paired: true,
+            state: '已回填 4/4',
+            stateTone: 'ok',
+            headerSource: '来源：工具调用 / R-7 · 按批次 ID 回填，不依赖正文窗口',
+            cardSource: '来源：工具调用 / R-7 · 按批次 ID 回填',
+            notice: '按批次 ID 回填：插话不关闭配对，来源是工具参数中的 batchId=R-7，不依赖正文窗口。',
+            noticeTone: 'info'
+          };
+        }
+        return {
+          paired: true,
+          state: '已回填 4/4',
+          stateTone: 'ok',
+          headerSource: '来源：工具调用 / R-7',
+          cardSource: '来源：工具调用 / R-7',
+          notice: batch === 'short' ? '主对话只保留短句与工具卡；4 条批注详情在批注栏完整显示。' : null,
+          noticeTone: batch === 'short' ? 'info' : ''
+        };
+      }
+      return {
+        paired: true,
+        state: '已回填 4/4',
+        stateTone: 'ok',
+        headerSource: '来源：宿主侧通道',
+        cardSource: '来源：宿主侧通道',
+        notice: scene === 'interrupt' ? '宿主侧通道与正文窗口无关：插话后仍回填 4/4。' : null,
+        noticeTone: scene === 'interrupt' ? 'info' : ''
+      };
+    }
+
+    function renderRail() {
+      const pair = pairingFor();
+      const stateBadge = byId('railState');
+      stateBadge.textContent = pair.state;
+      stateBadge.classList.toggle('is-warn', pair.stateTone === 'warn');
+
+      byId('railCount').textContent = `${NOTES.length} 条 · 批次 ${BATCH_ID}`;
+      byId('railSource').textContent = pair.headerSource;
+
+      const notice = byId('railNotice');
+      if (pair.notice) {
+        notice.hidden = false;
+        notice.className = `rail-notice${pair.noticeTone ? ` is-${pair.noticeTone}` : ''}`;
+        notice.textContent = pair.notice;
+      } else {
+        notice.hidden = true;
+        notice.className = 'rail-notice';
+        notice.textContent = '';
+      }
+
+      byId('railList').innerHTML = NOTES.map((note) => {
+        const active = note.ref === state.activeRef;
+        const paired = pair.paired;
+        const replyBlock = paired
+          ? `<span class="note-block note-block--reply">
+              <span class="note-block__label">AI 回应</span>
+              <span class="note-block__text">${esc(note.reply)}</span>
+            </span>`
+          : `<span class="note-block note-block--reply">
+              <span class="note-block__label">AI 回应</span>
+              <span class="note-block__text note-noreply">尚无回应<span class="note-waitchip">等待回执</span></span>
+            </span>`;
+        const diffBlock = paired && note.change
+          ? `<span class="note-diff">
+              <span class="note-diff__label">改稿建议 · 原句 → 新句</span>
+              ${note.change.edits.map((edit) => `
+                <span class="diff-row diff-row--old"><span class="diff-sign" aria-hidden="true">−</span><span class="diff-text">${esc(edit.oldText)}</span></span>
+                <span class="diff-row diff-row--new"><span class="diff-sign" aria-hidden="true">+</span><span class="diff-text">${esc(edit.newText)}</span></span>
+              `).join('')}
+            </span>`
+          : '';
+        return `<li>
+          <button type="button" class="note-card${active ? ' is-active' : ''}" data-ref="${note.ref}"${active ? ' aria-current="true"' : ''}>
+            <span class="note-card__head">
+              <span class="note-index" aria-hidden="true">${note.ref}</span>
+              <span class="note-target">${esc(note.target)}</span>
+              <span class="note-pair${paired ? '' : ' is-wait'}">${paired ? '已配对' : '未配对'}</span>
+            </span>
+            <span class="note-block note-block--user">
+              <span class="note-block__label">你的批注</span>
+              <span class="note-block__text">${esc(note.note)}</span>
+            </span>
+            ${replyBlock}
+            ${diffBlock}
+            <span class="note-source${paired ? '' : ' note-source--wait'}">${esc(pair.cardSource)}</span>
+          </button>
+        </li>`;
+      }).join('');
+    }
+
+    function applyActive() {
+      all('.target').forEach((target) => {
+        const on = Number(target.dataset.ref) === state.activeRef;
+        target.classList.toggle('is-active', on);
+        if (on) target.setAttribute('aria-current', 'true');
+        else target.removeAttribute('aria-current');
+      });
+      all('.note-card').forEach((card) => {
+        const on = Number(card.dataset.ref) === state.activeRef;
+        card.classList.toggle('is-active', on);
+        if (on) card.setAttribute('aria-current', 'true');
+        else card.removeAttribute('aria-current');
+      });
+    }
+
+    function selectRef(ref, from) {
+      if (!NOTES.some((note) => note.ref === ref)) return;
+      state.activeRef = ref;
+      applyActive();
+      const card = document.querySelector(`.note-card[data-ref="${ref}"]`);
+      const target = document.querySelector(`.target[data-ref="${ref}"]`);
+      if (from === 'target' && card) card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (from === 'card' && target) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    function signalFor() {
+      const { channel, scene } = state;
+      const batch = effectiveBatch();
+      const sceneLabel = scene === 'normal' ? '正常回合' : '中途插话';
+      const batchLabel = batch === 'short' ? '短句 + 读取' : '完整批次';
+
+      if (channel === 'current') {
+        return {
+          tone: 'current',
+          title: '现状：JSON 在对话',
+          sceneLabel: `${sceneLabel} · 完整批次（固定）`,
+          sub: '协议写在 AI 正文末尾，靠“当前用户消息之后、下一条用户消息之前”的助手窗口配对。',
+          visible: '看得到 · 整段 JSON 在正文',
+          pair: '正文消息窗口',
+          interrupt: scene === 'normal' ? '不能 · 插话后窗口关闭（0/4）' : '不能 · 窗口已关闭（当前 0/4）',
+          visibleTone: 'warn',
+          interruptTone: 'warn'
+        };
+      }
+      if (channel === 'proposal') {
+        return {
+          tone: 'proposal',
+          title: '建议：工具卡通道',
+          sceneLabel: `${sceneLabel} · ${batchLabel}`,
+          sub: '协议数据离开正文，由 reply 工具调用带回案台；配对使用工具参数中的 batchId。',
+          visible: batch === 'short'
+            ? '看得到 · read + reply 两张工具卡（参数折叠）'
+            : '看得到 · 一张 reply 工具卡（参数折叠）',
+          pair: '工具参数 batchId',
+          interrupt: scene === 'normal' ? '能 · 插话后仍按 batchId 回填（4/4）' : '能 · 已按 batchId 回填（4/4）',
+          visibleTone: 'ok',
+          interruptTone: 'ok'
+        };
+      }
+      return {
+        tone: 'endgame',
+        title: '终态：宿主侧通道',
+        sceneLabel: `${sceneLabel} · ${batchLabel}`,
+        sub: '协议由 DSH 宿主直接送到案台，主对话不再承载任何协议痕迹。',
+        visible: '看不到 · 主对话只有自然语言',
+        pair: '宿主侧通道 / 批次 ID',
+        interrupt: scene === 'normal' ? '能 · 插话后宿主侧仍回填（4/4）' : '能 · 已由宿主侧回填（4/4）',
+        visibleTone: 'ok',
+        interruptTone: 'ok'
+      };
+    }
+
+    function setCellTone(el, tone) {
+      el.classList.toggle('is-warn', tone === 'warn');
+      el.classList.toggle('is-ok', tone === 'ok');
+    }
+
+    function renderSignal() {
+      const signal = signalFor();
+      byId('signal').dataset.tone = signal.tone;
+      byId('signalTitle').textContent = signal.title;
+      byId('signalScene').textContent = signal.sceneLabel;
+      byId('signalSub').textContent = signal.sub;
+      byId('signalVisible').textContent = signal.visible;
+      byId('signalPair').textContent = signal.pair;
+      byId('signalInterrupt').textContent = signal.interrupt;
+      setCellTone(byId('signalVisibleCell'), signal.visibleTone);
+      setCellTone(byId('signalInterruptCell'), signal.interruptTone);
+    }
+
+    function reviewTitleFor(channel, scene, batch) {
+      const names = {
+        current: '现状：JSON 在对话',
+        proposal: '建议：工具卡',
+        endgame: '终态：宿主侧通道'
+      };
+      const sceneText = scene === 'normal' ? '正常回合' : '中途插话';
+      const batchText = channel === 'current'
+        ? '完整批次（现状固定）'
+        : (batch === 'short' ? '短句 + 读取（第 2 步）' : '完整批次（第 1 步）');
+      return `${names[channel]} · ${sceneText} · ${batchText}`;
+    }
+
+    function reviewFor(channel, scene, batch) {
+      const short = batch === 'short';
+
+      if (channel === 'current') {
+        if (scene === 'interrupt') {
+          return {
+            explain: '看左栏：批次之后你又补了一句，AI 的 JSON 随后才出现。配对窗口在插话处关闭：当前实现遇到新的用户消息就停止本批次匹配，所以这份 JSON 虽然可见，却不会被认领。看中栏：批注栏停在“未配对 · 等待回执”，4 条都显示“尚无回应”。',
+            bullets: [
+              '左：插话之后的 JSON 仍在正文里，但已经不在可认领的窗口内。',
+              '中：批注栏 0/4，未配对；4 张卡片都没有来源可落账。',
+              '问题不在 JSON 解析，而在“正文窗口”这个配对前提已经失效。'
+            ],
+            boundary: '用户需要重新带入整批并重新生成用户消息，才可能拿到可回填的回应。'
+          };
+        }
+        return {
+          explain: '看左栏：4 条回应被整段 JSON 代码围栏带进 AI 正文，主对话必须承载协议内容。看中栏：这批回应正好落在“当前用户消息之后、下一条用户消息之前”的助手消息窗口内，所以能被解析并回填 4/4。协议和自然语言混在一起，是后面两个方案要拆开的地方。',
+          bullets: [
+            '左：AI 正文末尾可见 JSON 代码围栏（可内部滚动，不能折叠）。',
+            '中：批注栏 4/4 已回填，来源标签写明“从正文 JSON 解析”。',
+            '切到“中途插话”：同一套机制会在新的用户消息处断掉。'
+          ],
+          boundary: '协议占据正文，配对完全依赖消息窗口；一旦用户插话，后续 JSON 不会被认领。'
+        };
+      }
+
+      if (channel === 'proposal') {
+        if (scene === 'interrupt') {
+          return {
+            explain: short
+              ? '看左栏：短句请求之后你插了一句，AI 才回应；这次 AI 回合依次带着 read 和 reply 两张工具卡。配对看工具参数里的 batchId=R-7，不看正文窗口，所以插话不影响回填。看中栏：批注栏仍是 4/4，来源标签为“工具调用 / R-7”。'
+              : '看左栏：批次之后你插了一句，AI 才回应；这次回应仍带着 reply 工具卡。配对不再看助手消息落在哪段正文窗口里，而是看工具参数里的 batchId=R-7，所以插话不影响回填。看中栏：批注栏仍是 4/4，来源标签为“工具调用 / R-7”，并强调按批次 ID 回填。',
+            bullets: [
+              short
+                ? '左：插话之后 AI 回合仍依次出现 read 与 reply 工具卡，参数默认折叠。'
+                : '左：插话之后的 AI 回合仍出现 reply 工具卡，参数默认折叠。',
+              '中：批注栏 4/4；来源强调“按批次 ID 回填，不依赖正文窗口”。',
+              '对照“现状 · 中途插话”：同一段对话在现状下是 0/4。'
+            ],
+            boundary: short
+              ? '工具卡仍会出现在对话中；短句模式还多一次 read 工具调用。'
+              : '工具卡仍会出现在对话中；协议载体是工具调用，不再是纯自然语言对话。'
+          };
+        }
+        return short
+          ? {
+            explain: '看左栏：用户只发一句短句，AI 先用 read 工具读取批次 R-7，再用 reply 工具回填；主对话里没有完整 4 条的清单，只有自然语言摘要和两张工具卡。看中栏：批注栏仍完整显示 4 条，详情没有因为对话变短而丢失。',
+            bullets: [
+              '左：read 工具卡“读取批注批次”、reply 工具卡“回填批注回应”依次出现。',
+              '左：两张卡的参数都默认折叠；正文没有 JSON 代码围栏。',
+              '中：4 条批注、用户批注与改稿建议都在批注栏完整保留。'
+            ],
+            boundary: 'AI 需要先读取一次批次，多一步工具调用；换来的是用户消息变短、详情不再重复进对话。'
+          }
+          : {
+            explain: '看左栏：AI 只留自然语言摘要，4 条回应被放进 reply 工具卡；结构化参数默认折叠在“查看参数”里，正文没有 JSON 代码围栏。看中栏：批注栏 4/4 已回填，来源标签是“工具调用 / R-7”。协议从“可读的正文”变成“可核对的工具调用”，需要检查细节时再展开。',
+            bullets: [
+              '左：reply 工具卡标题“回填批注回应”，副标“4 条 · 批次 R-7”，状态“已完成”。',
+              '左：展开“查看参数”才显示结构化参数；收起时不算正文可见内容。',
+              '中：批注栏 4/4；配对使用工具参数里的 batchId=R-7。'
+            ],
+            boundary: '主对话仍会出现一张工具卡；它比 JSON 干净，但不是完全无痕，这正是 A 题要你拍板的地方。'
+          };
+      }
+
+      if (scene === 'interrupt') {
+        return {
+          explain: short
+            ? '看左栏：短句请求之后你插了一句，AI 仍只回自然语言，没有任何工具卡或读取卡。看中栏：批注栏仍 4/4 已回填，来源标签是“宿主侧通道”。宿主侧协议消息独立于正文窗口，插话不会关闭配对。'
+            : '看左栏：插话之后 AI 仍正常回应，主对话没有任何协议痕迹。看中栏：批注栏仍 4/4 已回填，来源标签是“宿主侧通道”。宿主侧协议消息独立于正文窗口，插话不会关闭配对；这是终态相对现状的根本改善。',
+          bullets: [
+            short
+              ? '左：插话之后也没有 read / reply 工具卡，主对话只有自然语言。'
+              : '左：插话之后 AI 回合依然只有自然语言，没有工具卡。',
+            '中：批注栏 4/4；配对与插话无关。',
+            '对照“现状 · 中途插话”：同一段对话在现状下是 0/4。'
+          ],
+          boundary: '仍需 DSH 宿主支持隐藏协议消息 / 侧通道；短句模式还要求宿主按批次 ID 取详情。'
+        };
+      }
+
+      return short
+        ? {
+          explain: '看左栏：用户只发短句，AI 直接回复已写入案台，没有任何读取或回填卡片。看中栏：批注栏仍完整显示 4 条并已回填 4/4，来源标签是“宿主侧通道”。短句之所以可行，是因为宿主侧通道可以直接按 R-7 取详情；普通插件做不到这一点。',
+          bullets: [
+            '左：短句请求后只有自然语言回复，没有 read / reply 工具卡。',
+            '中：完整批注详情保留在批注栏，主对话不重复清单。',
+            '边界：需 DSH 宿主支持侧通道与批次 ID 路由。'
+          ],
+          boundary: '需要 DSH 新增宿主能力；当前普通插件只能退到工具卡方案。'
+        }
+        : {
+          explain: '看左栏：用户批次之后只有 AI 的自然语言摘要，没有任何工具卡、JSON 代码围栏或读取卡。看中栏：批注栏 4/4 已回填，来源标签是“宿主侧通道”，协议由 DSH 宿主直接送到案台。这是理想终态，主对话完全无痕，但需要宿主支持隐藏协议消息 / 侧通道。',
+          bullets: [
+            '左：主对话只有自然语言，协议数据完全不可见。',
+            '中：4/4 已回填；配对不依赖正文窗口或工具参数。',
+            '边界：普通案台插件当前做不到隐藏工具卡，需要 DSH 提供宿主能力。'
+          ],
+          boundary: '这是目标态，不是现在就能上线的能力；落地需要 DSH 增加隐藏协议消息 / 侧通道。'
+        };
+    }
+
+    function renderReview() {
+      const batch = effectiveBatch();
+      const content = reviewFor(state.channel, state.scene, batch);
+      byId('reviewTitle').textContent = reviewTitleFor(state.channel, state.scene, batch);
+      byId('reviewExplain').textContent = content.explain;
+      byId('reviewBullets').innerHTML = content.bullets.map((bullet) => `<li>${esc(bullet)}</li>`).join('');
+      byId('reviewBoundary').innerHTML = `<strong>边界/代价</strong> ${esc(content.boundary)}`;
+    }
+
+    function renderControls() {
+      const batch = effectiveBatch();
+      const locked = state.channel === 'current';
+      all('[data-channel-btn]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.channelBtn === state.channel));
+      });
+      all('[data-batch-btn]').forEach((button) => {
+        button.disabled = locked;
+        button.setAttribute('aria-pressed', String(button.dataset.batchBtn === batch));
+      });
+      all('[data-scene-btn]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.sceneBtn === state.scene));
+      });
+      all('[data-theme-btn]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.themeBtn === state.theme));
+      });
+      byId('batchLockHint').hidden = !locked;
+    }
+
+    function syncBody() {
+      document.body.dataset.channel = state.channel;
+      document.body.dataset.batch = effectiveBatch();
+      document.body.dataset.scene = state.scene;
+      document.body.dataset.theme = state.theme;
+    }
+
+    function render() {
+      syncBody();
+      renderControls();
+      renderSignal();
+      renderChat();
+      renderRail();
+      applyActive();
+      renderReview();
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      syncBody();
+      renderControls();
+    }
+
+    /* 事件：分段控件用 aria-pressed；卡片、目标、details 均使用原生可聚焦控件。 */
+    all('[data-channel-btn]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.channel = button.dataset.channelBtn;
+        render();
+      });
+    });
+    all('[data-batch-btn]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (state.channel === 'current' || button.disabled) return;
+        state.batch = button.dataset.batchBtn;
+        render();
+      });
+    });
+    all('[data-scene-btn]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.scene = button.dataset.sceneBtn;
+        render();
+      });
+    });
+    all('[data-theme-btn]').forEach((button) => {
+      button.addEventListener('click', () => setTheme(button.dataset.themeBtn));
+    });
+
+    byId('railList').addEventListener('click', (event) => {
+      const card = event.target.closest('.note-card');
+      if (!card) return;
+      selectRef(Number(card.dataset.ref), 'card');
+    });
+    all('.target').forEach((target) => {
+      target.addEventListener('click', () => selectRef(Number(target.dataset.ref), 'target'));
+    });
+
+    (function init() {
+      /* 成果目标也由同一份 NOTES 渲染，避免目标文字与批次 / 批注卡不一致。 */
+      all('.target').forEach((target) => {
+        const note = NOTES.find((item) => item.ref === Number(target.dataset.ref));
+        if (!note) return;
+        const textEl = target.querySelector('.target__text');
+        const markEl = target.querySelector('.target__mark');
+        if (textEl) textEl.textContent = note.target;
+        if (markEl) markEl.textContent = String(note.ref);
+        target.setAttribute('aria-label', `批注目标 ${note.ref}：${note.target}`);
+      });
+      render();
+      window.__PROTO__ = {
+        title: TITLE,
+        batchId: BATCH_ID,
+        notes: NOTES,
+        replies: REPLIES,
+        bodyJson: BODY_JSON,
+        replyParams: REPLY_PARAMS,
+        readParams: READ_PARAMS,
+        fullBatch: FULL_BATCH,
+        shortRequest: SHORT_REQUEST,
+        interruption: INTERRUPTION
+      };
+    })();
+  </script>
+</body>
+</html>
